@@ -75,7 +75,7 @@ for sa in SAS
         setup_ic(H, HA, eos, (x, y) -> sa / vol, (x, y) -> SVector(0.0, 0.0); L = LBOX, lattice = :hex)
     end
     tgt = target_state(sa / vol, 0.0, eos)                # the target state (src/measure.jl; docs/focus_plan.tex Q9)
-    redirect_stdout(devnull) do;  equilibrium_init!(q, pr, c, eos; rng = Xoshiro(11), bath = tgt.bath);  end
+    redirect_stdout(devnull) do;  equilibrium_init!(q, pr, c, eos; rng = Xoshiro(11), β0 = tgt.β0, β = tgt.β);  end
     tg = HMCTarget(tgt.β0, tgt.β, pr.vol, eos)
     dt = 0.35 * compute_dt(q, pr, eos; mode = :ideal);  nmax = max(4, round(Int, LBOX / sqrt(1/3) / dt))
     rng = Xoshiro(12);  st = [];  acc = 0.0;  t0 = time()

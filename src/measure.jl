@@ -11,14 +11,14 @@ using FFTW, BinningAnalysis, HDF5, Serialization
 # the rest-frame entropy density s_rel,0, moving at speed v along x.
 #
 # Every part of the start reads it: the set-up (S, M0), the draw and hybrid Monte Carlo
-# (the multipliers β⁰ = γ/T_rel,0, β = γv/T_rel,0, as bath = (β⁰, β)), the normalization
+# (the multipliers β⁰ = γ/T_rel,0, β = γv/T_rel,0), the normalization
 # of KE and the record.
 function target_state(srel0::Float64, v::Float64, eos::AbstractEOS)
     γ = 1 / sqrt(1 - v^2)
     e0 = e_of_srel(eos, srel0);  Trel0 = trel_of_srel(eos, srel0);  w0 = e0 + pressure(eos, e0)
     β0 = γ / Trel0;  β = SVector(γ * v / Trel0, 0.0)
     return (srel0 = srel0, Trel0 = Trel0, v = v, γ = γ, e0 = e0, w0 = w0, S = γ * srel0, M0 = SVector(w0 * γ^2 * v, 0.0),
-            β0 = β0, β = β, bath = (β0, β))
+            β0 = β0, β = β)
 end
 
 # ── Equilibrium start with energy fluctuations (docs/eqstart.tex) ────────────
@@ -163,21 +163,21 @@ function draw_configuration(V::Vector{Float64}, β0, β, mom, eos, rng; nmh::Int
     return X, nacc / (N * nmh)
 end
 
-# Equilibrium draw: the particle energies and momenta at the multipliers bath = (β⁰, β)
-# (required; target_state(...).bath), keeping the positions and the volumes V_a.
+# Equilibrium draw: the particle energies and momenta at the multipliers β⁰, β (required; those
+# of target_state(...)), from the stream rng, keeping the positions and the volumes V_a.
 # Sets m_a and s_a = S_a(e_a, m_a), then re-smooths.
 #
 # exact_totals = true shifts the draw to the totals (E, M) exactly (draw_configuration;
 # default: the totals of the current state).
 function equilibrium_init!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
-                           eos::AbstractEOS; bath, rng::AbstractRNG = Random.default_rng(),
+                           eos::AbstractEOS; β0::Real, β::AbstractVector, rng::AbstractRNG,
                            E = nothing, M = nothing, nmh::Int = 30, exact_totals::Bool = false)
     update_state!(particles, params, cl, eos)
     V = [pa.V for pa in particles]
     Etot = E === nothing ? sum(particle_energy(pa, eos) for pa in particles) : Float64(E)
     Mtot = M === nothing ? sum(pa.m for pa in particles) : SVector{2,Float64}(M)
     # the draw weights a state by S_a − ln T_a (the Liouville measure, sph.jl)
-    β0 = Float64(bath[1]);  β = SVector{2,Float64}(bath[2]);  mom = moments_table(V, β0, β, eos)
+    β0 = Float64(β0);  β = SVector{2,Float64}(β);  mom = moments_table(V, β0, β, eos)
     X, acc = draw_configuration(V, β0, β, mom, eos, rng; nmh, exact_totals, E = Etot, M = Mtot)
     e = [x[1] for x in X]
     for (a, pa) in enumerate(particles)
@@ -190,38 +190,9 @@ function equilibrium_init!(particles::Vector{Particle}, params::SimParams, cl::C
 end
 
 # The totals of the state as set up (the lattice, before any draw): the cold start's (E, P).
-# The hot start is shifted to them.
+# The hot start is shifted to them (hot_start!, run.jl).
 cold_totals(particles, params, cl, eos) = (update_state!(particles, params, cl, eos);
     (E = sum(particle_energy(pa, eos) for pa in particles), P = sum(pa.m for pa in particles)))
-
-# The start of a run on the lattice (drivers: SR_START; the hmc start is the draw and
-# hmc_equilibrate!, hmc.jl):
-#   :cold  the state as set up, no fluctuations; the run thermalizes.  For demonstrations.
-#   :hot   (e_a, m_a) drawn at the target's multipliers bath, then shifted so that the totals
-#          are the cold ones (E, P): cold and hot are on the same shell and must reach the
-#          same equilibrium.  For demonstrations.
-#
-# The retired names :eq and :thermal stop with a message.
-function initial_state!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
-                        eos::AbstractEOS, start::Symbol; rng::AbstractRNG = Random.default_rng(), bath = nothing, totals = nothing)
-    # returns a description of the start, for the run record (src/runinfo.jl)
-    start in (:eq, :thermal) && error("SR_START=$start was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
-                                      "(hot is the former eq at the requested state; tag pre-prune)")
-    if start === :cold
-        update_state!(particles, params, cl, eos)
-        return (type = "cold", what = "the state as set up (uniform, at rest), no fluctuations; the run thermalizes")
-    elseif start === :hot
-        bath === nothing && error("initial_state!: the hot start needs bath = target_state(...).bath")
-        E, M = totals === nothing ? (nothing, nothing) : (totals.E, totals.P)
-        r = equilibrium_init!(particles, params, cl, eos; rng, exact_totals = true, bath, E, M)
-        acc = r.acc isa AbstractArray ? sum(r.acc) / length(r.acc) : r.acc
-        return (type = "hot", what = "equilibrium draw of (e_a, m_a) at the requested beta^mu, totals shifted to the cold ones exactly",
-                T0 = r.T, v0 = collect(r.v), E_total = r.E, M_total = collect(r.M), exact_totals = true, nmh = 30,
-                mh_acceptance = acc)
-    else
-        error("unknown start $start (use cold, hot or hmc)")
-    end
-end
 
 # ── Recording ────────────────────────────────────────────────────────────────
 # Wave vectors of the periodic box with |k| h ≤ khmax, one of each ±k pair.

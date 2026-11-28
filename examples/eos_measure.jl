@@ -18,8 +18,8 @@ using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, energy_pressure,
                  equilibrium_init!, hmc_equilibrate!, HMCTarget, ParticleRecorder, pressure, record!, Recorder,
-                 reset_split_counts!, reset_sscheme_counts!, setting, setup_ic, split_counts, sscheme_counts, state_from_beta,
-                 target_state, write_equilibrium_h5
+                 reset_split_counts!, reset_sscheme_counts!, rng_stream, setting, setup_ic, split_counts, sscheme_counts,
+                 state_from_beta, stream_seed, target_state, write_equilibrium_h5
 using .StochSPH: SPLIT, SPLIT_VBAR, SSCHEME, eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2]);  const SA = parse(Float64, ARGS[3])
@@ -36,13 +36,13 @@ const TAG = (length(ARGS) > 4 ? ARGS[5] : "eos_L$(LBOX)_ha$(HA)_s$(SA)_$(SCHEME)
 const H = 0.05;  const A = H / HA;  const S0 = SA / (sqrt(3) / 2 * A^2)
 
 eos = CS2 == 0.5 ? conformal_eos(default_phys_dim(); η_by_s = 0.2) : ConstantCs2EOS(cs2_val = CS2, η_by_s = 0.2)
-params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = LBOX, lattice = :hex, seed = 1000SEED + 4)
+params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = LBOX, lattice = :hex, seed = stream_seed(SEED, :lattice))
 # the bath: the target state (src/measure.jl target_state) at s_rel,0 = S0, at rest or moving at v = SR_V: β⁰ = γ/T_rel,0, β = v β⁰ x̂.
 # The draw is at rest (the heat bath gives the particles their momenta at the first update; the burn-in absorbs the start).
 # (Until 2026-11-27 the rest bath was solved from the totals of the lattice, beta_from_averages: docs/focus_plan.tex Q9.)
 const NEXP = 1 + 1 / CS2
 const TGT = target_state(S0, VFLUID, eos)
-start = equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1000SEED + 3), bath = target_state(S0, 0.0, eos).bath)
+start = equilibrium_init!(ps, params, cl, eos; rng = rng_stream(SEED, :hot), β0 = target_state(S0, 0.0, eos).β0, β = target_state(S0, 0.0, eos).β)
 const BATH = (β0 = TGT.β0, β = TGT.β, T = 1 / TGT.β0, v = SVector(VFLUID, 0.0))
 tg = HMCTarget(BATH.β0, BATH.β, params.vol, eos)
 dt = DTFAC * compute_dt(ps, params, eos; mode = :ideal)
@@ -63,7 +63,7 @@ ks = box_wavevectors(params, KHMAX)
 rec = Recorder(ks);  prec = ParticleRecorder(ps, params; ks, cl)
 E = Float64[];  P = Float64[];  Pk = Float64[];  Pv = Float64[];  acc = Float64[];  vmean = Float64[];  vvar = Float64[]
 Tyy = Float64[];  Px = Float64[];  Py = Float64[]
-rng = Xoshiro(1000SEED + 7);  t0 = time()
+rng = rng_stream(SEED, :hmc_chain);  t0 = time()
 hmc_equilibrate!(ps, params, cl, eos, tg, rng; nupdates = NUPD, nsteps = NSTEPS, dt, taujit = TAUJIT) do n, u
     push!(acc, u.accepted)
     r = energy_pressure(ps, params, cl, eos)

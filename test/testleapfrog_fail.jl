@@ -15,7 +15,7 @@ check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
 println("1. the retries and the failure")
 let eos = conformal_eos(2; η_by_s = 0.2)
     params, ps, cl, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0); L = 0.6, lattice = :hex))
-    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), bath = target_state(1e6, 0.0, eos).bath))
+    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), β0 = target_state(1e6, 0.0, eos).β0, β = target_state(1e6, 0.0, eos).β))
     x0 = [q.x for q in ps];  m0 = [q.m for q in ps];  reset_guards!()
     dt = 1000 * compute_dt(ps, params, eos; mode = :ideal);  dotm = zeros(SVector{2,Float64}, params.N)
     err = try

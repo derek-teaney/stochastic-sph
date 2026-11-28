@@ -473,11 +473,10 @@ stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
 # Returns the acceptance fractions and the guard and Hastings statistics (below).
 function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
                           dt::Float64, eos::AbstractEOS, opts::StochOptions;
-                          flip::Bool = false, rng::AbstractRNG = Random.default_rng(),
-                          rngs::Vector{Xoshiro} = PHYS_RNG, groups = color_groups(cl),
+                          flip::Bool = false, rng::AbstractRNG, rngs::Vector{Xoshiro}, groups = color_groups(cl),
                           frozen = nothing, cache = nothing)
     (; hastings) = opts
-    @assert length(rngs) == length(particles) "rng vector length ≠ particle count — call seed_phys!(N, seed)"
+    @assert length(rngs) == length(particles) "rngs: one stream per particle (rng_streams, src/rng.jl)"
     check_stochastic_dims(params)
     fz = frozen === nothing ? stochastic_frozen(particles, params, cl, eos; cache) : frozen
     V, e, stars = fz.V, fz.e, fz.stars

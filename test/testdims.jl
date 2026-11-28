@@ -45,9 +45,9 @@ refuses(f) = try f(); false catch err; err isa ErrorException && occursin("dimen
 params, ps, cl, _ = mk()
 @assert StochSPH.check_stochastic_dims(params) === nothing
 params3, ps3, cl3, _ = mk(phys_dim = 3)
-StochSPH.seed_phys!(length(ps3), 1)
+rngs3 = make_phys_rng(length(ps3), 1)
 dt = compute_dt(ps3, params3, eos; mode = :viscous)
-@assert refuses(() -> stochastic_step!(ps3, params3, cl3, dt, eos; rng = Xoshiro(1)))
+@assert refuses(() -> stochastic_step!(ps3, params3, cl3, dt, eos; rng = Xoshiro(1), rngs = rngs3))
 @assert refuses(() -> StochSPH.hmc_update!(ps3, params3, cl3, eos, HMCTarget(1.0, SVector(0.0, 0.0), params3.vol, eos), Xoshiro(1); dt = 1e-3))
 println("  (3) the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ sim_dim  ✓")
 

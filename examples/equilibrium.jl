@@ -16,11 +16,11 @@
 # The inputs (RunConfig, below) are the command-line arguments and the settings of src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, guards, make_phys_rng,
-                 monitor_summary, particle_volumes!, ParticleRecorder, print_summary, record_state!, Recorder, report,
-                 reset_guards!, reset_sscheme_counts!, resume_run, RunState, save_checkpoint, setting, setup_fluid,
-                 sscheme_counts, sscheme_faillog, start_run!, stochastic_step!, StochOptions, strang_loop!, target_state,
-                 update_thermodynamics!, write_record, write_run_h5
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, guards, monitor_summary,
+                 particle_volumes!, ParticleRecorder, print_summary, record_state!, Recorder, report, reset_guards!,
+                 reset_sscheme_counts!, resume_run, rng_stream, rng_streams, RunState, save_checkpoint, setting, setup_fluid,
+                 sscheme_counts, sscheme_faillog, start_run!, start_streams, stochastic_step!, StochOptions, strang_loop!,
+                 stream_list, target_state, update_thermodynamics!, write_record, write_run_h5
 using .StochSPH: SSCHEME, SS_FORM, SS_REF     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
@@ -140,8 +140,8 @@ end
 function new_run(seed, eos)
     label = "seed $seed"
     tgt = target_state(P.srel0, P.boost, eos)
-    params, ps, cl, eos, cold = setup_fluid(tgt, eos; h = P.h, ha = A.ha, L = A.L, seed = 1000seed + 4)
-    N = params.N;  rngs = make_phys_rng(N, 1000seed + 1);  rng = Xoshiro(1000seed + 2)
+    params, ps, cl, cold = setup_fluid(tgt, eos; h = P.h, ha = A.ha, L = A.L, seed)
+    N = params.N;  rngs = rng_streams(seed, :particles, N);  rng = rng_stream(seed, :sweeps)   # the streams of the run (src/rng.jl)
     # the normalization of KE (the momentum fluctuations, 2(N−1) V w T) and the record's w, T, T_rel: the target state
     V = ps[1].V;  w = tgt.w0;  T = tgt.Trel0 / tgt.γ;  Trel = tgt.Trel0
     start = start_run!(ps, params, cl, eos, tgt, cold, CFG.start.start; seed, L = A.L, hmc = CFG.start.hmc, label)
@@ -153,14 +153,14 @@ function new_run(seed, eos)
     opts = StochOptions()                            # the options of the stochastic step, fixed for the run (src/stochastic.jl)
     TESTS.novisc || stochastic_step!(ps, params, cl, dt / 2, eos, opts; rng, rngs)
     ks = box_wavevectors(params, NU.khmax)
-    head = (lattice = "hex", positions = CFG.start.start === :hmc ? "hmc" : "lattice", bath = "nominal",
+    head = (lattice = "hex", positions = CFG.start.start === :hmc ? "hmc" : "lattice",
             srel0 = P.srel0, boost = P.boost, gamma = P.gamma, S_lab = P.gamma * P.srel0, M0 = [tgt.M0[1], 0.0],
             s_a = P.gamma * P.srel0 * params.vol, T_rel_uniform = Trel, w_uniform = w, T_rel_rest = tgt.Trel0, w_rest = tgt.w0,
             E_cold = cold.E, P_cold = collect(cold.P),
-            rng_seeds = "lattice $(1000seed + 4), start $(1000seed + 3), physics $(1000seed + 1), sweeps $(1000seed + 2)")
+            streams = stream_list(seed, start_streams(CFG.start.start)))   # every random stream of the run, with its seed
     return RunState(seed, params, ps, cl, rngs, rng; opts,
                     rec = Recorder(ks; energies = NU.record_E, x0, L = params.L),
-                    prec = ParticleRecorder(ps, params; ks = box_wavevectors(params, NU.khmax), cl),   # + pair observables
+                    prec = ParticleRecorder(ps, params; ks, cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start = merge(head, start))
 end
 

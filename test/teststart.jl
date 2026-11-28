@@ -1,4 +1,4 @@
-# teststart.jl — the start of a run (docs/focus_plan.tex, Q9; src/measure.jl target_state, initial_state!;
+# teststart.jl — the start of a run (docs/focus_plan.tex, Q9; src/measure.jl target_state; src/run.jl cold_start!, hot_start!, start_run!;
 # src/hmc.jl hmc_equilibrate!):
 #   1. target_state: T_rel,0 and w0 from the equation of state at s_rel,0, S = γ s_rel,0, M0 = w0 γ² v, β⁰ = γ/T_rel,0, β = γ v/T_rel,0;
 #   2. cold: the lattice as set up, the totals unchanged;
@@ -21,7 +21,7 @@ for v in (0.0, 0.6)
     t = target_state(SREL0, v, eos);  γ = 1 / sqrt(1 - v^2)
     e0 = e_of_srel(eos, SREL0);  Tr = trel_of_srel(eos, SREL0)
     good = t.Trel0 == Tr && t.w0 == e0 + pressure(eos, e0) && t.S == γ * SREL0 && t.M0 == SVector(t.w0 * γ^2 * v, 0.0) &&
-           t.β0 == γ / Tr && t.β == SVector(γ * v / Tr, 0.0) && t.bath == (t.β0, t.β) && abs(srel(eos, e0) / SREL0 - 1) < 1e-12
+           t.β0 == γ / Tr && t.β == SVector(γ * v / Tr, 0.0) && abs(srel(eos, e0) / SREL0 - 1) < 1e-12
     check(good, @sprintf("v = %.1f: T_rel,0 = %.6g, w0, S, M0, β⁰, β from the equation of state", v, Tr))
 end
 
@@ -30,18 +30,18 @@ for v in (0.0, 0.6)
     println("v = $v")
     params, ps, cl, _ = setup(tgt);  cold = cold_totals(ps, params, cl, eos)
     println("2. cold")
-    quiet(() -> initial_state!(ps, params, cl, eos, :cold))
+    quiet(() -> cold_start!(ps, params, cl, eos))
     check(reldiff(totals(ps), cold) == 0, "the cold start keeps the lattice and its totals")
     println("3. hot")
     params, ps, cl, _ = setup(tgt)
-    r = quiet(() -> initial_state!(ps, params, cl, eos, :hot; rng = Xoshiro(3), bath = tgt.bath, totals = cold))
+    r = quiet(() -> hot_start!(ps, params, cl, eos, tgt, cold; rng = Xoshiro(3)))
     d = reldiff(totals(ps), cold)
     check(d < 1e-13, @sprintf("hot: totals = the cold totals to %.1e (draw acceptance %.2f)", d, r.mh_acceptance))
 end
 
 println("4. the removed starts stop")
 let tgt = target_state(SREL0, 0.0, eos), (params, ps, cl, _) = setup(tgt)
-    stops(s) = try initial_state!(ps, params, cl, eos, s; bath = tgt.bath); false catch err; occursin("removed", sprint(showerror, err)) end
+    stops(s) = try start_run!(ps, params, cl, eos, tgt, nothing, s; seed = 1); false catch err; occursin("removed", sprint(showerror, err)) end
     check(stops(:eq) && stops(:thermal), "SR_START=eq and thermal stop with a message")
 end
 

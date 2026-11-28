@@ -27,10 +27,12 @@ export particle_volumes!, update_thermodynamics!, particle_energy, particle_entr
 export compute_dt, leapfrog_step!, LeapfrogFailure
 # stochastic step
 export stochastic_step!, StochOptions, StochCache, make_phys_rng, guards, reset_guards!
+# the random numbers
+export rng_stream, rng_streams, stream_seed, stream_list
 # deterministic viscous step
 export viscous_step!, generic_step!
 # the start
-export target_state, setup_fluid, start_run!, initial_state!, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!, hmc_measure!
+export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!, start_streams, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!, hmc_measure!
 # a run
 export RunState, strang_loop!, resume_run, save_checkpoint, record_state!, run_series, write_run_h5
 # records

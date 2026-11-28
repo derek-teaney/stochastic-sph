@@ -21,7 +21,7 @@ for c2 in CS2S
     lab_ok = StochSPH.SS_MEASURE ? all(abs(q.s - q.St) < 0.02 for q in ps) : all(q.s < q.St for q in ps)
     check(eSt < 1e-12 && eV < 2e-3 && lab_ok,
           @sprintf("c_s² = %.2f (form %s): set-up S_t = S V to %.0e, V = 1/n_a within %.0e of the nominal volume (the lattice sum of W), label s = %.4f, S_t = %.4f", c2, StochSPH.SS_FORM, eSt, eV, ps[1].s, ps[1].St))
-    r = quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), bath = target_state(Sd, 0.0, eos).bath))
+    r = quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), β0 = target_state(Sd, 0.0, eos).β0, β = target_state(Sd, 0.0, eos).β))
     Hnow() = hmc_measure!(ps, params, cl, eos)[1]
     dt0 = 0.5 * compute_dt(ps, params, eos; mode = :ideal)
     x0 = [q.x for q in ps];  m0 = [q.m for q in ps]
@@ -50,7 +50,7 @@ if get(ENV, "SR_TEST_QUICK", "0") != "1"
         h = 0.6 / sqrt(672 / (2 / sqrt(3))) * 2;  S0 = 16 / (sqrt(3) / 2 * (h / 2)^2)
         params, ps, cl, _ = quiet(() -> setup_ic(h, 2.0, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = 0.6, lattice = :hex, seed = 5))
         Tr0 = trel_of_srel(eos, S0)
-        r = quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), bath = (1 / Tr0, SVector(0.0, 0.0))))
+        r = quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), β0 = 1 / Tr0, β = SVector(0.0, 0.0)))
         tg = HMCTarget(r.β0, r.β, params.vol, eos)
         dt = 0.35 * compute_dt(ps, params, eos; mode = :ideal);  ns = round(Int, 0.6 / sqrt(c2) / dt)
         nacc = 0;  nexit = 0;  hb = 0.0;  reset_sscheme_counts!()

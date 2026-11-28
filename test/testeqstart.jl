@@ -84,7 +84,7 @@ function lattice(v; S0 = 1e6, seed = 1, exact_totals = true)
     update_state!(ps, params, cl, eos)
     vbg = ps[1].v
     E0 = sum(particle_energy(p, eos) for p in ps);  M0 = sum(p.m for p in ps)
-    r = equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(seed), exact_totals, bath = tgt.bath)
+    r = equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(seed), exact_totals, β0 = tgt.β0, β = tgt.β)
     return params, ps, cl, r, E0, M0, vbg
 end
 for v in (0.0, 0.3)
@@ -157,10 +157,10 @@ println("\nD. Coupled run (leapfrog + stochastic step), t = 3: particle-energy v
 for start in (:equilibrium_init,)
     params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0); L = 0.6, lattice = :hex)
     update_state!(ps, params, cl, eos)
-    E0 = sum(particle_energy(p, eos) for p in ps);  bath = target_state(1e6, 0.0, eos).bath
-    r = equilibrium_init!(deepcopy(ps), params, deepcopy(cl), eos; rng = Xoshiro(9), bath)   # for the reference variance
+    E0 = sum(particle_energy(p, eos) for p in ps);  tgt = target_state(1e6, 0.0, eos)
+    r = equilibrium_init!(deepcopy(ps), params, deepcopy(cl), eos; rng = Xoshiro(9), β0 = tgt.β0, β = tgt.β)   # for the reference variance
     vref = var(r.e)
-    equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(3), exact_totals = true, bath)
+    equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(3), exact_totals = true, β0 = tgt.β0, β = tgt.β)
     N = params.N;  rngs = make_phys_rng(N, 4);  rng = Xoshiro(5);  dotm = zeros(SVector{2,Float64}, N)
     dt = 0.5 * compute_dt(ps, params, eos; mode = :viscous);  nsteps = ceil(Int, 3.0 / dt)
     out = String[]

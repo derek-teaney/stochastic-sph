@@ -17,7 +17,7 @@ for c2 in CS2S
     global eos = ConstantCs2EOS(cs2_val = c2, η_by_s = 0.2)
     h = 0.033;  S0 = 16 / (sqrt(3) / 2 * (h / 2)^2)
     params, ps, cl, _ = quiet(() -> setup_ic(h, 2.0, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = 0.2, lattice = :hex, seed = 3))
-    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(2), bath = (1 / trel_of_srel(eos, S0), SVector(0.0, 0.0))))
+    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(2), β0 = 1 / trel_of_srel(eos, S0), β = SVector(0.0, 0.0)))
     N = length(ps);  x0 = [q.x for q in ps];  m0 = [q.m for q in ps]
     dt = 0.5 * compute_dt(ps, params, eos; mode = :ideal);  nsteps = 2
     msc = sqrt(sum(norm(m)^2 for m in m0) / N)

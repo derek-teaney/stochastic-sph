@@ -20,7 +20,7 @@ check(abs(StochSPH.vote_entropy(e, m, V, eos) - (S - log(T))) < 1e-8, @sprintf("
 println("4. a stochastic step")
 let
     params, ps, cl, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> 3e4, (x, y) -> SVector(0.0, 0.0); L = 0.6, lattice = :hex))
-    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(4), bath = target_state(3e4, 0.0, eos).bath))
+    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(4), β0 = target_state(3e4, 0.0, eos).β0, β = target_state(3e4, 0.0, eos).β))
     rngs = make_phys_rng(params.N, 5)
     dt = 0.5 * compute_dt(ps, params, eos; mode = :viscous)
     a = stochastic_step!(ps, params, cl, dt, eos, StochOptions(); rng = Xoshiro(6), rngs)

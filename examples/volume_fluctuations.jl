@@ -8,8 +8,8 @@
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: box_wavevectors, compute_dt, conformal_eos, cs2, default_phys_dim, equilibrium_init!, hmc_equilibrate!,
-                 hmc_measure!, HMCTarget, ParticleRecorder, record!, Recorder, setting, setup_ic, target_state,
-                 write_equilibrium_h5
+                 hmc_measure!, HMCTarget, ParticleRecorder, record!, Recorder, rng_stream, setting, setup_ic, stream_seed,
+                 target_state, write_equilibrium_h5
 using .StochSPH: eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2]);  const SA = parse(Float64, ARGS[3])
@@ -21,9 +21,9 @@ const KHMAX  = setting("SR_KHMAX", 3.0)
 const H = 0.05;  const A = H / HA;  const S0 = SA / (sqrt(3) / 2 * A^2)
 
 eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)
-params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = LBOX, lattice = :hex, seed = 1000SEED + 4)
+params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = LBOX, lattice = :hex, seed = stream_seed(SEED, :lattice))
 const TGT = target_state(S0, 0.0, eos)                     # the target state at s_rel,0 = S0 (src/measure.jl; docs/focus_plan.tex Q9)
-start = equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1000SEED + 3), bath = TGT.bath)
+start = equilibrium_init!(ps, params, cl, eos; rng = rng_stream(SEED, :hot), β0 = TGT.β0, β = TGT.β)
 tg = HMCTarget(TGT.β0, TGT.β, params.vol, eos)
 dt = DTFAC * compute_dt(ps, params, eos; mode = :ideal)
 const NSTEPS = max(1, ceil(Int, params.L[1] / sqrt(cs2(eos)) / dt))
@@ -33,7 +33,7 @@ const NSTEPS = max(1, ceil(Int, params.L[1] / sqrt(cs2(eos)) / dt))
 ks = box_wavevectors(params, KHMAX)
 rec = Recorder(ks);  prec = ParticleRecorder(ps, params; ks, cl)
 vmean = Float64[];  vvar = Float64[];  vskew = Float64[];  acc = Float64[]
-rng = Xoshiro(1000SEED + 7);  t0 = time();  nbar = params.N / prod(params.L)
+rng = rng_stream(SEED, :hmc_chain);  t0 = time();  nbar = params.N / prod(params.L)
 hmc_equilibrate!(ps, params, cl, eos, tg, rng; nupdates = NUPD, nsteps = NSTEPS, dt, taujit = TAUJIT) do n, u
     push!(acc, u.accepted)
     hmc_measure!(ps, params, cl, eos)

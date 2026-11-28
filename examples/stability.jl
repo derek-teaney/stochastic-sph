@@ -18,8 +18,8 @@
 #   → docs/figs/stochrep_hamiltonian.png
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, conformal_eos, default_phys_dim, initial_state!, leapfrog_step!, make_phys_rng, minimum_image,
-                 particle_energy, particle_volumes!, setting, setup_fluid, stochastic_step!, StochCache, StochOptions,
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, leapfrog_step!, minimum_image, particle_energy, particle_volumes!,
+                 rng_stream, rng_streams, setting, setup_fluid, start_run!, stochastic_step!, StochCache, StochOptions,
                  target_state, update_thermodynamics!, write_record
 
 const HA    = length(ARGS) > 0 ? parse(Float64, ARGS[1]) : 2.0
@@ -37,7 +37,7 @@ const SREL0 = setting("SR_SREL0")               # s_rel,0: the rest-frame entrop
 const HFIX  = setting("SR_HFIX")                           # restore H after each stochastic step
 const OUTD  = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "docs", "figs")));  mkpath(OUTD)
 const SEED0 = setting("SR_SEED0", 0)                     # seeds SEED0+1 … SEED0+NREAL
-const START = setting("SR_START", :hot)                      # hot | cold (initial_state!)
+const START = setting("SR_START", :hot)                      # hot | cold (start_run!)
 const SUF   = (VOTE === :bonds ? "" : "_$(VOTE)") * (DTF == 1 ? "" : "_dt$(DTF)") *
               (ETAS == 0.2 ? "" : "_eta$(ETAS)") * (SREL0 == 1e6 ? "" : "_S$(SREL0)") * (HFIX ? "_hfix" : "") *
               (START === :hot ? "" : "_$(START)") * (ENERGYH ? "_energy" : "")
@@ -74,12 +74,11 @@ function run(kind, seed=1)
     eos = conformal_eos(default_phys_dim(); η_by_s = ETAS)
     # the fluid at the target state at rest (src/run.jl, src/measure.jl): the normalization of KE, 2(N−1) V w T, the start
     tgt = target_state(SREL0, 0.0, eos)
-    params, ps, cl, eos, cold = setup_fluid(tgt, eos; h = 0.05, ha = HA, L = 0.6)
-    N = params.N;  rngs = make_phys_rng(N, 1000seed + 1);  rng = Xoshiro(1000seed + 2)
+    params, ps, cl, cold = setup_fluid(tgt, eos; h = 0.05, ha = HA, L = 0.6, seed)
+    N = params.N;  rngs = rng_streams(seed, :particles, N);  rng = rng_stream(seed, :sweeps)
     p = ps[1];  V = p.V;  w = tgt.w0;  T = tgt.Trel0;  eq = N * V * w * T
     seed == 1 && @printf("%-7s h/a=%.1f η/s=%.2f s_a=%.1f  thermal |δv| per component=%.3f\n", kind, HA, ETAS, p.s, sqrt(T / (V * w)))
-    initial_state!(ps, params, cl, eos, START; rng = Xoshiro(1000seed + 3),   # SR_START (default hot), at the target state
-                   bath = tgt.bath, totals = cold)
+    start_run!(ps, params, cl, eos, tgt, cold, START; seed)   # SR_START (default hot), at the target state
     dt = DTF * 0.5 * compute_dt(ps, params, eos; mode=:viscous)
     nsteps = ceil(Int, TEND / dt)
     Lx, Ly = params.L;  nmx = round(Int, Lx / params.a / 2);  nmy = round(Int, Ly / params.a / 2)

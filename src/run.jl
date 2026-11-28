@@ -4,33 +4,70 @@
 # ── The fluid ────────────────────────────────────────────────────────────────
 # The fluid at the target state tgt (target_state, measure.jl) on the hexagonal lattice: S = γ s_rel,0, M0 = w0 γ² v.
 # (The jitter of the sites is for tests, setup_ic; a production run samples the positions by the hmc start: docs/module_plan.tex,
-# "The jitter".)  seed is SimParams.seed.
+# "The jitter".)  seed is the realization's; SimParams.seed is the seed of its stream :lattice (rng.jl), unused without jitter.
 #
-# Returns (params, ps, cl, eos, cold), cold the totals of the lattice as set up (cold_totals).
-function setup_fluid(tgt, eos; h, ha, L, seed = 42)
-    params, ps, cl, eos = setup_ic(h, ha, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L, lattice = :hex, seed)
+# Returns (params, ps, cl, cold), cold the totals of the lattice as set up (cold_totals).
+function setup_fluid(tgt, eos; h, ha, L, seed)
+    params, ps, cl, _ = setup_ic(h, ha, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L, lattice = :hex, seed = stream_seed(seed, :lattice))
     cold = cold_totals(ps, params, cl, eos)
-    return params, ps, cl, eos, cold
+    return params, ps, cl, cold
 end
 
 # ── The start ────────────────────────────────────────────────────────────────
-# SR_START (docs/focus_plan.tex Q9): cold and hot (initial_state!, measure.jl), or hmc: the draw at the target's β^μ, then hybrid
-# Monte Carlo (hmc_equilibrate!, hmc.jl) with the settings hmc = (n, tau, dtfac, taujit); tau = 0 is √3 L (L/c_s at
-# c_s² = 1/3).  The random numbers: the draw 1000 seed + 6, the chain 1000 seed + 7; the hot draw 1000 seed + 3.
-# Returns the description of the start, for the run record.
-function start_run!(ps, params, cl, eos, tgt, cold, start::Symbol; seed, L, hmc = nothing, label = "")
-    start === :hmc || return initial_state!(ps, params, cl, eos, start; rng = Xoshiro(1000seed + 3), bath = tgt.bath, totals = cold)
-    equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1000seed + 6), bath = tgt.bath)
+# SR_START (docs/focus_plan.tex Q9): three starts at the target state tgt (target_state, measure.jl), each with its own random
+# stream of the realization's seed (rng.jl).  Each returns the description of the start, for the run record.
+#
+# cold: the lattice as set up, no fluctuations; the run thermalizes.  For demonstrations.
+function cold_start!(ps, params, cl, eos)
+    update_state!(ps, params, cl, eos)
+    return (type = "cold", what = "the state as set up (uniform, at rest), no fluctuations; the run thermalizes")
+end
+
+# hot: (e_a, m_a) drawn at the target's β^μ (stream :hot), then shifted so that the totals are the cold ones (E, P): cold and hot
+# are on the same shell and must reach the same equilibrium.  For demonstrations.
+function hot_start!(ps, params, cl, eos, tgt, cold; rng)
+    r = equilibrium_init!(ps, params, cl, eos; rng, exact_totals = true, β0 = tgt.β0, β = tgt.β, E = cold.E, M = cold.P)
+    acc = r.acc isa AbstractArray ? sum(r.acc) / length(r.acc) : r.acc
+    return (type = "hot", what = "equilibrium draw of (e_a, m_a) at the requested beta^mu, totals shifted to the cold ones exactly",
+            T0 = r.T, v0 = collect(r.v), E_total = r.E, M_total = collect(r.M), exact_totals = true, nmh = 30,
+            mh_acceptance = acc)
+end
+
+# hmc: the draw at the target's β^μ (stream :hmc_draw), then hybrid Monte Carlo (hmc_equilibrate!, hmc.jl; stream :hmc_chain) with
+# the settings hmc = (n, tau, dtfac, taujit); tau = 0 is √3 L (L/c_s at c_s² = 1/3).  For production.
+function hmc_start!(ps, params, cl, eos, tgt; seed, L, hmc, label = "")
+    equilibrium_init!(ps, params, cl, eos; rng = rng_stream(seed, :hmc_draw), β0 = tgt.β0, β = tgt.β)
     tg = HMCTarget(tgt.β0, tgt.β, params.vol, eos)
     dtH = hmc.dtfac * compute_dt(ps, params, eos; mode = :ideal)
     nH = max(1, round(Int, (hmc.tau > 0 ? hmc.tau : L * sqrt(3)) / dtH))
     th = time()
-    acch = hmc_equilibrate!(ps, params, cl, eos, tg, Xoshiro(1000seed + 7); nupdates = hmc.n, nsteps = nH, dt = dtH, taujit = hmc.taujit)
+    acch = hmc_equilibrate!(ps, params, cl, eos, tg, rng_stream(seed, :hmc_chain); nupdates = hmc.n, nsteps = nH, dt = dtH,
+                            taujit = hmc.taujit)
     @printf("%s: hybrid Monte Carlo, %d updates of %d steps (τ = %.3g), acceptance %.2f, %.0f s\n",
             label, hmc.n, nH, nH * dtH, acch, time() - th)
     return (type = "hmc", what = "equilibrium draw, then hybrid Monte Carlo at the requested beta^mu",
             hmc_updates = hmc.n, hmc_steps = nH, hmc_taujit = hmc.taujit, hmc_dt = dtH, hmc_tau = nH * dtH, hmc_acceptance = acch)
 end
+
+# The start a run asks for (cold: the lattice totals of setup_fluid; L and hmc: the hmc start only).  The retired names eq and
+# thermal stop with a message.
+function start_run!(ps, params, cl, eos, tgt, cold, start::Symbol; seed, L = nothing, hmc = nothing, label = "")
+    if start === :cold
+        return cold_start!(ps, params, cl, eos)
+    elseif start === :hot
+        return hot_start!(ps, params, cl, eos, tgt, cold; rng = rng_stream(seed, :hot))
+    elseif start === :hmc
+        return hmc_start!(ps, params, cl, eos, tgt; seed, L, hmc, label)
+    elseif start in (:eq, :thermal)
+        error("SR_START=$start was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
+              "(hot is the former eq at the requested state; tag pre-prune)")
+    else
+        error("unknown start $start (use cold, hot or hmc)")
+    end
+end
+
+# The streams a start uses, after those of every run (the record lists them: the seed of each).
+start_streams(start::Symbol) = (:particles, :sweeps, :lattice, (start === :hot ? (:hot,) : start === :hmc ? (:hmc_draw, :hmc_chain) : ())...)
 
 # ── The state of a run ───────────────────────────────────────────────────────
 # Everything a run carries from step to step: the particles and the random numbers, the recorders and the series, the running

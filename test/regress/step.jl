@@ -23,7 +23,9 @@ function run_case(; L = 0.6, nsteps = 12, cache = get(ENV, "SR_NOCACHE", "0") ==
     params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 1e5, (x, y) -> SVector(0.0, 0.0); L, lattice=:hex)
     N = params.N;  rngs = make_phys_rng(N, 11);  rng = Xoshiro(12);  dotm = zeros(SVector{2,Float64}, N)
     # the equilibrium draw at the requested state, totals exact (the thermal start was removed, docs/focus_plan.tex Q9)
-    equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(13), exact_totals = true, bath = (1 / trel_of_srel(eos, 1e5), SVector(0.0, 0.0)))
+    β0, β = 1 / trel_of_srel(eos, 1e5), SVector(0.0, 0.0)          # the multipliers: keywords β0, β (a reference before the module: bath)
+    isdefined(Main, :StochSPH) ? equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(13), exact_totals = true, β0, β) :
+                                 equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(13), exact_totals = true, bath = (β0, β))
     dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
     reset_guards!()
     acc = Float64[]
