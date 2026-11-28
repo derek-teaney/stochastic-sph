@@ -1294,6 +1294,8 @@ note in `docs/` with the tables and figures.
   testcheckpoint, testeos_consistency, testrunrecord (no jitter; new checks; 33 settings; src/start.jl), accepted by the owner.
 - Final gate at 80de550 (gate4, against origin/names 428f664): the same as gate3 (unit, physics, load pass; 15 regressions
   bit-identical; the three unit-output diffs identical to the accepted ones).
+- Formatting and readability (6524053 ... f99ac21: JuliaFormatter once, then a pass by hand): gate5, all at f99ac21 vs origin/names on
+  62173652: the same as gate4.  About 4.5 node-hours in all for the module work (62162770 partly, 62173652 3 h).
 - Lessons: a checkpoint from before the module would deserialize Main.RunState as StochSPH.RunState: checkpoints now carry a header
   and old ones stop with a message.  A resume with settings different from the run's stops (SR_OUTDIR, SR_CHECKPOINT_MIN,
   SR_STOP_AFTER exempt).

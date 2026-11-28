@@ -37,7 +37,7 @@ the `.tex`).  Owner: D. Teaney.
   g_eff for comparisons only, no default scale for a non-conformal EOS.  Not bit-identical.
 - `src/` — the library, the module `StochSPH` (`src/load.jl`): `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
   `pointwise.jl`, `positional.jl`, `renorm_split.jl`, `sscheme*.jl`, `viscous.jl`, `setup.jl`, `rng.jl`, `stochastic.jl`,
-  `measure.jl` (the start, the records, the correlators), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
+  `start.jl` (the starts), `measure.jl` (the records, the correlators, the checkpoints), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
   pieces of a run: the fluid, the start, `RunState`, the Strang loop).
 - `examples/equilibrium.jl` — the main driver (equilibrium ensembles for correlators): `RunConfig`, `RunState`, checkpoints.
   `examples/stability.jl`, `hmc_positions.jl`, `eos_measure.jl`, … — other drivers; analysis and plotting scripts next to them.

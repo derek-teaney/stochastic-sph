@@ -448,6 +448,28 @@ After each, \texttt{test/run.sh load} and \texttt{unit} passed (interactive node
 \item Final, \texttt{all} at \texttt{80de550} (node 62173652): the same; the three differences of the unit output identical to those accepted at \texttt{e1ffa7a}.
 \end{itemize}
 
+\paragraph{Formatting and readability} (\Sect{sec:format}), after the final gate.
+\begin{center}
+\begin{tabular}{lp{0.82\linewidth}}
+\toprule
+\texttt{6524053} & \nolinkurl{dev/Project.toml} (JuliaFormatter 2.14.12), \nolinkurl{.JuliaFormatter.toml}; the three tables fenced;
+  \nolinkurl{test/regress/astcmp.jl} extended (below) \\
+\texttt{d9ba3da} & the formatter over \nolinkurl{src/}, \nolinkurl{examples/}, \nolinkurl{test/}; in \nolinkurl{.git-blame-ignore-revs} (\texttt{b477bcd}) \\
+\texttt{f819ee9} & \nolinkurl{src/run.jl} after \nolinkurl{docs/style_example_run.jl} \\
+\texttt{2760e45} & the pass over \nolinkurl{src/} \\
+\texttt{893b067} & the pass over \nolinkurl{examples/} \\
+\texttt{f99ac21} & the pass over \nolinkurl{test/} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The formatter rewrites two things that \nolinkurl{astcmp.jl} saw as changes of code: statements joined with \texttt{;} at top level,
+split onto lines, and the keyword arguments of a call moved after a \texttt{;}.  Both leave the code the same, and
+\nolinkurl{astcmp.jl} now compares modulo them (not in signatures, where the two forms differ); with that, the parsed code of
+the 102 formatted files is unchanged.  The pass by hand changes code (\texttt{if} blocks, named values, one statement per line),
+so its gate is the regression: \texttt{all} at \texttt{f99ac21} (node 62173652), unit, physics and load pass, the 15 regressions
+bit-identical, the unit output with the same three accepted differences.  \nolinkurl{docs/style_example_run.jl} is kept for the
+owner to compare; its header says to delete it once \nolinkurl{src/} is done.
+
 \paragraph{Where the code differs from the plan.}
 \begin{itemize}
 \item The commit is masked in \nolinkurl{test/run.sh} (its comparison of the unit output), not in a separate sed file.
