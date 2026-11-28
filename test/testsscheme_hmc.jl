@@ -1,15 +1,23 @@
-# testsscheme_hmc.jl — the S-scheme in the steps (docs/sscheme_plan.tex, item D, test 7; SPH_RENORM=sscheme at load):
-#   7. hybrid Monte Carlo: the energy error of a trajectory falls as δt², a few updates are accepted, no state without a Hamiltonian;
-#   and the set-up: the labels of setup_ic are those of the target entropy S_func V (pa.St), and pa.V = 1/n_a.
+# testsscheme_hmc.jl — the S-scheme in the steps (docs/sscheme_plan.tex, item D, test 7;
+# SPH_RENORM=sscheme at load):
+#   7. hybrid Monte Carlo: the energy error of a trajectory falls as δt², a few updates are
+#      accepted, no state without a Hamiltonian;
+#   and the set-up: the labels of setup_ic are those of the target entropy S_func V
+#   (pa.St), and pa.V = 1/n_a.
 ENV["SPH_RENORM"] = "sscheme"
-haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+# the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
-const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
+# the exact form is tabulated for c_s² = 1/2 only
+const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 StochSPH.SSCHEME || error("SPH_RENORM=sscheme not set at load")
 
 println("7. hybrid Monte Carlo with SPH_RENORM=sscheme")
@@ -21,7 +29,8 @@ for c2 in CS2S
                                              lattice=:hex, seed=4))
     eSt = maximum(abs(q.St / (Sd * params.vol) - 1) for q in ps)
     eV = maximum(abs(q.V / params.vol - 1) for q in ps)
-    # the label: below S_t in the full form; within a few 1e-3 of S_t in the measure form (Δ^H = 0 at the reference state, V within 2e-3 of it)
+    # the label: below S_t in the full form; within a few 1e-3 of S_t in the measure form
+    # (Δ^H = 0 at the reference state, V within 2e-3 of it)
     lab_ok = StochSPH.SS_MEASURE ? all(abs(q.s - q.St) < 0.02 for q in ps) :
              all(q.s < q.St for q in ps)
     check(eSt < 1e-12 && eV < 2e-3 && lab_ok,

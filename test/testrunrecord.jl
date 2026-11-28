@@ -7,7 +7,10 @@ isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl")
 using .StochSPH
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 nfail = 0
-check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || (global nfail += 1))
+function check(ok, msg)
+    println(ok ? "  ✓ " : "  ✗ FAIL: ", msg)
+    ok || (global nfail += 1)
+end
 
 src(f) = read(joinpath(ROOT, f), String)
 libfiles = [joinpath("src", f)

@@ -1,17 +1,28 @@
-# testsscheme_jacobian.jl — N3 (ii) of docs/sscheme_plan.tex, "Level 1, amended": the ideal step (the generalized leapfrog, src/hmc.jl) at
-# fixed labels preserves the volume of (x, m) space.  The Jacobian of a few steps, by central differences in every coordinate, has
-# determinant one.  The step is symplectic only if v_a and the force (from P_a) are the derivatives of one Hamiltonian H(s, m, V), so this
-# tests the state of the particle in the steps, whatever the form (SPH_SSCHEME_FORM, default measure).  A small system at s_a = 16 after
-# the equilibrium draw (thermal momenta), c_s² = 1/2 and 1/4.
+# testsscheme_jacobian.jl — N3 (ii) of docs/sscheme_plan.tex, "Level 1, amended": the
+# ideal step (the generalized leapfrog, src/hmc.jl) at fixed labels preserves the volume of
+# (x, m) space.  The Jacobian of a few steps, by central differences in every coordinate,
+# has determinant one.
+#
+# The step is symplectic only if v_a and the force (from P_a) are the derivatives of one
+# Hamiltonian H(s, m, V), so this tests the state of the particle in the steps, whatever the
+# form (SPH_SSCHEME_FORM, default measure).
+#
+# A small system at s_a = 16 after the equilibrium draw (thermal momenta), c_s² = 1/2 and
+# 1/4.
 ENV["SPH_RENORM"] = "sscheme"
-haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+# the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
-const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
+# the exact form is tabulated for c_s² = 1/2 only
+const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 
 println("N3 (ii): the Jacobian determinant of the ideal step at fixed labels (form $(StochSPH.SS_FORM))")
 for c2 in CS2S
@@ -33,7 +44,8 @@ for c2 in CS2S
         StochSPH.setx!(ps, params, cl, x)
         StochSPH.setm!(ps, m)
         StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, nsteps; tol=1e-14, maxit=200)
-        xs = [minimum_image(q.x - x0[a], params.L) for (a, q) in enumerate(ps)]     # displacement from x0, no wrap jumps
+        # displacement from x0, no wrap jumps
+        xs = [minimum_image(q.x - x0[a], params.L) for (a, q) in enumerate(ps)]
         return vcat(reduce(vcat, xs), reduce(vcat, [q.m for q in ps]))
     end
     z = vcat(reduce(vcat, [zero(x) for x in x0]), reduce(vcat, m0))

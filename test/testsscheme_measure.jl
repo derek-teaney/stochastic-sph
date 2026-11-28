@@ -1,27 +1,39 @@
-# testsscheme_measure.jl — the measure form of the S-scheme, SPH_SSCHEME_FORM=measure (docs/sscheme_plan.tex, "Level 1, amended", N3;
-# src/sscheme.jl): s = S_t − Δ^H, measure ρ(s) = e^s s^(−b_ρ)(1 − b_ρ/s) on s > b_ρ, b_ρ = D/2 + 1.
-#   1. ∂H/∂s = T_a, ∂H/∂m = v_a, ∂H/∂V = −P_a by central differences of H(s, m, V), to 1e-9;
+# testsscheme_measure.jl — the measure form of the S-scheme, SPH_SSCHEME_FORM=measure
+# (docs/sscheme_plan.tex, "Level 1, amended", N3; src/sscheme.jl): s = S_t − Δ^H, measure
+# ρ(s) = e^s s^(−b_ρ)(1 − b_ρ/s) on s > b_ρ, b_ρ = D/2 + 1.
+#   1. ∂H/∂s = T_a, ∂H/∂m = v_a, ∂H/∂V = −P_a by central differences of H(s, m, V), to
+#      1e-9;
 #   2. the map from the energy inverts the map from the label, and the reverse;
-#   3. reference values of s, H, T_a, v_a, P_a and the weight ln ρ(s) − ln T_a from state_m of examples/sscheme_ref.py (mpmath, A = 1,
-#      F = 1, T_0 at s_rel = 16), to 1e-12 relative;
+#   3. reference values of s, H, T_a, v_a, P_a and the weight ln ρ(s) − ln T_a from state_m
+#      of examples/sscheme_ref.py (mpmath, A = 1, F = 1, T_0 at s_rel = 16), to 1e-12
+#      relative;
 #   4. s − (S_t − Δ_χ − Δ_ℓ + b_ρ ln S_t) is one constant for every state;
-#   5. (N3 i) on a grid of (|m|, V): the label increases with S_t on the domain, the domain is one interval, and the label b_ρ + 1e-6 (just
-#      above the wall) has a state;
+#   5. (N3 i) on a grid of (|m|, V): the label increases with S_t on the domain, the domain
+#      is one interval, and the label b_ρ + 1e-6 (just above the wall) has a state;
 #   6. the weight is −Inf at and below the wall, and a label below it has no state.
 ENV["SPH_SSCHEME_FORM"] = "measure"
 haskey(ENV, "SPH_SSCHEME_BRHO") && delete!(ENV, "SPH_SSCHEME_BRHO")
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
-haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+# the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
-eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)        # A = 1, as the reference script
-StochSPH.sscheme_reference!(16.0, 1.0)                                          # s̄_rel = 16 (T_0 of the reference values); V̄ does not enter at b_ρ = D/2 + 1
-state_St(St, m, V, c) = (r=StochSPH.sscheme_target_entropy(St, m, V, c);
-                         StochSPH.sscheme_state(r[1], r[2], V, c))
+eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)  # A = 1, as the reference script
+
+# s̄_rel = 16 (T_0 of the reference values); V̄ does not enter at b_ρ = D/2 + 1
+StochSPH.sscheme_reference!(16.0, 1.0)
+
+function state_St(St, m, V, c)
+    r = StochSPH.sscheme_target_entropy(St, m, V, c)
+    return StochSPH.sscheme_state(r[1], r[2], V, c)
+end
 Hof(s, m, V, c, St0) = StochSPH.sscheme_from_label(s, m, V, c, St0).H
 d4(f, x, h) = (-f(x + 2h) + 8f(x + h) - 8f(x - h) + f(x - 2h)) / (12h)
 println("b_ρ = ", StochSPH.SS_BRHO)
@@ -133,12 +145,16 @@ for c2 in (0.5, 0.25)
         sts = [state_St(St, mm, V, c) for St in Sts]
         oks = [st.ok for st in sts]
         i0 = findfirst(oks)
-        i0 === nothing && (noroot += 1; continue)
-        all(oks[i0:end]) || (nogap += 1)                                           # the domain is one interval [S*, ∞)
+        if i0 === nothing
+            noroot += 1
+            continue
+        end
+        all(oks[i0:end]) || (nogap += 1)                  # the domain is one interval [S*, ∞)
         ss = [st.s for st in sts[i0:end] if st.ok]
         all(diff(ss) .> 0) || (nonmono += 1)
         Dmin = min(Dmin, minimum(st.D for st in sts[i0:end] if st.ok))
-        r = StochSPH.sscheme_from_label(c.bᵨ + 1e-6, SVector(mm, 0.0), V, c, 10.0)          # just above the wall
+        # just above the wall
+        r = StochSPH.sscheme_from_label(c.bᵨ + 1e-6, SVector(mm, 0.0), V, c, 10.0)
         r.ok || (noroot += 1)
     end
     check(nonmono == 0 && nogap == 0 && noroot == 0,

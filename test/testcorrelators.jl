@@ -1,20 +1,23 @@
 # testcorrelators.jl — does the correlator analysis recover known dynamics?
+#
 # Synthetic transverse modes with a known shear modulus and viscosity,
 #     du = v dt,   dv = (−2γ v − ω0² u) dt + √(4γ) dW,   2γ = νk²,  ω0 = c_t k,
 # (stationary ⟨|v|²⟩ = 1), sampled like the runs (Δt_rec = 0.0173, t = 400, 6 vectors per
-# shell, 8 runs), are put through shell_correlators and fit_oscillator exactly as the run data
-# are.  Two cases: c_t = 0.022 (the measured rigidity) and c_t = 0 (a pure fluid, where the
-# fit must return ω0 ≈ 0 and C = e^{−νk²τ}).
+# shell, 8 runs), are put through shell_correlators and fit_oscillator exactly as the run
+# data are.
+#
+# Two cases: c_t = 0.022 (the measured rigidity) and c_t = 0 (a pure fluid, where the fit
+# must return ω0 ≈ 0 and C = e^{−νk²τ}).
 #
 # Run:  julia --project test/testcorrelators.jl
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 
-const ν = 0.0022;
-const DTR = 0.01732;
-const TEND = 400.0;
-const NRUN = 8;
+const ν = 0.0022
+const DTR = 0.01732
+const TEND = 400.0
+const NRUN = 8
 const NSUB = 4
 const KS = [5.18, 7.36, 10.36]                     # kh = 0.26, 0.37, 0.52
 const NV = 6                                       # vectors per shell

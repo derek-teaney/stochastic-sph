@@ -1,19 +1,30 @@
-# testsplit.jl — the split renormalization, Step 5 (src/renorm_split.jl, SPH_RENORM=split; docs/step5_plan.tex, D):
-#   1. the split adds up to the counterterm of legendre_plan.tex, Δs_lab(u) + Δs_dyn = δln Z_1, to 1e-13;
-#   2. reference values of H(u, m, V) from the model of examples/renorm_quadrature_split.py (V̄ = 1), to 1e-10 relative;
-#   3. the identities of the forward map by central differences of H: ∂H/∂u = pa.T, ∂H/∂m = ẋ, −∂H/∂V = pa.p;
+# testsplit.jl — the split renormalization, Step 5 (src/renorm_split.jl, SPH_RENORM=split;
+# docs/step5_plan.tex, D):
+#   1. the split adds up to the counterterm of legendre_plan.tex,
+#      Δs_lab(u) + Δs_dyn = δln Z_1, to 1e-13;
+#   2. reference values of H(u, m, V) from the model of examples/renorm_quadrature_split.py
+#      (V̄ = 1), to 1e-10 relative;
+#   3. the identities of the forward map by central differences of H: ∂H/∂u = pa.T,
+#      ∂H/∂m = ẋ, −∂H/∂V = pa.p;
 #   4b. the inverse from the particle's label (the votes' warm start) = the cold inverse;
-#   4. the inverse of the forward map is the identity, u(H(u, m, V), m, V) = u, to 3e-12 (the target's solve, eos_newton, to 1e-12);
-#   5. at c_s² = 1/2 (𝒩 = 0) with the sound term off, the vote weight equals that of SPH_RENORM=1 (stochastic.jl, renorm_vote_entropy) to 1e-12;
-#   6. hybrid Monte Carlo: the energy error of a trajectory falls as δt², a few updates are accepted, no failed solves.
+#   4. the inverse of the forward map is the identity, u(H(u, m, V), m, V) = u, to 3e-12
+#      (the target's solve, eos_newton, to 1e-12);
+#   5. at c_s² = 1/2 (𝒩 = 0) with the sound term off, the vote weight equals that of
+#      SPH_RENORM=1 (stochastic.jl, renorm_vote_entropy) to 1e-12;
+#   6. hybrid Monte Carlo: the energy error of a trajectory falls as δt², a few updates are
+#      accepted, no failed solves.
 ENV["SPH_RENORM"] = "split"
-haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+# the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 StochSPH.SPLIT || error("SPH_RENORM=split not set at load")
 StochSPH.SPLIT_VBAR[] = 1.0                                   # as the quadrature script (Δs_dyn = 𝒩 ln(γV))
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
@@ -28,9 +39,14 @@ function target_um(T, v, V, eos)
     return c.n * c.A * V * γ^c.n * T^(c.n - 1), c.n * c.A * V * γ^(c.n + 2) * T^c.n * v
 end
 
-# the constants of the one-loop counterterm δln Z_1 of legendre_plan.tex (k = 2 + 3/(2c_s²), C; were LegendreConsts of src/renorm.jl)
-onel(eos) = (c2=eos.cs2_val; n=1 + 1 / c2; A=c2 * eos.T_scale^(-n);
-             (k=2 + 1.5 / c2, C=1.5 * log(2π * n * A) - 0.5 * log(c2) + 1))
+# the constants of the one-loop counterterm δln Z_1 of legendre_plan.tex (k = 2 + 3/(2c_s²),
+# C; were LegendreConsts of src/renorm.jl)
+function onel(eos)
+    c2 = eos.cs2_val
+    n = 1 + 1 / c2
+    A = c2 * eos.T_scale^(-n)
+    return (k=2 + 1.5 / c2, C=1.5 * log(2π * n * A) - 0.5 * log(c2) + 1)
+end
 println("1. the split adds up to the counterterm")
 for c2 in (0.5, 0.25),
     (T, v, V) in ((3.0, 0.0, 4.0), (3.0, 0.8, 4.0), (1.7, 0.95, 0.5), (0.9, 0.3, 2.0))
@@ -41,7 +57,8 @@ for c2 in (0.5, 0.25),
     γ = 1 / sqrt(1 - v^2)
     q = 1 - c2 * v^2
     u, _ = target_um(T, v, V, eos)
-    Δleg = 2.5 * log(V) + 2.5 * log(γ) + lc.k * log(γ * T) + 0.5 * log(q) + lc.C           # δln Z_1 (legendre_plan.tex)
+    # δln Z_1 (legendre_plan.tex)
+    Δleg = 2.5 * log(V) + 2.5 * log(γ) + lc.k * log(γ * T) + 0.5 * log(q) + lc.C
     Δlab = c.b * log(u) + lc.C - lc.k * c2 * log(c.n * c.A)
     Δdyn = c.N * log(γ * V) + 0.5 * log(q)
     err = abs(Δlab + Δdyn - Δleg) / abs(Δleg)

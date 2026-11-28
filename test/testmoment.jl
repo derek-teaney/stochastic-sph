@@ -1,15 +1,23 @@
-# testmoment.jl — the viscous step with inverse-moment faces (docs/inverse_moment.tex, stage 1), the only viscous step:
-#   1. on the lattice at rest the conditioning vectors are the faces over V_a (𝓜_a = 𝟙, f_ab = 1);
-#   2. disordered stars (jittered lattice, Poisson positions): the closure Σ_b A_ab r_abᵀ = V_a 𝟙 and the zero virial of the
-#      conditioned residual tractions to roundoff, positive weights, Σ_a F_a = 0, momentum conserved by a stochastic step;
+# testmoment.jl — the viscous step with inverse-moment faces (docs/inverse_moment.tex,
+# stage 1), the only viscous step:
+#   1. on the lattice at rest the conditioning vectors are the faces over V_a (𝓜_a = 𝟙,
+#      f_ab = 1);
+#   2. disordered stars (jittered lattice, Poisson positions): the closure
+#      Σ_b A_ab r_abᵀ = V_a 𝟙 and the zero virial of the conditioned residual tractions to
+#      roundoff, positive weights, Σ_a F_a = 0, momentum conserved by a stochastic step;
 #   3. one mode in a moving fluid (v0 = 0.8): K/K_target (test 2 of commonkernel.tex).
-# (The comparisons with :common, its tests 1 and 4, went with the other dissipations: docs/focus_plan.tex, Q5.)
+#
+# (The comparisons with :common, its tests 1 and 4, went with the other dissipations:
+# docs/focus_plan.tex, Q5.)
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 
 function setup(v0; L=0.6, jitter=0.0, ha=2.0, poisson=false)
@@ -33,10 +41,12 @@ function setup(v0; L=0.6, jitter=0.0, ha=2.0, poisson=false)
         return params, ps, cl
     end
 end
-KF(params, ps, cl, β) = (F=zeros(SVector{2,Float64}, length(ps));
-                         K=StochSPH.bond_dissipation(ps, params, cl, eos, β);
-                         StochSPH.bond_dissipative_force!(F, ps, params, cl, eos, β);
-                         (K, F))
+function KF(params, ps, cl, β)
+    F = zeros(SVector{2,Float64}, length(ps))
+    K = StochSPH.bond_dissipation(ps, params, cl, eos, β)
+    StochSPH.bond_dissipative_force!(F, ps, params, cl, eos, β)
+    return (K, F)
+end
 
 println("1. at rest on the lattice: the conditioning vectors are the faces over V_a")
 let
@@ -108,9 +118,9 @@ for (kind, dir) in ((:shear, :x), (:long, :x), (:shear, :y), (:long, :y))
             G = A * e * k'
             θ = sum(ℓ .* G) / Pℓ
             Y = (G + G') / 2 - θ * Pp
-            push!(rs,
-                  K / (0.5 * params.L[1] * params.L[2] * Ta *
-                       (η * tr(ℓ * Y * ℓ * Y) + 0.5 * ζeff * θ^2)))
+            Ktarget = 0.5 * params.L[1] * params.L[2] * Ta *
+                      (η * tr(ℓ * Y * ℓ * Y) + 0.5 * ζeff * θ^2)
+            push!(rs, K / Ktarget)
         end
         out[diss] = rs
     end
@@ -119,5 +129,5 @@ for (kind, dir) in ((:shear, :x), (:long, :x), (:shear, :y), (:long, :y))
     check(abs(out[:moment][1] - 1) < 0.03, "$kind k∥$dir moment: K → target at small kh")
 end
 
-println(ok ? "testmoment: PASS" : "testmoment: FAIL");
+println(ok ? "testmoment: PASS" : "testmoment: FAIL")
 ok || exit(1)

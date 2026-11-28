@@ -4,9 +4,11 @@
 #      huge proposals the guard fires, momentum is conserved and every particle stays
 #      physical
 #   3  in normal runs the guard never fires and the results are unchanged
+#
 # Run:  julia --project test/teststochastic_guard.jl
 using StaticArrays, LinearAlgebra, Printf, Random
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 
@@ -22,7 +24,8 @@ end
 
 println("Test 2: huge proposals — the guard fires, momentum conserved, all states physical")
 let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
-    # low entropy per particle (s_a ≈ 0.2) and a fluid moving at v = 0.6: proposals reach |v| ≥ 1
+    # low entropy per particle (s_a ≈ 0.2) and a fluid moving at v = 0.6: proposals reach
+    # |v| ≥ 1
     params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 3e2,
                                    (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
     w0 = ps[1].e + ps[1].p

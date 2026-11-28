@@ -1,10 +1,16 @@
-# testdims.jl — the physical dimension of a run and the constant-cs² equation of state (docs/dimension.tex):
-#   (1) thermodynamic consistency of ConstantCs2EOS at cs² = 1/2 and 1/3: ds/de = 1/T, dp/dT = s, p ∝ T^(1+1/cs²);
-#   (2) conformal_eos(d) has cs² = 1/d; the default physical dimension is the simulation dimension;
-#   (3) the guard: the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ sim_dim (= 2; the 1D path was removed, focus_plan.tex Q4);
-#   (4) ζ_eff = ζ + 2η(1/2 − 1/d) is ζ at d = 2, floored at ε η (SPH_ZETA_FLOOR) in the stochastic step.
+# testdims.jl — the physical dimension of a run and the constant-cs² equation of state
+# (docs/dimension.tex):
+#   (1) thermodynamic consistency of ConstantCs2EOS at cs² = 1/2 and 1/3: ds/de = 1/T,
+#       dp/dT = s, p ∝ T^(1+1/cs²);
+#   (2) conformal_eos(d) has cs² = 1/d; the default physical dimension is the simulation
+#       dimension;
+#   (3) the guard: the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ sim_dim
+#       (= 2; the 1D path was removed, focus_plan.tex Q4);
+#   (4) ζ_eff = ζ + 2η(1/2 − 1/d) is ζ at d = 2, floored at ε η (SPH_ZETA_FLOOR) in the
+#       stochastic step.
 using StaticArrays, LinearAlgebra, Printf, Random
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 
@@ -60,14 +66,15 @@ dt = compute_dt(ps3, params3, eos; mode=:viscous)
 @assert refuses(() -> stochastic_step!(ps3, params3, cl3, dt, eos; rng=Xoshiro(1),
                                        rngs=rngs3))
 @assert refuses(() -> StochSPH.hmc_update!(ps3, params3, cl3, eos,
-                                           HMCTarget(1.0, SVector(0.0, 0.0), params3.vol,
-                                                     eos), Xoshiro(1); dt=1e-3))
+                                           HMCTarget(1.0, SVector(0.0, 0.0),
+                                                     params3.vol, eos),
+                                           Xoshiro(1); dt=1e-3))
 println("  (3) the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ sim_dim  ✓")
 
 # (4) ζ_eff at d = 2 and d = 3
 ζeff(η, ζ, d) = ζ + 2η * (1 / 2 - 1 / d)
 @assert ζeff(1.0, 0.0, 2) == 0.0 && abs(ζeff(1.0, 0.0, 3) - 1 / 3) < 1e-15
-ε = StochSPH.ZETA_FLOOR;
+ε = StochSPH.ZETA_FLOOR
 @assert ε > 0
 fl(η, ζ, d) = StochSPH.zeta_eff_by_s(ConstantCs2EOS(1 / d, 1.0, η, ζ), d)
 @assert fl(0.2, 0.0, 2) == ε * 0.2                    # ζ = 0: the floor

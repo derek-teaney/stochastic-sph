@@ -1,22 +1,34 @@
-# testpositional.jl — the positional counterterm ω (src/positional.jl; docs/sscheme_plan.tex, "Level 2", items H, I), SPH_POSITIONAL=1, a₂ = 0.3.
-# Run once per scheme: SPH_RENORM=sscheme (default here; ω in the label) or SPH_RENORM=split (ω in the energy):
+# testpositional.jl — the positional counterterm ω (src/positional.jl; docs/sscheme_plan.tex,
+# "Level 2", items H, I), SPH_POSITIONAL=1, a₂ = 0.3.
+#
+# Run once per scheme: SPH_RENORM=sscheme (default here; ω in the label) or
+# SPH_RENORM=split (ω in the energy):
 #   julia --project=. test/testpositional.jl            (sscheme)      SPH_RENORM=split julia --project=. test/testpositional.jl
-#   0. the table: I₀ at the reference values of item H; the interpolant's derivative against a central difference;
-#   1. ∂H/∂(label) = T_a, ∂H/∂m = v_a, −∂H/∂V = P_a by central differences of H with ω on, c_s² = 1/2, 1/4, S_t = 4 to 541, in motion;
+#
+#   0. the table: I₀ at the reference values of item H; the interpolant's derivative against
+#      a central difference;
+#   1. ∂H/∂(label) = T_a, ∂H/∂m = v_a, −∂H/∂V = P_a by central differences of H with ω on,
+#      c_s² = 1/2, 1/4, S_t = 4 to 541, in motion;
 #   2. the inverse (from the energy) of the map from the label, with ω on;
-#   3. (sscheme) N3 (i) with ω: the label increases with S_t on the domain, and the label b_ρ + 1e-6 has a state.
+#   3. (sscheme) N3 (i) with ω: the label increases with S_t on the domain, and the label
+#      b_ρ + 1e-6 has a state.
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "sscheme")
-ENV["SPH_POSITIONAL"] = "1";
+ENV["SPH_POSITIONAL"] = "1"
 ENV["SPH_POSITIONAL_A2"] = "0.3"
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
-const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
+# the exact form is tabulated for c_s² = 1/2 only
+const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
 d4(f, x, h) = (-f(x + 2h) + 8f(x + h) - 8f(x - h) + f(x - 2h)) / (12h)
-StochSPH.POS_H[] = 2.0                                        # V/h² = 1/4 at V = 1, as in the runs (V/h² = 1/N_h = 0.22 at h/a = 2)
+# V/h² = 1/4 at V = 1, as in the runs (V/h² = 1/N_h = 0.22 at h/a = 2)
+StochSPH.POS_H[] = 2.0
 println("scheme: ", StochSPH.SSCHEME ? "sscheme (form $(StochSPH.SS_FORM))" : "split",
         ";  a₂ = ", StochSPH.POS_A2, ", h = ", StochSPH.POS_H[])
 
@@ -34,8 +46,10 @@ end
 if StochSPH.SSCHEME
     eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)
     StochSPH.sscheme_reference!(16.0, 1.0)
-    state_St(St, m, V, c) = (r=StochSPH.sscheme_target_entropy(St, m, V, c);
-                             StochSPH.sscheme_state(r[1], r[2], V, c))
+    function state_St(St, m, V, c)
+        r = StochSPH.sscheme_target_entropy(St, m, V, c)
+        return StochSPH.sscheme_state(r[1], r[2], V, c)
+    end
     Hof(s, m, V, c, St0) = StochSPH.sscheme_from_label(s, m, V, c, St0).H
     println("1. the derivatives of H(s, m, V) with ω")
     for c2 in CS2S,
@@ -47,9 +61,11 @@ if StochSPH.SSCHEME
         st = state_St(St, m, V, c)
         s = st.s
         mv = SVector(m, 0.0)
-        st.ok ||
-            (println(@sprintf("  (c_s² = %.2f, S_t = %.0f: no state, the label is at or below the wall)",
-                              c2, St)); continue)
+        if !st.ok
+            println(@sprintf("  (c_s² = %.2f, S_t = %.0f: no state, the label is at or below the wall)",
+                             c2, St))
+            continue
+        end
         eT = abs(d4(x -> Hof(x, mv, V, c, St), s, 1e-3) / st.Ta - 1)
         vx = d4(x -> Hof(s, SVector(x, 0.0), V, c, St), m, 1e-3 * (1 + m))
         vy = d4(x -> Hof(s, SVector(m, x), V, c, St), 0.0, 1e-3 * (1 + m))
@@ -85,13 +101,17 @@ if StochSPH.SSCHEME
             sts = [state_St(St, mm, V, c)
                    for St in exp.(range(log(0.5), log(2000.0); length=3000))]
             i0 = findfirst(st -> st.ok, sts)
-            i0 === nothing && (bad += 1; continue)
+            if i0 === nothing
+                bad += 1
+                continue
+            end
             ss = [st.s for st in sts[i0:end] if st.ok]
             (all(st -> st.ok, sts[i0:end]) && all(diff(ss) .> 0)) || (bad += 1)
             Dmin = min(Dmin, minimum(st.D for st in sts[i0:end] if st.ok))
-            StochSPH.SS_MEASURE &&
-                (StochSPH.sscheme_from_label(c.bᵨ + 1e-6, SVector(mm, 0.0), V, c, 10.0).ok ||
-                 (bad += 1))
+            if StochSPH.SS_MEASURE
+                StochSPH.sscheme_from_label(c.bᵨ + 1e-6, SVector(mm, 0.0), V, c, 10.0).ok ||
+                    (bad += 1)
+            end
         end
         check(bad == 0,
               @sprintf("c_s² = %.2f: %d cases, %d failing; smallest 𝒟 %.3f", c2, n, bad,

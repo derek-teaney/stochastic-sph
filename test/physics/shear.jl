@@ -1,8 +1,11 @@
 # shear.jl — the shear wave, η/s = 0.02, at kh = 1.4, 0.7, 0.35, h/a = 3 (lib/waves.jl).
+#
 # Hydrodynamics: Γ = (η/s) k²/T_rel.  The SPH wave damps faster, by 21%, 8.5% and 3.4% on
 # 2026-11-12 (the error falls by 2.5 per halving of kh); the tolerances hold that, with a
 # margin.
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level: deterministic waves at s_a ≪ 1, below the label boundary of split
+
+# tree level: deterministic waves at s_a ≪ 1, below the label boundary of split
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "..", "src", "load.jl"));
 using .StochSPH
 include(joinpath(@__DIR__, "lib", "waves.jl"))

@@ -1,9 +1,15 @@
-# testleapfrog_fail.jl — a failed step of the generalized leapfrog (docs/focus_plan.tex Q11; src/hmc.jl generalized_step!).
-# A step 1000 times the acoustic one fails at every depth (the implicit iterations diverge or reach a state without a Hamiltonian):
-#   1. the step is retried as half steps down to Δt/16 (four retries, counted in guards().leapfrog_retries), then a
-#      LeapfrogFailure is thrown, with the reason, and the particles are back at the start of the step;
-#   2. the driver (examples/equilibrium.jl) stops with a nonzero exit, writes <base>_leapfrog_fail.jls (the state at the start of
-#      the step and the failing particles) and marks the record failed with the reason.
+# testleapfrog_fail.jl — a failed step of the generalized leapfrog (docs/focus_plan.tex Q11;
+# src/hmc.jl generalized_step!).
+#
+# A step 1000 times the acoustic one fails at every depth (the implicit iterations diverge
+# or reach a state without a Hamiltonian):
+#   1. the step is retried as half steps down to Δt/16 (four retries, counted in
+#      guards().leapfrog_retries), then a LeapfrogFailure is thrown, with the reason, and
+#      the particles are back at the start of the step;
+#   2. the driver (examples/equilibrium.jl) stops with a nonzero exit, writes
+#      <base>_leapfrog_fail.jls (the state at the start of the step and the failing
+#      particles) and marks the record failed with the reason.
+#
 # (That a step that does not fail is unchanged is the regression's: bit-identical runs.)
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization, TOML
@@ -11,7 +17,10 @@ isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl")
 using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 
 println("1. the retries and the failure")
 let eos = conformal_eos(2; η_by_s=0.2)
@@ -53,8 +62,12 @@ let out = mktempdir(get(ENV, "SR_TMP", tempdir()))
     p = run(pipeline(ignorestatus(cmd); stdout=devnull, stderr=devnull))
     check(p.exitcode != 0, "nonzero exit ($(p.exitcode))")
     f = joinpath(out, "equilibrium_lf_r1_leapfrog_fail.jls")
-    check(isfile(f) && (d=deserialize(f); d.step == 1 && !isempty(d.x) && d.dt > 0),
-          "the state at the start of the step saved")
+    saved = false
+    if isfile(f)
+        d = deserialize(f)
+        saved = d.step == 1 && !isempty(d.x) && d.dt > 0
+    end
+    check(saved, "the state at the start of the step saved")
     rec = joinpath(out, "equilibrium_lf_r1.toml")
     o = isfile(rec) ? get(TOML.parsefile(rec), "outcome", Dict()) : Dict()
     check(get(o, "failed", false) == true && occursin("step 1", get(o, "reason", "")) &&
@@ -62,5 +75,5 @@ let out = mktempdir(get(ENV, "SR_TMP", tempdir()))
           "the record is marked failed with the reason: $(get(o, "reason", "?"))")
     rm(out; recursive=true)
 end
-println(ok ? "testleapfrog_fail: PASS" : "testleapfrog_fail: FAIL");
+println(ok ? "testleapfrog_fail: PASS" : "testleapfrog_fail: FAIL")
 ok || exit(1)

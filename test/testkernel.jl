@@ -21,7 +21,7 @@ fig, (ax1, ax2) = subplots(1, 2; figsize=(11, 4))
 # ── left: kernel ──────────────────────────────────────────────────────────────
 ax1.plot(rv, w)
 ax1.axvline(2h; color="gray", linestyle="--", label="support 2h")
-ax1.set_xlabel("r");
+ax1.set_xlabel("r")
 ax1.set_ylabel("W(r, h)")
 ax1.set_title("Wendland C2 kernel  (h = $h)")
 ax1.legend()
@@ -35,7 +35,7 @@ ax2.plot(rv, gy_diag; label=L"\partial_y W,\; \mathbf{r}=r(\hat{x}+\hat{y})/\sqr
          linestyle=":")
 ax2.axhline(0.0; color="gray", linewidth=0.8)
 ax2.axvline(2h; color="gray", linestyle="--")
-ax2.set_xlabel("r");
+ax2.set_xlabel("r")
 ax2.set_ylabel("gradient component")
 ax2.set_title("∇W components")
 ax2.legend(; fontsize=8)

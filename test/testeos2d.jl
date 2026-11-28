@@ -1,4 +1,5 @@
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 using LinearAlgebra, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
@@ -42,7 +43,11 @@ function momentum_at(S::Float64, v::Float64, θ::Float64)
     end
     for _ in 1:200
         mid = (lo + hi) / 2
-        srel(eos, mid) * γ < S ? (lo = mid) : (hi = mid)
+        if srel(eos, mid) * γ < S
+            lo = mid
+        else
+            hi = mid
+        end
     end
     e = (lo + hi) / 2
     m = (e + pressure(eos, e)) * γ^2 * v
@@ -166,7 +171,8 @@ let
     G, _ = StochSPH.eos_wgamma(w, sqrt(M[1]^2 + M[2]^2))    # G = w γ, with M = w γ² v
     γ = G / w
     v = M * (w / G^2)
-    fw = StochSPH.particle_forward(pa.s, S, M, pa.e, eos; γ0=pa.γ)   # the forward map: H/S, F/S (no longer fields)
+    # the forward map: H/S, F/S (no longer fields)
+    fw = StochSPH.particle_forward(pa.s, S, M, pa.e, eos; γ0=pa.γ)
     F_over_S_check = dot(v, M / S) / S - pa.p / S^2
     H_over_S_check = (w * γ^2 - pa.p) / S
     T_check = w / S

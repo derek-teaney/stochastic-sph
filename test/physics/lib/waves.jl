@@ -1,15 +1,20 @@
 # waves.jl — the plane-wave harness of the physics tests (test/physics/*.jl).
 #
 # A conformal fluid at rest (entropy density s0, hexagonal lattice, periodic box Lx = L, Ly
-# from the lattice) with one plane wave of wave vector k = 2π (nx/Lx, ny/Ly) (periodic in both
-# directions).  The full deterministic step (generic_step!: viscous half steps around the
-# leapfrog) evolves it, and the Fourier mode of the particle momenta along e,
+# from the lattice) with one plane wave of wave vector k = 2π (nx/Lx, ny/Ly) (periodic in
+# both directions).
+#
+# The full deterministic step (generic_step!: viscous half steps around the leapfrog)
+# evolves it, and the Fourier mode of the particle momenta along e,
 #     c(t) = Σ_a (m_a·e) e^{−i k·x_a},   e = k̂ (sound) or k̂⊥ (shear),
-# is recorded every step and fitted to c(t) = c₀ e^{−iωt − Γt}: ω from the slope of its phase,
-# Γ from the slope of log|c|.  These are compared with linearized hydrodynamics
-# (physical dimension d = phys_dim of the run, = 2 by default since dimfix; cs² = 1/d by default):
+# is recorded every step and fitted to c(t) = c₀ e^{−iωt − Γt}: ω from the slope of its
+# phase, Γ from the slope of log|c|.
+#
+# These are compared with linearized hydrodynamics (physical dimension d = phys_dim of the
+# run, = 2 by default since dimfix; cs² = 1/d by default):
 #     sound   ω = √(c_s²k² − (Γ_s k²/2)²),   Γ = Γ_s k²/2,   Γ_s = (2(1 − 1/d) η/s + ζ/s)/T_rel
 #     shear   ω = 0,                          Γ = (η/s) k²/T_rel
+#
 # The sound wave starts as the exact damped eigenmode (testsound_viscous.jl), so c(t) is one
 # exponential; h is set from the requested kh, with h/a fixed.
 using TOML
@@ -90,9 +95,9 @@ function wave_report(name, rs)
     if !isempty(out)
         mkpath(out)
         open(joinpath(out, name * ".toml"), "w") do io
-            TOML.print(io,
-                       Dict("run" => [Dict(string(k) => (v isa Symbol ? string(v) : v)
-                                           for (k, v) in pairs(r)) for r in rs]))
+            runs = [Dict(string(k) => (v isa Symbol ? string(v) : v) for (k, v) in pairs(r))
+                    for r in rs]
+            TOML.print(io, Dict("run" => runs))
         end
     end
     return rs
@@ -100,6 +105,12 @@ end
 
 # checks: print each, count failures; exit 1 at the end if any failed
 const NFAIL = Ref(0)
-check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || (NFAIL[] += 1); ok)
-finish(name) = (println(NFAIL[] == 0 ? "$name: PASS" : "$name: $(NFAIL[]) FAILED");
-                NFAIL[] == 0 || exit(1))
+function check(ok, msg)
+    println(ok ? "  ✓ " : "  ✗ FAIL: ", msg)
+    ok || (NFAIL[] += 1)
+    return ok
+end
+function finish(name)
+    println(NFAIL[] == 0 ? "$name: PASS" : "$name: $(NFAIL[]) FAILED")
+    return NFAIL[] == 0 || exit(1)
+end

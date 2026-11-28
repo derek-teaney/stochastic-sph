@@ -1,22 +1,30 @@
-# testmeasure.jl — the integration measure, Liouville (docs/equilibrium_positions.tex, Appendix A):
-#   1. the vote entropy is S_a − ln T_a, T_a = ∂e_a/∂s_a the bare temperature (finite differences);
+# testmeasure.jl — the integration measure, Liouville (docs/equilibrium_positions.tex,
+# Appendix A):
+#   1. the vote entropy is S_a − ln T_a, T_a = ∂e_a/∂s_a the bare temperature (finite
+#      differences);
 #   4. a stochastic step runs and leaves the true entropies S_a(e_a, m_a) in the particles.
-# (Test 3 compared the Einstein and the Liouville starts, test 2 the defaults of the measure and the ideal step: both options were
-# removed on 2026-11-27, docs/focus_plan.tex Q2, Q6.)
+#
+# (Test 3 compared the Einstein and the Liouville starts, test 2 the defaults of the measure
+# and the ideal step: both options were removed on 2026-11-27, docs/focus_plan.tex Q2, Q6.)
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 
 println("1. vote entropy")
 e, m, V = 2.0, SVector(0.3, -0.1), 0.7
-S = particle_entropy(e, m, V, eos);
+S = particle_entropy(e, m, V, eos)
 δ = 1e-6
-T = 2δ / (particle_entropy(e + δ, m, V, eos) - particle_entropy(e - δ, m, V, eos))     # ∂e/∂s at fixed m, V
+# ∂e/∂s at fixed m, V
+T = 2δ / (particle_entropy(e + δ, m, V, eos) - particle_entropy(e - δ, m, V, eos))
 check(abs(StochSPH.vote_entropy(e, m, V, eos) - (S - log(T))) < 1e-8,
       @sprintf("S − ln T: %.10f vs %.10f", StochSPH.vote_entropy(e, m, V, eos), S - log(T)))
 
@@ -44,5 +52,5 @@ let
                    err))
 end
 
-println(ok ? "testmeasure: PASS" : "testmeasure: FAIL");
+println(ok ? "testmeasure: PASS" : "testmeasure: FAIL")
 ok || exit(1)

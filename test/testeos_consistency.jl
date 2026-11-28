@@ -18,7 +18,8 @@
 #
 # Run:  julia --project test/testeos_consistency.jl
 using StaticArrays, LinearAlgebra, Printf
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 
@@ -47,9 +48,13 @@ for (e, vx, vy) in ((1.0, 0.1, 0.0), (1.0, 0.3, 0.2), (2.0, 0.6, 0.0), (0.5, 0.0
     for (k, M) in enumerate((w * γ^2 * v, w * γ * v))
         pa = solved(S, M, e)
         vout = pa.v
-        de, dv, dε = abs(pa.e - e) / e, norm(vout - v), abs(pa.H * S - ε) / ε
+        de = abs(pa.e - e) / e
+        dv = norm(vout - v)
+        dε = abs(pa.H * S - ε) / ε
         push!(out, @sprintf("Δe/e=%.1e Δv=%.1e Δε/ε=%.1e", de, dv, dε))
-        k == 1 && max(de, dv, dε) > 1e-10 && (global ok = false)
+        if k == 1 && max(de, dv, dε) > 1e-10
+            global ok = false
+        end
     end
     @printf("   %-6.2f %-6.2f | %-34s | %-34s\n", e, norm(v), out[1], out[2])
 end
@@ -63,7 +68,10 @@ for Mx in (0.0, 0.05, 0.1, 0.2, 0.3)
     pa = solved(S0, M, e_rest)
     e0 = pa.e
     d = 1e-6
-    hof(S, M) = (q=solved(S, M, e0); q.H * S)
+    function hof(S, M)
+        q = solved(S, M, e0)
+        return q.H * S
+    end
     dhdM = (hof(S0, M + SVector(d, 0.0)) - hof(S0, M - SVector(d, 0.0))) / (2d)
     dhdS = (hof(S0 + d, M) - hof(S0 - d, M)) / (2d)
     v = pa.v[1]
@@ -71,7 +79,9 @@ for Mx in (0.0, 0.05, 0.1, 0.2, 0.3)
     rS = abs(dhdS - pa.T) / pa.T
     @printf("   M=%.2f  u=%.3f:  ∂h/∂M=%.6f  v=%.6f  (rel %.1e)   ∂h/∂S=%.6f  T=%.6f  (rel %.1e)\n",
             Mx, v * pa.γ, dhdM, v, Mx == 0 ? 0.0 : rM, dhdS, pa.T, rS)
-    Mx > 0 && (rM > 1e-5 || rS > 1e-5) && (global ok = false)
+    if Mx > 0 && (rM > 1e-5 || rS > 1e-5)
+        global ok = false
+    end
 end
 
 # ── 3  Hamiltonian velocity on particles ──────────────────────────────────────
@@ -80,8 +90,11 @@ params, ps, cl, eos3 = setup_ic(0.1, 2.5, ConstantCs2EOS(1/3, 1.0, 0.0, 0.0), (x
                                 (x, y) -> SVector(0.4 * sin(2π * x), 0.2 * cos(2π * y));
                                 L=1.0, lattice=:hex)
 update_state!(ps, params, cl, eos3)
-Hof(ps) = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos3);
-           sum(p.H for p in ps))
+function Hof(ps)
+    particle_volumes!(ps, params, cl)
+    update_thermodynamics!(ps, eos3)
+    return sum(p.H for p in ps)
+end
 for a in (1, length(ps) ÷ 4, length(ps) ÷ 2)
     d = 1e-6
     q = deepcopy(ps)
@@ -102,7 +115,9 @@ for a in (1, length(ps) ÷ 4, length(ps) ÷ 2)
     rs = abs(dHds - ps[a].T) / ps[a].T
     @printf("   a=%4d |v|=%.3f:  ∂H/∂m_x=%.6f  ẋ_x=%.6f  (rel %.1e)   ∂H/∂s=%.6f  T=%.6f  (rel %.1e)\n",
             a, norm(ps[a].v), dHdm, ps[a].v[1], rm, dHds, ps[a].T, rs)
-    (rm > 1e-5 || rs > 1e-5) && (global ok = false)
+    if rm > 1e-5 || rs > 1e-5
+        global ok = false
+    end
 end
 
 println()

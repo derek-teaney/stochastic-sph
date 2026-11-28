@@ -137,7 +137,8 @@ println("Test 1: 20 random particles,  L=10  h=1  (5×5 grid)")
 println("=" ^ 55)
 
 L, h = 10.0, 1.0
-rng = MersenneTwister(42)          # (the global RNG of sph.jl, seeded 42, until docs/focus_plan.tex Q10: the same numbers)
+# (the global RNG of sph.jl, seeded 42, until docs/focus_plan.tex Q10: the same numbers)
+rng = MersenneTwister(42)
 particles1 = [Particle(SVector(rand(rng)*L, rand(rng)*L), 1.0) for _ in 1:20]
 
 cl1 = CellList2D(SVector(L, L), h, length(particles1))

@@ -1,25 +1,31 @@
 # testeqstart.jl — the equilibrium start with energy fluctuations (docs/eqstart.tex,
 # equilibrium_init! in src/measure.jl).
 #
-#   A. One particle: the sampler against direct quadrature of its target exp[S_a(e,m) − ln T_a − β⁰e + β·m] (the Liouville
-#      measure; exp[S_a − β⁰e + β·m] until the Einstein measure was removed, docs/focus_plan.tex Q2),
-#      at rest and moving, at small and large entropy per particle; the most probable
-#      state is stationary.
-#   B. A lattice at the target state (target_state) with exact_totals = true: totals E, M exact; the averages at the target's
-#      β^μ equal the totals of the lattice to O(1/s_a); spread over particles = the exact single-particle covariance.
-#   E. Canonical: over many configurations the totals (E, P) fluctuate about their averages at the target's β^μ
-#      with the covariance N·C_a (the global susceptibility).
-# (Until docs/focus_plan.tex Q9 the β^μ were solved from the totals, beta_from_averages, and D compared the thermal start.)
+#   A. One particle: the sampler against direct quadrature of its target
+#      exp[S_a(e,m) − ln T_a − β⁰e + β·m] (the Liouville measure; exp[S_a − β⁰e + β·m]
+#      until the Einstein measure was removed, docs/focus_plan.tex Q2), at rest and moving,
+#      at small and large entropy per particle; the most probable state is stationary.
+#   B. A lattice at the target state (target_state) with exact_totals = true: totals E, M
+#      exact; the averages at the target's β^μ equal the totals of the lattice to O(1/s_a);
+#      spread over particles = the exact single-particle covariance.
+#   E. Canonical: over many configurations the totals (E, P) fluctuate about their averages
+#      at the target's β^μ with the covariance N·C_a (the global susceptibility).
+# (Until docs/focus_plan.tex Q9 the β^μ were solved from the totals, beta_from_averages, and
+# D compared the thermal start.)
 #   C. Consistency with the SPH representation after re-smoothing (reported).
 #   D. A short coupled run from this start (reported).
 #
 # Run:  julia --project test/testeqstart.jl
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 const ROOT = joinpath(@__DIR__, "..")
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"));
 using .StochSPH
-check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || error(msg))
+function check(ok, msg)
+    println(ok ? "  ✓ " : "  ✗ FAIL: ", msg)
+    ok || error(msg)
+end
 const eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 
 # ── A. One particle ──────────────────────────────────────────────────────────
@@ -98,7 +104,9 @@ end
 
 # ── B. A lattice ─────────────────────────────────────────────────────────────
 println("\nB. Lattice, h/a = 2, box 0.6")
-# a uniform lattice at the target state s_rel,0 = S0 moving along x (src/measure.jl target_state): S = γ S0, M = w0 γ² v;
+# a uniform lattice at the target state s_rel,0 = S0 moving along x (src/measure.jl
+# target_state): S = γ S0, M = w0 γ² v;
+#
 # vbg is the speed of the uniform state before the draw
 function lattice(v; S0=1e6, seed=1, exact_totals=true)
     tgt = target_state(S0, v, eos)
@@ -127,13 +135,15 @@ for v in (0.0, 0.3)
     @printf("    averages at the target's β / totals − 1: E %+.2e, M_x %+.2e (1/s_a = %.1e)\n",
             avg[1] / E0 - 1,
             v == 0 ? avg[2] / E0 : avg[2] / M0[1] - 1, 1 / sa)
-    # (the canonical mean lies above the most probable state, the lattice, by a few T per particle: about 8/s_a in E here)
+    # (the canonical mean lies above the most probable state, the lattice, by a few T per
+    # particle: about 8/s_a in E here)
     check(abs(avg[1] / E0 - 1) < 20 / sa &&
               norm(SVector(avg[2], avg[3]) - M0) < 20 / sa * norm(SVector(E0, M0[1])),
           "the averages at the target's β reproduce the totals of the lattice to O(1/s_a)")
     check(r.acc > 0.4, "acceptance > 0.4 (30 independence steps: unmixed chains ~ 0.6^30)")
     # spread over particles against the single-particle covariance
-    C = StochSPH.particle_moments(r.V[1], r.β0, r.β, eos).cov            # exact single-particle covariance
+    # exact single-particle covariance
+    C = StochSPH.particle_moments(r.V[1], r.β0, r.β, eos).cov
     X = [SVector(r.e[a], m[a][1], m[a][2]) for a in 1:N]
     μ = mean(X)
     Cs = sum((x - μ) * (x - μ)' for x in X) / (N - 1)
@@ -206,13 +216,14 @@ end
 # ── D. A short coupled run from this start ───────────────────────────────────
 println("\nD. Coupled run (leapfrog + stochastic step), t = 3: particle-energy variance over time")
 for start in (:equilibrium_init,)
-    params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0);
-                                 L=0.6, lattice=:hex)
+    params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6,
+                                 (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
     update_state!(ps, params, cl, eos)
     E0 = sum(particle_energy(p, eos) for p in ps)
     tgt = target_state(1e6, 0.0, eos)
+    # for the reference variance
     r = equilibrium_init!(deepcopy(ps), params, deepcopy(cl), eos; rng=Xoshiro(9),
-                          β0=tgt.β0, β=tgt.β)   # for the reference variance
+                          β0=tgt.β0, β=tgt.β)
     vref = var(r.e)
     equilibrium_init!(ps, params, cl, eos; rng=Xoshiro(3), exact_totals=true, β0=tgt.β0,
                       β=tgt.β)

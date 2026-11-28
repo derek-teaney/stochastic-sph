@@ -1,17 +1,24 @@
-# testpositional_steps.jl — the steps with the positional counterterm (SPH_POSITIONAL=1, a₂ = SPH_POSITIONAL_A2, default 0), for the scheme
-# of SPH_RENORM (sscheme, the default here, or split), c_s² = 1/2, 1/4, at s_a = 16, h/a = 2:
-#   1. N3 (ii): the Jacobian determinant of two steps of the generalized leapfrog at fixed labels is one (168 particles, after the equilibrium
-#      draw): the forces with ω are the derivatives of one Hamiltonian;
-#   2. N3 (iii): 20 hybrid Monte Carlo updates of length 0.6/c_s (N = 672): most accepted, none leaves the domain.
+# testpositional_steps.jl — the steps with the positional counterterm (SPH_POSITIONAL=1,
+# a₂ = SPH_POSITIONAL_A2, default 0), for the scheme of SPH_RENORM (sscheme, the default
+# here, or split), c_s² = 1/2, 1/4, at s_a = 16, h/a = 2:
+#   1. N3 (ii): the Jacobian determinant of two steps of the generalized leapfrog at fixed
+#      labels is one (168 particles, after the equilibrium draw): the forces with ω are the
+#      derivatives of one Hamiltonian;
+#   2. N3 (iii): 20 hybrid Monte Carlo updates of length 0.6/c_s (N = 672): most accepted,
+#      none leaves the domain.
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "sscheme")
 ENV["SPH_POSITIONAL"] = "1"
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
-const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
+# the exact form is tabulated for c_s² = 1/2 only
+const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 println("scheme ",
         StochSPH.SSCHEME ? "sscheme ($(StochSPH.SS_FORM), b_ρ = $(StochSPH.SS_BRHO))" :
         StochSPH.SPLIT ? "split" : "other", ", ω on, a₂ = ", StochSPH.POS_A2)
@@ -35,9 +42,8 @@ for c2 in CS2S
         StochSPH.setx!(ps, params, cl, x)
         StochSPH.setm!(ps, m)
         StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, 2; tol=1e-14, maxit=200)
-        return vcat(reduce(vcat,
-                           [minimum_image(q.x - x0[a], params.L)
-                            for (a, q) in enumerate(ps)]), reduce(vcat, [q.m for q in ps]))
+        xs = [minimum_image(q.x - x0[a], params.L) for (a, q) in enumerate(ps)]
+        return vcat(reduce(vcat, xs), reduce(vcat, [q.m for q in ps]))
     end
     unpack(z) = ([x0[a] + SVector(z[2a-1], z[2a]) for a in 1:N],
                  [SVector(z[2N+2a-1], z[2N+2a]) for a in 1:N])
@@ -76,11 +82,12 @@ for c2 in CS2S
     end
     ν = [StochSPH.positional_omega(q.St / (1 + 1 / c2), q.V).ν
          for q in ps if StochSPH.SSCHEME]
+    detail = StochSPH.SSCHEME ?
+             @sprintf("; ν_* of the particles %.3f to %.3f, smallest label %.3f",
+                      minimum(ν), maximum(ν), minimum(q.s for q in ps)) : ""
     check(nexit == 0 && nacc >= 16,
           @sprintf("c_s² = %.2f: %d of 20 accepted, %d left the domain%s", c2, nacc, nexit,
-                   StochSPH.SSCHEME ?
-                   @sprintf("; ν_* of the particles %.3f to %.3f, smallest label %.3f",
-                            minimum(ν), maximum(ν), minimum(q.s for q in ps)) : ""))
+                   detail))
 end
 ok || error("testpositional_steps: failures")
 println("testpositional_steps: all passed")

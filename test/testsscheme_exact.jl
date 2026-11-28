@@ -1,38 +1,61 @@
-# testsscheme_exact.jl — the exact form of the S-scheme, SPH_SSCHEME_FORM=exact (src/sscheme_exact.jl; docs/sscheme_plan.tex, "The exact form",
-# step X2).  The label is the exact count of states, s = s_min + ln A + g(ln S_t, θ), with ℓ = ln g from the table of examples/exact_count.py (c_s² = 1/2).
-#   1. the interpolant against the exact count (mpmath) at 85 points off the grid (src/tables/exact_lng_c05_check.csv): g, g_x, g_θ;
-#   2. the edges of the table (ℓ linear outside) are continuous; g_θ = 0 at θ = 0; above S_t = 600 the label is S_1loop + c(a)/S_t;
-#   3. ∂H/∂s = T_a, ∂H/∂m = v_a, ∂H/∂V = −P_a by central differences of H(s, m, V), S_t = 0.5 to 2000, at rest and in motion;
+# testsscheme_exact.jl — the exact form of the S-scheme, SPH_SSCHEME_FORM=exact
+# (src/sscheme_exact.jl; docs/sscheme_plan.tex, "The exact form", step X2).
+#
+# The label is the exact count of states, s = s_min + ln A + g(ln S_t, θ), with ℓ = ln g
+# from the table of examples/exact_count.py (c_s² = 1/2).
+#
+#   1. the interpolant against the exact count (mpmath) at 85 points off the grid
+#      (src/tables/exact_lng_c05_check.csv): g, g_x, g_θ;
+#   2. the edges of the table (ℓ linear outside) are continuous; g_θ = 0 at θ = 0; above
+#      S_t = 600 the label is S_1loop + c(a)/S_t;
+#   3. ∂H/∂s = T_a, ∂H/∂m = v_a, ∂H/∂V = −P_a by central differences of H(s, m, V),
+#      S_t = 0.5 to 2000, at rest and in motion;
 #   4. the map from the energy inverts the map from the label, and the reverse;
-#   5. no fold: 𝒟 = ∂s/∂S_t > 0 and |v_a| < 1 on a grid S_t = 0.5 to 10⁵, θ ≤ 5.2 (the one loop folds at S_t ≲ 3);
+#   5. no fold: 𝒟 = ∂s/∂S_t > 0 and |v_a| < 1 on a grid S_t = 0.5 to 10⁵, θ ≤ 5.2 (the one
+#      loop folds at S_t ≲ 3);
 #   6. the floor: a state at every S_t > 0, its label above ln(A K(n/2)) − 1;
 #   7. at m = 0 the particle has no velocity.
 ENV["SPH_SSCHEME_FORM"] = "exact"
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")     # the maps are called directly
-haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+# the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
+haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
 d4(f, x, h) = (-f(x + 2h) + 8f(x + h) - 8f(x - h) + f(x - 2h)) / (12h)
 
 eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)        # A = 1
-c = StochSPH.SSchemeConsts(eos_A1(0.5));
+c = StochSPH.SSchemeConsts(eos_A1(0.5))
 q = c.q
-state_St(St, m, V) = (r=StochSPH.sscheme_target_entropy(St, m, V, c);
-                      StochSPH.sscheme_state(r[1], r[2], V, c))
-# the state at target entropy S_t and rapidity θ: |m| = S_t T_rel γv, solved by bisection in |m| (the target map takes |m|)
+function state_St(St, m, V)
+    r = StochSPH.sscheme_target_entropy(St, m, V, c)
+    return StochSPH.sscheme_state(r[1], r[2], V, c)
+end
+
+# the state at target entropy S_t and rapidity θ: |m| = S_t T_rel γv, solved by bisection
+# in |m| (the target map takes |m|)
 function state_Stθ(St, θ, V)
     lo, hi = 0.0, 1.0
-    f(m) = (r=StochSPH.sscheme_target_entropy(St, m, V, c); asinh(r[2]))
+    function f(m)
+        r = StochSPH.sscheme_target_entropy(St, m, V, c)
+        return asinh(r[2])
+    end
     while f(hi) < θ
         hi *= 2
     end
     for _ in 1:200
         mid = (lo + hi) / 2
-        f(mid) < θ ? (lo = mid) : (hi = mid)
+        if f(mid) < θ
+            lo = mid
+        else
+            hi = mid
+        end
     end
     return state_St(St, (lo + hi) / 2, V), (lo + hi) / 2
 end
@@ -40,13 +63,15 @@ Hof(s, m, V, St0) = StochSPH.sscheme_from_label(s, m, V, c, St0).H
 
 println("1. the interpolant against the exact count")
 let f = joinpath(@__DIR__, "..", "src", "tables", "exact_lng_c05_check.csv")
-    isfile(f) ||
-        (check(false, "no $f (python3 examples/exact_count.py checkpoints)"); @goto done1)
+    if !isfile(f)
+        check(false, "no $f (python3 examples/exact_count.py checkpoints)")
+        @goto done1
+    end
     rows = [parse.(Float64, split(l, ",")) for l in readlines(f)[2:end]]
     e0 = e1 = e2 = 0.0
     for r in rows
         g, gx, gt = StochSPH.exact_g(r[1], r[2])
-        sc = max(1.0, r[3])                                  # absolute below g = 1 (S_t ≲ 1.5), relative above
+        sc = max(1.0, r[3])                 # absolute below g = 1 (S_t ≲ 1.5), relative above
         e0 = max(e0, abs(g - r[3]) / sc)
         e1 = max(e1, abs(gx - r[4]) / max(1.0, r[4]))
         e2 = max(e2, abs(gt - r[5]) / max(1.0, r[4]))
@@ -73,7 +98,8 @@ let t = StochSPH.ssx_table(), ε = 1e-9
     z = maximum(abs(StochSPH.exact_g(x, 0.0)[3])
                 for x in range(t.x0, t.x0 + (t.nx - 1) * t.dx; length=400))
     check(z == 0.0, @sprintf("g_θ at θ = 0: %.0e", z))
-    # the asymptotic rows: s_exact against S_1loop + c(a)/S_t at S_t = 10⁴ (the full form's label, A = 1)
+    # the asymptotic rows: s_exact against S_1loop + c(a)/S_t at S_t = 10⁴ (the full form's
+    # label, A = 1)
     for θ in (0.0, 2.0)
         st, _ = state_Stθ(1e4, θ, 1.0)
         ENV_s1 = 1e4 -
@@ -122,11 +148,18 @@ end
 
 println("5. no fold")
 let Dmin = Inf, vmax = 0.0, bad = 0, n = 0, where = (0.0, 0.0)
-    for x in range(log(0.5), log(1e5); length=400), θ in range(0, 5.2; length=53)      # θ ≤ 5.2: γ ≤ 100 (SPH_GAMMA_MAX)
+    # θ ≤ 5.2: γ ≤ 100 (SPH_GAMMA_MAX)
+    for x in range(log(0.5), log(1e5); length=400), θ in range(0, 5.2; length=53)
         st, _ = state_Stθ(exp(x), θ, 1.0)
         n += 1
-        st.ok || (bad += 1; continue)
-        st.D < Dmin && (Dmin=st.D; where=(exp(x), θ))
+        if !st.ok
+            bad += 1
+            continue
+        end
+        if st.D < Dmin
+            Dmin = st.D
+            where = (exp(x), θ)
+        end
         vmax = max(vmax, abs(st.va))
     end
     check(bad == 0 && Dmin > 0 && vmax < 1,

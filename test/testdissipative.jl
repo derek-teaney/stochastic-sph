@@ -1,17 +1,21 @@
-# testdissipative.jl — the deterministic viscous step, the inverse-moment bond dissipation (src/viscous.jl,
-# docs/inverse_moment.tex), on the energy Hamiltonian:
+# testdissipative.jl — the deterministic viscous step, the inverse-moment bond dissipation
+# (src/viscous.jl, docs/inverse_moment.tex), on the energy Hamiltonian:
 #   1. zero viscosity: the step changes nothing;
 #   2. entropy production ≥ 0 for every particle (a shear wave);
 #   3. momentum conservation, Σ_a F_a = 0;
-#   5. jittered lattice at rest: −Σ b·f = 2K, f = −∂K/∂b by finite differences, and a rigid rotation and a uniform dilation give
-#      no force on an unjittered lattice;
-#   6. moving backgrounds: a linear b-field gives each particle exactly its continuum K_a = V T [η tr(ℓYℓY) + ½ ζ_eff θ²],
-#      and f = −∂K/∂b at v ≠ 0;
-#   7. a jittered, moving background: the same for a linear field, K blind to an added rigid rotation, f = −∂K/∂b.
-# (Until 2026-11-27 the tests ran for the two-level form and the bond form, and test 4 checked the κ tensor of src/legacy/;
-# those went with the other dissipations: docs/focus_plan.tex, Q5.)
+#   5. jittered lattice at rest: −Σ b·f = 2K, f = −∂K/∂b by finite differences, and a rigid
+#      rotation and a uniform dilation give no force on an unjittered lattice;
+#   6. moving backgrounds: a linear b-field gives each particle exactly its continuum
+#      K_a = V T [η tr(ℓYℓY) + ½ ζ_eff θ²], and f = −∂K/∂b at v ≠ 0;
+#   7. a jittered, moving background: the same for a linear field, K blind to an added rigid
+#      rotation, f = −∂K/∂b.
+#
+# (Until 2026-11-27 the tests ran for the two-level form and the bond form, and test 4
+# checked the κ tensor of src/legacy/; those went with the other dissipations:
+# docs/focus_plan.tex, Q5.)
 using StaticArrays, LinearAlgebra, Random, Printf
-haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 
@@ -23,10 +27,13 @@ const cs2v = 1.0 / 3.0
 const s0 = 1.0     # entropy density (per unit area)
 
 # the present state: smoothed densities, thermodynamics and velocities
-current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);
-                                 update_thermodynamics!(ps, eos))
+function current!(ps, params, cl, eos)
+    particle_volumes!(ps, params, cl)
+    return update_thermodynamics!(ps, eos)
+end
 
-# Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test (setup_shear_wave's, with the jitter of setup_ic).
+# Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test (setup_shear_wave's,
+# with the jitter of setup_ic).
 function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)
     k = 4π / L_test
     eos = ConstantCs2EOS(cs2v, T_scale_gluon, η_by_s, 0.0)
@@ -38,7 +45,8 @@ function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)
     return params, particles, cl, eos
 end
 
-# The continuum dissipation of a linear field with gradient Gc (Gc[i,j] = ∂_j b_i) at particle p: V T [η tr(ℓYℓY) + ½ ζ_eff θ²]
+# The continuum dissipation of a linear field with gradient Gc (Gc[i,j] = ∂_j b_i) at
+# particle p: V T [η tr(ℓYℓY) + ½ ζ_eff θ²]
 function K_target(p, Gc, eos, d)
     ℓ, ℓi, P, Pℓ = StochSPH.comoving_structures(p.v, cs2(eos), 2)
     Ta = StochSPH.target_trel(p, eos)
@@ -56,7 +64,8 @@ println("testdissipative.jl — the deterministic viscous step (inverse moment)"
 println("=" ^ 60)
 
 # ── Test 1: Zero viscosity → no force, entropy conserved ─────────────────────
-# (The force itself is not defined at η = 0: the residual's fit has R_a = Σ_b c_ab r rᵀ = 0.  viscous_step! returns first.)
+# (The force itself is not defined at η = 0: the residual's fit has R_a = Σ_b c_ab r rᵀ = 0.
+# viscous_step! returns first.)
 println("\nTest 1: zero viscosity (η=ζ=0) → the step changes nothing")
 let
     params, particles, cl, eos = make_test_ic(0.1; η_by_s=0.0)
@@ -173,8 +182,11 @@ let
 end
 
 # ── Test 6: moving backgrounds reproduce the continuum K ─────────────────────
-# Uniform background velocity v, linear b-field b = Gᵀx with random G.  For each interior particle its share of K must equal
-# the continuum V T [η tr(ℓYℓY) + ½ ζ_eff θ²] of the gradient.  Then f = −∂K/∂b by finite differences at v ≠ 0.
+# Uniform background velocity v, linear b-field b = Gᵀx with random G.  For each interior
+# particle its share of K must equal the continuum V T [η tr(ℓYℓY) + ½ ζ_eff θ²] of the
+# gradient.
+#
+# Then f = −∂K/∂b by finite differences at v ≠ 0.
 println("\nTest 6: moving backgrounds — K_a = V T [η tr(ℓYℓY) + ½ ζ_eff θ²] of a linear field, f = −∂K/∂b")
 let
     # the fits are exact for linear fields ⇒ reproduced to round-off

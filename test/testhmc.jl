@@ -1,13 +1,19 @@
-# testhmc.jl — hybrid Monte Carlo on positions and momenta (src/hmc.jl, docs/equilibrium_positions.tex):
-#   1. reversibility: a trajectory, then the trajectory from its end with the momenta reversed, returns to the start;
+# testhmc.jl — hybrid Monte Carlo on positions and momenta (src/hmc.jl,
+# docs/equilibrium_positions.tex):
+#   1. reversibility: a trajectory, then the trajectory from its end with the momenta
+#      reversed, returns to the start;
 #   2. the energy error of a trajectory of fixed length falls as δt²;
-#   3. a few updates from the lattice: acceptance, heat-bath acceptance, total momentum unchanged by the trajectories.
+#   3. a few updates from the lattice: acceptance, heat-bath acceptance, total momentum
+#      unchanged by the trajectories.
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
-check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
+function check(c, msg)
+    println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
+    global ok &= c
+end
 
 eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 function thermal_state(L; seed=1)
@@ -21,13 +27,13 @@ end
 H(ps, params, cl) = hmc_measure!(ps, params, cl, eos)[1]
 
 params, ps, cl, r = thermal_state(0.3)
-N = params.N;
+N = params.N
 a = params.a
 dt = 0.5 * compute_dt(ps, params, eos; mode=:ideal)
 @printf("N = %d, δt = %.3e, T = %.4g\n", N, dt, r.T)
 
 println("1. reversibility")
-x0 = [q.x for q in ps];
+x0 = [q.x for q in ps]
 m0 = [q.m for q in ps]
 StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, 10)
 for q in ps
@@ -58,9 +64,9 @@ check(errs[1] / errs[2] > 3 && errs[2] / errs[3] > 3,
 println("3. updates from the lattice")
 params, ps, cl, r = thermal_state(0.3; seed=2)
 tg = HMCTarget(r.β0, r.β, params.vol, eos)
-rng = Xoshiro(5);
-nacc = 0;
-hbs = Float64[];
+rng = Xoshiro(5)
+nacc = 0
+hbs = Float64[]
 its = Float64[]
 for n in 1:20
     u = StochSPH.hmc_update!(ps, params, cl, eos, tg, rng; nsteps=10, dt)
@@ -73,5 +79,5 @@ end
 check(nacc >= 10, "acceptance at least 1/2")
 check(sum(hbs) / 20 > 0.3, "heat-bath chains accept")
 
-println(ok ? "testhmc: PASS" : "testhmc: FAIL");
+println(ok ? "testhmc: PASS" : "testhmc: FAIL")
 ok || exit(1)
