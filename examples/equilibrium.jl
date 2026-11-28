@@ -158,7 +158,7 @@ function new_run(seed, eos)
             s_a = P.gamma * P.srel0 * params.vol, T_rel_uniform = Trel, w_uniform = w, T_rel_rest = tgt.Trel0, w_rest = tgt.w0,
             E_cold = cold.E, P_cold = collect(cold.P),
             streams = stream_list(seed, start_streams(CFG.start.start)))   # every random stream of the run, with its seed
-    return RunState(seed, params, ps, cl, rngs, rng; opts,
+    return RunState(seed, params, ps, cl, rngs, rng; opts, unequal_volumes = CFG.start.start === :hmc,
                     rec = Recorder(ks; energies = NU.record_E, x0, L = params.L),
                     prec = ParticleRecorder(ps, params; ks, cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start = merge(head, start))
@@ -191,9 +191,9 @@ function one_realization(seed)
         end
         return :go
     end
-    r = strang_loop!(st, eos; visc = !TESTS.novisc, noham = TESTS.noham, recn = A.rec_every, record = (st, n) -> record_state!(st, n, eos; recn = A.rec_every, refresh = TESTS.novisc || TESTS.noham,
-                                                                        unequal = CFG.start.start === :hmc),
-                     after, failed = (err, n) -> leapfrog_failed(base, err, eos, st, n, wall0 + time() - t0))
+    record(st, n) = record_state!(st, n, eos; recn = A.rec_every, refresh = TESTS.novisc || TESTS.noham)
+    r = strang_loop!(st, eos; visc = !TESTS.novisc, noham = TESTS.noham, recn = A.rec_every, record, after,
+                     failed = (err, n) -> leapfrog_failed(base, err, eos, st, n, wall0 + time() - t0))
     r === :stopped && return
     wall = wall0 + time() - t0;  st.n = st.nsteps
     write_h5(base, st, eos, st.nsteps, wall, true)

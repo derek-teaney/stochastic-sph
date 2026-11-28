@@ -1,5 +1,6 @@
 # run.jl — the pieces of a run of the stochastic scheme (docs/focus_plan.tex Q14), used by examples/equilibrium.jl and the other
-# drivers: the fluid at the target state, the start, the state of a run (what a checkpoint holds), and the Strang loop.
+# drivers: the fluid at the target state, the state of a run (what a checkpoint holds), its records, and the Strang loop.  The start
+# is in start.jl.
 
 # ── The fluid ────────────────────────────────────────────────────────────────
 # The fluid at the target state tgt (target_state, measure.jl) on the hexagonal lattice: S = γ s_rel,0, M0 = w0 γ² v.
@@ -12,62 +13,6 @@ function setup_fluid(tgt, eos; h, ha, L, seed)
     cold = cold_totals(ps, params, cl, eos)
     return params, ps, cl, cold
 end
-
-# ── The start ────────────────────────────────────────────────────────────────
-# SR_START (docs/focus_plan.tex Q9): three starts at the target state tgt (target_state, measure.jl), each with its own random
-# stream of the realization's seed (rng.jl).  Each returns the description of the start, for the run record.
-#
-# cold: the lattice as set up, no fluctuations; the run thermalizes.  For demonstrations.
-function cold_start!(ps, params, cl, eos)
-    update_state!(ps, params, cl, eos)
-    return (type = "cold", what = "the state as set up (uniform, at rest), no fluctuations; the run thermalizes")
-end
-
-# hot: (e_a, m_a) drawn at the target's β^μ (stream :hot), then shifted so that the totals are the cold ones (E, P): cold and hot
-# are on the same shell and must reach the same equilibrium.  For demonstrations.
-function hot_start!(ps, params, cl, eos, tgt, cold; rng)
-    r = equilibrium_init!(ps, params, cl, eos; rng, exact_totals = true, β0 = tgt.β0, β = tgt.β, E = cold.E, M = cold.P)
-    acc = r.acc isa AbstractArray ? sum(r.acc) / length(r.acc) : r.acc
-    return (type = "hot", what = "equilibrium draw of (e_a, m_a) at the requested beta^mu, totals shifted to the cold ones exactly",
-            T0 = r.T, v0 = collect(r.v), E_total = r.E, M_total = collect(r.M), exact_totals = true, nmh = 30,
-            mh_acceptance = acc)
-end
-
-# hmc: the draw at the target's β^μ (stream :hmc_draw), then hybrid Monte Carlo (hmc_equilibrate!, hmc.jl; stream :hmc_chain) with
-# the settings hmc = (n, tau, dtfac, taujit); tau = 0 is √3 L (L/c_s at c_s² = 1/3).  For production.
-function hmc_start!(ps, params, cl, eos, tgt; seed, L, hmc, label = "")
-    equilibrium_init!(ps, params, cl, eos; rng = rng_stream(seed, :hmc_draw), β0 = tgt.β0, β = tgt.β)
-    tg = HMCTarget(tgt.β0, tgt.β, params.vol, eos)
-    dtH = hmc.dtfac * compute_dt(ps, params, eos; mode = :ideal)
-    nH = max(1, round(Int, (hmc.tau > 0 ? hmc.tau : L * sqrt(3)) / dtH))
-    th = time()
-    acch = hmc_equilibrate!(ps, params, cl, eos, tg, rng_stream(seed, :hmc_chain); nupdates = hmc.n, nsteps = nH, dt = dtH,
-                            taujit = hmc.taujit)
-    @printf("%s: hybrid Monte Carlo, %d updates of %d steps (τ = %.3g), acceptance %.2f, %.0f s\n",
-            label, hmc.n, nH, nH * dtH, acch, time() - th)
-    return (type = "hmc", what = "equilibrium draw, then hybrid Monte Carlo at the requested beta^mu",
-            hmc_updates = hmc.n, hmc_steps = nH, hmc_taujit = hmc.taujit, hmc_dt = dtH, hmc_tau = nH * dtH, hmc_acceptance = acch)
-end
-
-# The start a run asks for (cold: the lattice totals of setup_fluid; L and hmc: the hmc start only).  The retired names eq and
-# thermal stop with a message.
-function start_run!(ps, params, cl, eos, tgt, cold, start::Symbol; seed, L = nothing, hmc = nothing, label = "")
-    if start === :cold
-        return cold_start!(ps, params, cl, eos)
-    elseif start === :hot
-        return hot_start!(ps, params, cl, eos, tgt, cold; rng = rng_stream(seed, :hot))
-    elseif start === :hmc
-        return hmc_start!(ps, params, cl, eos, tgt; seed, L, hmc, label)
-    elseif start in (:eq, :thermal)
-        error("SR_START=$start was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
-              "(hot is the former eq at the requested state; tag pre-prune)")
-    else
-        error("unknown start $start (use cold, hot or hmc)")
-    end
-end
-
-# The streams a start uses, after those of every run (the record lists them: the seed of each).
-start_streams(start::Symbol) = (:particles, :sweeps, :lattice, (start === :hot ? (:hot,) : start === :hmc ? (:hmc_draw, :hmc_chain) : ())...)
 
 # ── The state of a run ───────────────────────────────────────────────────────
 # Everything a run carries from step to step: the particles and the random numbers, the recorders and the series, the running
@@ -93,6 +38,7 @@ mutable struct RunState
     grej_r :: Vector{Float64}
     vmax   :: Vector{Float64}                 # the largest particle speed
     opts   :: StochOptions                    # the options of the stochastic step, fixed for the run (saved with the checkpoint)
+    unequal_volumes :: Bool                   # the volumes differ (the hmc start): KE about the mean flow V_a M̄ (record_state!)
     lqs_mean :: Vector{Float64}               # with SPH_HASTINGS: mean and rms of ln q′/q of the proposals, per record window
     lqs_rms  :: Vector{Float64}
     lqr_mean :: Vector{Float64}
@@ -114,10 +60,10 @@ mutable struct RunState
     start  :: NamedTuple                      # the description of the start (the run record's [start])
     ssref  :: Tuple{Float64,Float64}          # the reference state of the S-scheme's measure form
 end
-function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec, nsteps, dt, H0, V, w, T, Trel, start)
+function RunState(seed, params, ps, cl, rngs, rng; opts, unequal_volumes, rec, prec, nsteps, dt, H0, V, w, T, Trel, start)
     f() = Float64[]
     return RunState(seed, params, ps, cl, rngs, rng, zeros(SVector{2,Float64}, params.N), rec, prec, f(), f(), f(), f(),
-                    f(), f(), f(), f(), f(), opts, f(), f(), f(), f(), zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
+                    f(), f(), f(), f(), f(), opts, unequal_volumes, f(), f(), f(), f(), zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
                     0, nsteps, dt, H0, V, w, T, Trel, 0.0, guards(), start, (NaN, NaN))
 end
 
@@ -142,9 +88,9 @@ end
 # since the last record (the acceptances and the fractions rejected by the guard — a state no fluid can have, for the conformal EOS
 # exactly |v| ≥ 1 — and with the Hastings correction the log ratios); the largest particle speed.
 #   refresh  bring the state up to date first (a run without the stochastic or the ideal step: H below needs it);
-#   unequal  the volumes differ (the hmc start): KE is the fluctuation about the mean flow V_a M̄ of each particle, M̄ the mean
-#            momentum density; otherwise about the mean momentum per particle.
-function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool, unequal::Bool)
+# KE: with st.unequal_volumes (the hmc start) the fluctuation about the mean flow V_a M̄ of each particle, M̄ the mean momentum
+# density; otherwise about the mean momentum per particle.
+function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
     (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st;  N = params.N
     refresh && (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))
     u = record!(st.prec, ps, n * dt; cl)                          # pair separation, Bragg peak, g(r), ψ6, N_k
@@ -152,7 +98,7 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool, unequal::
     push!(st.Ht, sum(q.H for q in ps) / H0 - 1)                    # the state is current
     SSCHEME && isnan(st.Ht[end]) &&
         @printf("seed %d: a particle without a state at t = %.4f (sscheme_faillog: %d)\n", st.seed, n * dt, length(sscheme_faillog()))
-    if unequal
+    if st.unequal_volumes
         Md = sum(q.m for q in ps) / sum(q.V for q in ps)
         push!(st.KE, sum((d = q.m - q.V * Md;  dot(d, d)) for q in ps) / (2 * (N - 1) * V * w * T))
     else
