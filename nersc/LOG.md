@@ -1279,3 +1279,6 @@ note in `docs/` with the tables and figures.
 - Branch `names` (e702a15: thermalize! -> update_state!, smooth_to_particles! -> particle_volumes!; f15de63: docs/module_plan.tex), on main
   fc72da7.  Full suite `nersc/unittests.sh` (MODE=all, REF=main): regular 62155842, 1 node, -t 02:00:00, worktree ~/gNames at f15de63,
   $SCRATCH/sph/tests/names_f15de63.  Expected: unit, physics, load pass; the regression bit-identical (names only).
+- Result (62155842, 1 h 17 min): unit, physics, load (82 scripts) pass; step.jl, the equilibrium driver (tree and default; hot, cold, hmc;
+  rest and boost) and the stability driver bit-identical to main.  The job exits 1 on the unit-test output: testcheckpoint differs only in
+  the commit printed in its config line (fc72da7 vs f15de63; printed since focus Q14, not masked by test/run.sh).  The renames are clean.
