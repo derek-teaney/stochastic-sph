@@ -6,7 +6,8 @@
 # (new − old)/σ.
 #   julia --project examples/q9_start_compare.jl $SCRATCH/sph/q9_old $SCRATCH/sph/q9_new
 using Printf, Statistics, LinearAlgebra, StaticArrays
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: read_equilibrium
 const OLD, NEW = ARGS[1], ARGS[2]
 const STATES = ("q9_16_v0", "q9_16_v0.8", "q9_54_v0", "q9_54_v0.8")
 

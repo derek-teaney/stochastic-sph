@@ -11,7 +11,9 @@
 # Environment: HB_SA (comma list of s_a, default "16,54"), HB_V0 ("0,0.8"), HB_DTF (fractions of the viscous dt,
 # "0.5,0.125"), HB_T (run time in units of the viscous dt, default 400), HB_NRUN (8).
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, eos_from_energy, make_phys_rng, particle_energy, particle_entropy,
+                 setting, setup_ic, stochastic_step!, StochOptions, update_state!
 using .StochSPH: stochastic_frozen, vote_entropy     # internals (docs/module_plan.tex)
 
 envlist(k, d) = parse.(Float64, split(get(ENV, k, d), ","))

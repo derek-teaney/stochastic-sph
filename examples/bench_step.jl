@@ -3,7 +3,9 @@
 #   julia -t 1 --project examples/bench_step.jl
 using StaticArrays, LinearAlgebra, Printf, Random
 const ROOT = joinpath(@__DIR__, "..")
-isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, eos_from_energy, leapfrog_step!, make_phys_rng, particle_energy,
+                 particle_entropy, particle_volumes!, setup_ic, stochastic_step!, update_thermodynamics!
 using .StochSPH: build_stars, color_groups, color_sweep!, shifted_cells     # internals (docs/module_plan.tex)
 for ha in (2.0, 2.5)
 eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)

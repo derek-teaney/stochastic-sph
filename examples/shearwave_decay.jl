@@ -19,7 +19,9 @@
 #       SW_HAMS (smoothed,energy,energy_n; energy_n = energy with SPH_VOLUME=number, volume_n.tex)
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs
 using StaticArrays, LinearAlgebra, Printf
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, generic_step!, particle_volumes!, setup_ic, update_state!,
+                 update_thermodynamics!
 
 envf(k, d) = parse(Float64, get(ENV, k, string(d)))
 const H_   = envf("SW_H", 0.05)

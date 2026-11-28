@@ -17,7 +17,10 @@
 # Run:  julia -t auto --project examples/stability.jl [h/a] [t_end] [nreal] [kinds, e.g. full,det] [vote] [Δt factor] [split]
 #   → docs/figs/stochrep_hamiltonian.png
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, initial_state!, leapfrog_step!, make_phys_rng, minimum_image,
+                 particle_energy, particle_volumes!, setting, setup_fluid, stochastic_step!, StochCache, StochOptions,
+                 target_state, update_thermodynamics!, write_record
 
 const HA    = length(ARGS) > 0 ? parse(Float64, ARGS[1]) : 2.0
 const TEND  = length(ARGS) > 1 ? parse(Float64, ARGS[2]) : 4.0

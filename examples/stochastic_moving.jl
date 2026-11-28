@@ -10,7 +10,9 @@
 #
 # Run:  julia -t auto --project examples/stochastic_moving.jl  → docs/figs/stochrep_moving.png
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, Serialization
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, cs2, default_phys_dim, eos_from_energy, make_phys_rng, particle_entropy, setup_ic,
+                 stochastic_step!, update_state!
 using .StochSPH: stochastic_frozen     # internals (docs/module_plan.tex)
 
 const VTARGET = (0.0, 0.5)

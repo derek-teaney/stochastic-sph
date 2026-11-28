@@ -5,7 +5,8 @@
 # ⟨s⟩, Var s, ⟨m_x²⟩, ⟨|m|⁴⟩, ⟨τ_kin²⟩ (one shear component, τ = ½|v||m| sin 2φ: ⟨τ²⟩ = ⟨|v|²|m|²⟩/8), ⟨e⟩, and ⟨s⟩ at V(1 ± dV).
 #   julia --project examples/single_particle.jl data/volfluct/vf_ha2_s*.h5   →  data/volfluct/single_particle.csv
 using StaticArrays, LinearAlgebra, Printf, HDF5
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, eos_from_energy
 using .StochSPH: V2MAX     # internals (docs/module_plan.tex)
 
 const NE = 2400;  const NX = 2400;  const DV = 0.01

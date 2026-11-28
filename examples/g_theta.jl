@@ -3,7 +3,8 @@
 # over runs.  The reference: a rest-frame isotropic g seen at equal lab time, g_lab(r, θ) = g_0(r √((γ² cos²θ + sin²θ)/γ)), g_0 the g(r) of
 # the set at rest (lab spacing a; rest-frame spacing √γ a along with the contraction 1/γ along x).
 #   julia --project examples/g_theta.jl <out.png> <dir v=0> <dir> [<dir> ...]      (the first directory is the set at rest)
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH;  include(joinpath(@__DIR__, "plotsetup.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: read_equilibrium;  include(joinpath(@__DIR__, "plotsetup.jl"))
 using Statistics, Printf
 const TB = 5.0;  const RS = (0.75, 1.15);  const θs = range(0, π / 2, length = 91)
 function load(d)                       # per run: time-averaged g, g2, g4, g6 (one run in memory at a time)

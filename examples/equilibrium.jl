@@ -15,7 +15,12 @@
 #
 # The inputs (RunConfig, below) are the command-line arguments and the settings of src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, entropy_of, guards,
+                 make_phys_rng, monitor_summary, observe_particles!, particle_volumes!, ParticleRecorder, print_summary, record!,
+                 Recorder, report, reset_guards!, reset_sscheme_counts!, resume_run, RunState, save_checkpoint, setting,
+                 setup_fluid, sscheme_counts, sscheme_faillog, start_run!, stochastic_step!, StochOptions, strang_loop!,
+                 target_state, update_thermodynamics!, write_equilibrium_h5, write_record
 using .StochSPH: SSCHEME, SS_FORM, SS_REF     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────

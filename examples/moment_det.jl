@@ -11,7 +11,9 @@
 #   julia -t 16 --project examples/moment_det.jl            → <out>/moment_det.toml and docs/figs/moment_det.png (SR_FIGDIR)
 # Environment: MD_OUT (default data/moment_det), MD_SETS (default "A,B,C"), SR_SMOKE=1 (a few short cases).
 using StaticArrays, LinearAlgebra, Printf, Random, TOML
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, generic_step!, particle_energy,
+                 particle_entropy, particle_volumes!, setup_ic, srel, Trel, update_thermodynamics!
 using .StochSPH: bond_dissipation, comoving_structures, viscous_step_energy!     # internals (docs/module_plan.tex)
 include(joinpath(@__DIR__, "..", "test", "physics", "lib", "waves.jl"))
 const OUT  = get(ENV, "MD_OUT", joinpath(@__DIR__, "..", "data", "moment_det"));  mkpath(OUT)

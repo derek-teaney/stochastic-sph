@@ -6,7 +6,10 @@
 # data/volfluct/<tag>.h5 (the format of examples/equilibrium.jl plus the volume series) for examples/volume_fluctuations.py.
 # Environment: SR_SEED0 (default 1), SR_HMC_DTFAC (default 0.35), SR_HMC_TAUJIT (default 0.5), SR_KHMAX (default 3).
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, cs2, default_phys_dim, equilibrium_init!, hmc_equilibrate!,
+                 hmc_measure!, HMCTarget, ParticleRecorder, record!, Recorder, setting, setup_ic, target_state,
+                 write_equilibrium_h5
 using .StochSPH: eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2]);  const SA = parse(Float64, ARGS[3])

@@ -1,5 +1,7 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, eta_by_s, kernel_W, minimum_image, particle_volumes!, plot_slice, setup_shear_wave,
+                 update_thermodynamics!, viscous_step!
 using LinearAlgebra, Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 using .StochSPH: bond_dissipative_force!, cell_index, neighbor_range, particles_in_cell     # internals (docs/module_plan.tex)
 

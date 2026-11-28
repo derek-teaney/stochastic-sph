@@ -7,7 +7,8 @@
 # the error from the spread between runs.  Reported: dynamics / HMC per band, and for the stochastic step alone (hs<sa>_{nh,h}_alone_v<v>)
 # the same ratio (the alone runs keep the positions of their HMC start, so HMC is their reference too only up to the positions).
 using Printf, Statistics, LinearAlgebra
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: read_equilibrium
 include(joinpath(@__DIR__, "plotsetup.jl"))
 const DIR = ARGS[1]
 const DKH = parse(Float64, get(ENV, "HA_DKH", "0.26"))

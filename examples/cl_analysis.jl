@@ -12,7 +12,8 @@
 #                    with the hydrodynamic estimate
 # Run:  julia --project examples/cl_analysis.jl [dir]       (login node)
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, HDF5, Serialization
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: fit_oscillator, read_equilibrium, shell_correlators
 const S = joinpath(ENV["SCRATCH"], "sph")
 const DIR = length(ARGS) > 0 ? ARGS[1] : joinpath(S, "cl")
 const SHORT = joinpath(S, "cl_short")

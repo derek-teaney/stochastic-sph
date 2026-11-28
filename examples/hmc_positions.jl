@@ -8,7 +8,10 @@
 # default 0.5), SR_OUTDIR (default data/hmc), SR_KHMAX (wave vectors of N_k, default 1.5), SR_BOOST (fluid velocity along x,
 # default 0: the rest-frame entropy density is SREL0, the lab one γS0 and M = w0 γ² v, as in examples/equilibrium.jl).
 using StaticArrays, LinearAlgebra, Printf, Random
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, cs2, default_phys_dim, equilibrium_init!, hmc_equilibrate!,
+                 hmc_measure!, HMCTarget, ParticleRecorder, record!, Recorder, setting, setup_ic, target_state,
+                 write_equilibrium_h5
 using .StochSPH: eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2])

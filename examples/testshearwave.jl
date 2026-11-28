@@ -1,5 +1,6 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: plot_slice, setup_gaussian, setup_shear_wave, srel
 
 # ── Parameters ────────────────────────────────────────────────────────────────
 h  = 0.05

@@ -13,7 +13,8 @@
 #   → docs/figs/stochrep_thermalize_2d.png.  The 1D case (stochrep_thermalize_1d) was removed with the one-dimensional
 #   stochastic runs (docs/dimension.tex); its branches went with the 1D path (docs/focus_plan.tex, Q4).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, make_phys_rng, setup_ic, stochastic_step!
 using .StochSPH: stochastic_frozen     # internals (docs/module_plan.tex)
 include(joinpath(@__DIR__, "stochastic_thermalize_common.jl"))     # Kmode
 

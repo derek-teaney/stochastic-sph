@@ -8,7 +8,9 @@
 # Output on stdout; the full flat profile goes to $SR_OUTDIR/profile_flat_L<L>.txt.
 using StaticArrays, LinearAlgebra, Printf, Random, Profile
 const ROOT = joinpath(@__DIR__, "..")
-isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, equilibrium_init!, leapfrog_step!, make_phys_rng, setup_ic,
+                 stochastic_step!, StochCache, target_state
 const LBOX  = parse(Float64, ARGS[1])
 const MODE  = ARGS[2]
 const NST   = length(ARGS) > 2 ? parse(Int, ARGS[3]) : 20

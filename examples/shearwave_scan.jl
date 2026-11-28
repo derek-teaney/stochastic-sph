@@ -21,7 +21,9 @@
 #       SC_REPLOT=<file.jls>: no runs, only redo the plot from saved data
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs
 using StaticArrays, LinearAlgebra, Printf, Serialization
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, leapfrog_step!, minimum_image, particle_volumes!, setup_ic,
+                 update_state!, update_thermodynamics!
 
 envf(k, d) = parse(Float64, get(ENV, k, string(d)))
 envl(k, d) = split(get(ENV, k, d), ",")

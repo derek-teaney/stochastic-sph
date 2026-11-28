@@ -5,7 +5,8 @@
 # e.g.  examples/energy_time.jl $SCRATCH/sph/hastings_bath hastings_bath hs16_tr_v0,hs16_sp_v0 hs16_tr_v0.8,hs16_sp_v0.8 ...
 # Writes docs/figs/energy_time_<tag>.png.
 using PyPlot, Printf, HDF5, Serialization, StaticArrays, LinearAlgebra
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: read_equilibrium, srel0_of
 
 const DIR = ARGS[1];  const TAG = ARGS[2];  const COLS = [split(c, ",") for c in ARGS[3:end]]
 fig, axs = subplots(2, length(COLS), figsize = (4.6 * length(COLS), 7), squeeze = false)

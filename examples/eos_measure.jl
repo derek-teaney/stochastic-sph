@@ -15,7 +15,11 @@
 #   ∂E/∂v|_T = Cov(ℰ, 𝒫_x)/(L² T),  ∂M/∂v|_T = Var(𝒫_x)/(L² T),  ∂E/∂T|_v = Cov(ℰ, ℰ − v𝒫_x)/(L² T²),  ∂M/∂T|_v = Cov(𝒫_x, ℰ − v𝒫_x)/(L² T²),
 # and the transverse Var(𝒫_y)/(L² T) = w γ², against the target's entries, with jackknife errors.
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, energy_pressure,
+                 equilibrium_init!, hmc_equilibrate!, HMCTarget, ParticleRecorder, pressure, record!, Recorder,
+                 reset_split_counts!, reset_sscheme_counts!, setting, setup_ic, split_counts, sscheme_counts, state_from_beta,
+                 target_state, write_equilibrium_h5
 using .StochSPH: SPLIT, SPLIT_VBAR, SSCHEME, eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2]);  const SA = parse(Float64, ARGS[3])

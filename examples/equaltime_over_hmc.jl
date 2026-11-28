@@ -4,7 +4,8 @@
 # ⟨|A_k|²⟩ per run (records with t ≥ BURN_T) and per HMC chain (updates > BURN_U), mean and standard error over runs / chains; the ratio
 # dynamics / HMC needs no χ (the normalisation N V cancels).
 #   julia --project examples/equaltime_over_hmc.jl <campaign dir> <s_a> <out.png>      (sets hs<sa>_nh_v<v>, hs<sa>_h_v<v>, hq<sa>_v<v>)
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH;  include(joinpath(@__DIR__, "plotsetup.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: read_equilibrium;  include(joinpath(@__DIR__, "plotsetup.jl"))
 using Statistics, Printf, LinearAlgebra
 const BURN_T = 5.0;  const BURN_U = 20
 D, SA, OUT = ARGS[1], ARGS[2], ARGS[3]
