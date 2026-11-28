@@ -248,6 +248,27 @@ stage 4.
   (\texttt{CFG.start.start === :hmc}, a global of the driver).  In the library it reads a flag of the run instead,
   \texttt{unequal\_volumes::Bool} in \texttt{RunState}, set once in \texttt{new\_run} (true for the hmc start).  Bit-identical.
   (Subtracting $V_a\bar M$ always, which removes the flag, changes numbers: \nolinkurl{docs/units_plan.tex}.)
+\item \textbf{Running and checkpointing apart.}  The driver's \texttt{after} callback (\texttt{one\_realization}) mixes the
+  progress line, the checkpoint and the test stop \texttt{SR\_STOP\_AFTER} under one condition (\texttt{stop || time() - tchk >
+  \dots}), with the stop as the last line inside the checkpoint block.  Write the three apart:
+\begin{verbatim}
+function after(st, n)
+    n % REP == 0 && report(st.mon, n * st.dt; label)
+    if checkpoint_due(n)      # never at the last step
+        checkpoint!(base, st, eos, n)
+    end
+    if n == TESTS.stop_after  # test: save, then stop
+        checkpoint!(base, st, eos, n)
+        return :stop
+    end
+    return :go
+end
+\end{verbatim}
+  \texttt{checkpoint\_due} holds the policy; \texttt{checkpoint!} the mechanics (the step, the wall time, the guards and the
+  S-scheme reference copied into \texttt{RunState}; \texttt{.chk}, \texttt{.h5}, \texttt{.toml}; the timer reset), in
+  \nolinkurl{src/run.jl} next to \texttt{resume\_run}, so that saving and resuming sit side by side.  Normal running never touches
+  checkpoint code, and dropping checkpoints (an insurance only: events are at most 48 h, statistics come from more events) would
+  remove one \texttt{if} and \texttt{checkpoint!}.  Bit-identical.
 \item \textbf{\texttt{tgt.bath}.}  The pair $(\beta^0,\beta)$ of the target state under the name of the removed \texttt{SR\_BATH};
   the same function passes \texttt{tgt.}$\beta^0$, \texttt{tgt.}$\beta$ two lines later.  Drop the field and pass $\beta^0$, $\beta$ (or \texttt{tgt}).
   The record's \texttt{bath = "nominal"} (\texttt{new\_run}) goes too.
