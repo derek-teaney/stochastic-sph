@@ -73,6 +73,20 @@ end
 # A checkpoint of the code before the module (docs/module_plan.tex, 2026-11-28) stops in load_checkpoint (measure.jl).
 #
 # The settings now read must be those of the run (check_resume_settings, runinfo.jl; the record <base>.toml next to <base>.chk).
+# Save a run so that it can be resumed (resume_run, below): the step, the wall time, the guards and the S-scheme reference go into
+# st, then st into the .chk.
+#
+# records(n, wall) writes the driver's other files at the same step (the .h5, the .toml).
+function checkpoint!(chk, st::RunState, n, wall; records)
+    st.n = n
+    st.wall = wall
+    st.guards = guards()
+    st.ssref = SS_REF[]
+    save_checkpoint(chk, st)
+    records(n, wall)
+    return nothing
+end
+
 function resume_run(chk)
     st = load_checkpoint(chk)
     check_resume_settings(replace(chk, r"\.chk$" => ".toml"))
@@ -119,9 +133,15 @@ end
 
 # The series of a run, one value per record: the spreads, the acceptances and guard fractions of the stress and residual moves,
 # v_max, and with the Hastings correction the mean and rms of the log ratios (hast_lq_{stress,resid}_{mean,rms}).
-run_series(st::RunState) = merge((; st.sspr, st.Vspr, st.acc_s, st.acc_r, st.grej_s, st.grej_r, st.vmax),
-                                 st.opts.hastings ? (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
-                                                     hast_lq_resid_mean = st.lqr_mean, hast_lq_resid_rms = st.lqr_rms) : (;))
+function run_series(st::RunState)
+    series = (; st.sspr, st.Vspr, st.acc_s, st.acc_r, st.grej_s, st.grej_r, st.vmax)
+    if st.opts.hastings
+        hastings = (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
+                    hast_lq_resid_mean = st.lqr_mean, hast_lq_resid_rms = st.lqr_rms)
+        series = merge(series, hastings)
+    end
+    return series
+end
 
 # The .h5 of a run (write_equilibrium_h5, measure.jl): meta (the driver's metadata, the attributes), the Fourier modes, H, KE, the
 # pair observables and run_series.

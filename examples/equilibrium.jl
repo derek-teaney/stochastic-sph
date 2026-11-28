@@ -18,10 +18,10 @@ using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, guards, monitor_summary,
                  particle_volumes!, ParticleRecorder, print_summary, record_state!, Recorder, report, reset_guards!,
-                 reset_sscheme_counts!, resume_run, rng_stream, rng_streams, RunState, save_checkpoint, setting, setup_fluid,
+                 reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams, RunState, setting, setup_fluid,
                  sscheme_counts, sscheme_faillog, start_run!, start_streams, stochastic_step!, StochOptions, strang_loop!,
                  stream_list, target_state, update_thermodynamics!, write_record, write_run_h5
-using .StochSPH: SSCHEME, SS_FORM, SS_REF     # internals (docs/module_plan.tex)
+using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
 # Every input of a run, read once, in groups; printed at the start and written to the run record ([config]).
@@ -177,17 +177,27 @@ function one_realization(seed)
     REP = max(1, st.nsteps ÷ 20)                     # a log line every 5% of the run
     wall0 = st.wall;  t0 = time();  tchk = time()
     st.n == 0 && runinfo(base, st, eos, 0, wall0, false)
+    # the checkpoints: every CFG.output.checkpoint_min minutes, never at the last step
+    checkpoint_due(n) = n < st.nsteps && time() - tchk > 60 * CFG.output.checkpoint_min
+    function records(n, wall)
+        write_h5(base, st, eos, n, wall, false)
+        runinfo(base, st, eos, n, wall, false)
+    end
+    function save(n)
+        checkpoint!(chk, st, n, wall0 + time() - t0; records)
+        tchk = time()
+    end
     function after(st, n)
-        (n % REP == 0 || n == st.nsteps) && report(st.mon, n * st.dt; label = "seed $seed")
-        stop = TESTS.stop_after > 0 && n == TESTS.stop_after
-        if n < st.nsteps && (stop || time() - tchk > 60 * CFG.output.checkpoint_min)
-            wall = wall0 + time() - t0
-            st.n = n;  st.wall = wall;  st.guards = guards();  st.ssref = SS_REF[]
-            save_checkpoint(chk, st)
-            write_h5(base, st, eos, n, wall, false)
-            runinfo(base, st, eos, n, wall, false)
-            tchk = time()
-            stop && (@printf("seed %d: stopped after step %d (SR_STOP_AFTER)\n", seed, n);  return :stop)
+        if n % REP == 0 || n == st.nsteps
+            report(st.mon, n * st.dt; label = "seed $seed")
+        end
+        if checkpoint_due(n)
+            save(n)
+        end
+        if n == TESTS.stop_after && n < st.nsteps   # a test: save, then stop
+            save(n)
+            @printf("seed %d: stopped after step %d (SR_STOP_AFTER)\n", seed, n)
+            return :stop
         end
         return :go
     end

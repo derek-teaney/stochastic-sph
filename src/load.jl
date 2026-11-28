@@ -34,7 +34,7 @@ export viscous_step!, generic_step!
 # the start
 export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!, start_streams, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!, hmc_measure!
 # a run
-export RunState, strang_loop!, resume_run, save_checkpoint, record_state!, run_series, write_run_h5
+export RunState, strang_loop!, resume_run, checkpoint!, save_checkpoint, record_state!, run_series, write_run_h5
 # records
 export Recorder, ParticleRecorder, record!, box_wavevectors, write_equilibrium_h5, read_equilibrium, write_record, provenance
 # analysis

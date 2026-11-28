@@ -31,6 +31,8 @@ const RECORD_E = setting("SR_RECORD_E") || BOOST != 0            # the energy mo
 eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)
 const TGT = target_state(SREL0, BOOST, eos);  const TREL0 = TGT.Trel0      # the target state (src/measure.jl; as equilibrium.jl)
 params, ps, cl, _ = setup_ic(0.05, HA, eos, (x, y) -> TGT.S, (x, y) -> TGT.M0; L = LBOX, lattice = :hex, seed = stream_seed(SEED, :lattice))
+# :hot is this script's old seed (1000 SEED + 3), kept so that its runs reproduce; it becomes :hmc_draw with the
+# change of units (docs/units_plan.tex)
 start = equilibrium_init!(ps, params, cl, eos; rng = rng_stream(SEED, :hot), β0 = TGT.β0, β = TGT.β)   # the draw at the lattice
 tg = HMCTarget(TGT.β0, TGT.β, params.vol, eos)
 dt = DTFAC * compute_dt(ps, params, eos; mode = :ideal)

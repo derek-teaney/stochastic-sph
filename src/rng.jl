@@ -50,16 +50,26 @@ function rng_entry(name::Symbol, kind::Symbol)
 end
 
 # the seed of a stream (also SimParams.seed for :lattice)
-stream_seed(seed::Integer, name::Symbol) = 1000seed + rng_entry(name, :single)[1]
+stream_seed(seed::Integer, name::Symbol) = checked_seed(seed, rng_entry(name, :single)[1])
+
+# 1000 seed + offset, stopping where it would overflow an Int rather than wrap
+function checked_seed(seed::Integer, offset::Int)
+    s, o1 = Base.mul_with_overflow(1000, Int(seed))
+    t, o2 = Base.add_with_overflow(s, offset)
+    if o1 || o2
+        error("seed $seed is too large: 1000 seed + $offset overflows an Int")
+    end
+    return t
+end
 
 # one stream
 rng_stream(seed::Integer, name::Symbol) = Xoshiro(stream_seed(seed, name))
 
 # one stream per particle
-rng_streams(seed::Integer, name::Symbol, N::Integer) = make_phys_rng(N, 1000seed + rng_entry(name, :per_particle)[1])
+rng_streams(seed::Integer, name::Symbol, N::Integer) = make_phys_rng(N, checked_seed(seed, rng_entry(name, :per_particle)[1]))
 
 # "name seed, name seed, …": the seeds of the given streams (the run record)
-stream_list(seed::Integer, names) = join(("$n $(1000seed + RNG_STREAMS[n][1])" for n in names), ", ")
+stream_list(seed::Integer, names) = join(("$n $(checked_seed(seed, RNG_STREAMS[n][1]))" for n in names), ", ")
 
 # N streams from the master Xoshiro(master_seed) (the per-particle family; tests call it with a seed of their own)
 function make_phys_rng(N::Integer, master_seed::Integer)
