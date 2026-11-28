@@ -10,31 +10,35 @@
 neighbor_range(n::Int) = n == 1 ? (0:0) : n == 2 ? (0:1) : (-1:1)
 
 mutable struct CellList2D
-    cell_start::Matrix{Int}       # (ncx, ncy)  start index into flat array
-    cell_count::Matrix{Int}       # (ncx, ncy)  particles currently in cell
-    indices::Vector{Int}       # (N,)        flat contiguous particle index array
-    ncx::Int               # cells in x direction
-    ncy::Int               # cells in y direction
-    cell_size::SVector{2,Float64} # (Lx/ncx, Ly/ncy), each ≥ 2h; cells tile the box exactly
+    cell_start::Matrix{Int}         # (ncx, ncy)  start index into flat array
+    cell_count::Matrix{Int}         # (ncx, ncy)  particles currently in cell
+    indices::Vector{Int}            # (N,)        flat contiguous particle index array
+    ncx::Int                        # cells in x direction
+    ncy::Int                        # cells in y direction
+    cell_size::SVector{2,Float64}   # (Lx/ncx, Ly/ncy), each ≥ 2h; cells tile the box exactly
     L::SVector{2,Float64}
-    nl::Any                # NeighborList of the current positions, built on demand
+    nl::Any                         # NeighborList of the current positions, built on demand
 end
 
 function CellList2D(L::SVector{2,Float64}, h::Float64, N::Int)
     ncx = floor(Int, L[1] / (2h))
     ncy = max(1, floor(Int, L[2] / (2h)))
     @assert ncx >= 3 "Box too small in x: need ncx ≥ 3, got $ncx"
-    # Separate widths in x and y.  A single width Lx/ncx reused in y does not tile
-    # [0, Ly) when Ly/ncy ≠ Lx/ncx, and the periodic y-stencil then misses pairs
-    # across y = 0 (test/testcelllist_box.jl).
+
+    # Separate widths in x and y.
+    #
+    # A single width Lx/ncx reused in y does not tile [0, Ly) when Ly/ncy ≠ Lx/ncx, and the
+    # periodic y-stencil then misses pairs across y = 0 (test/testcelllist_box.jl).
     cell_size = SVector(L[1] / ncx, L[2] / ncy)
     CellList2D(zeros(Int, ncx, ncy), zeros(Int, ncx, ncy), zeros(Int, N), ncx, ncy,
                cell_size, L, nothing)
 end
 
-# Run body(range) over contiguous chunks of 1:N, one chunk per thread, so that each
-# chunk can allocate its scratch buffers once.  Results do not depend on the chunking
-# as long as body writes only the entries of its own range.
+# Run body(range) over contiguous chunks of 1:N, one chunk per thread, so that each chunk
+# can allocate its scratch buffers once.
+#
+# Results do not depend on the chunking as long as body writes only the entries of its own
+# range.
 function threaded_chunks(body, N::Int)
     n = max(1, min(N, Threads.nthreads()))
     rs = [((c - 1) * N ÷ n + 1):(c * N ÷ n) for c in 1:n]
@@ -53,16 +57,16 @@ end
 # The list remembers the positions it was built from and is rebuilt whenever they differ
 # (one comparison per particle per call).
 mutable struct NeighborList
-    offsets::Vector{Int}                 # neighbours of a: index[offsets[a]:offsets[a+1]-1]
+    offsets::Vector{Int}            # neighbours of a: index[offsets[a]:offsets[a+1]-1]
     index::Vector{Int}
-    x::Vector{SVector{2,Float64}}  # positions at the build
+    x::Vector{SVector{2,Float64}}   # positions at the build
     h::Float64
     valid::Bool
-    parts::Vector{Vector{Int}}         # per-chunk buffers, reused between builds
+    parts::Vector{Vector{Int}}      # per-chunk buffers, reused between builds
     counts::Vector{Int}
 end
-NeighborList() = NeighborList(Int[], Int[], SVector{2,Float64}[], 0.0, false, Vector{Int}[],
-                              Int[])
+NeighborList() =
+    NeighborList(Int[], Int[], SVector{2,Float64}[], 0.0, false, Vector{Int}[], Int[])
 neighbors(nl::NeighborList, a::Int) = @view nl.index[nl.offsets[a]:(nl.offsets[a + 1] - 1)]
 
 function neighbor_list!(cl::CellList2D, particles::Vector{Particle}, h::Float64)
@@ -73,6 +77,7 @@ function neighbor_list!(cl::CellList2D, particles::Vector{Particle}, h::Float64)
        all(i -> nl.x[i] == particles[i].x, 1:N)
         return nl
     end
+
     cut2 = (2h * (1 + 1e-9))^2
     ncx = cl.ncx
     ncy = cl.ncy
@@ -81,6 +86,8 @@ function neighbor_list!(cl::CellList2D, particles::Vector{Particle}, h::Float64)
     resize!(nl.counts, N)
     counts = nl.counts
     parts = nl.parts
+
+    # the neighbours of each particle, chunk by chunk, in the order of the cell scan
     Threads.@threads for c in 1:nch
         idx = empty!(parts[c])
         for a in ((c - 1) * N ÷ nch + 1):(c * N ÷ nch)
@@ -97,6 +104,8 @@ function neighbor_list!(cl::CellList2D, particles::Vector{Particle}, h::Float64)
             counts[a] = length(idx) - n0
         end
     end
+
+    # the offsets, and the chunks concatenated into the index
     resize!(nl.offsets, N + 1)
     nl.offsets[1] = 1
     for a in 1:N
@@ -108,6 +117,8 @@ function neighbor_list!(cl::CellList2D, particles::Vector{Particle}, h::Float64)
         k += 1
         nl.index[k] = b
     end
+
+    # the positions of the build
     resize!(nl.x, N)
     for a in 1:N
         nl.x[a] = particles[a].x

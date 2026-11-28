@@ -1,14 +1,18 @@
 # positional.jl — the positional counterterm (docs/sscheme_plan.tex, "Level 2", eq. omega;
-# items H, I), SPH_POSITIONAL=1 (the default; 0: off).  With a renormalized Hamiltonian only
-# (split, sscheme); Wendland C2 only (a hard stop otherwise).
+# items H, I), SPH_POSITIONAL=1 (the default; 0: off).
 #
-# The one-loop correction of the positions per particle, at the particle's own target state and
-# volume,
+# With a renormalized Hamiltonian only (split, sscheme); Wendland C2 only (a hard stop
+# otherwise).
+#
+# The one-loop correction of the positions per particle, at the particle's own target state
+# and volume,
 #   ω(σ̄, V) = a₁ ν_* + a₂ ν_*²,   ν_* = −I₀(σ̄) V/(2 a₁ h²),   σ̄ = S_t/n = p γ V/T_rel,
 #   a₁ = π/(2 sin(2π/n_W)),
-# with I₀(σ) = h² ∫ d²k/(2π)² ln S(k), 1/S = (1 − W̃)[1 + (2σ − 1) W̃] (W̃ the transform of the
-# kernel).  I₀ is tabulated by examples/i0_table.py (src/tables/i0_table_<kernel>.csv: σ = 1e-8
-# to 1e5; constant below, linear in ln σ above).
+# with I₀(σ) = h² ∫ d²k/(2π)² ln S(k), 1/S = (1 − W̃)[1 + (2σ − 1) W̃] (W̃ the transform of
+# the kernel).
+#
+# I₀ is tabulated by examples/i0_table.py (src/tables/i0_table_<kernel>.csv: σ = 1e-8 to
+# 1e5; constant below, linear in ln σ above).
 #
 # a₂ = SPH_POSITIONAL_A2 (default 0: one loop; the fit of the level-1 data is 0.091,
 # sscheme_plan.tex, "The correction of the positions").
@@ -23,8 +27,8 @@
 #                       Δ_θ → Δ_θ − v ω_σ, P_a V/T_a → + ω_V + ω_σ/n);
 #   SPH_RENORM=split    the energy, E_dyn = T (Δs_dyn − ω(u/n, V)) (renorm_split.jl).
 #
-# h and the kernel are those of the run (positional_set!, called by check_split / check_sscheme
-# when SimParams is built).
+# h and the kernel are those of the run (positional_set!, called by check_split /
+# check_sscheme when SimParams is built).
 const POS_ON = setting("SPH_POSITIONAL") != 0
 const POS_A2 = setting("SPH_POSITIONAL_A2")
 const POS_H = Ref(NaN)                      # the smoothing length of the run
@@ -41,6 +45,7 @@ function load_i0_table(file)
             for l in readlines(file)[2:end] if !isempty(strip(l))]
     x = [log(r[1]) for r in rows]
     dx = (x[end] - x[1]) / (length(x) - 1)
+
     maximum(abs.(diff(x) .- dx)) < 1e-6 * dx ||
         error("positional.jl: $file is not uniform in ln σ")
     return I0Table(x[1], dx, [r[2] for r in rows], [r[3] for r in rows])
@@ -53,11 +58,15 @@ const I0_WC2 = load_i0_table(joinpath(@__DIR__, "tables", "i0_table_wc2.csv"))
     x = log(σ)
     u = (x - t.x0) / t.dx
     n = length(t.I)
+
     # below the table (σ < 1e-8; the trial labels of a vote's Newton steps): I₀ → const,
     # I₀′ ~ σ ln σ → 0
     u < 0 && return t.I[1], 0.0
+
     # above (σ > 1e5): linear in ln σ
     u > n - 1 && return t.I[n] + t.Ip[n] * (x - t.x0 - (n - 1) * t.dx), t.Ip[n]
+
+    # the cubic Hermite interpolant on the interval i
     i = min(floor(Int, u), n - 2)
     τ = u - i
     y0 = t.I[i+1]
@@ -83,6 +92,7 @@ end
 
 function positional_set!(params)
     POS_ON || return nothing
+
     params.kernel isa WendlandC2_2D ||
         error("SPH_POSITIONAL=1 (the default): the table of I₀ is for Wendland C2 in 2D only (SPH_KERNEL=wc2); set SPH_POSITIONAL=0 for another kernel")
     POS_H[] = params.h

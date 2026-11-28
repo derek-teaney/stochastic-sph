@@ -1,11 +1,14 @@
 # setup.jl — the lattice and the initial conditions of test and example scripts.
+#
 # Include after sph.jl and celllist.jl.
 
 # Hexagonal close-packed lattice: N_x columns (spacing a), N_y rows (spacing a√3/2), odd rows
 # offset by a/2 in x.
 #
 # The geometry (N, vol, a) is already set by the SimParams constructor; this function only
-# places the particles.  The jitter has its own random numbers, Xoshiro(params.seed).
+# places the particles.
+#
+# The jitter has its own random numbers, Xoshiro(params.seed).
 function make_hex_particles!(params::SimParams, s_density; jitter=0.0)
     Lx = params.L[1]
     Ly = params.L[2]
@@ -14,6 +17,7 @@ function make_hex_particles!(params::SimParams, s_density; jitter=0.0)
     N_y = round(Int, params.N / N_x)
     a_y = Ly / N_y
     rng = Xoshiro(params.seed)        # the jitter's own random numbers
+
     particles = Particle[]
     for iy in 0:(N_y - 1)
         x_off = (iy % 2 == 0) ? 0.0 : 0.5 * a_x
@@ -30,23 +34,30 @@ function make_hex_particles!(params::SimParams, s_density; jitter=0.0)
 end
 
 # Set initial conditions from continuous density fields.
-# S_func(x,y) → entropy density S(x); M_func(x,y) → momentum density (SVector{2}).
-# The particle values are S_func(x,y)*vol and M_func(x,y)*vol.
+#
+# S_func(x,y) → entropy density S(x); M_func(x,y) → momentum density (SVector{2}).  The
+# particle values are S_func(x,y)*vol and M_func(x,y)*vol.
+#
 # Pass nothing to leave that field unchanged.
 function set_ic!(particles, params::SimParams; S_func=nothing, M_func=nothing)
     vol = params.vol
     for pa in particles
-        S_func !== nothing && (pa.s = S_func(pa.x[1], pa.x[2]) * vol)
-        M_func !== nothing && (pa.m = M_func(pa.x[1], pa.x[2]) * vol)
+        if S_func !== nothing
+            pa.s = S_func(pa.x[1], pa.x[2]) * vol
+        end
+        if M_func !== nothing
+            pa.m = M_func(pa.x[1], pa.x[2]) * vol
+        end
     end
 end
 
-# Bring every derived field of the particles up to date with x, s and m:
-# the volumes (particle_volumes!) and the EOS state (update_thermodynamics!:
-# e, p, T, γ, H, v).
+# Bring every derived field of the particles up to date with x, s and m: the volumes
+# (particle_volumes!) and the EOS state (update_thermodynamics!: e, p, T, γ, H, v).
 #
-# Call it after setting x, s or m by hand.  A second call on an unchanged
-# state changes nothing (and costs little: the neighbour list is kept).
+# Call it after setting x, s or m by hand.
+#
+# A second call on an unchanged state changes nothing (and costs little: the neighbour list
+# is kept).
 function update_state!(particles, params, cl, eos)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
@@ -54,8 +65,10 @@ end
 
 # SPH kernel estimate of field(p) on a line through the box:
 #   f̄(r) = Σ_a field(pa)·pa.s·W(|r - rₐ|, h) / Σ_a pa.s·W(|r - rₐ|, h)
+#
 # dim=:x (default): vary x at fixed y = yslice (default L/2).
 # dim=:y          : vary y at fixed x = xslice (default L/2).
+#
 # Returns (xs, fs); the caller plots.
 function plot_slice(particles, params, cl;
                     field=p->p.s, dim=:x,
@@ -95,9 +108,14 @@ function plot_slice(particles, params, cl;
 end
 
 # General setup: build params, particles, cl from smooth density fields.
+#
 # The caller constructs eos, so that S_func/M_func can close over it.
+#
 # S_func(x,y) → entropy density S(x); M_func(x,y) → momentum density (SVector{2}).
-# Lattice kwargs: jitter, lattice.  Returns (params, particles, cl, eos).
+#
+# Lattice kwargs: jitter, lattice.
+#
+# Returns (params, particles, cl, eos).
 function setup_ic(h, ha_ratio, eos, S_func, M_func;
                   L=nothing, Lx=1.0, Ly=1.0, jitter=0.0, lattice=:hex,
                   phys_dim=default_phys_dim(), seed=42)
@@ -105,20 +123,26 @@ function setup_ic(h, ha_ratio, eos, S_func, M_func;
         Lx = Float64(L)
         Ly = Float64(L)
     end
+
     params = SimParams(Lx, Ly, h, ha_ratio; lattice, phys_dim, seed)
     particles = make_hex_particles!(params, 1.0; jitter)
     set_ic!(particles, params; S_func, M_func)
     cl = CellList2D(params.L, params.h, params.N)
     rebuild_cell_list!(cl, particles)
-    SSCHEME && sscheme_labels!(particles, params, cl, eos)     # pa.s = S_func V is the target entropy: the label at that state
+
+    # pa.s = S_func V is the target entropy: the label at that state
+    SSCHEME && sscheme_labels!(particles, params, cl, eos)
     update_state!(particles, params, cl, eos)
     return params, particles, cl, eos
 end
 
 # Gaussian energy density: e(x,y) = e0 + A * exp(-Δx²/2σx² - Δy²/2σy²), zero momentum.
 # Entropy density is derived via srel(eos, e(x,y)).
+#
 # Center defaults to box center (L/2, L/2); distances use periodic minimum image.
+#
 # Pass σx=Inf or σy=Inf to suppress variation in that direction (factor becomes 1).
+#
 # Returns (params, particles, cl, eos).
 function setup_gaussian(h, ha_ratio;
                         L=1.0, e0=1.0, A=1.0, σx=Inf, σy=Inf,
@@ -133,12 +157,13 @@ function setup_gaussian(h, ha_ratio;
         fy = isfinite(σy) ? exp(-dy^2 / (2*σy^2)) : 1.0
         srel(eos, e0 + A * fx * fy)
     end
-    params, particles, cl, eos = setup_ic(h, ha_ratio, eos, S_func,
-                                          (x, y) -> SVector(0.0, 0.0); L, lattice)
+    M_func = (x, y) -> SVector(0.0, 0.0)
+    params, particles, cl, eos = setup_ic(h, ha_ratio, eos, S_func, M_func; L, lattice)
     return params, particles, cl, eos
 end
 
 # Shear-wave IC: uniform entropy s0, sinusoidal y-momentum M_amp*sin(k*x), k=4π/L.
+#
 # Returns (params, particles, cl, eos, k, M_amp).
 function setup_shear_wave(h, ha_ratio;
                           L=1.0, M_amp=0.01, s0=1.0,

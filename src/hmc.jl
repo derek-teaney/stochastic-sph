@@ -44,10 +44,12 @@ function hmc_measure!(ps, params, cl, eos)
 end
 
 # 1. Heat bath at fixed positions (the smoothed state must be current).
+#
 # Returns the acceptance of the chains.
 function hmc_heatbath!(ps, params, cl, eos, tg::HMCTarget, rng; nmh::Int=10,
                        widen::Float64=2.0)
-    nacc = 0                                              # the target S_a − ln T_a (the Liouville measure, sph.jl)
+    # the target S_a − ln T_a (the Liouville measure, sph.jl)
+    nacc = 0
     for pa in ps
         V = pa.V
         r = V / tg.Vref
@@ -55,14 +57,20 @@ function hmc_heatbath!(ps, params, cl, eos, tg::HMCTarget, rng; nmh::Int=10,
         m̄ = V * tg.M̄
         Lw = sqrt(widen * r) * tg.L
         Hn = tg.Hn / r
+
         g = SPLIT ? (pa.s, SVector(pa.e, 0.0)) : nothing   # the start of the inverse solves
         logp(x) = vote_entropy(ē + x[1], m̄ + SVector(x[2], x[3]), V, eos; guess=g) -
                   tg.β0 * x[1] + dot(tg.β, SVector(x[2], x[3]))
         logq(x) = -0.5 * dot(x, Hn * x) / widen
+
         e = particle_energy(pa, eos)
         x = SVector(e - ē, pa.m[1] - m̄[1], pa.m[2] - m̄[2])
         wx = logp(x) - logq(x)
-        HAS_DOMAIN && isnan(wx) && (wx = -Inf)             # no weight (a failed solve): any valid proposal leaves
+        # no weight (a failed solve): any valid proposal leaves
+        if HAS_DOMAIN && isnan(wx)
+            wx = -Inf
+        end
+
         for _ in 1:nmh
             y = Lw * SVector(randn(rng), randn(rng), randn(rng))
             wy = logp(y) - logq(y)
@@ -71,6 +79,7 @@ function hmc_heatbath!(ps, params, cl, eos, tg::HMCTarget, rng; nmh::Int=10,
                 nacc += 1
             end
         end
+
         pa.m = m̄ + SVector(x[2], x[3])
         pa.s = particle_entropy(ē + x[1], pa.m, V, eos; guess=g)
     end
@@ -84,6 +93,7 @@ function hmc_force!(F, ps, params, cl, eos)
     hamiltonian_force!(F, ps, params, cl)
     return F
 end
+
 function hmc_velocity!(v, ps, params, cl, eos)
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
@@ -92,22 +102,33 @@ function hmc_velocity!(v, ps, params, cl, eos)
     end
     return v
 end
-setx!(ps, params, cl, x) = (for (a, q) in enumerate(ps)
-                                q.x = x[a]
-                            end; wrap_positions!(ps, params.L); rebuild_cell_list!(cl, ps))
-setm!(ps, m) = (for (a, q) in enumerate(ps)
-                    q.m = m[a]
-                end)
+
+function setx!(ps, params, cl, x)
+    for (a, q) in enumerate(ps)
+        q.x = x[a]
+    end
+    wrap_positions!(ps, params.L)
+    return rebuild_cell_list!(cl, ps)
+end
+
+function setm!(ps, m)
+    for (a, q) in enumerate(ps)
+        q.m = m[a]
+    end
+    return nothing
+end
 
 # One step of the generalized leapfrog (implicit half steps iterated to tol).
 #
-# Returns the iterations used, or −1 if the step reached a state with no Hamiltonian (a force
-# or a velocity not finite: with a renormalized Hamiltonian, a particle whose label is below
-# the edge of the single-particle domain at its new volume).  H = +∞ there, and the
-# trajectory is rejected (hmc_update!).
+# Returns the iterations used, or −1 if the step reached a state with no Hamiltonian (a
+# force or a velocity not finite: with a renormalized Hamiltonian, a particle whose label is
+# below the edge of the single-particle domain at its new volume).
+#
+# H = +∞ there, and the trajectory is rejected (hmc_update!).
 #
 # strict = true (the ideal step, generalized_step!): the finiteness is checked at the tree
-# level too, and an implicit iteration that does not converge returns −2 instead of a warning.
+# level too, and an implicit iteration that does not converge returns −2 instead of a
+# warning.
 function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, maxit=60,
                                strict::Bool=false)
     chk = HAS_DOMAIN || strict
@@ -117,6 +138,7 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
     mh = copy(m0)
     msc = maximum(norm, m0) + eps()
     its = 0
+
     for it in 1:maxit                                     # m½ = m − δt/2 ∂H/∂x(x, m½)
         setm!(ps, mh)
         hmc_force!(F, ps, params, cl, eos)
@@ -129,13 +151,18 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
         end
         its += 1
         d <= tol * msc && break
-        it == maxit && (strict ? (return -2) :
-                        @warn "generalized_leapfrog!: momentum half step not converged" d / msc)
+        if it == maxit
+            strict && return -2
+            @warn "generalized_leapfrog!: momentum half step not converged" d / msc
+        end
     end
+
     setm!(ps, mh)
     hmc_velocity!(v0, ps, params, cl, eos)
     chk && !all(v -> isfinite(v[1]) && isfinite(v[2]), v0) && return -1
-    xn = [x0[a] + dt * v0[a] for a in 1:N]                # x′ = x + δt/2 [v(x, m½) + v(x′, m½)]
+
+    # x′ = x + δt/2 [v(x, m½) + v(x′, m½)]
+    xn = [x0[a] + dt * v0[a] for a in 1:N]
     for it in 1:maxit
         setx!(ps, params, cl, xn)
         hmc_velocity!(v1, ps, params, cl, eos)
@@ -148,17 +175,23 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
         end
         its += 1
         d <= tol * params.a && break
-        it == maxit && (strict ? (return -2) :
-                        @warn "generalized_leapfrog!: position step not converged" d / params.a)
+        if it == maxit
+            strict && return -2
+            @warn "generalized_leapfrog!: position step not converged" d / params.a
+        end
     end
+
     setx!(ps, params, cl, xn)
     hmc_force!(F, ps, params, cl, eos)
     chk && !all(f -> isfinite(f[1]) && isfinite(f[2]), F) && return -1
-    setm!(ps, [mh[a] + (dt / 2) * F[a] for a in 1:N])     # m′ = m½ − δt/2 ∂H/∂x(x′, m½)
+
+    # m′ = m½ − δt/2 ∂H/∂x(x′, m½)
+    setm!(ps, [mh[a] + (dt / 2) * F[a] for a in 1:N])
     return its
 end
 
 # 2. A trajectory of nsteps generalized leapfrog steps; no acceptance test.
+#
 # Returns the iterations used, or −1.
 function hmc_trajectory!(ps, params, cl, eos, dt, nsteps; kw...)
     N = length(ps)
@@ -168,13 +201,14 @@ function hmc_trajectory!(ps, params, cl, eos, dt, nsteps; kw...)
     its = 0
     for _ in 1:nsteps
         i = generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; kw...)
-        i < 0 && return -1                                # no Hamiltonian at the state reached: reject
+        i < 0 && return -1          # no Hamiltonian at the state reached: reject
         its += i
     end
     return its
 end
 
 # One update: heat bath, trajectory, accept or reject.  Leaves the smoothed state current.
+#
 # Returns (accepted, ΔH/H, Δ ln π, heat-bath acceptance, iterations per leapfrog step).
 function hmc_update!(ps, params, cl, eos, tg::HMCTarget, rng; nsteps::Int=10, dt::Float64,
                      nmh::Int=10)
@@ -182,16 +216,19 @@ function hmc_update!(ps, params, cl, eos, tg::HMCTarget, rng; nsteps::Int=10, dt
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
     hb = hmc_heatbath!(ps, params, cl, eos, tg, rng; nmh)
+
     H0, P0 = hmc_measure!(ps, params, cl, eos)
     x0 = [q.x for q in ps]
     m0 = [q.m for q in ps]
     its = hmc_trajectory!(ps, params, cl, eos, dt, nsteps)
-    if its < 0                                            # the trajectory left the domain of H (split, sscheme): rejected
+    if its < 0
+        # the trajectory left the domain of H (split, sscheme): rejected
         setm!(ps, m0)
         setx!(ps, params, cl, x0)
         hmc_measure!(ps, params, cl, eos)
         return (accepted=false, dH=NaN, dlnpi=-Inf, heatbath=hb, iters=NaN)
     end
+
     H1, P1 = hmc_measure!(ps, params, cl, eos)
     # the Liouville measure is invariant under the trajectory (fixed s_a)
     dlnπ = -tg.β0 * (H1 - H0) + dot(tg.β, P1 - P0)
@@ -206,40 +243,48 @@ end
 
 # Hybrid Monte Carlo to equilibrium (the start of a run, SR_START=hmc; the drivers that
 # sample equilibria): nupdates updates at the target tg, trajectories of nsteps leapfrog
-# steps of δt = dt.  When taujit > 0 each trajectory has a random length, uniform in
+# steps of δt = dt.
+#
+# When taujit > 0 each trajectory has a random length, uniform in
 # [(1 − taujit) nsteps, nsteps].
 #
-# callback(n, u) after each update n (u from hmc_update!).  Returns the fraction of
-# trajectories accepted.
+# callback(n, u) after each update n (u from hmc_update!).
+#
+# Returns the fraction of trajectories accepted.
 function hmc_equilibrate!(ps, params, cl, eos, tg::HMCTarget, rng; nupdates::Int,
                           nsteps::Int, dt::Float64, taujit::Float64=0.0,
                           callback=nothing)
     nacc = 0
     for n in 1:nupdates
-        nst = taujit > 0 ? max(1, round(Int, nsteps * (1 - taujit * rand(rng)))) : nsteps
+        if taujit > 0
+            nst = max(1, round(Int, nsteps * (1 - taujit * rand(rng))))
+        else
+            nst = nsteps
+        end
         u = hmc_update!(ps, params, cl, eos, tg, rng; nsteps=nst, dt)
         nacc += u.accepted
         callback === nothing || callback(n, u)
     end
     return nacc / nupdates
 end
-hmc_equilibrate!(callback::Function, ps, params, cl, eos, tg::HMCTarget, rng; kw...) =      # the do-block form
-hmc_equilibrate!(ps,
-                                                                                                       params,
-                                                                                                       cl,
-                                                                                                       eos,
-                                                                                                       tg,
-                                                                                                       rng;
-                                                                                                       callback,
-                                                                                                       kw...)
+
+# the do-block form
+function hmc_equilibrate!(callback::Function, ps, params, cl, eos, tg::HMCTarget, rng;
+                          kw...)
+    return hmc_equilibrate!(ps, params, cl, eos, tg, rng; callback, kw...)
+end
 
 # The ideal step (ideal.jl leapfrog_step!): one step of generalized_leapfrog!, the implicit
 # half steps iterated to GLF_TOL (SPH_GLF_TOL, default 1e-10: second order and reversible to
-# that accuracy).  Called by leapfrog_step!; dotm is the force buffer.
+# that accuracy).
+#
+# Called by leapfrog_step!; dotm is the force buffer.
 #
 # A failed step (a state without a Hamiltonian, or implicit iterations that do not converge;
 # docs/focus_plan.tex Q11) is redone from its start as two half steps, recursively, down to
-# Δt/16.  Each retry adds one to the guard GUARD_LEAPFROG (stochastic.jl, guards()).
+# Δt/16.
+#
+# Each retry adds one to the guard GUARD_LEAPFROG (stochastic.jl, guards()).
 #
 # If it still fails at Δt/16, the particles are put back at the start of the step and a
 # LeapfrogFailure is thrown, with that state and the particles without a finite force or
@@ -255,14 +300,18 @@ struct LeapfrogFailure <: Exception
     x::Vector{SVector{2,Float64}}                  # the state at the start of the step
     m::Vector{SVector{2,Float64}}
     s::Vector{Float64}
-    bad::Vector{Int}                                 # without a finite force or velocity at the last try
+    # without a finite force or velocity at the last try
+    bad::Vector{Int}
 end
-Base.showerror(io::IO, e::LeapfrogFailure) = print(io, "LeapfrogFailure: ", e.reason,
-                                                   " at Δt/", 2^GLF_MAXDEPTH, " (Δt = ",
-                                                   e.dt, "); particles ", first(e.bad, 12),
-                                                   length(e.bad) > 12 ? " …" : "")
+
+function Base.showerror(io::IO, e::LeapfrogFailure)
+    more = length(e.bad) > 12 ? " …" : ""
+    return print(io, "LeapfrogFailure: ", e.reason, " at Δt/", 2^GLF_MAXDEPTH, " (Δt = ",
+                 e.dt, "); particles ", first(e.bad, 12), more)
+end
 
 # One try of step dt, and on failure two half steps.
+#
 # Returns 0 on success, else the code of the last failure (−1, −2).
 function glf_retry!(ps, params, cl, eos, dt, F, v0, v1, depth)
     x0 = [q.x for q in ps]
@@ -271,6 +320,7 @@ function glf_retry!(ps, params, cl, eos, dt, F, v0, v1, depth)
                                 strict=true)
     its >= 0 && return 0
     depth >= GLF_MAXDEPTH && return its
+
     Threads.atomic_add!(GUARD_LEAPFROG, 1)
     setm!(ps, m0)
     setx!(ps, params, cl, x0)
@@ -287,18 +337,22 @@ function generalized_step!(ps, params, cl, dt, eos, dotm)
     r = glf_retry!(ps, params, cl, eos, dt, dotm, v0, v1, 0)
     if r != 0
         finite(u) = isfinite(u[1]) && isfinite(u[2])
-        bad = [a
-               for a in eachindex(ps)
+        bad = [a for a in eachindex(ps)
                if !(finite(dotm[a]) && finite(v0[a]) && finite(v1[a]))]
+
         setm!(ps, m0)
         setx!(ps, params, cl, x0)
         particle_volumes!(ps, params, cl)
         update_thermodynamics!(ps, eos)
-        throw(LeapfrogFailure(r == -1 ?
-                              "a state without a Hamiltonian (a force or a velocity not finite)" :
-                              "the implicit iterations did not converge", dt, x0, m0,
-                              [q.s for q in ps], bad))
+
+        if r == -1
+            reason = "a state without a Hamiltonian (a force or a velocity not finite)"
+        else
+            reason = "the implicit iterations did not converge"
+        end
+        throw(LeapfrogFailure(reason, dt, x0, m0, [q.s for q in ps], bad))
     end
+
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
     return nothing

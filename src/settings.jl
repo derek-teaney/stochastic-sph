@@ -1,4 +1,5 @@
-# settings.jl — the inputs of a run: the table of every setting, and `setting`, through which every one is read.
+# settings.jl — the inputs of a run: the table of every setting, and `setting`, through
+# which every one is read.
 #
 #   setting(name)           the value of the environment variable `name`, parsed to the type
 #                           of its default in the table
@@ -6,26 +7,28 @@
 #                           (varies in the table); for any other the default given must be
 #                           the table's
 #
-# Strict (docs/focus_plan.tex, Q12): at load, any SR_* or SPH_* in the environment that is not
-# in the table stops the run, with the nearest valid name; a retired name stops with its own
-# message.
+# Strict (docs/focus_plan.tex, Q12): at load, any SR_* or SPH_* in the environment that is
+# not in the table stops the run, with the nearest valid name; a retired name stops with its
+# own message.
 #
 # A Bool must be 1/true/yes or 0/false/no (any case), a Symbol one of its allowed values, a
 # number a number: anything else stops.
 #
-# Each call notes the name, the value used, the default and whether it was set.  The run record
-# (runinfo.jl) writes them all, and [unused] lists the names set in the environment but never
-# read (record only).
+# Each call notes the name, the value used, the default and whether it was set.  The run
+# record (runinfo.jl) writes them all, and [unused] lists the names set in the environment
+# but never read (record only).
 #
-# `julia src/settings.jl --list` prints the table.  Loaded first by load.jl.
+# `julia src/settings.jl --list` prints the table.
+#
+# Loaded first by load.jl.
 
 const SETTINGS = Dict{String,NamedTuple{(:value, :default, :set),Tuple{Any,Any,Bool}}}()
 const SETTING_ORDER = String[]
 
 # The table.
 #   type:     the Julia type the value is parsed to;
-#   default:  the value when unset (nothing: it depends on the driver or on other settings, said
-#             in `meaning`, and the call gives it);
+#   default:  the value when unset (nothing: it depends on the driver or on other settings,
+#             said in `meaning`, and the call gives it);
 #   allowed:  the values of a Symbol;
 #   infra:    set by the batch scripts or the tests, read directly from ENV (never through
 #             `setting`), not listed as unused.
@@ -88,16 +91,19 @@ const SETTING_SPECS = Dict{String,Any}(
 )
 #! format: on
 
-parse_bool(name, s) = (t=lowercase(strip(s));
-                       t in ("1", "true", "yes") ? true :
-                       t in ("0", "false", "no") ? false :
-                       error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no"))
+function parse_bool(name, s)
+    t = lowercase(strip(s))
+    return t in ("1", "true", "yes") ? true :
+           t in ("0", "false", "no") ? false :
+           error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no")
+end
 parse_setting(::Type{Float64}, s) = parse(Float64, s)
 parse_setting(::Type{Int}, s) = parse(Int, s)
 parse_setting(::Type{Symbol}, s) = Symbol(s)
 parse_setting(::Type{<:AbstractString}, s) = String(s)
 
-const SETTINGS_LOCK = ReentrantLock()     # setting may be called from threads (SimParams in a run)
+# setting may be called from threads (SimParams in a run)
+const SETTINGS_LOCK = ReentrantLock()
 
 function setting(name::AbstractString, default)
     sp = get(SETTING_SPECS, name, nothing)
@@ -105,17 +111,26 @@ function setting(name::AbstractString, default)
         error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
     sp.default === nothing || isequal(sp.default, default) ||
         error("setting $name: the default $default given differs from the table's $(sp.default) (src/settings.jl)")
+
     set = haskey(ENV, name)
-    value = !set ? default :
-            default isa Bool ? parse_bool(name, ENV[name]) :
-            try
-        parse_setting(typeof(default), ENV[name])
-    catch err
-        err isa ArgumentError ?
-        error("setting $name=$(ENV[name]): not a $(typeof(default))") : rethrow()
+    if !set
+        value = default
+    elseif default isa Bool
+        value = parse_bool(name, ENV[name])
+    else
+        value = try
+            parse_setting(typeof(default), ENV[name])
+        catch err
+            if err isa ArgumentError
+                error("setting $name=$(ENV[name]): not a $(typeof(default))")
+            else
+                rethrow()
+            end
+        end
     end
     sp.allowed === nothing || value in sp.allowed ||
         error("setting $name=$value: the values are $(join(sp.allowed, ", "))")
+
     lock(SETTINGS_LOCK) do
         haskey(SETTINGS, name) || push!(SETTING_ORDER, name)
         SETTINGS[name] = (value=value, default=default, set=set)
@@ -131,9 +146,11 @@ function setting(name::AbstractString)
     return setting(name, sp.default)
 end
 
-# Retired settings: a hard stop at load time, so that a script or campaign file that still sets
-# one fails at once instead of being silently ignored.  The campaign files that used them are
-# kept as the record of what was run (nersc/README.md, "Retired settings").
+# Retired settings: a hard stop at load time, so that a script or campaign file that still
+# sets one fails at once instead of being silently ignored.
+#
+# The campaign files that used them are kept as the record of what was run
+# (nersc/README.md, "Retired settings").
 #! format: off
 const RETIRED_SETTINGS = Dict(
     "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",
@@ -156,8 +173,8 @@ for (name, why) in RETIRED_SETTINGS
         error("setting $name is retired: $why.  Unset it (to rerun an old campaign line, replace $name= by the new name).")
 end
 
-# Unknown names stop (the nearest valid name in the message): a misspelled setting must not be
-# silently ignored.
+# Unknown names stop (the nearest valid name in the message): a misspelled setting must not
+# be silently ignored.
 function levenshtein(a::AbstractString, b::AbstractString)
     a, b = collect(a), collect(b)
     d = collect(0:length(b))
@@ -180,8 +197,9 @@ for name in sort(collect(keys(ENV)))
               "$(nearest_setting(name))?  `julia src/settings.jl --list` lists them.")
 end
 
-# The raw string of a setting, or nothing, not recorded: only to choose how a setting is then
-# read with `setting` (sph.jl: SPH_RENORM=split or sscheme is read as a Symbol, 0 as a Bool).
+# The raw string of a setting, or nothing, not recorded: only to choose how a setting is
+# then read with `setting` (sph.jl: SPH_RENORM=split or sscheme is read as a Symbol, 0 as a
+# Bool).
 setting_peek(name::AbstractString) = get(ENV, name, nothing)
 
 # every setting read so far, in the order first read: name => (value, default, set)
@@ -201,7 +219,7 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && "--list" in ARGS
     for n in sort(collect(keys(SETTING_SPECS)))
         sp = SETTING_SPECS[n]
         d = sp.default === nothing ? "(see meaning)" : repr(sp.default)
-        println(rpad(n, 21), rpad(string(sp.type), 8), rpad(d, 16), sp.meaning,
-                sp.allowed === nothing ? "" : "  [$(join(sp.allowed, " | "))]")
+        allowed = sp.allowed === nothing ? "" : "  [$(join(sp.allowed, " | "))]"
+        println(rpad(n, 21), rpad(string(sp.type), 8), rpad(d, 16), sp.meaning, allowed)
     end
 end

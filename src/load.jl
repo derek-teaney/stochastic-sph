@@ -1,10 +1,14 @@
 # load.jl — the library, the module StochSPH (docs/module_plan.tex).  A script does
 #     isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 #     using .StochSPH
-# (the guard: a second include would replace the module, and objects made with the old one would no longer match its types).
-# The module is included at run time, not precompiled: the settings read at load time (SPLIT, SSCHEME, GLF_TOL, …) come from the
-# environment of the run.  The export list is the public interface (docs/module_plan.tex, Table I); a test of an internal names it
-# StochSPH.f.
+# (the guard: a second include would replace the module, and objects made with the old one
+# would no longer match its types).
+#
+# The module is included at run time, not precompiled: the settings read at load time
+# (SPLIT, SSCHEME, GLF_TOL, …) come from the environment of the run.
+#
+# The export list is the public interface (docs/module_plan.tex, Table I); a test of an
+# internal names it StochSPH.f.
 module StochSPH
 
 for f in

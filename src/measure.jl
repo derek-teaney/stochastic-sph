@@ -1,5 +1,7 @@
-# measure.jl — the recording of a run (Fourier modes, pair observables, the .h5, checkpoints) and the correlators
-# (docs/plan.tex, "Measurements in thermalized ensembles").  The start of a run is in start.jl.
+# measure.jl — the recording of a run (Fourier modes, pair observables, the .h5,
+# checkpoints) and the correlators (docs/plan.tex, "Measurements in thermalized ensembles").
+#
+# The start of a run is in start.jl.
 #
 # Include after stochastic.jl; needs FFTW, BinningAnalysis and HDF5.
 using FFTW, BinningAnalysis, HDF5, Serialization
@@ -38,16 +40,11 @@ mutable struct Recorder
     x0::Vector{SVector{2,Float64}}
     L::SVector{2,Float64}
 end
-Recorder(ks; energies=false, x0=SVector{2,Float64}[], L=SVector(0.0, 0.0)) = Recorder(ks,
-                                                                                      Float64[],
-                                                                                      [],
-                                                                                      [],
-                                                                                      [],
-                                                                                      [],
-                                                                                      energies,
-                                                                                      [],
-                                                                                      [],
-                                                                                      x0, L)
+
+function Recorder(ks; energies=false, x0=SVector{2,Float64}[], L=SVector(0.0, 0.0))
+    return Recorder(ks, Float64[], [], [], [], [], energies, [], [], x0, L)
+end
+
 Recorder(ks, t, ML, MT, S, E, energies) = Recorder(ks, t, ML, MT, S, E, energies, [], [],
                                                    SVector{2,Float64}[], SVector(0.0, 0.0))
 
@@ -59,13 +56,15 @@ function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::Ab
     S = zeros(ComplexF64, nk)
     E = zeros(ComplexF64, rec.energies ? nk : 0)
     ea = rec.energies ? [particle_energy(pa, eos) for pa in particles] : Float64[]
+
     disp = !isempty(rec.x0)
     if disp
         UL = zeros(ComplexF64, nk)
         UT = zeros(ComplexF64, nk)
         # displacements: unwrapped ones if given (ParticleRecorder), else by minimum image
-        u === nothing && (u = [minimum_image(pa.x - rec.x0[a], rec.L)
-                               for (a, pa) in enumerate(particles)])
+        if u === nothing
+            u = [minimum_image(pa.x - rec.x0[a], rec.L) for (a, pa) in enumerate(particles)]
+        end
         Threads.@threads for i in 1:nk
             k = rec.ks[i]
             kh = k / norm(k)
@@ -79,6 +78,7 @@ function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::Ab
         push!(rec.UL, UL)
         push!(rec.UT, UT)
     end
+
     Threads.@threads for i in 1:nk
         k = rec.ks[i]
         kh = k / norm(k)
@@ -89,13 +89,18 @@ function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::Ab
             ph = cis(-dot(k, pa.x))
             M += pa.m * ph
             s += entropy_of(pa) * ph
-            rec.energies && (en += ea[a] * ph)
+            if rec.energies
+                en += ea[a] * ph
+            end
         end
         ML[i] = kh[1] * M[1] + kh[2] * M[2]
         MT[i] = kh[1] * M[2] - kh[2] * M[1]
         S[i] = s
-        rec.energies && (E[i] = en)
+        if rec.energies
+            E[i] = en
+        end
     end
+
     push!(rec.t, t)
     push!(rec.ML, ML)
     push!(rec.MT, MT)
@@ -107,13 +112,15 @@ end
 # ── Particle motion: pair separation and the lattice's Fourier components ───────────
 # Unwrapped displacements u_a(t) = x_a(t) − x_a(0), accumulated record by record by minimum
 # image (a particle moves far less than L/2 between records), with the mean drift removed.
+#
 #   D2[c](t) = ⟨|u_i − u_j|²⟩ over the pairs (i, j) at distance rs[c]·a at t = 0
 #              (saturates in a solid; grows as 4 D_rel t in a 2D fluid),
 #   MSD(t)   = ⟨|u_a|²⟩,
 #   B(t)     = ⟨|Σ_a e^{−i b·x_a}|²⟩_b / N²   (Bragg peak: ≈ 1 crystal, ≈ 1/N melted),
 #   Fs(t)    = ⟨Re (1/N) Σ_a e^{−i b·u_a}⟩_b   (self part: plateau in a solid, → 0 in a fluid),
-# over the shortest reciprocal-lattice vectors b of the starting arrangement (box wave vectors
-# with |k| ≈ 4π/(√3 a) and |Σ_a e^{−ik·x_a}|/N > 0.5 at t = 0; none for a random start).
+# over the shortest reciprocal-lattice vectors b of the starting arrangement (box wave
+# vectors with |k| ≈ 4π/(√3 a) and |Σ_a e^{−ik·x_a}|/N > 0.5 at t = 0; none for a random
+# start).
 mutable struct ParticleRecorder
     L::SVector{2,Float64}
     x0::Vector{SVector{2,Float64}}
@@ -132,13 +139,17 @@ mutable struct ParticleRecorder
     dr::Float64                          # bin width of g(r), a/20
     nbin::Int
     ks::Vector{SVector{2,Float64}}       # wave vectors of N_k (those of the correlators)
-    g::Vector{Vector{Float64}}          # g(r); g_par: bonds closer to x (the flow), g_perp: closer to y
-    gpar::Vector{Vector{Float64}}          #   (deprecated: kept for the runs that recorded them; use the harmonics gn)
+    # g(r); g_par: bonds closer to x (the flow), g_perp: closer to y
+    # (deprecated: kept for the runs that recorded them; use the harmonics gn)
+    g::Vector{Vector{Float64}}
+    gpar::Vector{Vector{Float64}}
     gperp::Vector{Vector{Float64}}
-    psi6::Vector{Float64}                  # |Σ_a q_a|/N, q_a = (1/6) Σ_{6 nearest} e^{6iθ_ab}: global bond order
-    psi6loc::Vector{Float64}                # Σ_a |q_a|/N: local bond order
+    # |Σ_a q_a|/N, q_a = (1/6) Σ_{6 nearest} e^{6iθ_ab}: global bond order
+    psi6::Vector{Float64}
+    psi6loc::Vector{Float64}             # Σ_a |q_a|/N: local bond order
     Nk::Vector{Vector{ComplexF64}}       # N_k = Σ_a e^{−ik·x_a};  S(k) = |N_k|²/N
-    pair0::Any                              # the pair observables of the starting positions (t = 0)
+    # the pair observables of the starting positions (t = 0)
+    pair0::Any
     # angular harmonics of g(r, φ) = g(r) + 2 Σ_n g_n(r) cos nφ, φ the angle of the bond to x
     # (the flow): g_n for n = 2, 4, 6 (odd n vanish: every pair is counted both ways)
     gn::Vector{Matrix{Float64}}          # one nbin × 3 matrix per record, columns n = 2, 4, 6
@@ -157,6 +168,7 @@ function ParticleRecorder(particles::Vector{Particle}, params; rs=(1.0, 2.0, 4.0
             abs(d - r) < 0.05 && push!(pairs[c], (i, j))
         end
     end
+
     bmag = 4π / (sqrt(3) * a)
     bs = SVector{2,Float64}[]
     nxm = ceil(Int, 1.2bmag * L[1] / 2π)
@@ -166,6 +178,7 @@ function ParticleRecorder(particles::Vector{Particle}, params; rs=(1.0, 2.0, 4.0
         abs(norm(k) / bmag - 1) < 0.1 || continue
         abs(sum(cis(-dot(k, x)) for x in x0)) / N > 0.5 && push!(bs, k)
     end
+
     dr = a / 20
     nbin = round(Int, 2params.h / dr)
     pr = ParticleRecorder(L, x0, copy(x0), copy(x0), collect(Float64, rs), pairs, bs,
@@ -174,7 +187,9 @@ function ParticleRecorder(particles::Vector{Particle}, params; rs=(1.0, 2.0, 4.0
                           Vector{Float64}[], Vector{Float64}[],
                           Float64[], Float64[], Vector{ComplexF64}[], nothing,
                           Matrix{Float64}[])
-    cl === nothing || (pr.pair0 = pair_observables(pr, particles, cl))
+    if cl !== nothing
+        pr.pair0 = pair_observables(pr, particles, cl)
+    end
     return pr
 end
 
@@ -187,6 +202,7 @@ end
 #           normalized by half the shell);
 #   q_a     the bond order over the six nearest neighbours;
 #   N_k     at pr.ks.
+#
 # The cell list must be current.
 function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl::CellList2D)
     nl = neighbor_list!(cl, particles, pr.h)
@@ -202,6 +218,7 @@ function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl:
     q = Vector{ComplexF64}(undef, N)
     d = Float64[]
     θ = Float64[]
+
     for a in 1:N
         empty!(d)
         empty!(θ)
@@ -213,7 +230,11 @@ function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl:
             φ = atan(r[2], r[1])
             if k <= nb
                 g[k] += 1
-                abs(r[1]) > abs(r[2]) ? (gp[k] += 1) : (gq[k] += 1)
+                if abs(r[1]) > abs(r[2])
+                    gp[k] += 1
+                else
+                    gq[k] += 1
+                end
                 gh[k, 1] += cos(2φ)
                 gh[k, 2] += cos(4φ)
                 gh[k, 3] += cos(6φ)
@@ -224,6 +245,7 @@ function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl:
         nn = min(6, length(d))
         q[a] = nn == 0 ? 0.0im : sum(cis(6θ[i]) for i in partialsortperm(d, 1:nn)) / nn
     end
+
     for k in 1:nb
         shell = π * ((k * dr)^2 - ((k - 1) * dr)^2) * N * n0
         g[k] /= shell
@@ -231,6 +253,7 @@ function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl:
         gq[k] /= shell / 2
         gh[k, :] ./= shell
     end
+
     Nk = zeros(ComplexF64, length(pr.ks))
     Threads.@threads for i in eachindex(pr.ks)
         k = pr.ks[i]
@@ -240,6 +263,7 @@ function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl:
         end
         Nk[i] = z
     end
+
     return (g=g, gpar=gp, gperp=gq, gn=gh, psi6=abs(sum(q)) / N, psi6loc=sum(abs, q) / N,
             Nk=Nk)
 end
@@ -258,22 +282,24 @@ function record!(pr::ParticleRecorder, particles::Vector{Particle}, t::Float64; 
     end
     u = displacements(pr)
     N = length(u)
+
     push!(pr.t, t)
-    push!(pr.D2,
-          [isempty(P) ? NaN : sum(sum(abs2, u[i] - u[j]) for (i, j) in P) / length(P)
-           for P in pr.pairs])
+    D2 = [isempty(P) ? NaN : sum(sum(abs2, u[i] - u[j]) for (i, j) in P) / length(P)
+          for P in pr.pairs]
+    push!(pr.D2, D2)
     push!(pr.MSD, sum(sum(abs2, v) for v in u) / N)
+
     if isempty(pr.bs)
         push!(pr.B, NaN)
         push!(pr.Fs, NaN)
     else
-        push!(pr.B,
-              sum(abs2(sum(cis(-dot(b, pa.x)) for pa in particles)) for b in pr.bs) /
-              (length(pr.bs) * N^2))
-        push!(pr.Fs,
-              sum(real(sum(cis(-dot(b, v)) for v in u)) for b in pr.bs) /
-              (length(pr.bs) * N))
+        B = sum(abs2(sum(cis(-dot(b, pa.x)) for pa in particles)) for b in pr.bs) /
+            (length(pr.bs) * N^2)
+        Fs = sum(real(sum(cis(-dot(b, v)) for v in u)) for b in pr.bs) / (length(pr.bs) * N)
+        push!(pr.B, B)
+        push!(pr.Fs, Fs)
     end
+
     if cl !== nothing
         po = pair_observables(pr, particles, cl)
         push!(pr.g, po.g)
@@ -289,7 +315,9 @@ end
 
 # ── Correlators ──────────────────────────────────────────────────────────────
 # C(τ) = ⟨x(t+τ) x*(t)⟩_t for one complex time series, lags 0..maxlag (records), by FFT
-# (zero-padded, so no wrap-around); real part (the imaginary part averages out).
+# (zero-padded, so no wrap-around).
+#
+# The real part (the imaginary part averages out).
 function autocorr(x::Vector{ComplexF64}, maxlag::Int)
     n = length(x)
     nf = nextpow(2, 2n)
@@ -299,18 +327,23 @@ function autocorr(x::Vector{ComplexF64}, maxlag::Int)
 end
 
 # Equal-time average of |x(t)|² with its error from logarithmic binning (the samples are
-# correlated): returns (mean, standard error, integrated autocorrelation time in records).
+# correlated).
+#
+# Returns (mean, standard error, integrated autocorrelation time in records).
 function binned_mean(y::AbstractVector{Float64})
     B = LogBinner(y)
     return mean(B), std_error(B), tau(B)
 end
 
-# Correlators of one recorder, grouped in shells of equal |k| (all k of the same
-# length averaged).  field ∈ (:MT, :ML, :S).  Returns (kshell, lags in time, C[shell, lag]).
+# Correlators of one recorder, grouped in shells of equal |k| (all k of the same length
+# averaged).  field ∈ (:MT, :ML, :S).
+#
+# Returns (kshell, lags in time, C[shell, lag]).
 function shell_correlators(rec::Recorder, field::Symbol; t0=0.0, maxlag_t=5.0)
     i0 = findfirst(>=(t0), rec.t)
     dtr = rec.t[2] - rec.t[1]
     maxlag = min(round(Int, maxlag_t / dtr), length(rec.t) - i0 - 1)
+
     data = getfield(rec, field)
     kn = norm.(rec.ks)
     shells = sort(unique(round.(kn; digits=8)))
@@ -327,9 +360,12 @@ end
 
 # ── Transverse mode as a damped oscillator ───────────────────────────────────
 # Viscous fluid with a shear modulus G (Kelvin–Voigt): ü = −2γ u̇ − ω0² u, with
-# 2γ = νk², ω0 = c_t k.  Velocity (momentum) autocorrelation, normalized at τ = 0:
+# 2γ = νk², ω0 = c_t k.
+#
+# Velocity (momentum) autocorrelation, normalized at τ = 0:
 #   ω0 > γ:  e^{−γτ}[cos ωτ − (γ/ω) sin ωτ],     ω = (ω0² − γ²)^{1/2}
 #   ω0 < γ:  e^{−γτ}[cosh κτ − (γ/κ) sinh κτ],   κ = (γ² − ω0²)^{1/2}
+#
 # ω0 = 0 gives e^{−2γτ} = e^{−νk²τ}, the pure fluid.
 function oscillator_corr(τ, γ, ω0)
     d = ω0^2 - γ^2
@@ -345,7 +381,9 @@ function oscillator_corr(τ, γ, ω0)
 end
 
 # Least-squares fit of A·oscillator_corr(τ, γ, ω0) to C(τ): coarse grid, then a fine grid
-# around the best point; A is linear.  Returns (A, γ, ω0).
+# around the best point; A is linear.
+#
+# Returns (A, γ, ω0).
 function fit_oscillator(τ, C; γmax=0.4, ω0max=0.6, n=120)
     best = (Inf, 0.0, 0.0, 0.0)
     function scan(γs, ωs)
@@ -355,9 +393,12 @@ function fit_oscillator(τ, C; γmax=0.4, ω0max=0.6, n=120)
             ff > 0 || continue
             A = dot(f, C) / ff
             r = sum(abs2, C .- A .* f)
-            r < best[1] && (best = (r, A, γ, ω0))
+            if r < best[1]
+                best = (r, A, γ, ω0)
+            end
         end
     end
+
     scan(range(0, γmax; length=n), range(0, ω0max; length=n))
     dγ, dω = γmax / n, ω0max / n
     scan(range(max(best[3] - 2dγ, 0), best[3] + 2dγ; length=41),
@@ -368,9 +409,12 @@ end
 # ── Output: one HDF5 file per realization ────────────────────────────────────
 # Datasets (Julia shape; h5py/numpy sees the axes reversed, e.g. MT as (nt, nk)):
 #   ks (2, nk)  t (nt)  ML, MT, S (nk, nt) complex  [E (nk, nt) if recorded]  H, KE (nt)
+#
 # Complex numbers are stored as the compound {r, i}, which h5py reads as complex.
+#
 # The run parameters are attributes of the root group; NamedTuple entries are flattened
 # as <name>_<field> (e.g. guards_rejected).
+#
 # The file is written to path.tmp and renamed, so a reader (or a run killed while
 # writing) never sees a half-written file.
 function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recorder,
@@ -385,13 +429,21 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
         f["ML"] = stack(rec.ML)
         f["MT"] = stack(rec.MT)
         f["S"] = stack(rec.S)
-        rec.energies && (f["E"] = stack(rec.E))
-        isempty(rec.UT) || (f["UL"]=stack(rec.UL); f["UT"]=stack(rec.UT))
+        if rec.energies
+            f["E"] = stack(rec.E)
+        end
+        if !isempty(rec.UT)
+            f["UL"] = stack(rec.UL)
+            f["UT"] = stack(rec.UT)
+        end
         f["H"] = H
         f["KE"] = KE
+
+        # further time series
         for (k, v) in pairs(extra)
             f[string(k)] = v
-        end            # further time series
+        end
+
         if prec !== nothing && !isempty(prec.t)
             f["part_t"] = prec.t
             f["part_rs"] = prec.rs
@@ -401,7 +453,9 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
             f["part_Fs"] = prec.Fs
             f["part_npairs"] = length.(prec.pairs)
             f["part_nbragg"] = length(prec.bs)
-            if !isempty(prec.g)                       # pair observables (equilibrium_positions.tex)
+
+            # pair observables (equilibrium_positions.tex)
+            if !isempty(prec.g)
                 f["part_rbins"] = collect(0:prec.nbin) .* prec.dr
                 f["part_g"] = reduce(hcat, prec.g)
                 f["part_gpar"] = reduce(hcat, prec.gpar)
@@ -413,9 +467,12 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
                     f["part_g4"] = reduce(hcat, [G[:, 2] for G in prec.gn])
                     f["part_g6"] = reduce(hcat, [G[:, 3] for G in prec.gn])
                 end
-                isempty(prec.ks) || (f["part_ks"]=reduce(hcat, Vector.(prec.ks));
-                 f["part_Nk"]=reduce(hcat, prec.Nk))
+                if !isempty(prec.ks)
+                    f["part_ks"] = reduce(hcat, Vector.(prec.ks))
+                    f["part_Nk"] = reduce(hcat, prec.Nk)
+                end
             end
+
             if prec.pair0 !== nothing
                 p0 = prec.pair0
                 f["part_g0"] = p0.g
@@ -426,9 +483,12 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
                 f["part_g2_0"] = p0.gn[:, 1]
                 f["part_g4_0"] = p0.gn[:, 2]
                 f["part_g6_0"] = p0.gn[:, 3]
-                isempty(p0.Nk) || (f["part_Nk0"] = p0.Nk)
+                if !isempty(p0.Nk)
+                    f["part_Nk0"] = p0.Nk
+                end
             end
         end
+
         at = attributes(f)
         for (k, v) in pairs(meta)
             if v isa NamedTuple
@@ -445,31 +505,47 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
 end
 
 # The relative rms spread of a collection, sqrt(mean((x/x̄ − 1)²)).
-relspread(it) = (v=collect(it); m=sum(v) / length(v);
-                 sqrt(sum(abs2, v ./ m .- 1) / length(v)))
+function relspread(it)
+    v = collect(it)
+    m = sum(v) / length(v)
+    return sqrt(sum(abs2, v ./ m .- 1) / length(v))
+end
 
 # ── Checkpoints ──────────────────────────────────────────────────────────────
 # The complete state of a run (any NamedTuple: particles with all their fields, the cell
 # list, the random streams, counters, the time series so far), serialized to path,
-# atomically (path.tmp, then renamed).  A restart from it continues bit-identically.
-# Julia serialization: read back with the same code version only (a run resumes with
-# the checkout it started from).
+# atomically (path.tmp, then renamed).
 #
-# The file starts with CHECKPOINT_HEADER (since the module, docs/module_plan.tex, 2026-11-28).  A
-# checkpoint without it is of the code before, whose types (Main.RunState, a Particle of 20 fields)
-# would be read into the present ones: load_checkpoint stops before deserializing it.
-const CHECKPOINT_HEADER = "StochSPH checkpoint 2\n"     # 2: RunState with opts and unequal_volumes (2026-11-28)
+# A restart from it continues bit-identically.
+#
+# Julia serialization: read back with the same code version only (a run resumes with the
+# checkout it started from).
+#
+# The file starts with CHECKPOINT_HEADER (since the module, docs/module_plan.tex,
+# 2026-11-28).  A checkpoint without it is of the code before, whose types (Main.RunState,
+# a Particle of 20 fields) would be read into the present ones: load_checkpoint stops
+# before deserializing it.
+#
+# 2: RunState with opts and unequal_volumes (2026-11-28)
+const CHECKPOINT_HEADER = "StochSPH checkpoint 2\n"
+
 function save_checkpoint(path::AbstractString, state)
     tmp = path * ".tmp"
-    open(io -> (write(io, CHECKPOINT_HEADER); serialize(io, state)), tmp, "w")
+    open(tmp, "w") do io
+        write(io, CHECKPOINT_HEADER)
+        return serialize(io, state)
+    end
     mv(tmp, path; force=true)
     return path
 end
+
 function load_checkpoint(path::AbstractString)
     open(path) do io
-        String(read(io, sizeof(CHECKPOINT_HEADER))) == CHECKPOINT_HEADER ||
+        header = String(read(io, sizeof(CHECKPOINT_HEADER)))
+        if header != CHECKPOINT_HEADER
             error("$path: a checkpoint of the code before the module StochSPH or of an older RunState (docs/module_plan.tex, 2026-11-28) does not resume; " *
                   "remove it and rerun, or resume with main at fc72da7")
+        end
         return deserialize(io)
     end
 end
@@ -485,24 +561,34 @@ function read_equilibrium(path::AbstractString)
     h5open(path, "r") do f
         at = attributes(f)
         meta = NamedTuple(Symbol(k) => read(at[k]) for k in keys(at))
+
         ks = [SVector{2,Float64}(c) for c in eachcol(read(f["ks"]))]
-        cols(name) = haskey(f, name) ? [Vector(c) for c in eachcol(read(f[name]))] :
-                     Vector{ComplexF64}[]
+        function cols(name)
+            if haskey(f, name)
+                return [Vector(c) for c in eachcol(read(f[name]))]
+            else
+                return Vector{ComplexF64}[]
+            end
+        end
         rec = Recorder(ks, read(f["t"]), cols("ML"), cols("MT"), cols("S"), cols("E"),
                        haskey(f, "E"),
                        cols("UL"), cols("UT"), SVector{2,Float64}[], SVector(0.0, 0.0))
+
         rd(name) = haskey(f, name) ? read(f[name]) : nothing
-        part = haskey(f, "part_t") ?
-               (t=read(f["part_t"]), rs=read(f["part_rs"]), D2=read(f["part_D2"]),
-                MSD=read(f["part_MSD"]), B=read(f["part_B"]), Fs=read(f["part_Fs"]),
-                rbins=rd("part_rbins"), g=rd("part_g"), gpar=rd("part_gpar"),
-                gperp=rd("part_gperp"),
-                psi6=rd("part_psi6"), psi6loc=rd("part_psi6loc"), ks=rd("part_ks"),
-                Nk=rd("part_Nk"),
-                g0=rd("part_g0"), gpar0=rd("part_gpar0"), gperp0=rd("part_gperp0"),
-                psi60=rd("part_psi60"), psi6loc0=rd("part_psi6loc0"), Nk0=rd("part_Nk0"),
-                g2=rd("part_g2"), g4=rd("part_g4"), g6=rd("part_g6"),
-                g2_0=rd("part_g2_0"), g4_0=rd("part_g4_0"), g6_0=rd("part_g6_0")) : nothing
+        if haskey(f, "part_t")
+            part = (t=read(f["part_t"]), rs=read(f["part_rs"]), D2=read(f["part_D2"]),
+                    MSD=read(f["part_MSD"]), B=read(f["part_B"]), Fs=read(f["part_Fs"]),
+                    rbins=rd("part_rbins"), g=rd("part_g"), gpar=rd("part_gpar"),
+                    gperp=rd("part_gperp"),
+                    psi6=rd("part_psi6"), psi6loc=rd("part_psi6loc"), ks=rd("part_ks"),
+                    Nk=rd("part_Nk"),
+                    g0=rd("part_g0"), gpar0=rd("part_gpar0"), gperp0=rd("part_gperp0"),
+                    psi60=rd("part_psi60"), psi6loc0=rd("part_psi6loc0"), Nk0=rd("part_Nk0"),
+                    g2=rd("part_g2"), g4=rd("part_g4"), g6=rd("part_g6"),
+                    g2_0=rd("part_g2_0"), g4_0=rd("part_g4_0"), g6_0=rd("part_g6_0"))
+        else
+            part = nothing
+        end
         return (meta=meta, rec=rec, H=read(f["H"]), KE=read(f["KE"]), part=part)
     end
 end
@@ -516,8 +602,10 @@ end
 # whose trace over d is the mechanical pressure: the kinetic (label) part plus the virial
 # part (the n-scheme).
 #
-# Smooths and solves the state first.  Returns per unit area (E, P, Pkin, Pvir) and the
-# shear-stress components of the sum, (Sxy, (Sxx − Syy)/2), for the record.
+# Smooths and solves the state first.
+#
+# Returns per unit area (E, P, Pkin, Pvir) and the shear-stress components of the sum,
+# (Sxy, (Sxx − Syy)/2), for the record.
 function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
                          eos::AbstractEOS)
     particle_volumes!(particles, params, cl)
@@ -527,6 +615,7 @@ function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::Cel
     ea = zeros(n)
     kin = zeros(SMatrix{2,2,Float64}, n)
     vir = zeros(SMatrix{2,2,Float64}, n)
+
     Threads.@threads for a in 1:n
         pa = particles[a]
         ea[a] = particle_energy(pa, eos)
@@ -544,6 +633,7 @@ function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::Cel
         end
         vir[a] = PV2 * Q
     end
+
     A = prod(params.L)
     K = sum(kin) / A
     Vr = sum(vir) / A

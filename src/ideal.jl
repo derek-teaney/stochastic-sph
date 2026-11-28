@@ -3,16 +3,17 @@
 #
 # The n-scheme (volume_n.tex, energystep.tex):
 #   H = Σ_a e_a(s_a, m_a, V_a),   V_a = 1/n_a,   n_a = Σ_b W_ab.
+#
 # Other Hamiltonians and volumes: tag pre-prune.
 
 # The particle volumes: the number density n_a = Σ_b W_ab (the only kernel sum),
 # V_a = 1/n_a, and the particle's own densities S_a = s_a/V_a, M_a = m_a/V_a.
 #
-# Stored as S = s_a n_a.  The round trip V_a = s_a/S is kept: removing it
-# changes the last bits.
+# Stored as S = s_a n_a.  The round trip V_a = s_a/S is kept: removing it changes the last
+# bits.
 #
-# The momentum density is the particle's own, M = m_a / V_a, so solve_eos! returns,
-# unchanged, the particle's own T_a, v_a, p_a and e_a/s_a.
+# The momentum density is the particle's own, M = m_a / V_a, so solve_eos! returns, unchanged,
+# the particle's own T_a, v_a, p_a and e_a/s_a.
 function particle_volumes!(particles::Vector{Particle}, params::SimParams,
                            cl::CellList2D)
     nl = neighbor_list!(cl, particles, params.h)
@@ -23,7 +24,8 @@ function particle_volumes!(particles::Vector{Particle}, params::SimParams,
             r_mag = sqrt(r_mic[1]^2 + r_mic[2]^2)
             S_acc += 1.0 * kernel_W(r_mag, params.h, params.kernel)
         end
-        if SSCHEME                                # V_a = 1/n_a; S the target's entropy density (the label can be ≤ 0)
+        # V_a = 1/n_a; S the target's entropy density (the label can be ≤ 0)
+        if SSCHEME
             pa = particles[a]
             pa.V = 1 / S_acc
             pa.M = pa.m * S_acc
@@ -37,10 +39,12 @@ function particle_volumes!(particles::Vector{Particle}, params::SimParams,
     end
 end
 
-# In the n-scheme ∂H/∂m_a = v_a and ∂H/∂s_a = T_a exactly (V_a does not depend on s; energystep.tex, volume_n.tex): the velocity
-# and the temperature of the Hamiltonian are the particle's own fields v and T, set by solve_eos!.
+# In the n-scheme ∂H/∂m_a = v_a and ∂H/∂s_a = T_a exactly (V_a does not depend on s;
+# energystep.tex, volume_n.tex): the velocity and the temperature of the Hamiltonian are the
+# particle's own fields v and T, set by solve_eos!.
 
-# energystep.tex, eq. mdot, with V_a = 1/n_a (volume_n.tex): the symmetric SPH pressure force
+# energystep.tex, eq. mdot, with V_a = 1/n_a (volume_n.tex): the symmetric SPH pressure
+# force
 #   ṁ_a = −∂H/∂x_a = −Σ_b (p_a V_a² + p_b V_b²) ∂W_ab/∂x_a ,
 # odd under a ↔ b, so Σ_a ṁ_a = 0 up to roundoff.
 #
@@ -84,7 +88,8 @@ function compute_dt(particles, params, eos;
     η_s = eta_by_s(eos)
     ζ_s = zeta_by_s(eos)
     d = params.phys_dim
-    visc = 2 * (d - 1) / d * η_s + ζ_s          # longitudinal viscosity 2η(1 − 1/d) + ζ  (4/3 η + ζ at d = 3)
+    # longitudinal viscosity 2η(1 − 1/d) + ζ  (4/3 η + ζ at d = 3)
+    visc = 2 * (d - 1) / d * η_s + ζ_s
     visc == 0.0 && return dt_acoustic
 
     if T0 !== nothing
@@ -99,7 +104,10 @@ function compute_dt(particles, params, eos;
     Γ_s = visc / Trel_min
     dt_diffusive = CFL * params.h^2 / Γ_s
     dt = min(dt_acoustic, dt_diffusive)
-    # The viscous step damps the shortest modes at up to Γ_max (changerep.tex, "The time step").
+
+    # The viscous step damps the shortest modes at up to Γ_max (changerep.tex, "The time
+    # step").
+    #
     # generic_step! applies two viscous half steps of Δt/2 each; require Γ_bound Δt/2 ≤ 1,
     # with Γ_bound ≥ Γ_max.
     dt = min(dt, 2 / viscous_rate_bound(params, eos, Trel_min))
@@ -107,10 +115,12 @@ function compute_dt(particles, params, eos;
 end
 
 # Upper bound on the damping rate of the viscous step.
+#
 # Gershgorin on the bond coefficients: Γ_max ≤ 4 (κ_b/w) max_a Σ_b w_ab, and for the
 # Wendland bond weight ψ ∝ (1 − ρ/2h)³ in two dimensions
 #   Σ_b w_ab ≤ 2 ∫ψ / ∫ψ ρ² = c_2 / h²,   c_2 = 7/2 .
-# The continuum integral includes ρ → 0, which the bond sum omits, so it bounds the lattice sum.
+# The continuum integral includes ρ → 0, which the bond sum omits, so it bounds the lattice
+# sum.
 #
 # κ_b is the largest viscosity carried by the bonds: 2η + ζ_eff.  κ_b/w = (κ_b/s)/T_rel.
 function viscous_rate_bound(params::SimParams, eos::AbstractEOS, Trel::Float64)
@@ -121,8 +131,8 @@ function viscous_rate_bound(params::SimParams, eos::AbstractEOS, Trel::Float64)
     return 4 * (κb_s / Trel) * c_d / params.h^2       # the bond length is h
 end
 
-# The ideal step: the generalized leapfrog (hmc.jl, generalized_step!; implicit, symplectic and
-# reversible for the non-separable H; equilibrium_positions.tex).
+# The ideal step: the generalized leapfrog (hmc.jl, generalized_step!; implicit, symplectic
+# and reversible for the non-separable H; equilibrium_positions.tex).
 function leapfrog_step!(particles::Vector{Particle}, params::SimParams,
                         cl::CellList2D, dt::Float64, eos::AbstractEOS,
                         dotm::Vector{SVector{2,Float64}})

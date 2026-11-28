@@ -1,5 +1,6 @@
-# pointwise.jl — the particle variables: the maps between particle energies and entropies.  Used by the viscous step (viscous.jl), the
-# stochastic step and the equilibrium start.
+# pointwise.jl — the particle variables: the maps between particle energies and entropies.
+#
+# Used by the viscous step (viscous.jl), the stochastic step and the equilibrium start.
 #
 # The thermodynamic force of a particle is its own (pointwise) one,
 #
@@ -10,6 +11,7 @@
 #
 # β_a is the derivative of the particle energy E_a = V_a h(s_a/V_a, m_a/V_a) at fixed V_a:
 #   ∂E_a/∂m_a = v_a ,  ∂E_a/∂s_a = T_a ,  so  β_a = (∂E_a/∂m_a)/(∂E_a/∂s_a).
+#
 # A step Δm_a = Δt F_a, Δs_a = −β_a·Δm_a then keeps each E_a fixed to first order.
 
 # ── Particle energies and the back map ─────────────────────────────────────────
@@ -20,8 +22,11 @@
 # The viscous step changes m_a; the back map sets s_a' = S_a(e_a, m_a').
 
 # State from the energy density ε = wγ² − p and the density-frame momentum density
-# M = wγ²v = (ε + p) v, as in solve_eos!.  The rest-frame energy density is
-# e = ε − M·v = ε − |M|²/(ε + p(e)) (a fixed point; a contraction for |v| < 1).
+# M = wγ²v = (ε + p) v, as in solve_eos!.
+#
+# The rest-frame energy density is e = ε − M·v = ε − |M|²/(ε + p(e)) (a fixed point; a
+# contraction for |v| < 1).
+#
 # Returns (S, v, T) with S = w γ / T_rel the entropy density and T = (e+p)/S.
 function eos_from_energy(ε::Float64, M::SVector{2,Float64}, eos::AbstractEOS;
                          tol=1e-15, maxiter=500)
@@ -45,7 +50,9 @@ function rest_energy(ε::Float64, M2::Float64, eos::AbstractEOS; tol=1e-15, maxi
     end
     return e
 end
+
 # Conformal, p = c² e: the fixed point solves c² e² + (1 − c²) ε e + |M|² − ε² = 0.
+#
 # The positive root, written without cancellation (agrees with the iteration to roundoff).
 function rest_energy(ε::Float64, M2::Float64, eos::ConstantCs2EOS; tol=1e-15, maxiter=500)
     c2 = eos.cs2_val
@@ -53,20 +60,22 @@ function rest_energy(ε::Float64, M2::Float64, eos::ConstantCs2EOS; tol=1e-15, m
 end
 
 # ── The two particle-level maps (docs/legendre_plan.tex, A) ──────────────────
-# Every particle-level use of the equation of state goes through these two.  The
-# field-level uses, which are not about one particle, do not: state_from_beta and
+# Every particle-level use of the equation of state goes through these two.
+#
+# The field-level uses, which are not about one particle, do not: state_from_beta and
 # particle_moments (measure.jl; the targets and the proposals).
 #
 #   forward  particle_forward(s, S, M, e0, eos; M_mag, γ0, guess, tol, maxiter, verbose):
 #            the state of a particle of entropy s at the entropy density S = s/V and
-#            momentum density M = m/V (warm start e0, the rest-frame energy density, and γ0);
-#            returns (e = rest-frame energy density, p = the particle's pressure,
+#            momentum density M = m/V (warm start e0, the rest-frame energy density, and
+#            γ0); returns (e = rest-frame energy density, p = the particle's pressure,
 #            T = ∂H/∂s, γ, v, HS = H/s, FS)
-#   inverse  particle_inverse(e, m, V, eos; guess): (s, v, T) of the particle of energy e,
-#            momentum m and volume V; s = −Inf for a state no fluid can have (the inversion
-#            fails, |M| ≥ ε, or γ > γ_max; sph.jl, SPH_GAMMA_MAX)
+#   inverse  particle_inverse(e, m, V, eos; guess): (s, v, T) of the particle of energy
+#            e, momentum m and volume V; s = −Inf for a state no fluid can have (the
+#            inversion fails, |M| ≥ ε, or γ > γ_max; sph.jl, SPH_GAMMA_MAX)
 #
 # The target's (tree level): the arithmetic of solve_eos! and eos_from_energy.
+#
 # SPH_RENORM=split: renorm_split.jl; sscheme: sscheme.jl.
 @inline function target_forward(s, S_in, M_vec, e0, eos::AbstractEOS;
                                 M_mag=sqrt(M_vec[1]^2 + M_vec[2]^2),
@@ -77,61 +86,64 @@ end
     γ = G / w
     v = M_vec * (w / G^2)            # M = w γ² v
     p = pressure(eos, e)
-    return (e=e, p=p, T=w / S_in, γ=γ, v=v, HS=(w * γ^2 - p) / S_in,
-            FS=dot(v, M_vec / S_in) / S_in - p / S_in^2)
+    HS = (w * γ^2 - p) / S_in
+    FS = dot(v, M_vec / S_in) / S_in - p / S_in^2
+    return (e=e, p=p, T=w / S_in, γ=γ, v=v, HS=HS, FS=FS)
 end
+
 @inline function target_inverse(e, m, V, eos::AbstractEOS)
     ε = e / V
     M = m / V
-    (isfinite(ε) && ε > 0 && dot(M, M) < ε^2) || return (-Inf, SVector(NaN, NaN), NaN)     # |M| < ε is necessary (p ≤ e)
+
+    # |M| < ε is necessary (p ≤ e)
+    (isfinite(ε) && ε > 0 && dot(M, M) < ε^2) || return (-Inf, SVector(NaN, NaN), NaN)
+
     r = try
         eos_from_energy(ε, M, eos)
     catch
         return (-Inf, SVector(NaN, NaN), NaN)
     end
     S, v, T = r
-    return ((isfinite(S) && dot(v, v) <= V2MAX) ? V * S : -Inf, v, T)
+    s = (isfinite(S) && dot(v, v) <= V2MAX) ? V * S : -Inf
+    return (s, v, T)
 end
+
 # Conformal EOS: the closed-form inversion cannot throw once |M| < ε (all square roots have
 # positive arguments), so the try block, about 17% of a call, is not needed.
+#
 # Same arithmetic: bit-identical results.
 @inline function target_inverse(e, m, V, eos::ConstantCs2EOS)
     ε = e / V
     M = m / V
     (isfinite(ε) && ε > 0 && dot(M, M) < ε^2) || return (-Inf, SVector(NaN, NaN), NaN)
     S, v, T = eos_from_energy(ε, M, eos)
-    return ((isfinite(S) && dot(v, v) <= V2MAX) ? V * S : -Inf, v, T)
+    s = (isfinite(S) && dot(v, v) <= V2MAX) ? V * S : -Inf
+    return (s, v, T)
 end
+
 # The methods are chosen at load time, so that at the tree level the code is exactly
 # target_forward and target_inverse.
 #
 # The S-scheme has no forward map in (s, S, M): solve_eos! and particle_energy call
 # sscheme_from_label (sscheme.jl).
 if SSCHEME
-    particle_forward(s, S_in, M_vec, e0, eos; kw...) = error("SPH_RENORM=sscheme: particle_forward is not used (sscheme_from_label)")
+    particle_forward(s, S_in, M_vec, e0, eos; kw...) =
+        error("SPH_RENORM=sscheme: particle_forward is not used (sscheme_from_label)")
     particle_inverse(e, m, V, eos; guess=nothing) = sscheme_inverse(e, m, V, eos)
 elseif SPLIT
     particle_forward(s, S_in, M_vec, e0, eos; M_mag=sqrt(M_vec[1]^2 + M_vec[2]^2), γ0=1.0,
-                     guess=nothing,
-                     tol=1e-12, maxiter=50, verbose=false) = split_forward(s, S_in, M_vec,
-                                                                           e0, eos; M_mag,
-                                                                           tol, maxiter,
-                                                                           verbose)
+                     guess=nothing, tol=1e-12, maxiter=50, verbose=false) =
+        split_forward(s, S_in, M_vec, e0, eos; M_mag, tol, maxiter, verbose)
     particle_inverse(e, m, V, eos; guess=nothing) = split_inverse(e, m, V, eos; guess)
 else
     @inline particle_forward(s, S_in, M_vec, e0, eos; M_mag=sqrt(M_vec[1]^2 + M_vec[2]^2),
-                             γ0=1.0, guess=nothing,
-                             tol=1e-12, maxiter=50, verbose=false) = target_forward(s, S_in,
-                                                                                    M_vec,
-                                                                                    e0, eos;
-                                                                                    M_mag,
-                                                                                    tol,
-                                                                                    maxiter,
-                                                                                    verbose)
+                             γ0=1.0, guess=nothing, tol=1e-12, maxiter=50, verbose=false) =
+        target_forward(s, S_in, M_vec, e0, eos; M_mag, tol, maxiter, verbose)
     @inline particle_inverse(e, m, V, eos; guess=nothing) = target_inverse(e, m, V, eos)
 end
 
 # Particle energy e_a = s_a ℰ(S_a, m_a/V_a) at the current state, through the forward map.
+#
 # (Same arithmetic as solve_eos! on a copy with M = m_a S_a/s_a, without the copy.)
 function particle_energy(pa::Particle, eos::AbstractEOS)
     SSCHEME && return sscheme_from_label(pa.s, pa.m, pa.V, SSchemeConsts(eos), pa.St).H

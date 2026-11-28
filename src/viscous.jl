@@ -1,6 +1,8 @@
 # viscous.jl — the deterministic viscous step on the particle variables: the inverse-moment
 # bond dissipation (docs/inverse_moment.tex; docs/commonkernel.tex for the resolved part,
-# docs/bond_dissipation.tex for the notation).  Other dissipations: tag pre-prune.
+# docs/bond_dissipation.tex for the notation).
+#
+# Other dissipations: tag pre-prune.
 #
 #   r_ab = x_b − x_a,  Δb_ab = b_b − b_a,  b_a = ẋ_a/T_a
 #   ψ_ab  the bond weight of the SPH kernel at the lab distance, −W′(r_ab)/r_ab
@@ -33,15 +35,18 @@ end
 
 # The bond weight of the SPH kernel itself (commonkernel.tex): ψ(r) = −W′(r; h)/r for
 # params.kernel, so that ψ_ab r_ab = D_ab, the kernel gradient of the ideal step.
+#
 # Its normalization is divided out by n_a.
 function common_bond_weight(params::SimParams)
     h = params.h
     K = params.kernel
     return r -> r > 0 ? -kernel_gradW(SVector(r, 0.0), r, h, K)[1] / r : 0.0
 end
+
 # The lab weights (inverse_moment.tex): ψ_ab = ψfun(r_ab), and n_a with
 #   tr Σ_b V_b ψ_ab r_ab r_abᵀ = 2 n_a,
 # so that the normalized moment 𝓜_a = Σ_b w_ab r rᵀ has trace 2 (𝟙 on a perfect lattice).
+#
 # Returns (ψ, n_a).
 function bond_weights_lab(nb, particles, ψfun;
                           ψ0=Vector{Float64}(undef, length(nb)),
@@ -56,6 +61,7 @@ function bond_weights_lab(nb, particles, ψfun;
     end
     return ψ0, tr2 / 2
 end
+
 # the factor of the residual of bond r in the metric ℓ, (r̂·ℓ r̂)² (commonkernel.tex, eq. fab)
 resid_factor(params::SimParams, ℓ, r) = (dot(r, ℓ * r) / dot(r, r))^2
 
@@ -72,10 +78,12 @@ function bond_dissipative_force!(dotm::Vector{SVector{2,Float64}},
     return _bond_dissipation!(dotm, particles, params, cl, eos, bv, nothing)
 end
 
-bond_dissipation(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
-                 eos::AbstractEOS, bv::AbstractVector=[pa.v / pa.T for pa in particles];
-                 Kvec=nothing) = _bond_dissipation!(nothing, particles, params, cl, eos, bv,
-                                                    Kvec)
+function bond_dissipation(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
+                          eos::AbstractEOS,
+                          bv::AbstractVector=[pa.v / pa.T for pa in particles];
+                          Kvec=nothing)
+    return _bond_dissipation!(nothing, particles, params, cl, eos, bv, Kvec)
+end
 
 # Shared kernel: returns K; if dotm !== nothing also writes F = −∂K/∂b into it.
 #
@@ -139,7 +147,8 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         cbond = 2 * Ta * η * Va / n_a               # 2 V_a T_a η_a w_ab = cbond V_b ψ_ab
 
         # commonkernel.tex, eq. Knew:
-        #   K_a = V_a T_a [η tr(ℓYℓY) + ½ ζ_eff θ² + η Σ_b w_ab δ_ab·ℓ δ_ab],   Y = sym G − θ P.
+        #   K_a = V_a T_a [η tr(ℓYℓY) + ½ ζ_eff θ² + η Σ_b w_ab δ_ab·ℓ δ_ab],
+        #   Y = sym G − θ P.
         #
         # The residual (inverse_moment.tex, eq. Kresid): tractions t_ab = −c_ab ℓ δ_ab, with
         # f_ab = (r̂·ℓ r̂)² in c_ab, and δ_ab = Δb_ab − X_a r_ab with the least-squares fit
@@ -150,7 +159,10 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         ζeff = ζ + 2η * (1 / 2 - 1 / d)
         Y = (G + G') / 2 - θa * P
         Ka = Va * Ta * (η * tr(ℓ * Y * ℓ * Y) + 0.5 * ζeff * θa^2)
-        Eres = zero(SMatrix{2,2,Float64})           # zero; kept in E for bit-identity with the regression
+        # Eres is zero; kept in E for bit-identity with the regression
+        Eres = zero(SMatrix{2,2,Float64})
+
+        # the residual fit X_a
         R = zero(SMatrix{2,2,Float64})
         Xt = zero(SMatrix{2,2,Float64})
         for (k, (b, r, rr)) in enumerate(nb)
@@ -161,6 +173,8 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             Xt += c * ((bv[b] - bv[a]) * r')
         end
         X = Xt * inv(R)
+
+        # the residual tractions
         for (k, (b, r, rr)) in enumerate(nb)
             ψ = ψs[k]
             ψ == 0 && continue
@@ -171,9 +185,12 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             g[b] -= t
             g[a] += t
         end
+
+        # the resolved stress E_a
         LYL = ℓ * Y * ℓ
         E = 2 * Va * Ta * η * (LYL - (sum(P .* LYL) / Pℓ) * ℓ) +
             (Va * Ta * ζeff * θa / Pℓ) * ℓ + Eres
+
         # q_ab = V_b ψ_ab E_a M_a⁻¹ r_ab:  ∂K/∂b_b += q_ab,  ∂K/∂b_a −= q_ab
         qsum = zero(SVector{2,Float64})
         for (k, (b, r, rr)) in enumerate(nb)
@@ -182,6 +199,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             qsum += q
         end
         g[a] -= qsum
+
         K += Ka
         Kvec === nothing || (Kvec[a] = Ka)
     end
@@ -196,8 +214,8 @@ end
 
 # One dissipative half/full step at fixed positions (viscous_step_energy!).
 #
-# compute_dt bounds the damping rate of the shortest modes (viscous_rate_bound), so that each
-# viscous half step of generic_step!, of length Δt/2, decays every mode monotonically.
+# compute_dt bounds the damping rate of the shortest modes (viscous_rate_bound), so that
+# each viscous half step of generic_step!, of length Δt/2, decays every mode monotonically.
 function viscous_step!(particles::Vector{Particle}, params::SimParams,
                        cl::CellList2D, dt::Float64, eos::AbstractEOS)
     eta_by_s(eos) == 0.0 && zeta_by_s(eos) == 0.0 && return
@@ -206,6 +224,7 @@ function viscous_step!(particles::Vector{Particle}, params::SimParams,
 end
 
 # The viscous step on the particle variables (energystep.tex, eq. viscstep).
+#
 # β_a = v_a/T_a, T_a = ∂H/∂s_a;
 #   Δm_a = −Δt ∂K/∂β_a ,   Δs_a = −β_a·Δm_a ,
 # so ΔH = 0 to first order in Δt and ΣΔs_a = 2K Δt ≥ 0.
@@ -215,11 +234,14 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
                               cl::CellList2D, dt::Float64, eos::AbstractEOS)
     N = length(particles)
     dotm = zeros(SVector{2,Float64}, N)
+
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
+
     β = [pa.v / pa.T for pa in particles]
     K = bond_dissipation(particles, params, cl, eos, β)
     bond_dissipative_force!(dotm, particles, params, cl, eos, β)
+
     ΣΔs = 0.0
     for a in 1:N
         Δm = dt .* dotm[a]
