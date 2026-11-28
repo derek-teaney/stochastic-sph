@@ -28,6 +28,9 @@ the `.tex`).  Owner: D. Teaney.
 - **Planned: the library as a module** (decided 2026-11-28, not started): `docs/module_plan.tex` — wrap `src/load.jl` in
   `module StochSPH` (no change inside), an export list of the public names, each driver declares what it uses
   (`using .StochSPH: …`), the tests qualify the internals.  Checkpoints from before the change will not resume.
+- **Planned: the units and the input viscosity** (decided 2026-11-28, not started; after the module work): `docs/units_plan.tex`
+  — default units s = T^d (ℓ_Q = T₀ = 1, T_scale = ((d+1)/d)^{1/(d+1)}), `SR_ETAS` → `SR_ETAHAT` (η̂ = ℓ/ℓ_Q, η/s = c_s η̂),
+  g_eff for comparisons only, no default scale for a non-conformal EOS.  Not bit-identical.
 - `src/` — the library, loaded by `src/load.jl`: `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
   `pointwise.jl`, `positional.jl`, `renorm_split.jl`, `sscheme*.jl`, `viscous.jl`, `setup.jl`, `rng.jl`, `stochastic.jl`,
   `measure.jl` (the start, the records, the correlators), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
