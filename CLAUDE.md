@@ -59,8 +59,9 @@ the `.tex`).  Owner: D. Teaney.
     several statements, is an `if` block.
   - no dense one-liners that do several things (a merge of a tuple with a ternary between two
     others, statements joined with `;`): named intermediate values, one thing per line.
-  - inside a function, a blank line between logical thoughts (as between paragraphs), with a short
-    comment heading a block when its purpose isn't obvious.  Lines of one thought stay together.
+  - inside a function, a blank line between logical thoughts (as between paragraphs).  A short
+    comment before a block helps when the block is longer or its purpose cryptic; a short, obvious
+    block needs none.  Lines of one thought stay together.
     `docs/style_example_run.jl` is a worked example (src/run.jl after the readability pass).
   - line length, a guideline, not a rule: aim for about 92 columns in code and comments
     (`.JuliaFormatter.toml`, run by hand: `docs/module_plan.tex`, "Formatting and readability").
