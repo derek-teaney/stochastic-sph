@@ -17,7 +17,7 @@ eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)
 
 # per-particle moment statistics of the present positions
 function moment_stats(ps, params, cl)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     ψfun = common_bond_weight(params);  L = params.L;  N = length(ps)
     trQ2 = zeros(N);  self = zeros(N);  fb = falses(N)
     nl = neighbor_list!(cl, ps, params.h)

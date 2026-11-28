@@ -22,7 +22,7 @@ const cs2v    = 1.0 / 3.0
 const s0      = 1.0     # entropy density (per unit area)
 
 # the present state: smoothed densities, thermodynamics and velocities
-current!(ps, params, cl, eos) = (smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl))
+current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl))
 
 # Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test.
 function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)

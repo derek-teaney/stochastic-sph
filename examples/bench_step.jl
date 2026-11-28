@@ -16,7 +16,7 @@ T = Dict{String,Float64}();  add(k, t) = (T[k] = get(T, k, 0.0) + t)
 nrep = 10
 for n in 1:nrep
     add("leapfrog (ideal SPH)", @elapsed leapfrog_step!(ps, params, cl, dt, eos, dotm))
-    add("  smooth+thermo+velocities", @elapsed (smooth_to_particles!(ps, params, cl); update_thermodynamics!(ps, eos); update_velocities!(ps, params, cl)))
+    add("  smooth+thermo+velocities", @elapsed (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos); update_velocities!(ps, params, cl)))
     V = [pa.s / pa.S_smooth for pa in ps]
     add("  particle energies e_a (deepcopy+solve_eos)", @elapsed (e = [particle_energy(pa, eos) for pa in ps]))
     add("  build_stars (comoving weights, 4x4 solve)", @elapsed (stars = build_stars(ps, params, cl, eos, V)))

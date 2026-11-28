@@ -30,7 +30,7 @@ function setup_moving(sa, vt)
     end
     vt == 0 && return params, ps, cl, eos
     # bisection on |M| along x at fixed s_a: v rises monotonically with |M|
-    setM(M) = (for p in ps;  p.m = (p.s / p.S_smooth) * SVector(M, 0.0);  end;  thermalize!(ps, params, cl, eos);
+    setM(M) = (for p in ps;  p.m = (p.s / p.S_smooth) * SVector(M, 0.0);  end;  update_state!(ps, params, cl, eos);
                norm(ps[1].v_over_S * ps[1].S_smooth))
     lo, hi = 0.0, ps[1].e
     while setM(hi) < vt;  hi *= 2;  end

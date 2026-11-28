@@ -26,7 +26,7 @@ function energy!(ps, params, cl, eos, x0, ê, q, ε)
         p.x = SVector(mod(x[1], params.L[1]), mod(x[2], params.L[2]))
     end
     rebuild_cell_list!(cl, ps)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     return sum(p.s * p.H_over_S for p in ps)
 end
 
@@ -36,7 +36,7 @@ for ha in HAS
     params, ps, cl, eos = setup_ic(0.05, ha, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = LBOX, lattice = :hex,
                                    jitter = JITTER, seed = 100 + seed)
     if JITTER > 0
-        for _ in 1:30;  for q in ps;  q.s *= S0 / q.S_smooth;  end;  thermalize!(ps, params, cl, eos);  end
+        for _ in 1:30;  for q in ps;  q.s *= S0 / q.S_smooth;  end;  update_state!(ps, params, cl, eos);  end
     end
     x0 = [p.x for p in ps];  N = params.N;  a = params.a
     V = params.L[1] * params.L[2] / params.N;  w = sum(p.e + p.p for p in ps) / params.N;  cs = sqrt(1/3)

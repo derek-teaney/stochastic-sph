@@ -31,7 +31,7 @@ function alone_case(diss, v0, jitter, kind, dir, nk)
     e = kind === :long ? k / norm(k) : SVector(-k[2], k[1]) / norm(k)
     m0 = [p.m for p in ps];  ε = 1e-4 * w0 * params.vol
     for (a, p) in enumerate(ps);  p.m = m0[a] + ε * e * sin(dot(k, p.x));  end
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
     ea = [particle_energy(p, eos) for p in ps];  Va = [p.s / p.S_smooth for p in ps]
     D0 = sum(particle_entropy(ea[a], m0[a], Va[a], eos) - particle_entropy(ea[a], ps[a].m, Va[a], eos) for a in eachindex(ps))
     K0 = bond_dissipation(ps, params, cl, eos)
@@ -52,7 +52,7 @@ function alone_case(diss, v0, jitter, kind, dir, nk)
         Kstep, _ = viscous_step_energy!(ps, params, cl, dt, eos);  sumK += Kstep * dt
         if i % max(1, n ÷ 100) == 0 || i == n;  push!(ts, i * dt);  push!(cs, amp());  end
     end
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     X = hcat(ones(length(ts)), ts);  Γm = -(X \ log.(abs.(cs)))[2]
     dS = sum(q.s for q in ps) - S0;  dH = sum(particle_energy(q, eos) for q in ps) / H0 - 1
     return Dict("set" => v0 == 0 ? "B" : "A", "scheme" => string(diss), "v0" => v0, "jitter" => jitter, "kind" => string(kind),

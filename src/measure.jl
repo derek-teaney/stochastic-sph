@@ -172,7 +172,7 @@ end
 function equilibrium_init!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
                            eos::AbstractEOS; bath, rng::AbstractRNG = Random.default_rng(),
                            E = nothing, M = nothing, nmh::Int = 30, exact_totals::Bool = false)
-    thermalize!(particles, params, cl, eos)
+    update_state!(particles, params, cl, eos)
     V = [pa.V for pa in particles]
     Etot = E === nothing ? sum(particle_energy(pa, eos) for pa in particles) : Float64(E)
     Mtot = M === nothing ? sum(pa.m for pa in particles) : SVector{2,Float64}(M)
@@ -185,13 +185,13 @@ function equilibrium_init!(particles::Vector{Particle}, params::SimParams, cl::C
         pa.s = particle_entropy(e[a], pa.m, V[a], eos)
         isfinite(pa.s) || error("equilibrium_init!: unphysical draw for particle $a")
     end
-    thermalize!(particles, params, cl, eos)
+    update_state!(particles, params, cl, eos)
     return (β0 = β0, β = β, T = 1 / β0, v = β / β0, e = e, V = V, acc = acc, E = Etot, M = Mtot)
 end
 
 # The totals of the state as set up (the lattice, before any draw): the cold start's (E, P).
 # The hot start is shifted to them.
-cold_totals(particles, params, cl, eos) = (thermalize!(particles, params, cl, eos);
+cold_totals(particles, params, cl, eos) = (update_state!(particles, params, cl, eos);
     (E = sum(particle_energy(pa, eos) for pa in particles), P = sum(pa.m for pa in particles)))
 
 # The start of a run on the lattice (drivers: SR_START; the hmc start is the draw and
@@ -208,7 +208,7 @@ function initial_state!(particles::Vector{Particle}, params::SimParams, cl::Cell
     start in (:eq, :thermal) && error("SR_START=$start was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
                                       "(hot is the former eq at the requested state; tag pre-prune)")
     if start === :cold
-        thermalize!(particles, params, cl, eos)
+        update_state!(particles, params, cl, eos)
         return (type = "cold", what = "the state as set up (uniform, at rest), no fluctuations; the run thermalizes")
     elseif start === :hot
         bath === nothing && error("initial_state!: the hot start needs bath = target_state(...).bath")
@@ -609,7 +609,7 @@ end
 # Smooths and solves the state first.  Returns per unit area (E, P, Pkin, Pvir) and the
 # shear-stress components of the sum, (Sxy, (Sxx − Syy)/2), for the record.
 function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::CellList2D, eos::AbstractEOS)
-    smooth_to_particles!(particles, params, cl);  update_thermodynamics!(particles, eos)
+    particle_volumes!(particles, params, cl);  update_thermodynamics!(particles, eos)
     nl = neighbor_list!(cl, particles, params.h)
     n = length(particles)
     ea = zeros(n);  kin = zeros(SMatrix{2,2,Float64}, n);  vir = zeros(SMatrix{2,2,Float64}, n)

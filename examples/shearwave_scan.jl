@@ -45,7 +45,7 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
     for pa in ps
         pa.m = SVector(0.0, AMP * sin(k * pa.x[1]) * params.vol)
     end
-    thermalize!(ps, params, cl, eos)
+    update_state!(ps, params, cl, eos)
     w = sum(p.T * p.S_smooth for p in ps) / length(ps)      # w = T S (bare T, at rest)
     dt = compute_dt(ps, params, eos; mode = :ideal, CFL)
     nstep = ceil(Int, TEND / dt);  dt = TEND / nstep
@@ -60,7 +60,7 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
     for n in 1:nstep
         leapfrog_step!(ps, params, cl, dt, eos, dotm)
         if n % every == 0 || n == nstep
-            smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+            particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
             Hn = energy(ps)
             push!(t, n * dt);  push!(A, proj(ps) / a0)
             push!(Mx, maximum(abs(p.m[1]) for p in ps) / (AMP * params.vol))

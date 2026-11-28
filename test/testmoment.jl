@@ -23,7 +23,7 @@ function setup(v0; L = 0.6, jitter = 0.0, ha = 2.0, poisson = false)
             for p in ps;  p.x = SVector(rand(rng) * params.L[1], rand(rng) * params.L[2]);  end
             rebuild_cell_list!(cl, ps)
         end
-        smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+        particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
         return params, ps, cl
     end
 end

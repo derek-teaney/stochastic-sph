@@ -218,7 +218,7 @@ mutable struct Particle
     s        :: Float64                # entropy per particle
     m        :: SVector{2, Float64}   # momentum per particle
     
-    # Thermodynamic fields computed by smooth_to_particles! 
+    # Thermodynamic fields computed by particle_volumes! 
     S_smooth :: Float64                # smoothed entropy density at x_a
     M_smooth :: SVector{2, Float64}   # smoothed momentum density at x_a
     

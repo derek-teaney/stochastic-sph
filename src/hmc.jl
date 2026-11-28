@@ -38,7 +38,7 @@ end
 
 # Smooth and solve; returns H and P of the present state.
 function hmc_measure!(ps, params, cl, eos)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     return sum(q.H for q in ps), sum(q.m for q in ps)
 end
 
@@ -69,12 +69,12 @@ end
 
 # −∂H/∂x (into F) and ∂H/∂m = v of the present (x, m), fixed s.
 function hmc_force!(F, ps, params, cl, eos)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     hamiltonian_force!(F, ps, params, cl)
     return F
 end
 function hmc_velocity!(v, ps, params, cl, eos)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
     for (a, q) in enumerate(ps);  v[a] = q.dotx;  end
     return v
 end
@@ -138,7 +138,7 @@ end
 # Returns (accepted, ΔH/H, Δ ln π, heat-bath acceptance, iterations per leapfrog step).
 function hmc_update!(ps, params, cl, eos, tg::HMCTarget, rng; nsteps::Int = 10, dt::Float64, nmh::Int = 10)
     check_stochastic_dims(params)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     hb = hmc_heatbath!(ps, params, cl, eos, tg, rng; nmh)
     H0, P0 = hmc_measure!(ps, params, cl, eos)
     x0 = [q.x for q in ps];  m0 = [q.m for q in ps]
@@ -227,10 +227,10 @@ function generalized_step!(ps, params, cl, dt, eos, dotm)
         finite(u) = isfinite(u[1]) && isfinite(u[2])
         bad = [a for a in eachindex(ps) if !(finite(dotm[a]) && finite(v0[a]) && finite(v1[a]))]
         setm!(ps, m0);  setx!(ps, params, cl, x0)
-        smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+        particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
         throw(LeapfrogFailure(r == -1 ? "a state without a Hamiltonian (a force or a velocity not finite)" :
                                         "the implicit iterations did not converge", dt, x0, m0, [q.s for q in ps], bad))
     end
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
     return nothing
 end

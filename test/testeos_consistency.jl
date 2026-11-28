@@ -69,8 +69,8 @@ end
 println("\n3  Hamiltonian velocity:  ∂H/∂m_a = ẋ_a  and  ∂H/∂s_a = Teff_a,   H = Σ s_a H_over_S_a")
 params, ps, cl, eos3 = setup_ic(0.1, 2.5, ConstantCs2EOS(1/3, 1.0, 0.0, 0.0), (x, y) -> 1.0,
                                 (x, y) -> SVector(0.4 * sin(2π * x), 0.2 * cos(2π * y)); L=1.0, lattice=:hex)
-thermalize!(ps, params, cl, eos3)
-Hof(ps) = (smooth_to_particles!(ps, params, cl); update_thermodynamics!(ps, eos3); sum(p.s * p.H_over_S for p in ps))
+update_state!(ps, params, cl, eos3)
+Hof(ps) = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos3); sum(p.s * p.H_over_S for p in ps))
 for a in (1, length(ps) ÷ 4, length(ps) ÷ 2)
     d = 1e-6
     q = deepcopy(ps); q[a].m += SVector(d, 0.0); Hp = Hof(q)

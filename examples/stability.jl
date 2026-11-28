@@ -41,7 +41,7 @@ const SUF   = (VOTE === :bonds ? "" : "_$(VOTE)") * (DTF == 1 ? "" : "_dt$(DTF)"
 
 const RECORD = Ref{Any}(NamedTuple());  const RECORD_LOCK = ReentrantLock()   # for the run record
 
-Hof(ps, params, cl, eos) = (smooth_to_particles!(ps, params, cl); update_thermodynamics!(ps, eos);
+Hof(ps, params, cl, eos) = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos);
                             sum(p.H for p in ps))
 
 function spec(ps, kvs)

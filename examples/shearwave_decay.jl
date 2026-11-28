@@ -39,7 +39,7 @@ function run_shear(ham::Symbol, η_by_s::Float64)
     for pa in ps                                   # m_a = M(x_a) vol, as set_ic! does
         pa.m = SVector(0.0, AMP * sin(k * pa.x[1]) * params.vol)
     end
-    thermalize!(ps, params, cl, eos)
+    update_state!(ps, params, cl, eos)
     Trel0 = sum(p.T * p.γ for p in ps) / length(ps)
     ν     = η_by_s / Trel0
     ν_ref = ETA / Trel0                            # sets the run length for both η
@@ -59,7 +59,7 @@ function run_shear(ham::Symbol, η_by_s::Float64)
     for n in 1:nstep
         generic_step!(ps, params, cl, dt, eos, dotm)
         if n % every == 0 || n == nstep
-            smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+            particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
             a, b, mx = proj(ps);  Hn = energy(ps)
             push!(t, n * dt);  push!(A, a / a0);  push!(B, b / a0);  push!(Mx, mx / (AMP * params.vol))
             push!(dH, (Hn - H0) / H0);  push!(dS, (sum(p.s for p in ps) - S0tot) / S0tot)

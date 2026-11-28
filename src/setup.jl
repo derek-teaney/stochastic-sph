@@ -40,9 +40,14 @@ function set_ic!(particles, params::SimParams; S_func=nothing, M_func=nothing)
     end
 end
 
-# Full thermodynamic update: smooth → EOS → velocities.
-function thermalize!(particles, params, cl, eos)
-    smooth_to_particles!(particles, params, cl)
+# Bring every derived field of the particles up to date with x, s and m:
+# the volumes (particle_volumes!), the EOS state (update_thermodynamics!),
+# the velocities (update_velocities!).
+#
+# Call it after setting x, s or m by hand.  A second call on an unchanged
+# state changes nothing (and costs little: the neighbour list is kept).
+function update_state!(particles, params, cl, eos)
+    particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
     update_velocities!(particles, params, cl)
 end
@@ -102,7 +107,7 @@ function setup_ic(h, ha_ratio, eos, S_func, M_func;
     cl = CellList2D(params.L, params.h, params.N)
     rebuild_cell_list!(cl, particles)
     SSCHEME && sscheme_labels!(particles, params, cl, eos)     # pa.s = S_func V is the target entropy: the label at that state
-    thermalize!(particles, params, cl, eos)
+    update_state!(particles, params, cl, eos)
     return params, particles, cl, eos
 end
 

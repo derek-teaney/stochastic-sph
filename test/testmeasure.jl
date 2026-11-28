@@ -24,7 +24,7 @@ let
     rngs = make_phys_rng(params.N, 5)
     dt = 0.5 * compute_dt(ps, params, eos; mode = :viscous)
     a = stochastic_step!(ps, params, cl, dt, eos, StochOptions(params); rng = Xoshiro(6), rngs)
-    smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     V = [q.s / q.S_smooth for q in ps];  e = [particle_energy(q, eos) for q in ps]
     err = maximum(abs(ps[i].s - particle_entropy(e[i], ps[i].m, V[i], eos)) / ps[i].s for i in eachindex(ps))
     check(a.stress > 0.5 && a.resid > 0.3, @sprintf("acceptances %.3f, %.3f", a.stress, a.resid))

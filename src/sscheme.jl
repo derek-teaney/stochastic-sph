@@ -308,7 +308,7 @@ end
 # smoothed volume, replace it by the label of the state with that target entropy and the
 # particle's momentum.
 function sscheme_labels!(particles, params, cl, eos)
-    smooth_to_particles!(particles, params, cl)
+    particle_volumes!(particles, params, cl)
     # the reference of the measure form: the mean rest-frame entropy density of the targets, V̄ = L²/N
     if SS_MEASURE
         c0 = SSchemeConsts(eos.cs2_val, 1 / eos.cs2_val, 1 + 1 / eos.cs2_val, eos.cs2_val * eos.T_scale^(-1 - 1 / eos.cs2_val), 0.0, 0.0, 0.0)

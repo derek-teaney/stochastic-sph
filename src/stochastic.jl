@@ -435,7 +435,7 @@ end
 # Frozen data of a step: particle volumes, particle energies, stars.
 function stochastic_frozen(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
                          eos::AbstractEOS; cache = nothing)
-    smooth_to_particles!(particles, params, cl)
+    particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
     update_velocities!(particles, params, cl)        # ẋ_a, the velocity of the comoving metric
     N = length(particles);  V = Vector{Float64}(undef, N);  e = Vector{Float64}(undef, N)

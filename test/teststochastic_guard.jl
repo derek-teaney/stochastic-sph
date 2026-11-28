@@ -25,7 +25,7 @@ let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
     params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 3e2, (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
     w0 = ps[1].e + ps[1].p;  u = 0.6
     for p in ps; p.m = (p.s / p.S_smooth) * w0 / (1 - u^2) * SVector(u, 0.0); end
-    thermalize!(ps, params, cl, eos)
+    update_state!(ps, params, cl, eos)
     N = params.N;  rngs = make_phys_rng(N, 3);  rng = Xoshiro(4)
     P0 = sum(p.m for p in ps);  reset_guards!()
     dt = 50 * compute_dt(ps, params, eos; mode=:viscous)

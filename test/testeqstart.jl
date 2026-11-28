@@ -81,7 +81,7 @@ println("\nB. Lattice, h/a = 2, box 0.6")
 function lattice(v; S0 = 1e6, seed = 1, exact_totals = true)
     tgt = target_state(S0, v, eos)
     params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L = 0.6, lattice = :hex)
-    thermalize!(ps, params, cl, eos)
+    update_state!(ps, params, cl, eos)
     vbg = ps[1].v_over_S * ps[1].S_smooth
     E0 = sum(particle_energy(p, eos) for p in ps);  M0 = sum(p.m for p in ps)
     r = equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(seed), exact_totals, bath = tgt.bath)
@@ -156,7 +156,7 @@ end
 println("\nD. Coupled run (leapfrog + stochastic step), t = 3: particle-energy variance over time")
 for start in (:equilibrium_init,)
     params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0); L = 0.6, lattice = :hex)
-    thermalize!(ps, params, cl, eos)
+    update_state!(ps, params, cl, eos)
     E0 = sum(particle_energy(p, eos) for p in ps);  bath = target_state(1e6, 0.0, eos).bath
     r = equilibrium_init!(deepcopy(ps), params, deepcopy(cl), eos; rng = Xoshiro(9), bath)   # for the reference variance
     vref = var(r.e)
@@ -170,7 +170,7 @@ for start in (:equilibrium_init,)
             stochastic_step!(ps, params, cl, dt, eos; rng, rngs, flip = isodd(n))
         end
         if n in (0, 10, 30, 100, nsteps)
-            smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos)
+            particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
             e = [particle_energy(p, eos) for p in ps]
             push!(out, @sprintf("t=%.2f: var(e)/var_eq %.3f", n * dt, var(e) / vref))
         end

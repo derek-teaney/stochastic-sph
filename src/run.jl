@@ -14,10 +14,10 @@ function setup_fluid(tgt, eos; h, ha, L, jitter = 0.0, seed = 42, label = "")
     if jitter > 0
         for _ in 1:30
             for q in ps;  q.s *= tgt.S / q.S_smooth;  end
-            thermalize!(ps, params, cl, eos)
+            update_state!(ps, params, cl, eos)
         end
         for q in ps;  q.m = (q.s / q.S_smooth) * tgt.M0;  end
-        thermalize!(ps, params, cl, eos)
+        update_state!(ps, params, cl, eos)
         @printf("%s: jitter %.2f a: smoothed S/(γS0) − 1 rms %.1e, s_a/s̄ − 1 rms %.3f\n", label, jitter,
                 sqrt(sum(abs2, [q.S_smooth / tgt.S - 1 for q in ps]) / length(ps)),
                 (sb = sum(q.s for q in ps) / length(ps); sqrt(sum(abs2, [q.s / sb - 1 for q in ps]) / length(ps))))

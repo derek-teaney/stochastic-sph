@@ -25,7 +25,7 @@ function setup_moving(vt)
     for _ in 1:30
         w0 = ps[1].e + ps[1].p
         for p in ps; p.m = (p.s / p.S_smooth) * w0 / (1 - u^2) * SVector(u, 0.0); end
-        thermalize!(ps, params, cl, eos)
+        update_state!(ps, params, cl, eos)
         vnow = norm(ps[1].v_over_S * ps[1].S_smooth)
         vt == 0 && break
         u += 0.5 * (vt - vnow)

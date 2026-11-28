@@ -20,7 +20,7 @@ params, ps, cl = let
     P, p, c, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> γ * 3e4, (x, y) -> SVector(w0 * γ^2 * v0, 0.0); L = 0.6, lattice = :hex,
                                        jitter = 0.3, seed = 4))
     quiet(() -> equilibrium_init!(p, P, c, eos; rng = Xoshiro(2), bath = target_state(3e4, v0, eos).bath))   # thermal momenta (s_a ≈ 16)
-    smooth_to_particles!(p, P, c);  update_thermodynamics!(p, eos);  update_velocities!(p, P, c)
+    particle_volumes!(p, P, c);  update_thermodynamics!(p, eos);  update_velocities!(p, P, c)
     (P, p, c)
 end
 V = [p.s / p.S_smooth for p in ps];  e = [particle_energy(p, eos) for p in ps];  m = [p.m for p in ps]
@@ -88,7 +88,7 @@ withenv("SPH_HASTINGS" => "1") do
     opts = StochOptions(params)
     a = stochastic_step!(p2, params, cl, 0.5 * compute_dt(p2, params, eos; mode = :viscous), eos, opts;
                          rng = Xoshiro(6), rngs = make_phys_rng(params.N, 5))
-    smooth_to_particles!(p2, params, cl);  update_thermodynamics!(p2, eos)
+    particle_volumes!(p2, params, cl);  update_thermodynamics!(p2, eos)
     err = maximum(abs(p2[i].s - particle_entropy(e[i], p2[i].m, V[i], eos)) / p2[i].s for i in eachindex(p2))
     dP = norm(sum(q.m for q in p2) - P0) / sum(norm(q.m) for q in p2)
     check(opts.hastings && a.stress > 0.5 && a.resid > 0.3 && dP < 1e-13 && err < 1e-10,

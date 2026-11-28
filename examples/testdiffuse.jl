@@ -14,7 +14,7 @@ function run_diffusion_test_ic(params, particles, cl, eos, k, M_amp)
     η_by_s = eta_by_s(eos)
 
     dotm = zeros(SVector{2,Float64}, params.N)
-    smooth_to_particles!(particles, params, cl);  update_thermodynamics!(particles, eos);  update_velocities!(particles, params, cl)
+    particle_volumes!(particles, params, cl);  update_thermodynamics!(particles, eos);  update_velocities!(particles, params, cl)
     bond_dissipative_force!(dotm, particles, params, cl, eos)     # (was dissipative_force!, removed with the other dissipations, Q5)
 
     # SPH kernel estimate of ∂_t M^y on a 1D grid at y = L[2]/2
@@ -94,7 +94,7 @@ end
 # dt is chosen from the diffusive CFL: dt = 0.1 * h² * T_rel / (η/s).
 # Runs for n_decay decay times τ_k = T_rel / ((η/s) k²).
 function run_diffusion_evolve!(particles, params, cl, eos, k; n_decay=3)
-    smooth_to_particles!(particles, params, cl)
+    particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
     update_velocities!(particles, params, cl)
 

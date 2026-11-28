@@ -204,7 +204,7 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
                                   cl::CellList2D, dt::Float64, eos::AbstractEOS)
     N    = length(particles)
     dotm = zeros(SVector{2,Float64}, N)
-    smooth_to_particles!(particles, params, cl)
+    particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
     update_velocities!(particles, params, cl)
     β = [pa.dotx / pa.Teff for pa in particles]

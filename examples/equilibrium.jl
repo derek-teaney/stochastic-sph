@@ -152,7 +152,7 @@ function new_run(seed, eos)
     start = start_run!(ps, params, cl, eos, tgt, cold, CFG.start.start; seed, L = A.L, hmc = CFG.start.hmc, label)
     dt = NU.dtfac * 0.5 * compute_dt(ps, params, eos; mode=:viscous)
     nsteps = ceil(Int, A.t_end / dt)
-    H0 = (smooth_to_particles!(ps, params, cl); update_thermodynamics!(ps, eos); sum(q.H for q in ps))
+    H0 = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos); sum(q.H for q in ps))
     reset_guards!();  SSCHEME && reset_sscheme_counts!()
     x0 = [q.x for q in ps]
     TESTS.novisc || stochastic_step!(ps, params, cl, dt / 2, eos, stoch_opts(params); rng, rngs)
@@ -173,7 +173,7 @@ end
 # |v| ≥ 1 — and with SPH_HASTINGS the log ratios); the largest particle speed.
 function record_state!(st::RunState, n, eos, hast)
     (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st;  N = params.N;  recn = A.rec_every
-    (TESTS.novisc || TESTS.noham) && (smooth_to_particles!(ps, params, cl);  update_thermodynamics!(ps, eos))  # H below needs it
+    (TESTS.novisc || TESTS.noham) && (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))  # H below needs it
     u = record!(st.prec, ps, n * dt; cl)                          # pair separation, Bragg peak, g(r), ψ6, N_k
     record!(st.rec, ps, n * dt, eos; u)                            # Fourier modes, direct sums (unwrapped u)
     push!(st.Ht, sum(q.H for q in ps) / H0 - 1)                    # smoothed state is current

@@ -5,14 +5,15 @@
 #   H = Σ_a e_a(s_a, m_a, V_a),   V_a = 1/n_a,   n_a = Σ_b W_ab.
 # Other Hamiltonians and volumes: tag pre-prune.
 
-# Only the number density is smoothed, n_a = Σ_b W_ab, V_a = 1/n_a.
+# The particle volumes: the number density n_a = Σ_b W_ab (the only kernel sum),
+# V_a = 1/n_a, and the particle's own densities S_a = s_a/V_a, M_a = m_a/V_a.
 #
 # Stored as S_smooth = s_a n_a.  The round trip V_a = s_a/S_smooth is kept: removing it
 # changes the last bits.
 #
 # The momentum density is the particle's own, M_smooth = m_a / V_a, so solve_eos! returns,
 # unchanged, the particle's own T_a, v_a, p_a and e_a/s_a.
-function smooth_to_particles!(particles::Vector{Particle}, params::SimParams,
+function particle_volumes!(particles::Vector{Particle}, params::SimParams,
                               cl::CellList2D)
     nl = neighbor_list!(cl, particles, params.h)
     Threads.@threads for a in eachindex(particles)
@@ -36,7 +37,7 @@ end
 # energystep.tex, eqs. xdot, Teff:  ẋ_a = ∂H/∂m_a = v_a (local, no neighbour sum), and
 # Teff_a = ∂H/∂s_a = T_a exactly, since V_a does not depend on s (volume_n.tex).
 #
-# Needs the EOS fields (smooth_to_particles! + update_thermodynamics!).
+# Needs the EOS fields (particle_volumes! + update_thermodynamics!).
 function update_velocities!(particles::Vector{Particle},
                             params::SimParams, cl::CellList2D)
     Threads.@threads for a in eachindex(particles)
