@@ -1,23 +1,34 @@
-# hastings_analysis.jl — campaign `hastings` (nersc/campaign_hastings.txt; docs/inverse_moment.tex, stage 2): the equal-time spectra of
-# the dynamics, moment without (hs<sa>_nh_v<v>) and with (hs<sa>_h_v<v>) the Hastings correction, against hybrid Monte Carlo chains of
-# the same model and measure (hq<sa>_v<v>), at the same s_a, box and fluid velocity.
-#   julia --project examples/hastings_analysis.jl <campaign dir>        → table, hastings_spectra.png in SR_FIGDIR (default examples/)
-# For each set: the mean over records and runs of |M_L,k|², |M_T,k|² and |E_k − ⟨E_k⟩|² divided by N, in bands of kh (HA_DKH, default 0.26),
-# after a burn-in (HA_BURN, the fraction of each run's records dropped, default 0.2; for the HMC chains also HA_HBURN updates, default 20);
-# the error from the spread between runs.  Reported: dynamics / HMC per band, and for the stochastic step alone (hs<sa>_{nh,h}_alone_v<v>)
-# the same ratio (the alone runs keep the positions of their HMC start, so HMC is their reference too only up to the positions).
+# hastings_analysis.jl — campaign `hastings` (nersc/campaign_hastings.txt;
+# docs/inverse_moment.tex, stage 2): the equal-time spectra of the dynamics, moment without
+# (hs<sa>_nh_v<v>) and with (hs<sa>_h_v<v>) the Hastings correction, against hybrid Monte
+# Carlo chains of the same model and measure (hq<sa>_v<v>), at the same s_a, box and fluid
+# velocity.
+#
+#   julia --project examples/hastings_analysis.jl <campaign dir>
+#     → table, hastings_spectra.png in SR_FIGDIR (default examples/)
+#
+# For each set: the mean over records and runs of |M_L,k|², |M_T,k|² and |E_k − ⟨E_k⟩|²
+# divided by N, in bands of kh (HA_DKH, default 0.26), after a burn-in (HA_BURN, the
+# fraction of each run's records dropped, default 0.2; for the HMC chains also HA_HBURN
+# updates, default 20); the error from the spread between runs.
+#
+# Reported: dynamics / HMC per band, and for the stochastic step alone
+# (hs<sa>_{nh,h}_alone_v<v>) the same ratio (the alone runs keep the positions of their HMC
+# start, so HMC is their reference too only up to the positions).
 using Printf, Statistics, LinearAlgebra
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: read_equilibrium
 include(joinpath(@__DIR__, "plotsetup.jl"))
 const DIR = ARGS[1]
 const DKH = parse(Float64, get(ENV, "HA_DKH", "0.26"))
-const BURN = parse(Float64, get(ENV, "HA_BURN", "0.2"));
+const BURN = parse(Float64, get(ENV, "HA_BURN", "0.2"))
 const HBURN = parse(Int, get(ENV, "HA_HBURN", "20"))
 
-files(set) = (d=joinpath(DIR, set);
-              isdir(d) ? [joinpath(d, f) for f in readdir(d) if endswith(f, ".h5")] :
-              String[])
+function files(set)
+    d = joinpath(DIR, set)
+    return isdir(d) ? [joinpath(d, f) for f in readdir(d) if endswith(f, ".h5")] :
+           String[]
+end
 
 # per run: band-averaged ⟨|X_k|²⟩/N for X = M_L, M_T, E; returns Dict band => [L, T, E]
 function run_spectra(file, hmc::Bool)
@@ -34,9 +45,12 @@ function run_spectra(file, hmc::Bool)
         idx = findall(==(b), bands)
         L = mean(mean(abs2.(R.ML[i][idx])) for i in i0:nt) / N
         T = mean(mean(abs2.(R.MT[i][idx])) for i in i0:nt) / N
-        E = isempty(R.E) ? NaN :
-            (Em=mean(R.E[i][idx] for i in i0:nt);
-             mean(mean(abs2.(R.E[i][idx] .- Em)) for i in i0:nt) / N)
+        if isempty(R.E)
+            E = NaN
+        else
+            Em = mean(R.E[i][idx] for i in i0:nt)
+            E = mean(mean(abs2.(R.E[i][idx] .- Em)) for i in i0:nt) / N
+        end
         out[b] = [L, T, E]
     end
     return out, r.meta
@@ -54,28 +68,41 @@ end
 
 ratio(a, ea, b, eb) = (a / b, abs(a / b) * sqrt((ea / a)^2 + (eb / b)^2))
 
-const SAS = parse.(Int, split(get(ENV, "HA_SAS", "16,54"), ","))     # the entropies per particle to show (HA_SAS, default 16,54)
+# the entropies per particle to show (HA_SAS, default 16,54)
+const SAS = parse.(Int, split(get(ENV, "HA_SAS", "16,54"), ","))
 fig, axs = subplots(2, 2 * length(SAS); figsize=(4.5 * 2 * length(SAS), 8), squeeze=false)
 COL = Dict("nh" => "#eb6834", "h" => "#2a78d6", "nh_alone" => "#eda100",
            "h_alone" => "#1baf7a", "tr" => "#2a78d6", "sp" => "#eb6834",
            "hq_sp" => "#1baf7a")
-# HA_SPLIT=1 (campaign hastings_split, split_dynamics.tex): tree dynamics / tree HMC (hs<sa>_tr_v<v>, hq<sa>_tr_v<v>), split dynamics / split HMC (hs<sa>_sp_v<v>, hq<sa>_sp_v<v>),
-# and split HMC / tree HMC (the change of the equal-time spectra with the renormalized Hamiltonian); figure hastings_split_spectra.png
+
+# HA_SPLIT=1 (campaign hastings_split, split_dynamics.tex): tree dynamics / tree HMC
+# (hs<sa>_tr_v<v>, hq<sa>_tr_v<v>), split dynamics / split HMC (hs<sa>_sp_v<v>,
+# hq<sa>_sp_v<v>), and split HMC / tree HMC (the change of the equal-time spectra with the
+# renormalized Hamiltonian); figure hastings_split_spectra.png
 const SPLITCMP = get(ENV, "HA_SPLIT", "0") == "1"
 for (ci, (sa, v)) in enumerate([(sa, v) for sa in SAS for v in ("0", "0.8")])
     rset = SPLITCMP ? "hq$(sa)_tr_v$(v)" : "hq$(sa)_v$(v)"
     ref = set_spectra(rset, true)
-    ref === nothing && (println("no HMC reference ", rset); continue)
+    if ref === nothing
+        println("no HMC reference ", rset)
+        continue
+    end
     @printf("\ns_a = %d, v0 = %s: HMC reference %d chains\n", sa, v, ref.n)
     for (vi, var) in enumerate(("M_L", "M_T", "E"))
         vi == 3 && all(isnan(ref.m[b][3]) for b in ref.bands) && continue
         for which in
             (SPLITCMP ? ("tr", "sp", "hq_sp") : ("nh", "h", "nh_alone", "h_alone"))
-            set = occursin("alone", which) ? "hs$(sa)_$(split(which, '_')[1])_alone_v$(v)" :
-                  which == "hq_sp" ? "hq$(sa)_sp_v$(v)" : "hs$(sa)_$(which)_v$(v)"
+            if occursin("alone", which)
+                set = "hs$(sa)_$(split(which, '_')[1])_alone_v$(v)"
+            elseif which == "hq_sp"
+                set = "hq$(sa)_sp_v$(v)"
+            else
+                set = "hs$(sa)_$(which)_v$(v)"
+            end
             S = set_spectra(set, which == "hq_sp")
             S === nothing && continue
-            R = which == "sp" ? set_spectra("hq$(sa)_sp_v$(v)", true) : ref      # split: against its own HMC
+            # split: against its own HMC
+            R = which == "sp" ? set_spectra("hq$(sa)_sp_v$(v)", true) : ref
             R === nothing && continue
             bs = [b for b in S.bands if b in R.bands]
             rr = [ratio(S.m[b][vi], S.e[b][vi], R.m[b][vi], R.e[b][vi]) for b in bs]
@@ -106,8 +133,8 @@ for (ci, (sa, v)) in enumerate([(sa, v) for sa in SAS for v in ("0", "0.8")])
         ax.legend(; fontsize=7, frameon=false)
     end
 end
-tight_layout();
-out = figpath(SPLITCMP ? "hastings_split_spectra.png" : "hastings_spectra.png");
-savefig(out; dpi=110);
-close();
+tight_layout()
+out = figpath(SPLITCMP ? "hastings_split_spectra.png" : "hastings_spectra.png")
+savefig(out; dpi=110)
+close()
 println("\nwritten ", out)

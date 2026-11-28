@@ -1,19 +1,32 @@
-# eos_measure.jl — the equation of state of the model (docs/gravity.tex, "Measurement plan: flat space first"): hybrid Monte Carlo
-# from the hexagonal lattice, as examples/volume_fluctuations.jl, recording after every update the energy density and the mechanical
-# pressure (kinetic and virial parts, src/measure.jl energy_pressure), against the target e(T0), p(T0) at the bath temperature.
+# eos_measure.jl — the equation of state of the model (docs/gravity.tex, "Measurement plan:
+# flat space first"): hybrid Monte Carlo from the hexagonal lattice, as
+# examples/volume_fluctuations.jl, recording after every update the energy density and the
+# mechanical pressure (kinetic and virial parts, src/measure.jl energy_pressure), against
+# the target e(T0), p(T0) at the bath temperature.
 #   julia -t 8 --project examples/eos_measure.jl L h/a s_a nupdates [tag]
+#
 # s_a is the entropy per particle of the lattice start.
-# Writes <outdir>/<tag>.txt (a summary, key = value) and <outdir>/<tag>.h5 (the format of examples/volume_fluctuations.jl: S(k), g(r),
-# the volume series, plus the E and P series), outdir = SR_OUTDIR (default data/eos).
-# Environment: SR_OUTDIR, SR_SEED0 (default 1), SR_HMC_DTFAC (default 0.35), SR_HMC_TAUJIT (default 0.5), SR_BURN (fraction discarded,
-# default 1/3), SR_KHMAX (default 3); SR_CS2 (the speed of sound squared of ConstantCs2EOS, default 1/2, the conformal fluid in d = 2)
-# and SR_V (the velocity of the fluid along x, default 0; docs/legendre_plan.tex, "The campaign").  SPH_RENORM=split, sscheme or 0
-# (the counters of the solves are reported under legendre_*, the names of the first campaign, and V̄ as split_vbar).
-# Recorded after every update besides E and P: the stress T^yy = P − (T^xx − T^yy)/2 and the total momentum Σ m_a; the summary has
-# the momentum density M, R = M/(v(E + T^yy)) − 1, and the susceptibility matrix from the canonical covariances of the totals
-# ℰ = L² E and 𝒫 = Σ m_a at the multipliers β⁰ = 1/T, β = v/T (legendre_plan.tex, eqs. chifluct, chitarget):
-#   ∂E/∂v|_T = Cov(ℰ, 𝒫_x)/(L² T),  ∂M/∂v|_T = Var(𝒫_x)/(L² T),  ∂E/∂T|_v = Cov(ℰ, ℰ − v𝒫_x)/(L² T²),  ∂M/∂T|_v = Cov(𝒫_x, ℰ − v𝒫_x)/(L² T²),
-# and the transverse Var(𝒫_y)/(L² T) = w γ², against the target's entries, with jackknife errors.
+#
+# Writes <outdir>/<tag>.txt (a summary, key = value) and <outdir>/<tag>.h5 (the format of
+# examples/volume_fluctuations.jl: S(k), g(r), the volume series, plus the E and P series),
+# outdir = SR_OUTDIR (default data/eos).
+#
+# Environment: SR_OUTDIR, SR_SEED0 (default 1), SR_HMC_DTFAC (default 0.35), SR_HMC_TAUJIT
+# (default 0.5), SR_BURN (fraction discarded, default 1/3), SR_KHMAX (default 3); SR_CS2
+# (the speed of sound squared of ConstantCs2EOS, default 1/2, the conformal fluid in
+# d = 2) and SR_V (the velocity of the fluid along x, default 0; docs/legendre_plan.tex,
+# "The campaign").  SPH_RENORM=split, sscheme or 0 (the counters of the solves are reported
+# under legendre_*, the names of the first campaign, and V̄ as split_vbar).
+#
+# Recorded after every update besides E and P: the stress T^yy = P − (T^xx − T^yy)/2 and
+# the total momentum Σ m_a; the summary has the momentum density M,
+# R = M/(v(E + T^yy)) − 1, and the susceptibility matrix from the canonical covariances of
+# the totals ℰ = L² E and 𝒫 = Σ m_a at the multipliers β⁰ = 1/T, β = v/T
+# (legendre_plan.tex, eqs. chifluct, chitarget):
+#   ∂E/∂v|_T = Cov(ℰ, 𝒫_x)/(L² T),  ∂M/∂v|_T = Var(𝒫_x)/(L² T),
+#   ∂E/∂T|_v = Cov(ℰ, ℰ − v𝒫_x)/(L² T²),  ∂M/∂T|_v = Cov(𝒫_x, ℰ − v𝒫_x)/(L² T²),
+# and the transverse Var(𝒫_y)/(L² T) = w γ², against the target's entries, with jackknife
+# errors.
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2,
@@ -25,8 +38,8 @@ using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2
                  state_from_beta, stream_seed, target_state, write_equilibrium_h5
 using .StochSPH: SPLIT, SPLIT_VBAR, SSCHEME, eos_meta     # internals (docs/module_plan.tex)
 
-const LBOX = parse(Float64, ARGS[1]);
-const HA = parse(Float64, ARGS[2]);
+const LBOX = parse(Float64, ARGS[1])
+const HA = parse(Float64, ARGS[2])
 const SA = parse(Float64, ARGS[3])
 const NUPD = parse(Int, ARGS[4])
 const SEED = setting("SR_SEED0", 1)
@@ -36,25 +49,34 @@ const BURN = setting("SR_BURN")
 const KHMAX = setting("SR_KHMAX", 3.0)
 const OUTDIR = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "data", "eos")))
 const SCHEME = SSCHEME ? "sscheme" : SPLIT ? "split" : "tree"
-const CS2 = setting("SR_CS2", 0.5);
+const CS2 = setting("SR_CS2", 0.5)
 const VFLUID = setting("SR_V")
 const TAG = (length(ARGS) > 4 ? ARGS[5] : "eos_L$(LBOX)_ha$(HA)_s$(SA)_$(SCHEME)") *
             "_seed$(SEED)"
-const H = 0.05;
-const A = H / HA;
+const H = 0.05
+const A = H / HA
 const S0 = SA / (sqrt(3) / 2 * A^2)
 
-eos = CS2 == 0.5 ? conformal_eos(default_phys_dim(); η_by_s=0.2) :
-      ConstantCs2EOS(; cs2_val=CS2, η_by_s=0.2)
+eos = if CS2 == 0.5
+    conformal_eos(default_phys_dim(); η_by_s=0.2)
+else
+    ConstantCs2EOS(; cs2_val=CS2, η_by_s=0.2)
+end
 params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L=LBOX,
                              lattice=:hex, seed=stream_seed(SEED, :lattice))
-# the bath: the target state (src/measure.jl target_state) at s_rel,0 = S0, at rest or moving at v = SR_V: β⁰ = γ/T_rel,0, β = v β⁰ x̂.
-# The draw is at rest (the heat bath gives the particles their momenta at the first update; the burn-in absorbs the start).
-# (Until 2026-11-27 the rest bath was solved from the totals of the lattice, beta_from_averages: docs/focus_plan.tex Q9.)
+
+# the bath: the target state (src/measure.jl target_state) at s_rel,0 = S0, at rest or
+# moving at v = SR_V: β⁰ = γ/T_rel,0, β = v β⁰ x̂.
+#
+# The draw is at rest (the heat bath gives the particles their momenta at the first update;
+# the burn-in absorbs the start).
+#
+# Until 2026-11-27 the rest bath was solved from the totals of the lattice,
+# beta_from_averages: docs/focus_plan.tex Q9.
 const NEXP = 1 + 1 / CS2
 const TGT = target_state(S0, VFLUID, eos)
-# :hot is this script's old seed (1000 SEED + 3), kept so that its runs reproduce; it becomes :hmc_draw with the
-# change of units (docs/units_plan.tex)
+# :hot is this script's old seed (1000 SEED + 3), kept so that its runs reproduce; it
+# becomes :hmc_draw with the change of units (docs/units_plan.tex)
 start = equilibrium_init!(ps, params, cl, eos; rng=rng_stream(SEED, :hot),
                           β0=target_state(S0, 0.0, eos).β0, β=target_state(S0, 0.0, eos).β)
 const BATH = (β0=TGT.β0, β=TGT.β, T=1 / TGT.β0, v=SVector(VFLUID, 0.0))
@@ -62,19 +84,20 @@ tg = HMCTarget(BATH.β0, BATH.β, params.vol, eos)
 dt = DTFAC * compute_dt(ps, params, eos; mode=:ideal)
 const NSTEPS = max(1, ceil(Int, params.L[1] / sqrt(cs2(eos)) / dt))
 
-# the target at the bath's multipliers: T0 = 1/β⁰ (the bare temperature), v = β/β⁰, T_rel = γ T0; e_t, p_t at rest (v = 0) or the
-# lab energy density and the transverse pressure (v > 0), M_t = w γ² v
-T0 = BATH.T;
-vb = BATH.v[1];
-γb = 1 / sqrt(1 - dot(BATH.v, BATH.v));
+# the target at the bath's multipliers: T0 = 1/β⁰ (the bare temperature), v = β/β⁰,
+# T_rel = γ T0; e_t, p_t at rest (v = 0) or the lab energy density and the transverse
+# pressure (v > 0), M_t = w γ² v
+T0 = BATH.T
+vb = BATH.v[1]
+γb = 1 / sqrt(1 - dot(BATH.v, BATH.v))
 Tr0 = γb * T0
-e_rest = state_from_beta(1 / Tr0, SVector(0.0, 0.0), eos).ε;
-p_t = pressure(eos, e_rest);
+e_rest = state_from_beta(1 / Tr0, SVector(0.0, 0.0), eos).ε
+p_t = pressure(eos, e_rest)
 w_t = e_rest + p_t
 st = state_from_beta(BATH.β0, BATH.β, eos)
-e_t = st.ε;
-M_t = st.M[1];
-nbar = params.N / prod(params.L);
+e_t = st.ε
+M_t = st.M[1]
+nbar = params.N / prod(params.L)
 σp = p_t / (Tr0 * nbar)
 @printf("eos: N = %d, h/a = %.3g, s_a = %.4g, %s, c_s² = %.3g, v = %.4g, T0 = %.6g, σ = %.4g, %d steps per trajectory, %d updates\n",
         params.N, HA, SA, SCHEME, CS2, vb, T0, σp, NSTEPS, NUPD)
@@ -82,19 +105,19 @@ SPLIT && reset_split_counts!()
 SSCHEME && reset_sscheme_counts!()
 
 ks = box_wavevectors(params, KHMAX)
-rec = Recorder(ks);
+rec = Recorder(ks)
 prec = ParticleRecorder(ps, params; ks, cl)
-E = Float64[];
-P = Float64[];
-Pk = Float64[];
-Pv = Float64[];
-acc = Float64[];
-vmean = Float64[];
+E = Float64[]
+P = Float64[]
+Pk = Float64[]
+Pv = Float64[]
+acc = Float64[]
+vmean = Float64[]
 vvar = Float64[]
-Tyy = Float64[];
-Px = Float64[];
+Tyy = Float64[]
+Px = Float64[]
 Py = Float64[]
-rng = rng_stream(SEED, :hmc_chain);
+rng = rng_stream(SEED, :hmc_chain)
 t0 = time()
 hmc_equilibrate!(ps, params, cl, eos, tg, rng; nupdates=NUPD, nsteps=NSTEPS, dt,
                  taujit=TAUJIT) do n, u
@@ -113,9 +136,10 @@ hmc_equilibrate!(ps, params, cl, eos, tg, rng; nupdates=NUPD, nsteps=NSTEPS, dt,
     push!(vvar, var(Vn) / mean(Vn)^2)
     record!(prec, ps, n * NSTEPS * dt; cl)
     record!(rec, ps, n * NSTEPS * dt, eos)
-    (n % max(1, NUPD ÷ 10) == 0) &&
+    if n % max(1, NUPD ÷ 10) == 0
         @printf("update %4d  acc %.2f  E/e-1 %+.4f  Tyy/p-1 %+.4f  %.0f s\n",
                 n, mean(acc), E[end] / e_t - 1, Tyy[end] / p_t - 1, time() - t0)
+    end
 end
 
 # means over the kept updates, errors from 8 blocks
@@ -128,16 +152,20 @@ function mean_err(x)
     bm = [mean(y[((i - 1) * L + 1):(i * L)]) for i in 1:nb]
     return (mean(y), std(bm) / sqrt(nb))
 end
-mE, dE = mean_err(E);
-mP, dP = mean_err(P);
-mPk, dPk = mean_err(Pk);
+
+mE, dE = mean_err(E)
+mP, dP = mean_err(P)
+mPk, dPk = mean_err(Pk)
 mPv, dPv = mean_err(Pv)
-tr = P .- E ./ 2;
+tr = P .- E ./ 2
 mT, dT = mean_err(tr)
 
-# temperature derivatives at fixed volume and number of particles from the canonical fluctuations (docs/gravity.tex):
+# temperature derivatives at fixed volume and number of particles from the canonical
+# fluctuations (docs/gravity.tex):
 #   T² ∂E/∂T = A Var(E),  T² ∂P/∂T = A Cov(P, E),  c_s²|_n = Cov(P, E)/Var(E),  A the area;
-# errors by the jackknife over 8 blocks.  Targets (conformal, d = 2): de/dT = 3e/T, dp/dT = 3p/T.
+# errors by the jackknife over 8 blocks.
+#
+# Targets (conformal, d = 2): de/dT = 3e/T, dp/dT = 3p/T.
 function fluct_derivs(Ek, Pk)
     Ar = prod(params.L)
     vE = var(Ek)
@@ -155,10 +183,13 @@ function jackknife(f, x, y; nb=8)
     err = map(k -> sqrt((nb - 1) / nb * sum((r[k] - full[k])^2 for r in reps)), keys(full))
     return full, NamedTuple{keys(full)}(err)
 end
+
 fd, fde = jackknife(fluct_derivs, E, P)
-dedT_t = NEXP * e_t / T0;
+dedT_t = NEXP * e_t / T0
 dpdT_t = NEXP * p_t / T0          # at rest; e, p ∝ T^n, n = 1 + 1/c_s²
-# the susceptibility matrix from the covariances of the totals (Ar = L²), and the transverse momentum susceptibility
+
+# the susceptibility matrix from the covariances of the totals (Ar = L²), and the transverse
+# momentum susceptibility
 function chi(Ek, Xk, Yk)
     Ar = prod(params.L)
     ℰ = Ar .* Ek
@@ -180,22 +211,28 @@ function jackknife3(f, x, y, z; nb=8)
     return full, NamedTuple{keys(full)}(err)
 end
 χ, χe = jackknife3(chi, E, Px, Py)
+
 # the target's entries (legendre_plan.tex, eq. chitarget), T = T0, w at T_rel
 χt = (dEdT=(w_t / T0) * (NEXP * γb^2 - 1), dMdT=NEXP * γb^2 * vb * w_t / T0,
       dEdv=(NEXP + 2) * γb^4 * vb * w_t - γb^2 * vb * w_t,
       dMdv=w_t * γb^2 * (1 + (NEXP + 2) * γb^2 * vb^2), chiyy=w_t * γb^2)
-Ar = prod(params.L);
+Ar = prod(params.L)
 Mx = Px ./ Ar
-mM, dM = mean_err(Mx);
+mM, dM = mean_err(Mx)
 mTyy, dTyy = mean_err(Tyy)
+
 # R = M/(v(E + T^yy)) − 1, its error from the blocks of the ratio's pieces (jackknife)
 Rf(Ek, Mk, Tk) = (R=vb > 0 ? mean(Mk) / (vb * (mean(Ek) + mean(Tk))) - 1 : NaN,)
 Rv, Re = jackknife3(Rf, E, Mx, Tyy)
-lc = SPLIT ? split_counts() :
-     SSCHEME ?
-     (sc=sscheme_counts();
-      (solves=sc.solves, iters=sc.iters, fails=sc.fallbacks, nostate=sc.nostate, cold=0)) :
-     (solves=0, iters=0, fails=0, nostate=0, cold=0)
+
+lc = if SPLIT
+    split_counts()
+elseif SSCHEME
+    sc = sscheme_counts()
+    (solves=sc.solves, iters=sc.iters, fails=sc.fallbacks, nostate=sc.nostate, cold=0)
+else
+    (solves=0, iters=0, fails=0, nostate=0, cold=0)
+end
 summary = ["tag" => TAG, "renorm" => SCHEME != "tree", "scheme" => SCHEME, "cs2" => CS2,
            "v" => vb, "gamma" => γb, "w_target" => w_t, "M_target" => M_t, "L" => LBOX,
            "ha" => HA, "nbar_h2" => nbar * H^2, "N" => params.N, "s_a_start" => SA,
@@ -229,6 +266,7 @@ summary = ["tag" => TAG, "renorm" => SCHEME != "tree", "scheme" => SCHEME, "cs2"
            "legendre_fails" => lc.fails,
            "legendre_nostate" => lc.nostate, "seconds" => time() - t0,
            "split_vbar" => SPLIT ? SPLIT_VBAR[] : NaN]
+
 mkpath(OUTDIR)
 meta = (L=params.L, h=params.h, a=params.a, ha=HA, N=params.N, S0=S0, s_a=SA, T0=T0,
         sigma=σp, renorm=SCHEME != "tree",

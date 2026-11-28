@@ -16,7 +16,8 @@
 # Env:  SW_H (0.05)  SW_HA (2.0)  SW_L (1.0)  SW_N (1, wave number in units of 2π/L)
 #       SW_ETA (0.02)  SW_AMP (0.02)  SW_TEND (decay times, 2.0)  SW_CFL (0.2)
 #       SW_OUT (figure name in docs/figs, or in SR_FIGDIR if set)
-#       SW_HAMS (smoothed,energy,energy_n; energy_n = energy with SPH_VOLUME=number, volume_n.tex)
+#       SW_HAMS (smoothed,energy,energy_n; energy_n = energy with SPH_VOLUME=number,
+#       volume_n.tex)
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
@@ -44,6 +45,7 @@ function run_shear(ham::Symbol, η_by_s::Float64)
         pa.m = SVector(0.0, AMP * sin(k * pa.x[1]) * params.vol)
     end
     update_state!(ps, params, cl, eos)
+
     Trel0 = sum(p.T * p.γ for p in ps) / length(ps)
     ν = η_by_s / Trel0
     ν_ref = ETA / Trel0                            # sets the run length for both η
@@ -81,9 +83,13 @@ function run_shear(ham::Symbol, η_by_s::Float64)
             push!(Mx, mx / (AMP * params.vol))
             push!(dH, (Hn - H0) / H0)
             push!(dS, (sum(p.s for p in ps) - S0tot) / S0tot)
-            isfinite(Hn) || (println("  non-finite energy at t = $(n*dt): stopped"); break)
+            if !isfinite(Hn)
+                println("  non-finite energy at t = $(n*dt): stopped")
+                break
+            end
         end
     end
+
     @printf("%-9s η/s=%-5.3g  N=%d  kh=%.3f  ν=%.4g  dt=%.3g  steps=%d  A(end)=%.5f  analytic=%.5f  |B|max=%.2e  Mx/A=%.2e  ΔH/H=%.2e  ΔS/S=%.2e\n",
             ham, η_by_s, params.N, k * H_, ν, dt, nstep, A[end], exp(-ν * k^2 * t[end]),
             maximum(abs, B), maximum(Mx), dH[end], dS[end])
@@ -92,7 +98,8 @@ end
 
 println("Shear wave: h=$H_ h/a=$HA L=$L n=$NW η/s=$ETA amp=$AMP tend=$TEND decay times")
 runs = Dict{Tuple{Symbol,Float64},Any}()
-const HAMS = Symbol.(split(get(ENV, "SW_HAMS", "energy_n"), ","))   # the n-scheme only (docs/focus_plan.tex, Q3, Q6)
+# the n-scheme only (docs/focus_plan.tex, Q3, Q6)
+const HAMS = Symbol.(split(get(ENV, "SW_HAMS", "energy_n"), ","))
 for ham in HAMS, η in (ETA, 0.0)
     runs[(ham, η)] = run_shear(ham, η)
 end
@@ -103,7 +110,8 @@ for ham in HAMS, η in (ETA, 0.0)
     r = runs[(ham, η)]
     ls = η > 0 ? "-" : ":"
     lab = @sprintf("%s, η/s=%g", ham, η)
-    # identical curves must stay visible: wide lines first, thin ones on top, markers for energy_n
+    # identical curves must stay visible: wide lines first, thin ones on top, markers for
+    # energy_n
     kw = (color=cols[ham], label=lab,
           lw=Dict(:smoothed => 3.5, :energy => 2.2, :energy_n => 1.0)[ham],
           marker=ham === :energy_n ? "o" : "", markevery=max(1, length(r.t) ÷ 15), ms=5,
@@ -112,23 +120,27 @@ for ham in HAMS, η in (ETA, 0.0)
     ax[2].plot(r.t, r.dH, ls; kw...)
     ax[3].plot(r.t, r.dS, ls; kw...)
 end
+
 r = runs[(HAMS[1], ETA)]
 ax[1].plot(r.t, exp.(-r.ν * r.k^2 .* r.t), "k--"; lw=1, label="e^{−νk²t}")
-ax[1].set_xlabel("t");
-ax[1].set_ylabel("A(t)/A(0)");
+ax[1].set_xlabel("t")
+ax[1].set_ylabel("A(t)/A(0)")
 ax[1].set_title("shear-wave amplitude")
-ax[2].set_xlabel("t");
-ax[2].set_ylabel("ΔH/H");
+ax[2].set_xlabel("t")
+ax[2].set_ylabel("ΔH/H")
 ax[2].set_title("energy")
-ax[3].set_xlabel("t");
-ax[3].set_ylabel("ΔS/S");
+ax[3].set_xlabel("t")
+ax[3].set_ylabel("ΔS/S")
 ax[3].set_title("total entropy Σ s_a")
 for a in ax
     a.legend(; fontsize=7)
 end
 fig.suptitle(@sprintf("shear wave, h=%g, h/a=%g, kh=%.3f, A=%g", H_, HA, r.k * H_, AMP))
 tight_layout()
-out = haskey(ENV, "SR_FIGDIR") ? figpath(get(ENV, "SW_OUT", "shearwave_decay.png")) :
-      joinpath(@__DIR__, "..", "docs", "figs", get(ENV, "SW_OUT", "shearwave_decay.png"))
+out = if haskey(ENV, "SR_FIGDIR")
+    figpath(get(ENV, "SW_OUT", "shearwave_decay.png"))
+else
+    joinpath(@__DIR__, "..", "docs", "figs", get(ENV, "SW_OUT", "shearwave_decay.png"))
+end
 savefig(out; dpi=130)
 println("Saved ", out)

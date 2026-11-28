@@ -1,7 +1,7 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: compute_dt, ConstantCs2EOS, leapfrog_step!, plot_slice, setup_ic
-using Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
+using Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Initialization ────────────────────────────────────────────────────────────
 
@@ -107,10 +107,8 @@ A = 0.01        # perturbation amplitude (keep ≪ s0)
 cs2v = 1.0 / 3.0
 nx = 2
 ny = 1
-params, particles, cl, eos, kx, ky, khat, k, cs, T_period = initialize_sound_wave(h, ha, L,
-                                                                                  s0, A,
-                                                                                  cs2v, nx,
-                                                                                  ny)
+params, particles, cl, eos, kx, ky, khat, k, cs, T_period =
+    initialize_sound_wave(h, ha, L, s0, A, cs2v, nx, ny)
 
 fig_ic = plot_ic_sound_wave(particles, params; nx, ny, title="Initial Particles")
 savefig(figpath("testsound_ic.png"); dpi=150)

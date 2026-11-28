@@ -1,16 +1,25 @@
-# g_theta.jl — the pair correlation against the angle of the bond to the flow, g(r, θ) = g(r) + 2 Σ_{n=2,4,6} g_n(r) cos nθ, at fixed r,
-# for sets at rest and moving along x (docs/equilibrium_positions.tex, campaign hmc_liou2).  Time average over t > TB per run, mean and error
-# over runs.  The reference: a rest-frame isotropic g seen at equal lab time, g_lab(r, θ) = g_0(r √((γ² cos²θ + sin²θ)/γ)), g_0 the g(r) of
-# the set at rest (lab spacing a; rest-frame spacing √γ a along with the contraction 1/γ along x).
-#   julia --project examples/g_theta.jl <out.png> <dir v=0> <dir> [<dir> ...]      (the first directory is the set at rest)
+# g_theta.jl — the pair correlation against the angle of the bond to the flow,
+# g(r, θ) = g(r) + 2 Σ_{n=2,4,6} g_n(r) cos nθ, at fixed r, for sets at rest and moving
+# along x (docs/equilibrium_positions.tex, campaign hmc_liou2).
+#
+# Time average over t > TB per run, mean and error over runs.
+#
+# The reference: a rest-frame isotropic g seen at equal lab time,
+# g_lab(r, θ) = g_0(r √((γ² cos²θ + sin²θ)/γ)), g_0 the g(r) of the set at rest (lab spacing
+# a; rest-frame spacing √γ a along with the contraction 1/γ along x).
+#
+#   julia --project examples/g_theta.jl <out.png> <dir v=0> <dir> [<dir> ...]
+#     (the first directory is the set at rest)
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: read_equilibrium;
 include(joinpath(@__DIR__, "plotsetup.jl"))
 using Statistics, Printf
-const TB = 5.0;
-const RS = (0.75, 1.15);
+const TB = 5.0
+const RS = (0.75, 1.15)
 const θs = range(0, π / 2; length=91)
-function load(d)                       # per run: time-averaged g, g2, g4, g6 (one run in memory at a time)
+
+# per run: time-averaged g, g2, g4, g6 (one run in memory at a time)
+function load(d)
     out = []
     for f in sort(readdir(d; join=true))
         endswith(f, ".h5") || continue
@@ -28,15 +37,22 @@ function load(d)                       # per run: time-averaged g, g2, g4, g6 (o
     end
     out
 end
-interp(x, xs, ys) = (i=clamp(searchsortedlast(xs, x), 1, length(xs) - 1);
-                     ys[i] + (ys[i+1] - ys[i]) * (x - xs[i]) / (xs[i+1] - xs[i]))
-gθ(R, r0, θ) = (i=argmin(abs.(R.rm .- r0));
-                R.g[i] + 2 * (R.g2[i] * cos(2θ) + R.g4[i] * cos(4θ) + R.g6[i] * cos(6θ)))
-out = ARGS[1];
+
+function interp(x, xs, ys)
+    i = clamp(searchsortedlast(xs, x), 1, length(xs) - 1)
+    return ys[i] + (ys[i+1] - ys[i]) * (x - xs[i]) / (xs[i+1] - xs[i])
+end
+
+function gθ(R, r0, θ)
+    i = argmin(abs.(R.rm .- r0))
+    return R.g[i] + 2 * (R.g2[i] * cos(2θ) + R.g4[i] * cos(4θ) + R.g6[i] * cos(6θ))
+end
+
+out = ARGS[1]
 dirs = ARGS[2:end]
 sets = [(basename(rstrip(d, '/')), load(d)) for d in dirs]
 fig, ax = subplots(1, length(RS); figsize=(6.5 * length(RS), 4.6))
-g0 = mean(R.g for R in sets[1][2]);
+g0 = mean(R.g for R in sets[1][2])
 rm = sets[1][2][1].rm
 for (k, r0) in enumerate(RS)
     for (j, (name, rs)) in enumerate(sets)
@@ -68,6 +84,6 @@ for (k, r0) in enumerate(RS)
     ax[k].set_xticks(0:15:90)
     k == 1 && ax[k].legend(; fontsize=7)
 end
-tight_layout();
-savefig(out; dpi=110);
+tight_layout()
+savefig(out; dpi=110)
 println("written ", out)

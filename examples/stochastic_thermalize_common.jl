@@ -1,4 +1,5 @@
-# Shared by stochastic_thermalize.jl and (until dimfix) stochastic_smallk.jl: predictions from the frozen star.
+# Shared by stochastic_thermalize.jl and (until dimfix) stochastic_smallk.jl: predictions
+# from the frozen star.
 using LinearAlgebra, StaticArrays
 using .StochSPH: Star     # internal (docs/module_plan.tex)
 

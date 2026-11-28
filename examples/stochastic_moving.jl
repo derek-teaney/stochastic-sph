@@ -5,10 +5,14 @@
 #
 # Prediction: e^{𝕊} at fixed e_a.  Each particle's momentum fluctuation δm = m − m_0 has
 # covariance C = [−∂²S_a/∂m∂m]⁻¹ at fixed e_a, anisotropic: C_xx (along v) ≠ C_yy.
-# Particles are independent, so ⟨|ê·δm_k|²⟩ = N ê·C·ê for every k ≠ 0.  C is computed
-# exactly as the second moment of e^{S_a(e_a, m_0 + δm)} by numerical integration.
 #
-# Run:  julia -t auto --project examples/stochastic_moving.jl  → docs/figs/stochrep_moving.png
+# Particles are independent, so ⟨|ê·δm_k|²⟩ = N ê·C·ê for every k ≠ 0.
+#
+# C is computed exactly as the second moment of e^{S_a(e_a, m_0 + δm)} by numerical
+# integration.
+#
+# Run:  julia -t auto --project examples/stochastic_moving.jl
+#   → docs/figs/stochrep_moving.png
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: compute_dt, conformal_eos, cs2, default_phys_dim, eos_from_energy,
@@ -66,6 +70,7 @@ function tilted_moments(e, m0, V, eos, σ, λ)
     μ ./= Z
     return μ, M2 ./ Z .- μ * μ'
 end
+
 function exact_cov(e, m0, V, eos, σ)
     _, v0, T0 = eos_from_energy(e / V, m0 / V, eos)
     λ = collect(v0 / T0)
@@ -78,8 +83,11 @@ function exact_cov(e, m0, V, eos, σ)
 end
 
 # theory.tex, inverse susceptibility χ⁻¹_{μν} = ∂β_μ/∂T^{0ν}; at fixed energy the momentum
-# covariance per particle is V [χ⁻¹_{ij}]⁻¹ (the spatial block, inverted).  Spatial block:
-# (β/(wγ)) [c_s²/(1−c_s²v²) (u_i + Δ⁰_i/γ)(u_j + Δ⁰_j/γ) + Δ_ij],  Δ⁰_i = γ u_i, Δ_ij = δ_ij + u_i u_j.
+# covariance per particle is V [χ⁻¹_{ij}]⁻¹ (the spatial block, inverted).
+#
+# Spatial block:
+#   (β/(wγ)) [c_s²/(1−c_s²v²) (u_i + Δ⁰_i/γ)(u_j + Δ⁰_j/γ) + Δ_ij],
+#   Δ⁰_i = γ u_i, Δ_ij = δ_ij + u_i u_j.
 function theory_cov(pa, V, eos)
     v = pa.v
     γ = 1 / sqrt(1 - dot(v, v))
@@ -117,8 +125,9 @@ function one_run(r, ps0, params, cl, eos, fz, dt, kvs, m0, C, N)
             nav += 1
         end
     end
-    return (late=late ./ nav, hist=hist, acc=acc,
-            dP=norm(sum(q.m for q in ps) - P0) / max(norm(P0), sum(norm(q.m) for q in ps)))
+
+    dP = norm(sum(q.m for q in ps) - P0) / max(norm(P0), sum(norm(q.m) for q in ps))
+    return (late=late ./ nav, hist=hist, acc=acc, dP=dP)
 end
 
 res = Dict{Float64,Any}()
@@ -146,8 +155,8 @@ for vt in VTARGET
     end
     @printf("|v| = %.4f  γ = %.4f  N = %d  dt = %.2e  C_xx/(VwT) = %.4f  C_yy/(VwT) = %.4f  C_xy/C_yy = %.1e   theory: %.4f %.4f\n",
             norm(v), 1 / sqrt(1 - dot(v, v)), N, dt, C[1, 1] / σ^2, C[2, 2] / σ^2,
-            C[1, 2] / C[2, 2],
-            Cth[1, 1] / σ^2, Cth[2, 2] / σ^2)
+            C[1, 2] / C[2, 2], Cth[1, 1] / σ^2, Cth[2, 2] / σ^2)
+
     t0 = time()
     runs = Vector{Any}(undef, NENS)
     Threads.@threads for r in 1:NENS
@@ -162,8 +171,7 @@ for vt in VTARGET
             sum(hist[(NSTEPS ÷ 2):end, 2]) / (NSTEPS - NSTEPS ÷ 2 + 1),
             maximum(r.dP for r in runs))
     res[vt] = (v=norm(v), C=C, Cth=Cth, σ2=σ^2, ks=norm.(kvs), kvs=kvs, late=late,
-               hist=hist,
-               acc=acc, dt=dt, a=params.a)
+               hist=hist, acc=acc, dt=dt, a=params.a)
 end
 serialize(joinpath(@__DIR__, "..", "docs", "figs", "stochastic_moving.jls"), res)
 
@@ -189,23 +197,26 @@ for vt in VTARGET
     axs[3].bar([vt == 0 ? 0 : 3, vt == 0 ? 1 : 4], [r.C[1, 1], r.C[2, 2]] ./ r.σ2;
                color=[cx, cy])
 end
-axs[1].axhline(1; color="k", lw=0.5);
+axs[1].axhline(1; color="k", lw=0.5)
 axs[1].set_ylim(0.8, 1.2)
-axs[1].set_xlabel("|k| a / π");
+axs[1].set_xlabel("|k| a / π")
 axs[1].set_ylabel("⟨|ê·δm_k|²⟩ / (N ê·C·ê)")
-axs[1].set_title("late-time spectrum, normalized by the exact covariance C");
+axs[1].set_title("late-time spectrum, normalized by the exact covariance C")
 axs[1].legend(; fontsize=8)
+
 axs[2].axhline(1; color="k", lw=0.5)
-axs[2].set_xlabel("t");
+axs[2].set_xlabel("t")
 axs[2].set_ylabel("Σ_a (δm_a·ê)² / ((N−1) ê·C·ê)")
-axs[2].set_title("approach to equilibrium (8 runs)");
+axs[2].set_title("approach to equilibrium (8 runs)")
 axs[2].legend(; fontsize=8)
-axs[3].set_xticks([0, 1, 3, 4]);
+
+axs[3].set_xticks([0, 1, 3, 4])
 axs[3].set_xticklabels(["C_xx\nv=0", "C_yy\nv=0", "C_xx\nv=0.5", "C_yy\nv=0.5"])
-axs[3].set_ylabel("C / (V w T)");
+axs[3].set_ylabel("C / (V w T)")
 axs[3].set_title("exact covariance: anisotropic when moving")
+
 suptitle("2D frozen lattice moving along x, stochastic step only (λ = 1), from δm = 0")
 tight_layout()
 out = joinpath(@__DIR__, "..", "docs", "figs", "stochrep_moving.png")
-savefig(out; dpi=120);
+savefig(out; dpi=120)
 println("Saved ", out)

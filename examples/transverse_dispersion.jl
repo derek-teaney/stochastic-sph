@@ -1,12 +1,15 @@
 # transverse_dispersion.jl — the transverse correlator of the equilibrium ensembles as a
 # damped oscillation (transverse sound of a weakly rigid particle arrangement).
+#
 # A viscous fluid with a small shear modulus G (Kelvin–Voigt): the transverse
 # displacement obeys ü = −νk² u̇ − c_t²k² u, c_t² = G/w, and the momentum (velocity)
 # correlator is that of a damped oscillator,
 #     C(τ) = A e^{−γτ} [cos ωτ − (γ/ω) sin ωτ],   γ = νk²/2,   ω² = c_t²k² − γ²,
-# whose initial slope −2γ = −νk² is the hydrodynamic one.  For each k shell the ensemble
-# mean C_T(k,τ)/C_T(k,0) is fitted by a grid search in (γ, ω), A linear; then
-# c_t = (ω² + γ²)^{1/2}/k and 2γ/(νk²) → 1 if the viscosity is the input one.
+# whose initial slope −2γ = −νk² is the hydrodynamic one.
+#
+# For each k shell the ensemble mean C_T(k,τ)/C_T(k,0) is fitted by a grid search in
+# (γ, ω), A linear; then c_t = (ω² + γ²)^{1/2}/k and 2γ/(νk²) → 1 if the viscosity is the
+# input one.
 #
 # Run:  julia --project examples/transverse_dispersion.jl [campaign:run ...]
 #   default: first:eqL1.2 second:eqL1.2 first:eqL2.4 second:eqL2.4
@@ -17,8 +20,8 @@ using .StochSPH: read_equilibrium, shell_correlators
 const ROOT = get(ENV, "SR_DATADIR", joinpath(get(ENV, "SCRATCH", "."), "sph"))
 const SETS = length(ARGS) > 0 ? ARGS :
              ["first:eqL1.2", "second:eqL1.2", "first:eqL2.4", "second:eqL2.4"]
-const TBURN = 2.0;
-const MAXLAG = 60.0;
+const TBURN = 2.0
+const MAXLAG = 60.0
 const NSHELL = 8
 
 model(τ, γ, ω) = exp.(-γ .* τ) .* (cos.(ω .* τ) .- (γ / ω) .* sin.(ω .* τ))
@@ -28,7 +31,9 @@ function fit(τ, C)
         f = model(τ, γ, ω)
         A = dot(f, C) / dot(f, f)
         r = sum(abs2, C .- A .* f)
-        r < best[1] && (best = (r, A, γ, ω))
+        if r < best[1]
+            best = (r, A, γ, ω)
+        end
     end
     return best[2:4]
 end
@@ -97,17 +102,19 @@ for (i, r) in enumerate(res)
     a2.plot(kh, 2 .* γ ./ (r.ν .* r.ks .^ 2), get(mk, r.camp, "^"); color=c, mfc=fc,
             label=lab)
 end
-a1.set_xlabel("k h");
-a1.set_ylabel("c_t = (ω² + γ²)^{1/2} / k");
+a1.set_xlabel("k h")
+a1.set_ylabel("c_t = (ω² + γ²)^{1/2} / k")
 a1.set_title("transverse sound speed (c_s = 0.577)")
-a1.set_ylim(; bottom=0);
+a1.set_ylim(; bottom=0)
 a1.legend(; fontsize=8)
+
 a2.axhline(1; color="k", lw=0.5)
-a2.set_xlabel("k h");
-a2.set_ylabel("2γ / (ν k²)");
-a2.set_title("damping rate / input viscous rate");
+a2.set_xlabel("k h")
+a2.set_ylabel("2γ / (ν k²)")
+a2.set_title("damping rate / input viscous rate")
 a2.set_ylim(; bottom=0)
 a2.legend(; fontsize=8)
+
 tight_layout()
 savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_dispersion.png"); dpi=110)
 

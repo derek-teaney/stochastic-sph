@@ -1,11 +1,13 @@
 # ideal_lattice_modes.jl — phonon spectrum of the ideal SPH Hamiltonian on the hexagonal
 # lattice, from the energy alone (no dynamics, no noise).
+#
 # At fixed s_a and zero momenta, displace the lattice by one plane wave,
 #     u_a = ε ê cos(q·x_a),   ê ∥ q (longitudinal) or ê ⊥ q (transverse),
 # and take the second difference of U = H({x}):
 #     ΔU = [U(ε) + U(−ε) − 2U(0)]/2 = ½ ε² (N/2) K(q),      ω²(q) = K(q)/(wV)
-# (inertia wV per particle for small velocities).  A fluid has ω_L = c_s q, ω_T = 0;
-# ω² < 0 means the lattice is unstable to that mode.
+# (inertia wV per particle for small velocities).
+#
+# A fluid has ω_L = c_s q, ω_T = 0; ω² < 0 means the lattice is unstable to that mode.
 #
 # Run:  [SPH_KERNEL=wc2|wc4|wc6] julia --project examples/ideal_lattice_modes.jl [h/a ...]
 using StaticArrays, LinearAlgebra, Printf, Random
@@ -14,17 +16,20 @@ using .StochSPH: box_wavevectors, conformal_eos, default_phys_dim, particle_volu
                  rebuild_cell_list!, setup_ic,
                  update_state!, update_thermodynamics!
 const HAS = length(ARGS) > 0 ? parse.(Float64, ARGS) : [2.0]
-const LBOX = 1.2;
-const S0 = 1e6;
-const EPS = 0.01;
+const LBOX = 1.2
+const S0 = 1e6
+const EPS = 0.01
 const QHMAX = parse(Float64, get(ENV, "QHMAX", "3.0"))
-# amplitude: ε = EPS·a, or, if STRAIN is set, ε = STRAIN/|q| (fixed strain amplitude q ε; needed at
-# large h/a, where the transverse energy change is a tiny fraction of H)
+
+# amplitude: ε = EPS·a, or, if STRAIN is set, ε = STRAIN/|q| (fixed strain amplitude q ε;
+# needed at large h/a, where the transverse energy change is a tiny fraction of H)
 const STRAIN = parse(Float64, get(ENV, "STRAIN", "0"))
-# disordered configurations: JITTER=j displaces the sites by up to ±j·a/2 (j ≳ 3: random), the
-# s_a are then rescaled so that the smoothed entropy is uniform; NSEED configurations, results
-# averaged (the affine "Born" modulus: an upper bound on G, the non-affine relaxation is not done).
-const JITTER = parse(Float64, get(ENV, "JITTER", "0"));
+
+# disordered configurations: JITTER=j displaces the sites by up to ±j·a/2 (j ≳ 3: random),
+# the s_a are then rescaled so that the smoothed entropy is uniform; NSEED configurations,
+# results averaged (the affine "Born" modulus: an upper bound on G, the non-affine
+# relaxation is not done).
+const JITTER = parse(Float64, get(ENV, "JITTER", "0"))
 const NSEED = parse(Int, get(ENV, "NSEED", "1"))
 
 function energy!(ps, params, cl, eos, x0, ê, q, ε)
@@ -52,6 +57,7 @@ for ha in HAS
                 update_state!(ps, params, cl, eos)
             end
         end
+
         x0 = [p.x for p in ps]
         N = params.N
         a = params.a
@@ -60,12 +66,14 @@ for ha in HAS
         cs = sqrt(1/3)
         U0 = energy!(ps, params, cl, eos, x0, SVector(1.0, 0.0), SVector(0.0, 0.0), 0.0)
         qs = box_wavevectors(params, QHMAX)
+
         # one q per shell, in two directions
         byshell = Dict{Float64,SVector{2,Float64}}()
         for q in qs
             kn = round(norm(q); digits=6)
             haskey(byshell, kn) || (byshell[kn] = q)
         end
+
         println(@sprintf("== %s, h/a = %.1f, N = %d, a = %.4f, jitter %.2f a, seed %d   (c_s = %.3f)",
                          string(params.kernel), ha, N, a, JITTER, seed, cs))
         println("   q h     ω_L/(c_s q)   ω_T/q (= c_t)   ω_T²·sign")

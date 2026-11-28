@@ -2,7 +2,8 @@ include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, fi
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: compute_dt, ConstantCs2EOS, generic_step!, plot_slice, setup_ic, srel,
                  T_scale_gluon
-using Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
+using Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
+
 # ── Initialization ────────────────────────────────────────────────────────────
 
 function initialize_gaussian(h, ha;

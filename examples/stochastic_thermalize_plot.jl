@@ -3,7 +3,8 @@
 # Run:  julia --project examples/stochastic_thermalize_plot.jl [1|2]
 #   → docs/figs/stochrep_thermalize_1d.png (or _2d.png)
 using PyPlot, Printf, Serialization, StaticArrays, LinearAlgebra
-const DIM = length(ARGS) > 0 ? parse(Int, ARGS[1]) : 2      # 2D only (the 1D path was removed, docs/focus_plan.tex Q4)
+# 2D only (the 1D path was removed, docs/focus_plan.tex Q4)
+const DIM = length(ARGS) > 0 ? parse(Int, ARGS[1]) : 2
 const LAMS = (1.0,)                  # λ = 1 only since 2026-11-27 (docs/focus_plan.tex, Q1)
 const COL = Dict(1.0 => "C0", 4.0 => "C1", Inf => "C3")
 lab(λ) = λ == 1 ? "λ = 1 (detailed balance)" :
@@ -35,6 +36,7 @@ else
 end
 
 fig, axs = subplots(2, 2; figsize=(14, 10))
+
 # (a) approach to equilibrium, λ = 1
 ax = axs[1, 1]
 sel = snaps[round.(Int, range(1, length(snaps); length=8))]
@@ -47,11 +49,12 @@ for (j, n) in enumerate(sel)
     end
 end
 ax.axhline(1; color="k", lw=0.8)
-ax.set_xlabel("k a / π");
+ax.set_xlabel("k a / π")
 ax.set_ylabel("⟨|m_k|²⟩ / (N V w T)")
 ax.set_title("λ = 1: spectrum during thermalization" *
              (oneD ? "" : "  (— longitudinal, -- transverse)"))
 ax.legend(; fontsize=8)
+
 # (b) late-time spectra vs T_eff(k)/T
 ax = axs[1, 2]
 for λ in LAMS, (i, s) in enumerate(pols)
@@ -60,19 +63,21 @@ for λ in LAMS, (i, s) in enumerate(pols)
             label=i == 1 ? lab(λ) : nothing)
     ax.plot(binx, binavg(Teff(λ, s)), i == 1 ? "-" : "--"; color=COL[λ], lw=1)
 end
-ax.set_ylim(0, 1.3);
+ax.set_ylim(0, 1.3)
 ax.axhline(1; color="k", lw=0.5)
-ax.set_xlabel("k a / π");
+ax.set_xlabel("k a / π")
 ax.set_ylabel("late-time ⟨|m_k|²⟩ / (N V w T)")
 ax.set_title("equilibrium spectrum (points) vs T_eff(k)/T (lines)")
 ax.legend(; fontsize=8)
+
 # (c) mode histories, λ = 1, vs 1 − e^{−2Γt}
 ax = axs[2, 1]
 ts = snaps .* dt
-modes = oneD ? [1, 3, 8, 20, length(ks)] :
-begin
+if oneD
+    modes = [1, 3, 8, 20, length(ks)]
+else
     o = sortperm(ks)
-    o[round.(Int, range(1, length(o); length=6))][1:5]
+    modes = o[round.(Int, range(1, length(o); length=6))][1:5]
 end
 for (j, i) in enumerate(modes)
     s = :L
@@ -83,10 +88,11 @@ for (j, i) in enumerate(modes)
                 color="C$j",
                 label=@sprintf("k a/π = %.2f", x[i]))
 end
-ax.set_xlabel("t");
+ax.set_xlabel("t")
 ax.set_ylabel("⟨|m_k|²⟩ / (N V w T)" * (oneD ? "" : " (longitudinal)"))
 ax.set_title("λ = 1: single modes (points) vs 1 − exp(−2Γ_k t) (lines)")
 ax.legend(; fontsize=8)
+
 # (d) kinetic energy
 ax = axs[2, 2]
 for λ in LAMS
@@ -97,13 +103,14 @@ for λ in LAMS
                                         ens(λ, r -> r.acc[1]), ens(λ, r -> r.acc[2])))
 end
 ax.axhline(1; color="k", lw=0.5)
-ax.set_xlabel("t");
+ax.set_xlabel("t")
 ax.set_ylabel("Σ_a |m_a|² / (d N V w T)")
 ax.set_title("kinetic energy (legend: acceptance stress / residual)")
 ax.legend(; fontsize=8)
+
 suptitle(@sprintf("%dD frozen lattice, constant e_a, m_a = 0 at t = 0  (Δt = %.2e, h/a = %.1f)",
                   DIM, dt, d[:h] / a))
 tight_layout()
 out = joinpath(@__DIR__, "..", "docs", "figs", "stochrep_thermalize_$(DIM)d.png")
-savefig(out; dpi=120);
+savefig(out; dpi=120)
 println("Saved ", out)

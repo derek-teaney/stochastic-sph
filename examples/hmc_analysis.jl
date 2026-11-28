@@ -1,9 +1,16 @@
-# hmc_analysis.jl — the equilibrium structure factor of the positions from many hybrid Monte Carlo chains
-# (examples/hmc_positions.jl; docs/equilibrium_positions.tex, Fig. Skk).  For each set (a directory of chains):
-#   S(k)/(4/s_a) in bands of kh (all box modes in each band), the mean over chains after a burn-in, with the error from the
-#   spread between chains; the integrated autocorrelation time of |N_k|²/N in updates; g(r) and local/global ψ6.
-#   julia --project examples/hmc_analysis.jl <dir> [<dir> ...]     → hmc_Sk_vs_k.png in SR_FIGDIR (default examples/)
-# Environment: HMC_BURN (updates dropped at the start of each chain, default 20), HMC_DKH (band width in kh, default 0.1).
+# hmc_analysis.jl — the equilibrium structure factor of the positions from many hybrid
+# Monte Carlo chains (examples/hmc_positions.jl; docs/equilibrium_positions.tex, Fig. Skk).
+#
+# For each set (a directory of chains):
+#   S(k)/(4/s_a) in bands of kh (all box modes in each band), the mean over chains after a
+#   burn-in, with the error from the spread between chains; the integrated autocorrelation
+#   time of |N_k|²/N in updates; g(r) and local/global ψ6.
+#
+#   julia --project examples/hmc_analysis.jl <dir> [<dir> ...]
+#     → hmc_Sk_vs_k.png in SR_FIGDIR (default examples/)
+#
+# Environment: HMC_BURN (updates dropped at the start of each chain, default 20), HMC_DKH
+# (band width in kh, default 0.1).
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: read_equilibrium
 using LinearAlgebra     # (no longer reached through the library: docs/module_plan.tex)
@@ -12,10 +19,11 @@ using Printf, Statistics
 
 const BURN = parse(Int, get(ENV, "HMC_BURN", "20"))
 const DKH = parse(Float64, get(ENV, "HMC_DKH", "0.1"))
-chains(d) = isdir(d) ?
-            [joinpath(d, f)
-             for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")] :
-            String[]
+function chains(d)
+    isdir(d) || return String[]
+    return [joinpath(d, f)
+            for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")]
+end
 
 function tau_int(x)
     n = length(x)
@@ -83,15 +91,17 @@ for (j, A) in enumerate(sets)
                                   A.nc))
     ax[2].plot(A.r, A.g; color="C$(j-1)", label=A.name)
 end
-ax[1].set_xlabel("kh");
-ax[1].set_ylabel("S(k)/(4/s_a)");
-ax[1].set_ylim(0, nothing);
+ax[1].set_xlabel("kh")
+ax[1].set_ylabel("S(k)/(4/s_a)")
+ax[1].set_ylim(0, nothing)
 ax[1].legend(; fontsize=7)
-ax[2].axhline(1; color="k", lw=0.4);
-ax[2].set_xlim(0, 4);
-ax[2].set_xlabel("r / a");
-ax[2].set_ylabel("g(r)");
+
+ax[2].axhline(1; color="k", lw=0.4)
+ax[2].set_xlim(0, 4)
+ax[2].set_xlabel("r / a")
+ax[2].set_ylabel("g(r)")
 ax[2].legend(; fontsize=7)
-tight_layout();
-savefig(figpath("hmc_Sk_vs_k.png"); dpi=110);
+
+tight_layout()
+savefig(figpath("hmc_Sk_vs_k.png"); dpi=110)
 close()

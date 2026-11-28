@@ -1,19 +1,26 @@
-# pair_analysis.jl — the pair observables of equilibrium runs (docs/equilibrium_positions.tex, stage 1).
-# Reads every equilibrium_*.h5 in the given directories (one set each), averages over the runs of a set, and plots
-#   (1) g(r) at a few times (t = 0 from the starting positions), with g_par and g_perp at the last time;
+# pair_analysis.jl — the pair observables of equilibrium runs
+# (docs/equilibrium_positions.tex, stage 1).
+#
+# Reads every equilibrium_*.h5 in the given directories (one set each), averages over the
+# runs of a set, and plots
+#   (1) g(r) at a few times (t = 0 from the starting positions), with g_par and g_perp at
+#       the last time;
 #   (2) ψ6 (global and local) and the height of the first peak of g against time;
 #   (3) S(k) = |N_k|²/N against kh in time windows.
-#   julia --project examples/pair_analysis.jl <dir> [<dir> ...]      → figures in SR_FIGDIR (default examples/)
+#
+#   julia --project examples/pair_analysis.jl <dir> [<dir> ...]
+#     → figures in SR_FIGDIR (default examples/)
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: read_equilibrium
 using LinearAlgebra     # (no longer reached through the library: docs/module_plan.tex)
 include(joinpath(@__DIR__, "plotsetup.jl"))
 using Printf, Statistics
 
-files(d) = isdir(d) ?
-           [joinpath(d, f)
-            for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")] :
-           String[]
+function files(d)
+    isdir(d) || return String[]
+    return [joinpath(d, f)
+            for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")]
+end
 
 function load_set(d)
     rs = [read_equilibrium(f) for f in files(d)]
@@ -81,8 +88,9 @@ for S in sets
             r[k1], S.g[k1, 1], S.g[k1, end])
 end
 
-# The combined figure of docs/equilibrium_positions.tex (Fig. g_vs_t): g(r) at a sequence of times for each set (one panel
-# per set, up to four), and the global and local ψ6 of all sets against time.  → equilibrium_g_vs_t.png
+# The combined figure of docs/equilibrium_positions.tex (Fig. g_vs_t): g(r) at a sequence of
+# times for each set (one panel per set, up to four), and the global and local ψ6 of all
+# sets against time.  → equilibrium_g_vs_t.png
 let tsel = (0.035, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0), cm = get_cmap("viridis")
     ns = min(4, length(sets))
     fig, ax = subplots(2, 3; figsize=(16, 9))
@@ -117,8 +125,10 @@ let tsel = (0.035, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0), cm = get_cmap(
     axs[6].set_xlabel("t")
     axs[6].set_ylabel("local ψ6")
     axs[6].set_ylim(0, 1.05)
-    ns < 4 && for j in (ns + 1):4
-        axs[j].axis("off")
+    if ns < 4
+        for j in (ns + 1):4
+            axs[j].axis("off")
+        end
     end
     tight_layout()
     savefig(figpath("equilibrium_g_vs_t.png"); dpi=110)

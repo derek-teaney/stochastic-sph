@@ -1,6 +1,10 @@
-# equal_time_windows.jl — equal-time C_AA(k,0)/χ_AA along the flow (k ∥ x) in time windows, to see whether
-# a state started in exact equilibrium drifts away from it (docs/commonkernel.tex: is the C_EE deficit made by
-# the ideal step?).  A_k = Σ_a a_a e^{−ik·x_a} for a = e (particle energy), m_x, m_y; ⟨|A_k|²⟩ = N V χ_AA in equilibrium.
+# equal_time_windows.jl — equal-time C_AA(k,0)/χ_AA along the flow (k ∥ x) in time windows,
+# to see whether a state started in exact equilibrium drifts away from it
+# (docs/commonkernel.tex: is the C_EE deficit made by the ideal step?).
+#
+# A_k = Σ_a a_a e^{−ik·x_a} for a = e (particle energy), m_x, m_y; ⟨|A_k|²⟩ = N V χ_AA in
+# equilibrium.
+#
 #   julia --project examples/equal_time_windows.jl dir1 [dir2 ...]
 using HDF5, Printf, StaticArrays, LinearAlgebra, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
@@ -53,8 +57,9 @@ for d in ARGS
             per = zeros(length(runs), 3)
             for (i, r) in enumerate(runs)
                 it = findall(t -> t0 <= t < t1, r.rec.t)
-                isempty(r.rec.E) ||
-                    (per[i, 1] = mean(abs2(r.rec.E[n][j]) for n in it) / (NV * χ[1, 1]))
+                if !isempty(r.rec.E)
+                    per[i, 1] = mean(abs2(r.rec.E[n][j]) for n in it) / (NV * χ[1, 1])
+                end
                 per[i, 2] = mean(abs2(r.rec.ML[n][j]) for n in it) / (NV * χ[2, 2])     # k ∥ x: M_L = M_x
                 per[i, 3] = mean(abs2(r.rec.MT[n][j]) for n in it) / (NV * χ[3, 3])     #         M_T = M_y
             end

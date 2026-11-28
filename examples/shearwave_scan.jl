@@ -5,6 +5,7 @@
 # density, M_y = A sin(kx), k = 2π/Lx, in a thin periodic strip Ly ≈ 6h (the wave depends
 # on x only).  A fluid keeps A(t) = A(0); an elastic solid with transverse speed c_t gives
 #     A(t)/A(0) = cos(c_t k t)        (c_t² < 0: cosh, unstable to shear).
+#
 # Measured for each (kernel, h/a, Hamiltonian):
 #   c_t,fit from a least-squares fit of cos(c_t k t), or cosh for c_t < 0 (ω_T² < 0), over
 #   the first quarter period,
@@ -12,11 +13,14 @@
 #   the leak into M_x, the energy drift, and the transverse displacement
 #   U(t) = Σ_a (y_a(t) − y_a(0)) sin(k x_a(0)) / Σ_a sin²(k x_a(0)), in units of a
 #   (U_max/a ≳ 1 means the particles have slipped by a lattice spacing: not linear).
+#
 # SC_AMPS ("0.02") scans the amplitude.
 #
 # Run:  julia -t 4 --project examples/shearwave_scan.jl   → docs/figs/shearwave_scan.png
-# Env:  SC_KERNELS ("C2,C4,C6")  SC_HA ("2,2.5,3,4")  SC_HAMS ("smoothed,energy"; energy_n = energy with SPH_VOLUME=number)
-#       SC_H (0.05)  SC_L (1.0)  SC_LY (Ly/h, 6)  SC_AMP (0.002, linear: U_max ≲ 0.2a)  SC_TEND (30)  SC_CFL (0.2)
+# Env:  SC_KERNELS ("C2,C4,C6")  SC_HA ("2,2.5,3,4")
+#       SC_HAMS ("smoothed,energy"; energy_n = energy with SPH_VOLUME=number)
+#       SC_H (0.05)  SC_L (1.0)  SC_LY (Ly/h, 6)  SC_AMP (0.002, linear: U_max ≲ 0.2a)
+#       SC_TEND (30)  SC_CFL (0.2)
 #       SC_OUT (figure name in docs/figs; the data go to examples/data/<name>.jls)
 #       SC_REPLOT=<file.jls>: no runs, only redo the plot from saved data
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs
@@ -30,7 +34,8 @@ envf(k, d) = parse(Float64, get(ENV, k, string(d)))
 envl(k, d) = split(get(ENV, k, d), ",")
 KERNELS = Symbol.(envl("SC_KERNELS", "C2,C4,C6"))
 HAS = parse.(Float64, envl("SC_HA", "2,2.5,3,4"))
-HAMS = Symbol.(envl("SC_HAMS", "energy_n"))   # the n-scheme only (docs/focus_plan.tex, Q3, Q6)
+# the n-scheme only (docs/focus_plan.tex, Q3, Q6)
+HAMS = Symbol.(envl("SC_HAMS", "energy_n"))
 const H_ = envf("SC_H", 0.05)
 const L = envf("SC_L", 1.0)
 const LY = envf("SC_LY", 6.0) * H_
@@ -49,6 +54,7 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
         pa.m = SVector(0.0, AMP * sin(k * pa.x[1]) * params.vol)
     end
     update_state!(ps, params, cl, eos)
+
     w = sum(p.T * p.S for p in ps) / length(ps)      # w = T S (bare T, at rest)
     dt = compute_dt(ps, params, eos; mode=:ideal, CFL)
     nstep = ceil(Int, TEND / dt)
@@ -80,15 +86,22 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
             push!(Mx, maximum(abs(p.m[1]) for p in ps) / (AMP * params.vol))
             push!(dH, (Hn - H0) / H0)
             push!(U, disp(ps))
-            (isfinite(Hn) && abs(A[end]) < 50) ||
-                (println("  blew up at t = $(n*dt)"); break)
+            if !(isfinite(Hn) && abs(A[end]) < 50)
+                println("  blew up at t = $(n*dt)")
+                break
+            end
         end
     end
+
     # c_t: least-squares fit of A(t) to cos(c k t) (c > 0) or cosh(|c| k t) (c < 0: ω_T² < 0)
     # over the first quarter period (up to the first zero of A), or the whole run if A
     # does not reach zero.
     i0 = findfirst(<(0), A)
-    t0 = i0 === nothing ? NaN : t[i0 - 1] + (t[i0] - t[i0-1]) * A[i0-1] / (A[i0-1] - A[i0])
+    t0 = if i0 === nothing
+        NaN
+    else
+        t[i0 - 1] + (t[i0] - t[i0-1]) * A[i0-1] / (A[i0-1] - A[i0])
+    end
     seg = i0 === nothing ? (1:length(t)) : (1:(i0 - 1))
     model(c, τ) = c >= 0 ? cos(c * k * τ) : cosh(-c * k * τ)
     cost(c) = sum((A[i] - model(c, t[i]))^2 for i in seg)
@@ -100,6 +113,7 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
     end
     rms = sqrt(cost(ct) / length(seg))
     ct0 = π / (2k * t0)
+
     @printf("%-3s h/a=%-4g %-9s amp=%-6g N=%-6d kh=%.3f  c_t,fit=%+.5f (rms %.0e)  t0=%6.2f  c_t,0=%.5f  A(end)=%+.3f  Umax/a=%.3f  Mx/A=%.2e  ΔH/H=%+.1e\n",
             kern, ha, ham, AMP, params.N, k * H_, ct, rms, t0, ct0, A[end], maximum(abs, U),
             maximum(Mx), dH[end])
@@ -149,7 +163,10 @@ for (j, kern) in enumerate(KERNELS)
     ax.legend(; fontsize=6)
 end
 tight_layout()
-out = haskey(ENV, "SR_FIGDIR") ? figpath(OUTNAME) :
-      joinpath(@__DIR__, "..", "docs", "figs", OUTNAME)
+out = if haskey(ENV, "SR_FIGDIR")
+    figpath(OUTNAME)
+else
+    joinpath(@__DIR__, "..", "docs", "figs", OUTNAME)
+end
 savefig(out; dpi=130)
 println("Saved ", out)

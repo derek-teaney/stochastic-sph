@@ -22,6 +22,7 @@ for ha in (2.0, 2.5)
         stochastic_step!(ps, params, cl, dt/2, eos; rng, rngs)
         leapfrog_step!(ps, params, cl, dt, eos, dotm)
     end
+
     T = Dict{String,Float64}()
     add(k, t) = (T[k] = get(T, k, 0.0) + t)
     nrep = 10
@@ -47,18 +48,20 @@ for ha in (2.0, 2.5)
         add("full stochastic_step! (one half step)",
             @elapsed stochastic_step!(ps, params, cl, dt/2, eos; rng, rngs))
     end
+
     ne = 200000
     e1 = ps[1].e
     tE = @elapsed (for i in 1:ne
                        eos_from_energy(1e8, SVector(1e3*rand(), 0.0), eos)
                    end)
+
     @printf("\nh/a = %.1f, N = %d, %d threads, ms per call (avg of %d)\n", ha, N,
             Threads.nthreads(), nrep)
     for k in sort(collect(keys(T)); by=k -> -T[k])
         @printf("  %-48s %8.1f ms\n", k, 1000T[k]/nrep)
     end
+    bonds = sum(length(s.nb)
+                for s in build_stars(ps, params, cl, eos, [pa.s / pa.S for pa in ps]))
     @printf("  one eos_from_energy call: %.2f μs;  bonds per star ≈ %d\n", 1e6tE/ne,
-            round(Int,
-                  sum(length(s.nb)
-                      for s in build_stars(ps, params, cl, eos, [pa.s / pa.S for pa in ps]))/N))
+            round(Int, bonds/N))
 end

@@ -1,9 +1,12 @@
-# q9_start_compare.jl — check (iii) of docs/focus_plan.tex Q9: the hmc start of focus against that of pre-prune (campaign q9_start,
-# nersc/campaign_q9_start.txt), state by state (s_a = 16, 54; v0 = 0, 0.8), over the second half of each run (t > t_end/2):
-#   KE/eq, ⟨H⟩/H0 − 1, the static spectra ⟨|M_L,k|²⟩, ⟨|M_T,k|²⟩, ⟨|S_k|²⟩ at the five smallest |k|, and the normalized transverse and
-#   longitudinal correlators C(τ)/C(0) at the smallest |k| at τ = 0.5, 1, 2.
-# Each quantity is a mean over the seeds; the error is the standard error over the seeds; the table gives old, new and
-# (new − old)/σ.
+# q9_start_compare.jl — check (iii) of docs/focus_plan.tex Q9: the hmc start of focus
+# against that of pre-prune (campaign q9_start, nersc/campaign_q9_start.txt), state by state
+# (s_a = 16, 54; v0 = 0, 0.8), over the second half of each run (t > t_end/2):
+#   KE/eq, ⟨H⟩/H0 − 1, the static spectra ⟨|M_L,k|²⟩, ⟨|M_T,k|²⟩, ⟨|S_k|²⟩ at the five
+#   smallest |k|, and the normalized transverse and longitudinal correlators C(τ)/C(0) at
+#   the smallest |k| at τ = 0.5, 1, 2.
+#
+# Each quantity is a mean over the seeds; the error is the standard error over the seeds;
+# the table gives old, new and (new − old)/σ.
 #   julia --project examples/q9_start_compare.jl $SCRATCH/sph/q9_old $SCRATCH/sph/q9_new
 using Printf, Statistics, LinearAlgebra, StaticArrays
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
@@ -29,6 +32,7 @@ function run_stats(path)
         c0 = mean(abs2(F[i][k]) for i in idx)
         return c / c0
     end
+
     k1 = ord[1]
     return (KE=mean(d.KE[keep]), H=mean(d.H[keep]),
             SL=spec(r.ML), ST=spec(r.MT), SS=spec(r.S),
@@ -41,7 +45,9 @@ function side(dir, state)
     files = filter(f -> endswith(f, ".h5"), readdir(joinpath(dir, state); join=true))
     return [run_stats(f) for f in files]
 end
+
 ms(x) = (mean(x), std(x) / sqrt(length(x)))
+
 function line(name, a, b)
     (ma, ea), (mb, eb) = ms(a), ms(b)
     σ = sqrt(ea^2 + eb^2)
@@ -50,7 +56,7 @@ function line(name, a, b)
     return abs(mb - ma) / σ
 end
 
-worst = 0.0;
+worst = 0.0
 nq = 0
 for st in STATES
     A = side(OLD, st)

@@ -30,7 +30,7 @@ plot_particles(particles_g, params_g;
 xs, fs = plot_slice(particles_g, params_g, cl_g; field=p->p.S, dim=:x)
 axes1[2].plot(xs, fs; color="C0", label="S(x) sph")
 axes1[2].plot(xs_fine, analytic_g.(xs_fine, L/2), "--"; label="input s_func", linewidth=1.5)
-axes1[2].set_xlabel("x");
+axes1[2].set_xlabel("x")
 axes1[2].set_ylabel("S(x)")
 axes1[2].set_title("x-slice at y=$(round(L/2,digits=2))")
 axes1[2].legend(; fontsize=8)
@@ -38,7 +38,7 @@ axes1[2].legend(; fontsize=8)
 ys, fs = plot_slice(particles_g, params_g, cl_g; field=p->p.S, dim=:y)
 axes1[3].plot(ys, fs; color="C0", label="S(y) sph")
 axes1[3].plot(xs_fine, analytic_g.(L/2, xs_fine), "--"; label="input s_func", linewidth=1.5)
-axes1[3].set_xlabel("y");
+axes1[3].set_xlabel("y")
 axes1[3].set_ylabel("S(y)")
 axes1[3].set_title("y-slice at x=$(round(L/2,digits=2))")
 axes1[3].legend(; fontsize=8)
@@ -62,8 +62,8 @@ plot_particles(particles_s, params_s;
 xs, fs = plot_slice(particles_s, params_s, cl_s; field=p->p.S, dim=:x)
 axes2[2].plot(xs, fs; color="C0", label="S(x) sph")
 axes2[2].plot(xs_fine, analytic_stripe.(xs_fine), "--"; label="input s_func", linewidth=1.5)
-axes2[2].set_xlabel("x");
-axes2[2].set_ylabel("S(x)");
+axes2[2].set_xlabel("x")
+axes2[2].set_ylabel("S(x)")
 axes2[2].set_title("x-slice  (varies)")
 axes2[2].legend(; fontsize=8)
 
@@ -71,8 +71,8 @@ ys, fs = plot_slice(particles_s, params_s, cl_s; field=p->p.S, dim=:y)
 axes2[3].plot(ys, fs; color="C0", label="S(y) sph")
 axes2[3].axhline(analytic_stripe(L/2); linestyle="--", label="input s_func at x=L/2",
                  linewidth=1.5)
-axes2[3].set_xlabel("y");
-axes2[3].set_ylabel("S(y)");
+axes2[3].set_xlabel("y")
+axes2[3].set_ylabel("S(y)")
 axes2[3].set_title("y-slice  (should be flat)")
 axes2[3].legend(; fontsize=8)
 
@@ -99,16 +99,16 @@ xs, fs = plot_slice(particles_w, params_w, cl_w; field=p->p.M[2], dim=:x)
 axes3[2].plot(xs, fs; color="C0", label="M_y(x) sph")
 axes3[2].plot(xs_fine, My_density_analytic.(xs_fine), "--"; label="M_amp sin(kx)",
               linewidth=1.5)
-axes3[2].set_xlabel("x");
-axes3[2].set_ylabel("M_y density");
+axes3[2].set_xlabel("x")
+axes3[2].set_ylabel("M_y density")
 axes3[2].set_title("M_y(x) slice")
 axes3[2].legend(; fontsize=8)
 
 xs, fs = plot_slice(particles_w, params_w, cl_w; field=p->p.S, dim=:x)
 axes3[3].plot(xs, fs; color="C0", label="S(x) sph")
 axes3[3].axhline(s0_sw; linestyle="--", label="s0", linewidth=1.5)
-axes3[3].set_xlabel("x");
-axes3[3].set_ylabel("S(x)");
+axes3[3].set_xlabel("x")
+axes3[3].set_ylabel("S(x)")
 axes3[3].set_title("S(x) slice  (should be flat)")
 axes3[3].legend(; fontsize=8)
 
@@ -125,7 +125,7 @@ println("Saved testshearwave_shearwave.png")
 
 fig4, ax4 = subplots(1, 1; figsize=(7, 4.5))
 
-# Check that the particle labels are correct 
+# Check that the particle labels are correct
 xs, fs = plot_slice(particles_g, params_g, cl_g; field=p->p.s/params_g.vol, dim=:x)
 ax4.plot(xs, fs; color="C0", label="p.s / vol")
 
@@ -133,7 +133,7 @@ ax4.plot(xs, fs; color="C0", label="p.s / vol")
 xs, fs = plot_slice(particles_g, params_g, cl_g; field=p->p.S, dim=:x)
 ax4.plot(xs, fs; color="C1", linestyle="--", label="S(x)")
 ax4.plot(xs_fine, analytic_g.(xs_fine, L/2), ":"; color="k", linewidth=2, label="analytic")
-ax4.set_xlabel("x");
+ax4.set_xlabel("x")
 ax4.set_ylabel("entropy density")
 ax4.set_title("Test 4: p.s/vol vs p.S  (2D Gaussian x-slice)")
 ax4.legend(; fontsize=9)
@@ -154,7 +154,7 @@ xs, fs = plot_slice(particles_w, params_w, cl_w; field=p->p.M[2], dim=:x)
 ax5.plot(xs, fs; color="C1", linestyle="--", label="M_smooth[2]")
 ax5.plot(xs_fine, My_density_analytic.(xs_fine), ":"; color="k", linewidth=2,
          label="M_amp sin(kx)")
-ax5.set_xlabel("x");
+ax5.set_xlabel("x")
 ax5.set_ylabel("M_y density")
 ax5.set_title("Test 5: p.m[2]/vol vs p.M[2]  (shear wave x-slice)")
 ax5.legend(; fontsize=9)

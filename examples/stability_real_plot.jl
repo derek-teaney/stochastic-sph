@@ -1,4 +1,5 @@
 # stability_real_plot.jl — all realizations of stability.jl (NREAL > 1).
+#
 # Run:  julia --project examples/stability_real_plot.jl [h/a]
 #   → docs/figs/stochrep_hamiltonian_real_ha<h/a>.png
 using PyPlot, Printf, Serialization, StaticArrays
@@ -21,20 +22,25 @@ for ((kind, seed), r) in sort(collect(res); by=x -> (string(x[1][1]), x[1][2]))
     axs[3].plot(r.ts, r.Hs; color=col[kind], lw=1, label=l)
     axs[4].plot(r.ts, r.loc; color=col[kind], lw=1, label=l)
 end
-axs[1].axhline(1; color="k", lw=0.5);
+
+axs[1].axhline(1; color="k", lw=0.5)
 axs[1].set_yscale("log")
-axs[1].set_xlabel("t");
-axs[1].set_ylabel("Σ|m|² / (2(N−1) V w T)");
+axs[1].set_xlabel("t")
+axs[1].set_ylabel("Σ|m|² / (2(N−1) V w T)")
 axs[1].set_title("kinetic energy / equilibrium")
-axs[2].set_xlabel("t");
-axs[2].set_ylabel("Σe/Σe₀ − 1");
+
+axs[2].set_xlabel("t")
+axs[2].set_ylabel("Σe/Σe₀ − 1")
 axs[2].set_title("particle energies Σe")
-axs[3].set_xlabel("t");
-axs[3].set_ylabel("H/H₀ − 1");
+
+axs[3].set_xlabel("t")
+axs[3].set_ylabel("H/H₀ − 1")
 axs[3].set_title("smoothed energy H")
-axs[4].set_xlabel("t");
-axs[4].set_ylabel("rms change of neighbour distances / a");
+
+axs[4].set_xlabel("t")
+axs[4].set_ylabel("rms change of neighbour distances / a")
 axs[4].set_title("local disorder")
+
 for ax in axs
     ax.legend(; fontsize=8)
 end
@@ -44,5 +50,5 @@ suptitle(@sprintf("2D uniform fluid, Hamiltonian step on, h/a = %.1f: %d realiza
 tight_layout()
 out = joinpath(@__DIR__, "..", "docs", "figs",
                "stochrep_hamiltonian_real_ha$(HA)_t$(TE)$(SUF).png")
-savefig(out; dpi=110);
+savefig(out; dpi=110)
 println("Saved ", out)

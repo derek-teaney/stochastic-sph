@@ -1,6 +1,11 @@
-# transverse_rest.jl — the transverse correlator at rest, C_T(k,τ)/C_T(k,0) = ⟨M_T(t+τ) M_T*(t)⟩, for the particle
-# step with C2 (boost.tex, b_v0) and C4 (kernel/k4_v0) and the grid (grid/g_v0), against hydrodynamics e^{−νk²τ}.
-# A rigid particle arrangement shows as an oscillation (transverse sound, c_t).  Averaged over k along x and y.
+# transverse_rest.jl — the transverse correlator at rest,
+# C_T(k,τ)/C_T(k,0) = ⟨M_T(t+τ) M_T*(t)⟩, for the particle step with C2 (boost.tex, b_v0)
+# and C4 (kernel/k4_v0) and the grid (grid/g_v0), against hydrodynamics e^{−νk²τ}.
+#
+# A rigid particle arrangement shows as an oscillation (transverse sound, c_t).
+#
+# Averaged over k along x and y.
+#
 #   julia --project examples/transverse_rest.jl   → docs/figs/transverse_rest.png and a table
 using PyPlot, HDF5, Printf, StaticArrays, LinearAlgebra, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
@@ -9,8 +14,8 @@ const SC = joinpath(ENV["SCRATCH"], "sph")
 const SETS = [("particles, C2", joinpath(SC, "boost", "b_v0"), "C1"),
               ("particles, C4", joinpath(SC, "kernel", "k4_v0"), "C2"),
               ("grid, C2", joinpath(SC, "grid", "g_v0"), "C0")]
-const TBURN = 5.0;
-const TAUMAX = 60.0;
+const TBURN = 5.0
+const TAUMAX = 60.0
 const H = 0.05
 
 function series(d)
@@ -27,7 +32,9 @@ function series(d)
     end
     out
 end
-# for |k| = 2π n / L along x (n, 0) and along y (0, n): normalized C_T(τ), averaged over the runs and the two directions
+
+# for |k| = 2π n / L along x (n, 0) and along y (0, n): normalized C_T(τ), averaged over
+# the runs and the two directions
 function ct(runs, n)
     r1 = runs[1]
     L = 2π ./ [minimum(abs(k[1]) for k in r1.ks if k[1] > 0),
@@ -66,7 +73,7 @@ for (ax, n) in zip(axs, (1, 2, 3))
     ax.set_title(@sprintf("at rest: C_T(k,τ)/C_T(k,0), kh = %.2f", kk * H); fontsize=10)
     n == 1 && ax.legend(; fontsize=8)
 end
-tight_layout();
-savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_rest.png"); dpi=100);
+tight_layout()
+savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_rest.png"); dpi=100)
 close()
 println("wrote transverse_rest.png")

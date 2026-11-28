@@ -1,7 +1,11 @@
-# hmc_susceptibility.jl — the equal-time correlators of the conserved densities in the HMC equilibrium against the thermodynamic
-# susceptibilities χ (docs/equilibrium_positions.tex): C_AA(k) = ⟨|A_k|²⟩/(N V), A_k = Σ_a a_a e^{−ik·x_a}, a = particle energy, M_x, M_y.
-#   (1) the initial states of the HMC-start runs of hmc_liou2 (first record, t ≈ 0.03, after the HMC start): E, M_x, M_y, along x and y;
-#   (2) the HMC chains of hmc_eq (after a burn-in of 100 updates): M_L, M_T in bands of kh (energies not recorded there).
+# hmc_susceptibility.jl — the equal-time correlators of the conserved densities in the HMC
+# equilibrium against the thermodynamic susceptibilities χ (docs/equilibrium_positions.tex):
+# C_AA(k) = ⟨|A_k|²⟩/(N V), A_k = Σ_a a_a e^{−ik·x_a}, a = particle energy, M_x, M_y.
+#
+#   (1) the initial states of the HMC-start runs of hmc_liou2 (first record, t ≈ 0.03,
+#       after the HMC start): E, M_x, M_y, along x and y;
+#   (2) the HMC chains of hmc_eq (after a burn-in of 100 updates): M_L, M_T in bands of kh
+#       (energies not recorded there).
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: read_equilibrium, srel0_of;
 using Statistics, Printf, StaticArrays, LinearAlgebra
@@ -62,7 +66,8 @@ for v in ("0", "0.8")
             kh = norm(ks[j]) * r1.h
             along = dir == "k∥x"
             E = [abs2(r.E[j]) / r.NV / χ[1, 1] for r in rs]
-            Mx = [abs2(along ? r.ML[j] : r.MT[j]) / r.NV / χ[2, 2] for r in rs]      # k ∥ x: M_x = M_L; k ∥ y: M_x = M_T (up to sign)
+            # k ∥ x: M_x = M_L; k ∥ y: M_x = M_T (up to sign)
+            Mx = [abs2(along ? r.ML[j] : r.MT[j]) / r.NV / χ[2, 2] for r in rs]
             My = [abs2(along ? r.MT[j] : r.ML[j]) / r.NV / χ[3, 3] for r in rs]
             @printf("    %s kh=%.2f:  E %s   M_x %s   M_y %s\n", dir, kh, ms(E), ms(Mx),
                     ms(My))

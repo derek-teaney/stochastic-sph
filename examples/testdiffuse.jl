@@ -3,7 +3,7 @@ isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl")
 using .StochSPH: compute_dt, eta_by_s, kernel_W, minimum_image, particle_volumes!,
                  plot_slice, setup_shear_wave,
                  update_thermodynamics!, viscous_step!
-using LinearAlgebra, Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
+using LinearAlgebra, Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
 using .StochSPH: bond_dissipative_force!, cell_index, neighbor_range, particles_in_cell     # internals (docs/module_plan.tex)
 
 # ── IC test ───────────────────────────────────────────────────────────────────
@@ -22,7 +22,8 @@ function run_diffusion_test_ic(params, particles, cl, eos, k, M_amp)
     dotm = zeros(SVector{2,Float64}, params.N)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
-    bond_dissipative_force!(dotm, particles, params, cl, eos)     # (was dissipative_force!, removed with the other dissipations, Q5)
+    # (was dissipative_force!, removed with the other dissipations, Q5)
+    bond_dissipative_force!(dotm, particles, params, cl, eos)
 
     # SPH kernel estimate of ∂_t M^y on a 1D grid at y = L[2]/2
     Ng = 400
@@ -184,8 +185,8 @@ end
 h = 0.02
 ha = 2
 params, particles, cl, eos, k, M_amp = setup_shear_wave(h, ha; L=1.4, s0=2.3, M_amp=0.02,
-                                                        cs2v=1.0/3.0,
-                                                        η_by_s=0.1, lattice=:hex)
+                                                        cs2v=1.0/3.0, η_by_s=0.1,
+                                                        lattice=:hex)
 
 # (1) IC test: instantaneous viscous force vs analytic
 plot_diffusion_ic(params, particles, cl, eos, k, M_amp)

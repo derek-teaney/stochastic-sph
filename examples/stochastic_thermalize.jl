@@ -5,25 +5,30 @@
 # Measured: the momentum spectrum ⟨|m_k|²⟩ / (N V w T) (1 per component in equilibrium),
 # its approach to equilibrium mode by mode, compared with
 #     ⟨|m_k|²⟩/eq = 1 − e^{−2Γ_k t},
-# where Γ_k is the damping rate of the bond form.  The residual move has λ = 1 (detailed balance) and the single vote;
-# the cold residual (λ = 4), the deterministic residual (λ = ∞) and the bond vote were removed on 2026-11-27
+# where Γ_k is the damping rate of the bond form.
+#
+# The residual move has λ = 1 (detailed balance) and the single vote; the cold residual
+# (λ = 4), the deterministic residual (λ = ∞) and the bond vote were removed on 2026-11-27
 # (docs/focus_plan.tex, Q1; the tag pre-prune has them and the three-λ figure).
 #
 # Run:  julia -t auto --project examples/stochastic_thermalize.jl [2]
-#   → docs/figs/stochrep_thermalize_2d.png.  The 1D case (stochrep_thermalize_1d) was removed with the one-dimensional
-#   stochastic runs (docs/dimension.tex); its branches went with the 1D path (docs/focus_plan.tex, Q4).
+#   → docs/figs/stochrep_thermalize_2d.png.
+#
+# The 1D case (stochrep_thermalize_1d) was removed with the one-dimensional stochastic runs
+# (docs/dimension.tex); its branches went with the 1D path (docs/focus_plan.tex, Q4).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: compute_dt, conformal_eos, default_phys_dim, make_phys_rng, setup_ic,
                  stochastic_step!
 using .StochSPH: stochastic_frozen     # internals (docs/module_plan.tex)
-include(joinpath(@__DIR__, "stochastic_thermalize_common.jl"))     # Kmode
+include(joinpath(@__DIR__, "stochastic_thermalize_common.jl"))   # Kmode
 
 const DIM = length(ARGS) > 0 ? parse(Int, ARGS[1]) : 2
-DIM == 2 ||
+if DIM != 2
     error("stochastic_thermalize.jl: two dimensions only (the 1D path was removed, docs/focus_plan.tex Q4)")
-const LAMS = (1.0,)                     # λ = 1 only (the key of the results; the plot script reads it)
-const DTF = 0.25                       # Δt / default viscous half step
+end
+const LAMS = (1.0,)   # λ = 1 only (the key of the results; the plot script reads it)
+const DTF = 0.25      # Δt / default viscous half step
 
 function setup(dim)
     eos = conformal_eos(default_phys_dim(); η_by_s=0.2)
@@ -66,12 +71,14 @@ function run(dim)
         push!(kvs, SVector(2π * nx / Lx, 2π * ny / Ly))
     end
     ks = norm.(kvs)
+
     # predictions per k: longitudinal and transverse
     pred = Dict{Symbol,Any}()
     for (s, f) in ((:L, k -> k / norm(k)), (:T, k -> SVector(-k[2], k[1]) / norm(k)))
         KK = [Kmode(st, k, f(k)) for k in kvs]
         pred[s] = (Γ=[2K[1] / (V * w * T) for K in KK], R=[K[2] / K[1] for K in KK])
     end
+
     Γmin = minimum(pred[:L].Γ)
     nsteps = min(ceil(Int, 6.0 / (2Γmin * dt)), 6000)
     nens = 8

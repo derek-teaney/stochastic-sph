@@ -1,18 +1,24 @@
-# shear_overlay.jl — the shear correlator at rest, Re C_yy(k x̂, τ)/C_yy(k x̂, 0) at the smallest k, of several run sets on one axis
-# (log scale), each with its own hydrodynamics e^{−ν0 k² τ}, ν0 = (η/s)/T_rel (dashed, same colour).  For the runs without the viscous
-# step the dashed line is the η/s of the run record (0.2), for reference.
-#   julia --project examples/shear_overlay.jl <tag> "<label>|<dir>" ...     (dir: a run set, absolute)
+# shear_overlay.jl — the shear correlator at rest, Re C_yy(k x̂, τ)/C_yy(k x̂, 0) at the
+# smallest k, of several run sets on one axis (log scale), each with its own hydrodynamics
+# e^{−ν0 k² τ}, ν0 = (η/s)/T_rel (dashed, same colour).
+#
+# For the runs without the viscous step the dashed line is the η/s of the run record (0.2),
+# for reference.
+#
+#   julia --project examples/shear_overlay.jl <tag> "<label>|<dir>" ...
+#     (dir: a run set, absolute)
 # Writes docs/figs/shear_overlay_<tag>.png.
 using PyPlot, Printf, HDF5, Serialization, StaticArrays, LinearAlgebra, TOML
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: read_equilibrium, srel0_of
-const TAG = ARGS[1];
+const TAG = ARGS[1]
 const SETS = [split(a, "|"; limit=2) for a in ARGS[2:end]]
-const DTS = 0.05;
-const BURN = 5.0;
+const DTS = 0.05
+const BURN = 5.0
 const TMAX = 12.0
 
-function corr_yy(rec, i, NV)          # ⟨M_y(t+τ) M_y(t)*⟩ for k along x: M_y = M_T (k̂ = x̂)
+# ⟨M_y(t+τ) M_y(t)*⟩ for k along x: M_y = M_T (k̂ = x̂)
+function corr_yy(rec, i, NV)
     t = rec.t
     dtr = t[2] - t[1]
     st = max(1, round(Int, DTS / dtr))
@@ -20,9 +26,11 @@ function corr_yy(rec, i, NV)          # ⟨M_y(t+τ) M_y(t)*⟩ for k along x: M
     x = [rec.MT[s][i] for s in i0:st:length(t)]
     n = length(x)
     nl = min(round(Int, TMAX / (st * dtr)), n ÷ 2)
-    ([sum(x[q+l] * conj(x[q]) for q in 1:(n - l)) / (n - l) / NV for l in 0:nl],
-     collect(0:nl) .* st .* dtr)
+    C = [sum(x[q+l] * conj(x[q]) for q in 1:(n - l)) / (n - l) / NV for l in 0:nl]
+    lags = collect(0:nl) .* st .* dtr
+    return (C, lags)
 end
+
 fig, axs = subplots(1, 2; figsize=(13, 4.8))
 for (ci, (lab, d)) in enumerate(SETS)
     fs = [joinpath(d, f) for f in readdir(d) if endswith(f, ".h5")]
@@ -40,7 +48,9 @@ for (ci, (lab, d)) in enumerate(SETS)
     Tr = m.Trel
     if isfile(toml)
         t = TOML.parsefile(toml)["start"]
-        haskey(t, "T0") && get(t, "bath", "") == "nominal" && (Tr = t["T0"])
+        if haskey(t, "T0") && get(t, "bath", "") == "nominal"
+            Tr = t["T0"]
+        end
     end
     ν0 = m.etas / Tr
     col = "C$(ci - 1)"
@@ -55,18 +65,18 @@ for (ci, (lab, d)) in enumerate(SETS)
             k * m.h, ν0 * k^2,
             τ[something(findfirst(<(exp(-1)), y), length(y))], 1 / (ν0 * k^2))
 end
-axs[1].set_xlabel("τ");
-axs[2].set_xlabel("ν0 k² τ");
+axs[1].set_xlabel("τ")
+axs[2].set_xlabel("ν0 k² τ")
 axs[2].set_xlim(0, 4)
 for ax in axs
     ax.set_ylim(0.01, 1.1)
     ax.set_ylabel("Re C_yy(k x̂, τ) / C_yy(k x̂, 0), kh = 0.52")
 end
-h, l = axs[1].get_legend_handles_labels();
-fig.legend(h, l; loc="lower center", ncol=2, fontsize=8, frameon=false);
+h, l = axs[1].get_legend_handles_labels()
+fig.legend(h, l; loc="lower center", ncol=2, fontsize=8, frameon=false)
 axs[1].set_title("against τ (dashed: e^{−ν0 k² τ})"; fontsize=10)
 axs[2].set_title("against ν0 k² τ: hydrodynamics is one line"; fontsize=10)
-tight_layout(; rect=(0, 0.12, 1, 1));
-out = joinpath(@__DIR__, "..", "docs", "figs", "shear_overlay_$(TAG).png");
-savefig(out; dpi=100);
+tight_layout(; rect=(0, 0.12, 1, 1))
+out = joinpath(@__DIR__, "..", "docs", "figs", "shear_overlay_$(TAG).png")
+savefig(out; dpi=100)
 println("written ", out)

@@ -1,7 +1,7 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: compute_dt, ConstantCs2EOS, generic_step!, plot_slice, setup_ic
-using Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
+using Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Analytic solution ─────────────────────────────────────────────────────────
 # Right-moving eigenmode: ω = ωR - i Γ_s k²/2, |ω/k| = cs (exact identity).
@@ -15,9 +15,9 @@ function analytic_M(t, x, y, A, k, kx, ky, khat, ωR, Γ_s)
 end
 
 # x-component only (scalar), convenient for slices and plots
-analytic_Mx(t, x, y, A, k, kx, ky, khat1, ωR, Γ_s) = analytic_M(t, x, y, A, k, kx, ky,
-                                                                SVector(khat1, 0.0), ωR,
-                                                                Γ_s)[1]
+function analytic_Mx(t, x, y, A, k, kx, ky, khat1, ωR, Γ_s)
+    analytic_M(t, x, y, A, k, kx, ky, SVector(khat1, 0.0), ωR, Γ_s)[1]
+end
 
 # ── Initialization ─────────────────────────────────────────────────────────────
 
@@ -35,16 +35,18 @@ function initialize_viscous_sound(h, ha, Lx, Ly, s0, A, cs2v, nx, ny, η_by_s, �
     T_rel_0 = bg[1].T * bg[1].γ
     d = p0.phys_dim
 
-    Γ_s = (2 * (d - 1) / d * η_by_s + ζ_by_s) / T_rel_0       # longitudinal viscosity 2η(1 − 1/d) + ζ
+    # longitudinal viscosity 2η(1 − 1/d) + ζ
+    Γ_s = (2 * (d - 1) / d * η_by_s + ζ_by_s) / T_rel_0
 
     # Exact dispersion: ω = ωR - i Γ_s k²/2,  ωR = (k/2)√(4cs²−Γ_s²k²)
     ωR = (k/2) * sqrt(max(0.0, 4*cs^2 - (Γ_s*k)^2))
     τ_s = 2 / (Γ_s * k^2)
     overdamped = ωR == 0.0
     T_period = overdamped ? τ_s : 2π / ωR
-    overdamped &&
+    if overdamped
         @printf("WARNING: overdamped regime (Γ_s·k=%.4g ≥ 2cs=%.4g) — no propagating mode; T_period→τ_s\n",
                 Γ_s*k, 2*cs)
+    end
 
     @printf("T_rel_0=%.6g  η/s=%.4g  ζ/s=%.4g  Γ_s=%.4g\n", T_rel_0, η_by_s, ζ_by_s, Γ_s)
     @printf("k⃗=(2π/Lx·%d, 2π/Ly·%d)  k=%.4g  cs=%.4g  ωR/k=%.4g  (shift=%.4g%%)\n",
@@ -137,9 +139,12 @@ function run_viscous_sound!(particles, params, cl, eos, t_end, ωR;
     amp_vals[1] = amp_init
 
     dotm = zeros(SVector{2,Float64}, params.N)
-    fig_ax = movie !== nothing ?
-             evolution_plot!(nothing, particles, params, cl, 0, 0.0, n_steps, movie;
-                             flag=:beginning) : nothing
+    fig_ax = if movie !== nothing
+        evolution_plot!(nothing, particles, params, cl, 0, 0.0, n_steps, movie;
+                        flag=:beginning)
+    else
+        nothing
+    end
 
     @printf("  %6s  %8s  %10s  %12s  %12s\n",
             "step", "t/T_per", "amp/amp₀", "ΔH/H₀", "ΔS/S₀")
@@ -256,17 +261,8 @@ ny = 1
 η_by_s = 0.02
 ζ_by_s = 0.0
 
-params, particles, cl, eos, kx, ky, khat, k, cs, ωR, T_period, T_rel_0, Γ_s = initialize_viscous_sound(h,
-                                                                                                       ha,
-                                                                                                       Lx,
-                                                                                                       Ly,
-                                                                                                       s0,
-                                                                                                       A,
-                                                                                                       cs2v,
-                                                                                                       nx,
-                                                                                                       ny,
-                                                                                                       η_by_s,
-                                                                                                       ζ_by_s)
+params, particles, cl, eos, kx, ky, khat, k, cs, ωR, T_period, T_rel_0, Γ_s =
+    initialize_viscous_sound(h, ha, Lx, Ly, s0, A, cs2v, nx, ny, η_by_s, ζ_by_s)
 
 fig_ic = plot_ic_viscous_sound(particles, params; nx, ny)
 savefig(figpath("testsound_viscous_ic.png"); dpi=150)
