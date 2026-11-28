@@ -159,7 +159,7 @@ their counters; the stars, proposals, votes and sweeps of the stochastic step; t
 \item The drivers, one by one, \nolinkurl{examples/equilibrium.jl} first: \texttt{using .StochSPH} replaced by the explicit list of
   what each uses.  Gate: every script loads (\texttt{test/run.sh load}), the regression bit-identical.
 \item Optional, separate: \texttt{renorm\_scheme()} in place of \texttt{SPLIT}/\texttt{SSCHEME} outside \nolinkurl{src/}.
-\item The recording of a run into the library (\Sect{sec:driver}).
+\item The recording of a run into the library (\Sect{sec:driver}), and the jitter out of production (\Sect{sec:jitter}).
 \end{enumerate}
 
 \section{What stays in the driver}
@@ -203,6 +203,26 @@ the place for such options.  What changes is how it is built and passed:
   (\texttt{test/run.sh load} does not see it: it only loads the scripts.)
 \end{itemize}
 Adding an option later is then one field and one setting.
+
+\section{The jitter}
+\label{sec:jitter}
+
+Decided with the owner (2026-11-28): the jitter is for tests, not for production.  Production runs, deterministic and stochastic, start
+on the lattice (cold, hot) or from hybrid Monte Carlo, which samples the positions from the equilibrium distribution itself; a
+jittered lattice with the entropy rescaled afterwards is an ad hoc version of that.  No campaign file sets \texttt{SR\_JITTER}.
+\begin{itemize}
+\item \textbf{Stays:} the jitter of the lattice sites, \texttt{make\_hex\_particles!(\dots; jitter)} with its own random numbers,
+  and the keyword of \texttt{setup\_ic}.  The tests of the viscous step on disordered stars (\nolinkurl{test/testmoment.jl},
+  \nolinkurl{testhastings.jl}, \nolinkurl{testdissipative.jl}) and the diagnostic studies (\nolinkurl{examples/moment_det.jl},
+  \nolinkurl{ideal_lattice_modes.jl}) use it.
+\item \textbf{Goes:} \texttt{SR\_JITTER} (retired, with a message: the hmc start samples the positions); in \texttt{setup\_fluid}
+  (\nolinkurl{src/run.jl}) the \texttt{jitter} argument, the 30 passes that rescale $s_a$ until the smoothed $S$ is uniform, their
+  printout and the stop for the S-scheme; the jitter in \texttt{RunConfig}, the run record and the \texttt{.h5} metadata of
+  \nolinkurl{examples/equilibrium.jl}; the \texttt{jitter} keyword of \texttt{setup\_gaussian} and \texttt{setup\_shear\_wave}
+  (\nolinkurl{examples/testdiffuse.jl} passes \texttt{jitter=0.0}: drop it).
+\item \texttt{record\_state!}: the normalization of KE for unequal volumes stays, under the condition \texttt{start === :hmc} alone.
+\end{itemize}
+Bit-identical for every run with \texttt{SR\_JITTER=0}.  Part of stage 4 (it touches \texttt{setup\_fluid} and the recording).
 
 \section{The fields of a particle}
 \label{sec:particle}
