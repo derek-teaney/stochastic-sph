@@ -105,6 +105,11 @@ for example 3D gluons at $\eta/s=1/4\pi$ have $\hat\eta\simeq 0.26$.
   ($c_s^2=1/2$) $L/c_s=\sqrt2\,L$.  The owner: the $\sqrt3$ should not be there.  Use \texttt{L / sqrt(cs2(eos))}, as the setting's
   description and the comment already say.  The hmc start samples the same distribution with any length of order the crossing
   time; the check is the acceptance and KE/eq of the start.
+\item \textbf{The random streams of two drivers.}  \nolinkurl{examples/eos_measure.jl} and \nolinkurl{examples/hmc_positions.jl}
+  take the first draw of their hmc chain from the stream \texttt{:hot} (\nolinkurl{src/rng.jl}), not \texttt{:hmc\_draw}: their old
+  seed was $1000\,\textrm{SEED}+3$, kept by the registry so that their campaigns (the equation of state of the renormalization
+  program, the positions) stay reproducible.  With this change of numbers they switch to \texttt{:hmc\_draw}; their results then
+  agree with the old ones statistically, not to the bit.
 \item \textbf{KE/eq with the mean flow of each particle} (\texttt{record\_state!}).  KE/eq compares the momentum fluctuations with
   their equilibrium size,
   \st
