@@ -30,6 +30,7 @@ const SETTING_ORDER = String[]
 #   infra:    set by the batch scripts or the tests, read directly from ENV (never through
 #             `setting`), not listed as unused.
 spec(type, default, meaning; allowed = nothing, infra = false) = (; type, default, meaning, allowed, infra)
+#! format: off
 const SETTING_SPECS = Dict{String,Any}(
     # the scheme (src/)
     "SPH_RENORM"        => spec(Symbol, nothing, "the renormalization: split (default), sscheme, or 0 (the tree level); read by sph.jl"),
@@ -84,6 +85,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_DATADIR"        => spec(String, nothing, "analysis scripts: the data directory"; infra = true),
     "SR_FIGDIR"         => spec(String, nothing, "analysis scripts: the figure directory"; infra = true),
 )
+#! format: on
 
 parse_bool(name, s) = (t = lowercase(strip(s));  t in ("1", "true", "yes") ? true : t in ("0", "false", "no") ? false :
     error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no"))
@@ -121,6 +123,7 @@ end
 # Retired settings: a hard stop at load time, so that a script or campaign file that still sets
 # one fails at once instead of being silently ignored.  The campaign files that used them are
 # kept as the record of what was run (nersc/README.md, "Retired settings").
+#! format: off
 const RETIRED_SETTINGS = Dict(
     "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",
     "SR_S0" => "renamed SR_SREL0 on 2026-11-23: the rest-frame entropy density s_rel,0 of the run (docs/inputs.tex)",
@@ -136,6 +139,7 @@ const RETIRED_SETTINGS = Dict(
     "SR_BATH" => "removed on 2026-11-27 (docs/focus_plan.tex, Q9): the start is always at the requested state (the former nominal); totals is in the tag pre-prune",
     "SR_LAMBDA" => "removed on 2026-11-27 (docs/focus_plan.tex, Q1): the residual move always has λ = 1; λ ≠ 1 is in the tag pre-prune",
 )
+#! format: on
 for (name, why) in RETIRED_SETTINGS
     haskey(ENV, name) && error("setting $name is retired: $why.  Unset it (to rerun an old campaign line, replace $name= by the new name).")
 end

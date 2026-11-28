@@ -26,6 +26,7 @@
 # touches the registry: particle a draws from rngs[a].
 #
 # The streams (offsets 5 and ≥ 8 are free; 5 belonged to a removed start):
+#! format: off
 const RNG_STREAMS = Dict{Symbol,Tuple{Int,Symbol,String}}(
     # name => (offset, kind, what it is for)
     :particles => (1, :per_particle, "the moves of particle a in the stochastic step (its noise and its accept)"),
@@ -36,6 +37,7 @@ const RNG_STREAMS = Dict{Symbol,Tuple{Int,Symbol,String}}(
     :hmc_draw  => (6, :single, "the hmc start's first draw of (e_a, m_a)"),
     :hmc_chain => (7, :single, "the hmc chain (heat bath, trajectory lengths, accept)"),
 )
+#! format: on
 using Random
 
 function rng_entry(name::Symbol, kind::Symbol)
