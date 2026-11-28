@@ -101,6 +101,25 @@ for example 3D gluons at $\eta/s=1/4\pi$ have $\hat\eta\simeq 0.26$.
   with which the viscous physics of an old run is reproduced.
 \item \textbf{The record} writes $\hat\eta$, $\hat\zeta$ and the convention of units ($s=T^d$).
 \end{enumerate}
+
+\paragraph{Where the factor $c_s$ enters.}  $\hat\eta$ includes $c_s$ (the sound attenuation length); $\nu s^{1/d}=c_s\hat\eta$ is
+the shear diffusion constant in the same units.  In the conformal code $c_s^2=1/d$, so the two differ by a constant ($\sqrt2$ in 2D,
+$\sqrt3$ in 3D).  The factor must be written in two places only:
+\begin{itemize}
+\item \textbf{The accessors.}  The library reads the viscosities only through \texttt{eta\_by\_s(eos)}, \texttt{zeta\_by\_s(eos)}
+  (and \texttt{zeta\_eff\_by\_s}, built from them): the stochastic step (\nolinkurl{src/stochastic.jl}, the coefficients
+  $\kappa=(\eta/s)\,s$), the deterministic viscous step (\nolinkurl{src/viscous.jl}), the viscous bound on the time step
+  (\nolinkurl{src/ideal.jl}), $\zeta_{\rm eff}$ (\nolinkurl{src/sph.jl}).  The EOS stores $\hat\eta$, $\hat\zeta$, and the accessors
+  return $c_s\hat\eta$, $c_s\hat\zeta$; nothing downstream changes.
+\item \textbf{The record.}  It writes both, under distinct names: \texttt{etahat} (the input) and \texttt{etas} $=\eta/s=c_s\hat\eta$
+  (derived), and likewise \texttt{zetahat}, \texttt{zetas}.  \texttt{etas} keeps its present meaning, so the analysis that reads it to
+  draw the hydrodynamic prediction ($\nu=\texttt{etas}/T_{\rm rel}$ in \nolinkurl{examples/transverse_rest.jl},
+  \nolinkurl{transverse_dispersion.jl}, \nolinkurl{stochastic_correlators.jl}, \nolinkurl{boost_analysis.jl},
+  \nolinkurl{shear_overlay.jl}, \nolinkurl{cl_analysis.jl}, \dots; $\Gamma_s$ in \nolinkurl{test/physics/lib/waves.jl}) stays correct
+  unchanged.  A file without \texttt{etahat} is from before the change.
+\end{itemize}
+Nobody else has to remember the factor.  (Read as $\eta/s$, a value of $\hat\eta$ would be wrong by $c_s$, 30\% in 2D, and still look
+plausible: hence the two names.)
 The structure of the code, the scheme and the entropy inputs (\texttt{SR\_SREL0}, $s_a$) are unchanged.  Not bit-identical: $T$
 and everything that depends on it shift, and the regression is rebased on purpose.
 
