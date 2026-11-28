@@ -25,6 +25,9 @@ the `.tex`).  Owner: D. Teaney.
   cold = the lattice.
 - **A failed leapfrog step** is redone as half steps down to Δt/16 (counted: `guards().leapfrog_retries`); if it still fails the
   run stops, saving the state (`<base>_leapfrog_fail.jls`) and marking the record failed.
+- **Planned: the library as a module** (decided 2026-11-28, not started): `docs/module_plan.tex` — wrap `src/load.jl` in
+  `module StochSPH` (no change inside), an export list of the public names, each driver declares what it uses
+  (`using .StochSPH: …`), the tests qualify the internals.  Checkpoints from before the change will not resume.
 - `src/` — the library, loaded by `src/load.jl`: `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
   `pointwise.jl`, `positional.jl`, `renorm_split.jl`, `sscheme*.jl`, `viscous.jl`, `setup.jl`, `rng.jl`, `stochastic.jl`,
   `measure.jl` (the start, the records, the correlators), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
