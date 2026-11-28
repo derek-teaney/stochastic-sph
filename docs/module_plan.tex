@@ -159,7 +159,7 @@ their counters; the stars, proposals, votes and sweeps of the stochastic step; t
 \item The drivers, one by one, \nolinkurl{examples/equilibrium.jl} first: \texttt{using .StochSPH} replaced by the explicit list of
   what each uses.  Gate: every script loads (\texttt{test/run.sh load}), the regression bit-identical.
 \item Optional, separate: \texttt{renorm\_scheme()} in place of \texttt{SPLIT}/\texttt{SSCHEME} outside \nolinkurl{src/}.
-\item The recording of a run into the library (\Sect{sec:driver}), and the jitter out of production (\Sect{sec:jitter}).
+\item The recording of a run into the library (\Sect{sec:driver}), the jitter out of production (\Sect{sec:jitter}), and the small cleanups of \Sect{sec:small}.
 \end{enumerate}
 
 \section{What stays in the driver}
@@ -223,6 +223,35 @@ jittered lattice with the entropy rescaled afterwards is an ad hoc version of th
 \item \texttt{record\_state!}: the normalization of KE for unequal volumes stays, under the condition \texttt{start === :hmc} alone.
 \end{itemize}
 Bit-identical for every run with \texttt{SR\_JITTER=0}.  Part of stage 4 (it touches \texttt{setup\_fluid} and the recording).
+
+\section{Small cleanups from the walkthrough of the driver}
+\label{sec:small}
+
+Found reading \nolinkurl{examples/equilibrium.jl} and \nolinkurl{src/run.jl} with the owner (2026-11-28).  All bit-identical; part of
+stage 4.
+\begin{itemize}
+\item \textbf{\texttt{start\_run!}: an \texttt{if} block, not the idiom.}  The cold and hot starts are one dense line,
+  \texttt{start === :hmc || return initial\_state!(\dots; rng = Xoshiro(1000seed + 3), bath = tgt.bath, totals = cold)}.  The owner
+  prefers plain control flow unless an idiom is really standard: write the three starts as an \texttt{if}/\texttt{elseif} block, or
+  as three small functions (\texttt{cold\_start!}, \texttt{hot\_start!}, \texttt{hmc\_start!}) chosen by \texttt{start\_run!}, each
+  taking only its own arguments (\texttt{cold} is used by the hot start only, \texttt{L} and \texttt{hmc} by the hmc start only).
+  The hmc start is written out in \nolinkurl{src/run.jl}, the cold and hot in \nolinkurl{src/measure.jl}: put the three side by side.
+\item \textbf{\texttt{tgt.bath}.}  The pair $(\beta^0,\beta)$ of the target state under the name of the removed \texttt{SR\_BATH};
+  the same function passes \texttt{tgt.}$\beta^0$, \texttt{tgt.}$\beta$ two lines later.  Drop the field and pass $\beta^0$, $\beta$ (or \texttt{tgt}).
+  The record's \texttt{bath = "nominal"} (\texttt{new\_run}) goes too.
+\item \textbf{The record of the start} (\texttt{new\_run}): \texttt{positions = "lattice"} also for the cold start, and the list of
+  seeds names the streams $+1$ to $+4$ but not those of the hmc start ($+6$, $+7$).  List every stream used.
+\item \textbf{\texttt{new\_run}:} \texttt{box\_wavevectors} is computed twice (\texttt{ks}, and again for the
+  \texttt{ParticleRecorder}); \texttt{setup\_fluid} returns the EOS and the caller rebinds \texttt{eos}, though it does not change.
+\item \textbf{The random numbers.}  The protocol (one seed per realization; a stream \texttt{Xoshiro(1000seed + k)} per job, $k$ = 1
+  the master of the particle streams, 2 the sweeps, 3 the hot draw, 4 the lattice, 6 the hmc draw, 7 the hmc chain; one stream per
+  particle in the stochastic step) is stated in one comment, in \nolinkurl{src/rng.jl}.  The global default \texttt{PHYS\_RNG} and
+  \texttt{seed\_phys!} go: \texttt{stochastic\_step!} takes \texttt{rngs} as a required argument (only \nolinkurl{test/testdims.jl}
+  relies on the default).
+\end{itemize}
+Not bit-identical, so not here: the default length of an hmc trajectory is $\sqrt3\,L$, ``$L/c_s$'' only for $c_s^2=1/3$; for the 2D
+fluid ($c_s^2=1/2$) $L/c_s=\sqrt2\,L$.  Use \texttt{L / sqrt(cs2(eos))} with the change of units (\nolinkurl{docs/units_plan.tex}),
+which changes the numbers anyway.
 
 \section{The fields of a particle}
 \label{sec:particle}
