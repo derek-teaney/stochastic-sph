@@ -236,6 +236,18 @@ stage 4.
   as three small functions (\texttt{cold\_start!}, \texttt{hot\_start!}, \texttt{hmc\_start!}) chosen by \texttt{start\_run!}, each
   taking only its own arguments (\texttt{cold} is used by the hot start only, \texttt{L} and \texttt{hmc} by the hmc start only).
   The hmc start is written out in \nolinkurl{src/run.jl}, the cold and hot in \nolinkurl{src/measure.jl}: put the three side by side.
+\item \textbf{The starts in \nolinkurl{src/start.jl}.}  \nolinkurl{src/measure.jl} does three jobs (its header: equilibrium initial
+  states, recording, correlators).  Move its first part (\texttt{target\_state}, the draw: \texttt{entropy\_hessian},
+  \texttt{draw\_particle}, \texttt{draw\_configuration}, \texttt{moments\_table}, \texttt{equilibrium\_init!}, \texttt{cold\_totals})
+  and \texttt{start\_run!} from \nolinkurl{src/run.jl} into a new \nolinkurl{src/start.jl}, with the three starts
+  \texttt{cold\_start!}, \texttt{hot\_start!}, \texttt{hmc\_start!} side by side; \texttt{initial\_state!} goes.  The owner keeps
+  \texttt{:cold} and \texttt{:hot} (demonstrations) beside \texttt{:hmc} (production).  Code moved, not written: bit-identical.
+  \texttt{start\_run!} is then the only place that reads the start type; \nolinkurl{src/measure.jl} keeps the recording and the
+  correlators and knows nothing of the start.
+\item \textbf{The KE normalization from \texttt{RunState}.}  \texttt{record\_state!} picks the mean flow it subtracts by the start
+  (\texttt{CFG.start.start === :hmc}, a global of the driver).  In the library it reads a flag of the run instead,
+  \texttt{unequal\_volumes::Bool} in \texttt{RunState}, set once in \texttt{new\_run} (true for the hmc start).  Bit-identical.
+  (Subtracting $V_a\bar M$ always, which removes the flag, changes numbers: \nolinkurl{docs/units_plan.tex}.)
 \item \textbf{\texttt{tgt.bath}.}  The pair $(\beta^0,\beta)$ of the target state under the name of the removed \texttt{SR\_BATH};
   the same function passes \texttt{tgt.}$\beta^0$, \texttt{tgt.}$\beta$ two lines later.  Drop the field and pass $\beta^0$, $\beta$ (or \texttt{tgt}).
   The record's \texttt{bath = "nominal"} (\texttt{new\_run}) goes too.

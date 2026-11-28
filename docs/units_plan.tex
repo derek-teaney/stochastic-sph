@@ -105,6 +105,19 @@ for example 3D gluons at $\eta/s=1/4\pi$ have $\hat\eta\simeq 0.26$.
   ($c_s^2=1/2$) $L/c_s=\sqrt2\,L$.  The owner: the $\sqrt3$ should not be there.  Use \texttt{L / sqrt(cs2(eos))}, as the setting's
   description and the comment already say.  The hmc start samples the same distribution with any length of order the crossing
   time; the check is the acceptance and KE/eq of the start.
+\item \textbf{KE/eq with the mean flow of each particle} (\texttt{record\_state!}).  KE/eq compares the momentum fluctuations with
+  their equilibrium size,
+  \st
+    \frac{\rm KE}{\rm eq}=\frac{\sum_a |m_a-\bar m_a|^2}{2(N-1)\,V w T},\qquad \langle|\delta m_a|^2\rangle = 2V_a wT \ \ (d=2).
+  \stp
+  The mean flow a particle carries is its share by volume, $\bar m_a=V_a\bar M$ with $\bar M=\sum_b m_b/\sum_b V_b$.  Today the code
+  subtracts $V_a\bar M$ only for the hmc start (and the jitter), and the plain average $\sum_b m_b/N$ for cold and hot, whose volumes
+  are equal at $t=0$.  They do not stay equal: the particles move and the volumes spread (\texttt{Vspr}), and then
+  $m_a-\sum_b m_b/N$ contains $(V_a-\bar V)\bar M$, a part of the mean flow, which raises KE by about
+  $\sum_a(V_a-\bar V)^2|\bar M|^2$.  At rest ($\bar M=0$) the two agree; in a moving fluid the plain average is wrong.  Use
+  $V_a\bar M$ always (owner: a good thing to do): correct for every start at every time, and the branch on the start goes.  It
+  changes KE for the boosted cold and hot runs (and the last bits otherwise); check its size on an old boosted run.  Until then
+  the recording takes the choice from \texttt{RunState} (\nolinkurl{docs/module_plan.tex}, stage 4), not from the driver.
 \end{enumerate}
 
 \paragraph{Where the factor $c_s$ enters.}  $\hat\eta$ includes $c_s$ (the sound attenuation length); $\nu s^{1/d}=c_s\hat\eta$ is
