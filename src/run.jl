@@ -68,6 +68,7 @@ mutable struct RunState
     grej_s :: Vector{Float64}
     grej_r :: Vector{Float64}
     vmax   :: Vector{Float64}                 # the largest particle speed
+    opts   :: StochOptions                    # the options of the stochastic step, fixed for the run (saved with the checkpoint)
     lqs_mean :: Vector{Float64}               # with SPH_HASTINGS: mean and rms of ln q′/q of the proposals, per record window
     lqs_rms  :: Vector{Float64}
     lqr_mean :: Vector{Float64}
@@ -89,19 +90,20 @@ mutable struct RunState
     start  :: NamedTuple                      # the description of the start (the run record's [start])
     ssref  :: Tuple{Float64,Float64}          # the reference state of the S-scheme's measure form
 end
-function RunState(seed, params, ps, cl, rngs, rng; rec, prec, nsteps, dt, H0, V, w, T, Trel, start)
+function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec, nsteps, dt, H0, V, w, T, Trel, start)
     f() = Float64[]
     return RunState(seed, params, ps, cl, rngs, rng, zeros(SVector{2,Float64}, params.N), rec, prec, f(), f(), f(), f(),
-                    f(), f(), f(), f(), f(), f(), f(), f(), f(), zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
+                    f(), f(), f(), f(), f(), opts, f(), f(), f(), f(), zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
                     0, nsteps, dt, H0, V, w, T, Trel, 0.0, guards(), start, (NaN, NaN))
 end
 
 # Resume from a checkpoint: the state, and what building SimParams does and deserializing it does not (the scheme's constants:
 # split's V̄, the smoothing length of ω; the reference state of the S-scheme's measure form).
+#
+# A checkpoint of the code before the module (docs/module_plan.tex, 2026-11-28) stops in load_checkpoint (measure.jl).
 function resume_run(chk)
     st = load_checkpoint(chk)
-    st isa RunState || error("$chk: a checkpoint of the code before docs/focus_plan.tex Q14 (2026-11-27) does not resume; remove it " *
-                             "and rerun, or resume with the tag focus-q11")
+    st isa RunState || error("$chk: not the checkpoint of a run (a RunState)")
     restore_guards!(st.guards)
     check_split(st.params);  check_sscheme(st.params)
     all(isfinite, st.ssref) && sscheme_reference!(st.ssref...)
@@ -112,11 +114,11 @@ end
 # S(Δt/2) [L(Δt) S(Δt)]… L(Δt) S(Δt/2): one stochastic step of length Δt between consecutive leapfrogs (the first half step is the
 # caller's, after the start).  From step st.n + 1 to st.nsteps:
 #   the ideal step (unless noham); a LeapfrogFailure goes to failed(err, n) (hmc.jl, docs/focus_plan.tex Q11);
-#   the stochastic step (unless opts === nothing), its acceptances summed into st.acc, st.win, st.lqwin and the monitor;
+#   the stochastic step with the options st.opts (unless visc is false), its acceptances summed into st.acc, st.win, st.lqwin and the monitor;
 #   record(st, n) every recn steps;  after(st, n) after each step: :stop ends the loop (returns :stopped).
-function strang_loop!(st::RunState, eos, opts; noham::Bool, recn::Int, record, after, failed)
-    (; params, ps, cl, rngs, rng, dotm, nsteps, dt, acc, win, lqwin, mon) = st
-    hast = opts !== nothing && opts.hastings;  cache = StochCache()
+function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, record, after, failed)
+    (; params, ps, cl, rngs, rng, dotm, nsteps, dt, acc, win, lqwin, mon, opts) = st
+    hast = visc && opts.hastings;  cache = StochCache()
     for n in st.n+1:nsteps
         if !noham
             try
@@ -126,7 +128,7 @@ function strang_loop!(st::RunState, eos, opts; noham::Bool, recn::Int, record, a
                 failed(err, n)
             end
         end
-        if opts !== nothing
+        if visc
             a = stochastic_step!(ps, params, cl, n == nsteps ? dt / 2 : dt, eos, opts; rng, rngs, flip=isodd(n), cache)
             acc .+= (a.stress, a.resid) ./ nsteps
             win .+= (a.stress, a.resid, a.gstress, a.gresid)

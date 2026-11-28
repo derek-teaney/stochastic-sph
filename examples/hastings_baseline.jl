@@ -97,7 +97,7 @@ function one_run(r, ps0, params, cl, eos, dt, nsteps, m0, t, e, V)
     ps = deepcopy(ps0);  N = length(ps);  rng = Xoshiro(100r + 7);  rngs = make_phys_rng(N, 7000r + 13)
     exact_draw!(ps, t, m0, e, V, eos, rng)
     x0 = sum((q.m - m0)[1]^2 for q in ps) / (N - 1) / t.C[1, 1]
-    opts = StochOptions(params; frozen = FROZEN);  burn = nsteps ÷ 5
+    opts = StochOptions(; hastings = setting("SPH_HASTINGS", false));  burn = nsteps ÷ 5
     fz = FROZEN ? stochastic_frozen(ps, params, cl, eos) : nothing
     sx = 0.0;  sy = 0.0;  slt = 0.0;  ns = 0;  acc = zeros(2)
     for n in 1:nsteps

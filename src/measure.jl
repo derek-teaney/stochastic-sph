@@ -561,13 +561,25 @@ end
 # atomically (path.tmp, then renamed).  A restart from it continues bit-identically.
 # Julia serialization: read back with the same code version only (a run resumes with
 # the checkout it started from).
+#
+# The file starts with CHECKPOINT_HEADER (since the module, docs/module_plan.tex, 2026-11-28).  A
+# checkpoint without it is of the code before, whose types (Main.RunState, a Particle of 20 fields)
+# would be read into the present ones: load_checkpoint stops before deserializing it.
+const CHECKPOINT_HEADER = "StochSPH checkpoint 1\n"
 function save_checkpoint(path::AbstractString, state)
     tmp = path * ".tmp"
-    open(io -> serialize(io, state), tmp, "w")
+    open(io -> (write(io, CHECKPOINT_HEADER);  serialize(io, state)), tmp, "w")
     mv(tmp, path; force = true)
     return path
 end
-load_checkpoint(path::AbstractString) = open(deserialize, path)
+function load_checkpoint(path::AbstractString)
+    open(path) do io
+        String(read(io, sizeof(CHECKPOINT_HEADER))) == CHECKPOINT_HEADER ||
+            error("$path: a checkpoint of the code before the module StochSPH (docs/module_plan.tex, 2026-11-28) does not resume; " *
+                  "remove it and rerun, or resume with main at fc72da7")
+        return deserialize(io)
+    end
+end
 
 # s_rel,0, the rest-frame entropy density of a run, from its record (key srel0; S0 in
 # older records)

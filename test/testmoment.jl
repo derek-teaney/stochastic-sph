@@ -55,7 +55,7 @@ for (name, kw) in (("jittered 0.3a, v0 = 0.8", (jitter = 0.3,)), ("Poisson, v0 =
     K, F = KF(P, ps, cl, β)
     params = P;  m0 = sum(p.m for p in ps)
     rngs = make_phys_rng(P.N, 7);  dt = 0.5 * compute_dt(ps, P, eos; mode = :viscous)
-    a = quiet(() -> stochastic_step!(ps, P, cl, dt, eos, StochOptions(P); rng = Xoshiro(8), rngs))
+    a = quiet(() -> stochastic_step!(ps, P, cl, dt, eos, StochOptions(); rng = Xoshiro(8), rngs))
     dP = norm(sum(p.m for p in ps) - m0) / sum(norm(p.m) for p in ps)
     @printf("  %s: closure %.1e, conditioned virial %.1e, min w %.2e, K = %.3e, |ΣF|/max|F| %.1e, |ΔP| %.1e, acc %.3f %.3f\n",
             name, clos, vir, wmin, K, norm(sum(F)) / maximum(norm, F), dP, a.stress, a.resid)

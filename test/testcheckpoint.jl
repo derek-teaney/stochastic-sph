@@ -2,9 +2,10 @@
 # Runs the driver three times (subprocesses): once straight through, once stopped after
 # step 41 (SR_STOP_AFTER), and once more to resume.  The resumed output must be
 # bit-identical to the uninterrupted one; the partial output must be marked incomplete.
+# A checkpoint of the code before the module (no header, docs/module_plan.tex) stops the driver with a message.
 #
 # Run:  julia --project test/testcheckpoint.jl
-using HDF5, Printf
+using HDF5, Printf, Serialization
 check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || error(msg))
 
 drv  = joinpath(@__DIR__, "..", "examples", "equilibrium.jl")
@@ -36,5 +37,11 @@ h5open(fA) do a
         end
     end
 end
+println("a checkpoint of the code before the module")
+C = joinpath(root, "C");  mkpath(C);  open(io -> serialize(io, (n = 41, ps = [1.0])), joinpath(C, "equilibrium_ck_r1.chk"), "w")
+err = IOBuffer()
+p = run(pipeline(ignorestatus(addenv(`$jl $drv $args`, "SR_OUTDIR" => C, "SR_START" => "hmc")); stdout = devnull, stderr = err))
+msg = String(take!(err))
+check(p.exitcode != 0 && occursin("before the module StochSPH", msg), "stops with a message")
 rm(root; recursive = true)
 println("All testcheckpoint.jl checks passed.")

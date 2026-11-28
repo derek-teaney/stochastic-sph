@@ -449,14 +449,16 @@ end
 #             star from the present state of its particle at every proposal, and the ratio of
 #             the reverse and forward proposal densities in the vote.
 #             Default from SPH_HASTINGS (on); SPH_HASTINGS=0 turns it off.
+# Choices fixed for a run: built once (a driver's new run) and kept in RunState, so that a resumed
+# run continues with the method it started with.  Adding an option is one field and one setting.
 struct StochOptions
     hastings :: Bool
 end
-StochOptions(params::SimParams; hastings::Bool = setting("SPH_HASTINGS", true)) = StochOptions(hastings)
+StochOptions(; hastings::Bool = setting("SPH_HASTINGS", true)) = StochOptions(hastings)
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.
 stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D, dt::Float64, eos::AbstractEOS; kw...) =
-    stochastic_step!(particles, params, cl, dt, eos, StochOptions(params); kw...)
+    stochastic_step!(particles, params, cl, dt, eos, StochOptions(); kw...)
 
 # One stochastic viscous step at fixed positions: a stress sweep and a residual sweep, in an
 # order that alternates with `flip`; each move is accepted by the single vote of its star.

@@ -82,9 +82,6 @@ end
 print_config(CFG)
 const P = CFG.physics;  const NU = CFG.numerics;  const A = CFG.args;  const TESTS = CFG.tests
 
-# the settings of the stochastic step (src/stochastic.jl)
-stoch_opts(params) = StochOptions(params)
-
 # With SPH_HASTINGS: the log ratios of the proposals, recorded as hast_lq_{stress,resid}_{mean,rms}.
 hastings_series(st, on) = on ? (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
                                  hast_lq_resid_mean = st.lqr_mean, hast_lq_resid_rms = st.lqr_rms) : (;)
@@ -114,7 +111,7 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure = NamedTupl
     write_record(base;
         run = (driver = "equilibrium.jl", tag = A.tag, seed = st.seed, args = A.argv),
         config = (physics = P, numerics = NU, start = CFG.start, output = CFG.output, tests = TESTS),
-        params = st.params, eos, opts = TESTS.novisc ? nothing : stoch_opts(st.params),
+        params = st.params, eos, opts = TESTS.novisc ? nothing : st.opts,
         driver = (L = A.L, h_over_a = A.ha, t_end = A.t_end, nreal = A.nreal, rec_every = A.rec_every, khmax = NU.khmax,
                   srel0 = P.srel0, boost = P.boost, gamma = P.gamma, record_E = NU.record_E, s_a = P.gamma * P.srel0 * st.params.vol,
                   dv = 1 / sqrt(P.srel0 * st.params.vol), dt = st.dt, dt_mode = "viscous", dt_factor = 0.5 * NU.dtfac,
@@ -156,14 +153,15 @@ function new_run(seed, eos)
     H0 = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos); sum(q.H for q in ps))
     reset_guards!();  SSCHEME && reset_sscheme_counts!()
     x0 = [q.x for q in ps]
-    TESTS.novisc || stochastic_step!(ps, params, cl, dt / 2, eos, stoch_opts(params); rng, rngs)
+    opts = StochOptions()                            # the options of the stochastic step, fixed for the run (src/stochastic.jl)
+    TESTS.novisc || stochastic_step!(ps, params, cl, dt / 2, eos, opts; rng, rngs)
     ks = box_wavevectors(params, NU.khmax)
     head = (lattice = "hex", positions = CFG.start.start === :hmc ? "hmc" : "lattice", bath = "nominal", jitter = CFG.start.jitter,
             srel0 = P.srel0, boost = P.boost, gamma = P.gamma, S_lab = P.gamma * P.srel0, M0 = [tgt.M0[1], 0.0],
             s_a = P.gamma * P.srel0 * params.vol, T_rel_uniform = Trel, w_uniform = w, T_rel_rest = tgt.Trel0, w_rest = tgt.w0,
             E_cold = cold.E, P_cold = collect(cold.P),
             rng_seeds = "lattice $(1000seed + 4), start $(1000seed + 3), physics $(1000seed + 1), sweeps $(1000seed + 2)")
-    return RunState(seed, params, ps, cl, rngs, rng;
+    return RunState(seed, params, ps, cl, rngs, rng; opts,
                     rec = Recorder(ks; energies = NU.record_E, x0, L = params.L),
                     prec = ParticleRecorder(ps, params; ks = box_wavevectors(params, NU.khmax), cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start = merge(head, start))
@@ -209,8 +207,7 @@ function one_realization(seed)
     else
         st = new_run(seed, eos)
     end
-    opts = TESTS.novisc ? nothing : stoch_opts(st.params)
-    hast = stoch_opts(st.params).hastings
+    hast = st.opts.hastings
     REP = max(1, st.nsteps ÷ 20)                     # a log line every 5% of the run
     wall0 = st.wall;  t0 = time();  tchk = time()
     st.n == 0 && runinfo(base, st, eos, 0, wall0, false)
@@ -228,7 +225,7 @@ function one_realization(seed)
         end
         return :go
     end
-    r = strang_loop!(st, eos, opts; noham = TESTS.noham, recn = A.rec_every, record = (st, n) -> record_state!(st, n, eos, hast),
+    r = strang_loop!(st, eos; visc = !TESTS.novisc, noham = TESTS.noham, recn = A.rec_every, record = (st, n) -> record_state!(st, n, eos, hast),
                      after, failed = (err, n) -> leapfrog_failed(base, err, eos, st, n, wall0 + time() - t0))
     r === :stopped && return
     wall = wall0 + time() - t0;  st.n = st.nsteps

@@ -85,7 +85,7 @@ end
 println("4. a stochastic step with the correction")
 withenv("SPH_HASTINGS" => "1") do
     p2 = deepcopy(ps);  P0 = sum(q.m for q in p2)
-    opts = StochOptions(params)
+    opts = StochOptions()
     a = stochastic_step!(p2, params, cl, 0.5 * compute_dt(p2, params, eos; mode = :viscous), eos, opts;
                          rng = Xoshiro(6), rngs = make_phys_rng(params.N, 5))
     particle_volumes!(p2, params, cl);  update_thermodynamics!(p2, eos)

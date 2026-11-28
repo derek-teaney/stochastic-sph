@@ -23,7 +23,7 @@ let
     quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(4), bath = target_state(3e4, 0.0, eos).bath))
     rngs = make_phys_rng(params.N, 5)
     dt = 0.5 * compute_dt(ps, params, eos; mode = :viscous)
-    a = stochastic_step!(ps, params, cl, dt, eos, StochOptions(params); rng = Xoshiro(6), rngs)
+    a = stochastic_step!(ps, params, cl, dt, eos, StochOptions(); rng = Xoshiro(6), rngs)
     particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     V = [q.s / q.S for q in ps];  e = [particle_energy(q, eos) for q in ps]
     err = maximum(abs(ps[i].s - particle_entropy(e[i], ps[i].m, V[i], eos)) / ps[i].s for i in eachindex(ps))

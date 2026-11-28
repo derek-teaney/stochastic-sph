@@ -90,7 +90,7 @@ function run(kind, seed=1)
     pairs = [(i, j, norm(minimum_image(ps[j].x - ps[i].x, params.L))) for i in 1:N for j in i+1:N
              if norm(minimum_image(ps[j].x - ps[i].x, params.L)) < 1.2 * params.a]
     dotm = zeros(SVector{2,Float64}, N);  cache = StochCache()      # reused arrays of the stochastic step
-    opts = StochOptions(params)
+    opts = StochOptions()
     lock(RECORD_LOCK) do
         r = RECORD[];  RECORD[] = (params = params, eos = eos, opts = merge(get(r, :opts, Dict{Symbol,Any}()), Dict(kind => opts)))
     end
