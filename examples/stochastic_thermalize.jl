@@ -14,42 +14,54 @@
 #   stochastic runs (docs/dimension.tex); its branches went with the 1D path (docs/focus_plan.tex, Q4).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, conformal_eos, default_phys_dim, make_phys_rng, setup_ic, stochastic_step!
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, make_phys_rng, setup_ic,
+                 stochastic_step!
 using .StochSPH: stochastic_frozen     # internals (docs/module_plan.tex)
 include(joinpath(@__DIR__, "stochastic_thermalize_common.jl"))     # Kmode
 
-const DIM   = length(ARGS) > 0 ? parse(Int, ARGS[1]) : 2
-DIM == 2 || error("stochastic_thermalize.jl: two dimensions only (the 1D path was removed, docs/focus_plan.tex Q4)")
-const LAMS  = (1.0,)                     # λ = 1 only (the key of the results; the plot script reads it)
-const DTF   = 0.25                       # Δt / default viscous half step
+const DIM = length(ARGS) > 0 ? parse(Int, ARGS[1]) : 2
+DIM == 2 ||
+    error("stochastic_thermalize.jl: two dimensions only (the 1D path was removed, docs/focus_plan.tex Q4)")
+const LAMS = (1.0,)                     # λ = 1 only (the key of the results; the plot script reads it)
+const DTF = 0.25                       # Δt / default viscous half step
 
 function setup(dim)
-    eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)
-    params, ps, cl, eos = setup_ic(0.05, 2.5, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
+    eos = conformal_eos(default_phys_dim(); η_by_s=0.2)
+    params, ps, cl, eos = setup_ic(0.05, 2.5, eos, (x, y) -> 1e6,
+                                   (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
     return params, ps, cl, eos
 end
 
 # ── Predictions from the frozen star of particle 1 (all particles equivalent) ──
 # ── Spectra ──
 function spectrum2d(ps, kv)
-    L = zeros(length(kv));  T = zeros(length(kv))
+    L = zeros(length(kv))
+    T = zeros(length(kv))
     for (i, k) in enumerate(kv)
         mk = sum(p.m * cis(-dot(k, p.x)) for p in ps)
         kh = k / norm(k)
-        L[i] = abs2(dot(kh, mk));  T[i] = abs2(kh[1] * mk[2] - kh[2] * mk[1])
+        L[i] = abs2(dot(kh, mk))
+        T[i] = abs2(kh[1] * mk[2] - kh[2] * mk[1])
     end
     return L, T
 end
 
 function run(dim)
     params, ps0, cl, eos = setup(dim)
-    N = params.N;  fz = stochastic_frozen(ps0, params, cl, eos)
-    st = fz.stars[1];  p = ps0[1];  w = p.e + p.p;  V = fz.V[1];  T = p.T
+    N = params.N
+    fz = stochastic_frozen(ps0, params, cl, eos)
+    st = fz.stars[1]
+    p = ps0[1]
+    w = p.e + p.p
+    V = fz.V[1]
+    T = p.T
     eq = N * V * w * T
     dt = DTF * 0.5 * compute_dt(ps0, params, eos; mode=:viscous)
-    Lx, Ly = params.L;  nmx = round(Int, Lx / params.a / 2);  nmy = round(Int, Ly / params.a / 2)
+    Lx, Ly = params.L
+    nmx = round(Int, Lx / params.a / 2)
+    nmy = round(Int, Ly / params.a / 2)
     kvs = SVector{2,Float64}[]
-    for nx in 0:nmx, ny in -nmy:nmy
+    for nx in 0:nmx, ny in (-nmy):nmy
         (nx == 0 && ny <= 0) && continue
         push!(kvs, SVector(2π * nx / Lx, 2π * ny / Ly))
     end
@@ -58,13 +70,13 @@ function run(dim)
     pred = Dict{Symbol,Any}()
     for (s, f) in ((:L, k -> k / norm(k)), (:T, k -> SVector(-k[2], k[1]) / norm(k)))
         KK = [Kmode(st, k, f(k)) for k in kvs]
-        pred[s] = (Γ = [2K[1] / (V * w * T) for K in KK], R = [K[2] / K[1] for K in KK])
+        pred[s] = (Γ=[2K[1] / (V * w * T) for K in KK], R=[K[2] / K[1] for K in KK])
     end
     Γmin = minimum(pred[:L].Γ)
     nsteps = min(ceil(Int, 6.0 / (2Γmin * dt)), 6000)
-    nens   = 8
-    snaps  = unique(round.(Int, exp.(range(0, log(nsteps), length=40))))
-    late   = nsteps ÷ 2
+    nens = 8
+    snaps = unique(round.(Int, exp.(range(0, log(nsteps); length=40))))
+    late = nsteps ÷ 2
     @printf("%dD: N=%d dt=%.3e nsteps=%d (Γ_min t_end = %.2f) nens=%d, %d threads\n",
             dim, N, dt, nsteps, Γmin * nsteps * dt, nens, Threads.nthreads())
     out = Dict{Any,Any}(:ks => ks, :kvs => kvs, :pred => pred, :dt => dt, :snaps => snaps,
@@ -73,10 +85,17 @@ function run(dim)
         t0 = time()
         res = Vector{Any}(undef, nens)
         Threads.@threads for r in 1:nens
-            ps = deepcopy(ps0);  rngs = make_phys_rng(N, 1000r + 1);  rng = Xoshiro(r)
-            Ssnap = Dict{Int,Any}();  avg = nothing;  nav = 0;  acc = zeros(2);  KE = Float64[]
+            ps = deepcopy(ps0)
+            rngs = make_phys_rng(N, 1000r + 1)
+            rng = Xoshiro(r)
+            Ssnap = Dict{Int,Any}()
+            avg = nothing
+            nav = 0
+            acc = zeros(2)
+            KE = Float64[]
             for n in 1:nsteps
-                a = stochastic_step!(ps, params, cl, dt, eos; frozen=fz, rng, rngs, flip=isodd(n))
+                a = stochastic_step!(ps, params, cl, dt, eos; frozen=fz, rng, rngs,
+                                     flip=isodd(n))
                 acc .+= (a.stress, isnan(a.resid) ? 1.0 : a.resid)
                 spec = nothing
                 if n in snaps || (n > late && n % 5 == 0)
@@ -84,18 +103,21 @@ function run(dim)
                 end
                 n in snaps && (Ssnap[n] = spec)
                 if n > late && n % 5 == 0
-                    avg = avg === nothing ? collect(spec) : avg .+ spec;  nav += 1
+                    avg = avg === nothing ? collect(spec) : avg .+ spec
+                    nav += 1
                 end
                 push!(KE, sum(dot(q.m, q.m) for q in ps) / (dim * eq))
             end
-            res[r] = (Ssnap = Ssnap, avg = avg ./ nav, acc = acc ./ nsteps, KE = KE)
+            res[r] = (Ssnap=Ssnap, avg=avg ./ nav, acc=acc ./ nsteps, KE=KE)
         end
         out[λ] = res
-        @printf("  λ=%-4s %.0f s   acceptance stress %.3f resid %.3f   late KE/eq %.3f\n", string(λ), time() - t0,
+        @printf("  λ=%-4s %.0f s   acceptance stress %.3f resid %.3f   late KE/eq %.3f\n",
+                string(λ), time() - t0,
                 sum(r.acc[1] for r in res) / nens, sum(r.acc[2] for r in res) / nens,
                 sum(sum(r.KE[late:end]) / (nsteps - late + 1) for r in res) / nens)
     end
-    serialize(joinpath(@__DIR__, "..", "docs", "figs", "stochrep_thermalize_$(dim)d.jls"), out)
+    serialize(joinpath(@__DIR__, "..", "docs", "figs", "stochrep_thermalize_$(dim)d.jls"),
+              out)
     return out
 end
 

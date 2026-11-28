@@ -24,7 +24,10 @@ function particle_volumes!(particles::Vector{Particle}, params::SimParams,
             S_acc += 1.0 * kernel_W(r_mag, params.h, params.kernel)
         end
         if SSCHEME                                # V_a = 1/n_a; S the target's entropy density (the label can be ≤ 0)
-            pa = particles[a];  pa.V = 1 / S_acc;  pa.M = pa.m * S_acc;  pa.S = pa.St * S_acc
+            pa = particles[a]
+            pa.V = 1 / S_acc
+            pa.M = pa.m * S_acc
+            pa.S = pa.St * S_acc
             continue
         end
         S_acc *= particles[a].s
@@ -55,7 +58,7 @@ function hamiltonian_force!(dotm::Vector{SVector{2,Float64}},
             r_mag = sqrt(r_vec[1]^2 + r_vec[2]^2)
             r_mag >= 2params.h && continue
             grad = kernel_gradW(r_vec, r_mag, params.h, params.kernel)
-            pb   = particles[b]
+            pb = particles[b]
             acc -= (pSa + pb.p * pb.V^2) * grad
         end
         dotm[a] = acc
@@ -69,18 +72,18 @@ end
 #   T0=<value>  : use a fixed rest-frame temperature T_rel (uniform background, tests)
 
 function compute_dt(particles, params, eos;
-                    mode     = :viscous,
-                    CFL      = 0.2,
-                    T0       = nothing,
-                    s_thresh = 1e-4)
-    cs          = sqrt(cs2(eos))
+                    mode=:viscous,
+                    CFL=0.2,
+                    T0=nothing,
+                    s_thresh=1e-4)
+    cs = sqrt(cs2(eos))
     dt_acoustic = CFL * params.h / cs
 
     mode == :ideal && return dt_acoustic
 
-    η_s  = eta_by_s(eos)
-    ζ_s  = zeta_by_s(eos)
-    d    = params.phys_dim
+    η_s = eta_by_s(eos)
+    ζ_s = zeta_by_s(eos)
+    d = params.phys_dim
     visc = 2 * (d - 1) / d * η_s + ζ_s          # longitudinal viscosity 2η(1 − 1/d) + ζ  (4/3 η + ζ at d = 3)
     visc == 0.0 && return dt_acoustic
 
@@ -88,11 +91,12 @@ function compute_dt(particles, params, eos;
         Trel_min = T0
     else
         s_mean = sum(entropy_of(pa) for pa in particles) / length(particles)
-        s_cut  = s_thresh * s_mean
-        Trel_min = minimum(target_trel(pa, eos) for pa in particles if entropy_of(pa) > s_cut)   # T_rel = γ T
+        s_cut = s_thresh * s_mean
+        Trel_min = minimum(target_trel(pa, eos)
+                           for pa in particles if entropy_of(pa) > s_cut)   # T_rel = γ T
     end
 
-    Γ_s          = visc / Trel_min
+    Γ_s = visc / Trel_min
     dt_diffusive = CFL * params.h^2 / Γ_s
     dt = min(dt_acoustic, dt_diffusive)
     # The viscous step damps the shortest modes at up to Γ_max (changerep.tex, "The time step").
@@ -110,17 +114,17 @@ end
 #
 # κ_b is the largest viscosity carried by the bonds: 2η + ζ_eff.  κ_b/w = (κ_b/s)/T_rel.
 function viscous_rate_bound(params::SimParams, eos::AbstractEOS, Trel::Float64)
-    d  = params.phys_dim
+    d = params.phys_dim
     η_s, ζ_s = eta_by_s(eos), zeta_by_s(eos)
     κb_s = 2η_s + zeta_eff_by_s(eos, d)
-    c_d  = 7 / 2
+    c_d = 7 / 2
     return 4 * (κb_s / Trel) * c_d / params.h^2       # the bond length is h
 end
 
 # The ideal step: the generalized leapfrog (hmc.jl, generalized_step!; implicit, symplectic and
 # reversible for the non-separable H; equilibrium_positions.tex).
 function leapfrog_step!(particles::Vector{Particle}, params::SimParams,
-                         cl::CellList2D, dt::Float64, eos::AbstractEOS,
-                         dotm::Vector{SVector{2,Float64}})
+                        cl::CellList2D, dt::Float64, eos::AbstractEOS,
+                        dotm::Vector{SVector{2,Float64}})
     return generalized_step!(particles, params, cl, dt, eos, dotm)   # hmc.jl
 end

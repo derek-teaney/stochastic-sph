@@ -20,150 +20,237 @@ const FIGD = joinpath(@__DIR__, "..", "docs", "figs")
 const GROUP = get(ENV, "BOOST_GROUP", "L12")
 # ETA: the follow-up at η/s = 0.1, 0.4 and without the stochastic step (Γ/hydro there is against η/s = 0.2)
 const SETS = GROUP == "L24" ?
-    [("v=0", ["b24_v0"], 0.0, "C0"), ("v=0.6", ["b24_v0.6"], 0.6, "C1"), ("v=0.8", ["b24_v0.8"], 0.8, "C3")] :
+             [("v=0", ["b24_v0"], 0.0, "C0"), ("v=0.6", ["b24_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["b24_v0.8"], 0.8, "C3")] :
              GROUP == "GRID" ?                    # the grid step (gridstep.tex), run with: julia ... $SCRATCH/sph/grid
-    [("v=0", ["g_v0"], 0.0, "C0"), ("v=0.3", ["g_v0.3"], 0.3, "C2"), ("v=0.6", ["g_v0.6"], 0.6, "C1"),
-     ("v=0.8", ["g_v0.8", "g_v0.8_long"], 0.8, "C3")] :
+             [("v=0", ["g_v0"], 0.0, "C0"), ("v=0.3", ["g_v0.3"], 0.3, "C2"),
+              ("v=0.6", ["g_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["g_v0.8", "g_v0.8_long"], 0.8, "C3")] :
              GROUP == "GSTATS" ?                  # high statistics, $SCRATCH/sph/grid_stats
-    [("v=0", ["gs_v0"], 0.0, "C0"), ("v=0.3", ["gs_v0.3"], 0.3, "C2"), ("v=0.6", ["gs_v0.6"], 0.6, "C1"),
-     ("v=0.8", ["gs_v0.8"], 0.8, "C3")] :
+             [("v=0", ["gs_v0"], 0.0, "C0"), ("v=0.3", ["gs_v0.3"], 0.3, "C2"),
+              ("v=0.6", ["gs_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["gs_v0.8"], 0.8, "C3")] :
              GROUP == "GSTATS24" ?
-    [("v=0", ["gs24_v0"], 0.0, "C0"), ("v=0.6", ["gs24_v0.6"], 0.6, "C1"), ("v=0.8", ["gs24_v0.8"], 0.8, "C3")] :
+             [("v=0", ["gs24_v0"], 0.0, "C0"), ("v=0.6", ["gs24_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["gs24_v0.8"], 0.8, "C3")] :
              GROUP == "K4" ?                      # particles with the C4 kernel, $SCRATCH/sph/kernel
-    [("v=0", ["k4_v0"], 0.0, "C0"), ("v=0.8", ["k4_v0.8"], 0.8, "C3")] :
+             [("v=0", ["k4_v0"], 0.0, "C0"), ("v=0.8", ["k4_v0.8"], 0.8, "C3")] :
              GROUP == "CKALONE" ?                 # commonkernel.tex, test 4: the stochastic step alone, $SCRATCH/sph/commonkernel
-    [("present v=0", ["ck_alone_p_v0"], 0.0, "C0"), ("common v=0", ["ck_alone_c_v0"], 0.0, "C2"),
-     ("present v=0.8", ["ck_alone_p_v0.8"], 0.8, "C3"), ("common v=0.8", ["ck_alone_c_v0.8"], 0.8, "C1")] :
+             [("present v=0", ["ck_alone_p_v0"], 0.0, "C0"),
+              ("common v=0", ["ck_alone_c_v0"], 0.0, "C2"),
+              ("present v=0.8", ["ck_alone_p_v0.8"], 0.8, "C3"),
+              ("common v=0.8", ["ck_alone_c_v0.8"], 0.8, "C1")] :
              GROUP == "CK" ?                      # commonkernel.tex: the boost benchmark with SPH_DISSIPATION=common
-    [("v=0", ["ck_v0"], 0.0, "C0"), ("v=0.3", ["ck_v0.3"], 0.3, "C2"), ("v=0.6", ["ck_v0.6"], 0.6, "C1"),
-     ("v=0.8", ["ck_v0.8"], 0.8, "C3")] :
+             [("v=0", ["ck_v0"], 0.0, "C0"), ("v=0.3", ["ck_v0.3"], 0.3, "C2"),
+              ("v=0.6", ["ck_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["ck_v0.8"], 0.8, "C3")] :
              GROUP == "CKG" ?                     # commonkernel.tex: grid ideal step + one-kernel viscous step
-    [("v=0", ["ckg_v0"], 0.0, "C0"), ("v=0.3", ["ckg_v0.3"], 0.3, "C2"), ("v=0.6", ["ckg_v0.6"], 0.6, "C1"),
-     ("v=0.8", ["ckg_v0.8"], 0.8, "C3")] :
+             [("v=0", ["ckg_v0"], 0.0, "C0"), ("v=0.3", ["ckg_v0.3"], 0.3, "C2"),
+              ("v=0.6", ["ckg_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["ckg_v0.8"], 0.8, "C3")] :
              GROUP == "HD" ?                      # equilibrium_positions.tex: generalized leapfrog, HMC vs lattice start, $SCRATCH/sph/hmc_dyn
-    [("GLF, HMC start v=0", ["hd_hmc_v0"], 0.0, "C0"), ("GLF, lattice v=0", ["hd_lat_v0"], 0.0, "C2"),
-     ("DKD, HMC start v=0", ["hd_dkdhmc_v0"], 0.0, "C4"), ("DKD, lattice v=0", ["ck_v0"], 0.0, "C7"),
-     ("GLF, HMC start v=0.8", ["hd_hmc_v0.8"], 0.8, "C3"), ("GLF, lattice v=0.8", ["hd_lat_v0.8"], 0.8, "C1"),
-     ("DKD, HMC start v=0.8", ["hd_dkdhmc_v0.8"], 0.8, "C5"), ("DKD, lattice v=0.8", ["ck_v0.8"], 0.8, "C8")] :
+             [("GLF, HMC start v=0", ["hd_hmc_v0"], 0.0, "C0"),
+              ("GLF, lattice v=0", ["hd_lat_v0"], 0.0, "C2"),
+              ("DKD, HMC start v=0", ["hd_dkdhmc_v0"], 0.0, "C4"),
+              ("DKD, lattice v=0", ["ck_v0"], 0.0, "C7"),
+              ("GLF, HMC start v=0.8", ["hd_hmc_v0.8"], 0.8, "C3"),
+              ("GLF, lattice v=0.8", ["hd_lat_v0.8"], 0.8, "C1"),
+              ("DKD, HMC start v=0.8", ["hd_dkdhmc_v0.8"], 0.8, "C5"),
+              ("DKD, lattice v=0.8", ["ck_v0.8"], 0.8, "C8")] :
              GROUP == "HL" ?                      # equilibrium_positions.tex: GLF + HMC start, Liouville vs Einstein measure, $SCRATCH/sph/hmc_dyn (hl_* linked from hmc_liou)
-    [("Einstein v=0", ["hd_hmc_v0"], 0.0, "C0"), ("Liouville v=0", ["hl_hmc_v0"], 0.0, "C2"),
-     ("Einstein v=0.8", ["hd_hmc_v0.8"], 0.8, "C3"), ("Liouville v=0.8", ["hl_hmc_v0.8"], 0.8, "C1")] :
+             [("Einstein v=0", ["hd_hmc_v0"], 0.0, "C0"),
+              ("Liouville v=0", ["hl_hmc_v0"], 0.0, "C2"),
+              ("Einstein v=0.8", ["hd_hmc_v0.8"], 0.8, "C3"),
+              ("Liouville v=0.8", ["hl_hmc_v0.8"], 0.8, "C1")] :
              GROUP == "HL2" ?                     # equilibrium_positions.tex: campaign hmc_liou2, the 2x2 with the Liouville measure, 64 runs per cell, $SCRATCH/sph/hmc_liou2
-    [("GLF, HMC start v=0", ["hl2_glf_hmc_v0"], 0.0, "C0"), ("GLF, lattice v=0", ["hl2_glf_lat_v0"], 0.0, "C2"),
-     ("DKD, HMC start v=0", ["hl2_dkd_hmc_v0"], 0.0, "C4"), ("DKD, lattice v=0", ["hl2_dkd_lat_v0"], 0.0, "C7"),
-     ("GLF, HMC start v=0.8", ["hl2_glf_hmc_v0.8"], 0.8, "C3"), ("GLF, lattice v=0.8", ["hl2_glf_lat_v0.8"], 0.8, "C1"),
-     ("DKD, HMC start v=0.8", ["hl2_dkd_hmc_v0.8"], 0.8, "C5"), ("DKD, lattice v=0.8", ["hl2_dkd_lat_v0.8"], 0.8, "C8")] :
+             [("GLF, HMC start v=0", ["hl2_glf_hmc_v0"], 0.0, "C0"),
+              ("GLF, lattice v=0", ["hl2_glf_lat_v0"], 0.0, "C2"),
+              ("DKD, HMC start v=0", ["hl2_dkd_hmc_v0"], 0.0, "C4"),
+              ("DKD, lattice v=0", ["hl2_dkd_lat_v0"], 0.0, "C7"),
+              ("GLF, HMC start v=0.8", ["hl2_glf_hmc_v0.8"], 0.8, "C3"),
+              ("GLF, lattice v=0.8", ["hl2_glf_lat_v0.8"], 0.8, "C1"),
+              ("DKD, HMC start v=0.8", ["hl2_dkd_hmc_v0.8"], 0.8, "C5"),
+              ("DKD, lattice v=0.8", ["hl2_dkd_lat_v0.8"], 0.8, "C8")] :
              GROUP == "HB2" ?                     # docs/hbya.tex: h/a = 2, kernels C2/C4/C6, $SCRATCH/sph/hbya
-    [("C2 v=0", ["hb_wc2_ha2_v0"], 0.0, "C0"), ("C4 v=0", ["hb_wc4_ha2_v0"], 0.0, "C1"), ("C6 v=0", ["hb_wc6_ha2_v0"], 0.0, "C2"),
-     ("C2 v=0.8", ["hb_wc2_ha2_v0.8"], 0.8, "C3"), ("C4 v=0.8", ["hb_wc4_ha2_v0.8"], 0.8, "C4")] :
+             [("C2 v=0", ["hb_wc2_ha2_v0"], 0.0, "C0"),
+              ("C4 v=0", ["hb_wc4_ha2_v0"], 0.0, "C1"),
+              ("C6 v=0", ["hb_wc6_ha2_v0"], 0.0, "C2"),
+              ("C2 v=0.8", ["hb_wc2_ha2_v0.8"], 0.8, "C3"),
+              ("C4 v=0.8", ["hb_wc4_ha2_v0.8"], 0.8, "C4")] :
              GROUP == "HB3" ?                     # docs/hbya.tex: h/a = 3, kernels C2/C4/C6, $SCRATCH/sph/hbya
-    [("C2 v=0", ["hb_wc2_ha3_v0"], 0.0, "C0"), ("C4 v=0", ["hb_wc4_ha3_v0"], 0.0, "C1"), ("C6 v=0", ["hb_wc6_ha3_v0"], 0.0, "C2"),
-     ("C2 v=0.8", ["hb_wc2_ha3_v0.8"], 0.8, "C3"), ("C4 v=0.8", ["hb_wc4_ha3_v0.8"], 0.8, "C4")] :
+             [("C2 v=0", ["hb_wc2_ha3_v0"], 0.0, "C0"),
+              ("C4 v=0", ["hb_wc4_ha3_v0"], 0.0, "C1"),
+              ("C6 v=0", ["hb_wc6_ha3_v0"], 0.0, "C2"),
+              ("C2 v=0.8", ["hb_wc2_ha3_v0.8"], 0.8, "C3"),
+              ("C4 v=0.8", ["hb_wc4_ha3_v0.8"], 0.8, "C4")] :
              GROUP == "HB4" ?                     # docs/hbya.tex: h/a = 4, kernels C2/C4/C6, $SCRATCH/sph/hbya
-    [("C2 v=0", ["hb_wc2_ha4_v0"], 0.0, "C0"), ("C4 v=0", ["hb_wc4_ha4_v0"], 0.0, "C1"), ("C6 v=0", ["hb_wc6_ha4_v0"], 0.0, "C2"),
-     ("C2 v=0.8", ["hb_wc2_ha4_v0.8"], 0.8, "C3"), ("C4 v=0.8", ["hb_wc4_ha4_v0.8"], 0.8, "C4")] :
+             [("C2 v=0", ["hb_wc2_ha4_v0"], 0.0, "C0"),
+              ("C4 v=0", ["hb_wc4_ha4_v0"], 0.0, "C1"),
+              ("C6 v=0", ["hb_wc6_ha4_v0"], 0.0, "C2"),
+              ("C2 v=0.8", ["hb_wc2_ha4_v0.8"], 0.8, "C3"),
+              ("C4 v=0.8", ["hb_wc4_ha4_v0.8"], 0.8, "C4")] :
              GROUP == "MO" ?                      # inverse_moment.tex, stage 1: common vs moment, full step, L = 0.6, $SCRATCH/sph/moment
-    [("common v=0", ["mo_full_c_v0"], 0.0, "C0"), ("moment v=0", ["mo_full_m_v0"], 0.0, "C1"),
-     ("common v=0.8", ["mo_full_c_v0.8"], 0.8, "C3"), ("moment v=0.8", ["mo_full_m_v0.8"], 0.8, "C4")] :
+             [("common v=0", ["mo_full_c_v0"], 0.0, "C0"),
+              ("moment v=0", ["mo_full_m_v0"], 0.0, "C1"),
+              ("common v=0.8", ["mo_full_c_v0.8"], 0.8, "C3"),
+              ("moment v=0.8", ["mo_full_m_v0.8"], 0.8, "C4")] :
              GROUP == "HS12" ?                     # campaign hastings_low: moment without/with SPH_HASTINGS, s_a = 12, $SCRATCH/sph/hastings
-    [("no Hastings v=0", ["hs12_nh_v0"], 0.0, "C0"), ("Hastings v=0", ["hs12_h_v0"], 0.0, "C1"),
-     ("no Hastings v=0.8", ["hs12_nh_v0.8"], 0.8, "C3"), ("Hastings v=0.8", ["hs12_h_v0.8"], 0.8, "C4")] :
+             [("no Hastings v=0", ["hs12_nh_v0"], 0.0, "C0"),
+              ("Hastings v=0", ["hs12_h_v0"], 0.0, "C1"),
+              ("no Hastings v=0.8", ["hs12_nh_v0.8"], 0.8, "C3"),
+              ("Hastings v=0.8", ["hs12_h_v0.8"], 0.8, "C4")] :
              GROUP == "HS8" ?                     # campaign hastings_low: moment without/with SPH_HASTINGS, s_a = 8, $SCRATCH/sph/hastings
-    [("no Hastings v=0", ["hs8_nh_v0"], 0.0, "C0"), ("Hastings v=0", ["hs8_h_v0"], 0.0, "C1"),
-     ("no Hastings v=0.8", ["hs8_nh_v0.8"], 0.8, "C3"), ("Hastings v=0.8", ["hs8_h_v0.8"], 0.8, "C4")] :
+             [("no Hastings v=0", ["hs8_nh_v0"], 0.0, "C0"),
+              ("Hastings v=0", ["hs8_h_v0"], 0.0, "C1"),
+              ("no Hastings v=0.8", ["hs8_nh_v0.8"], 0.8, "C3"),
+              ("Hastings v=0.8", ["hs8_h_v0.8"], 0.8, "C4")] :
              GROUP == "HS4" ?                     # campaign hastings_low: moment without/with SPH_HASTINGS, s_a = 4, $SCRATCH/sph/hastings
-    [("no Hastings v=0", ["hs4_nh_v0"], 0.0, "C0"), ("Hastings v=0", ["hs4_h_v0"], 0.0, "C1"),
-     ("no Hastings v=0.8", ["hs4_nh_v0.8"], 0.8, "C3"), ("Hastings v=0.8", ["hs4_h_v0.8"], 0.8, "C4")] :
+             [("no Hastings v=0", ["hs4_nh_v0"], 0.0, "C0"),
+              ("Hastings v=0", ["hs4_h_v0"], 0.0, "C1"),
+              ("no Hastings v=0.8", ["hs4_nh_v0.8"], 0.8, "C3"),
+              ("Hastings v=0.8", ["hs4_h_v0.8"], 0.8, "C4")] :
              GROUP == "SP16" ?                    # campaign hastings_split (split_dynamics.tex): moment + Hastings, tree against SPH_RENORM=split, s_a = 16, $SCRATCH/sph/hastings_split
-    [("tree v=0", ["hs16_tr_v0"], 0.0, "C0"), ("split v=0", ["hs16_sp_v0"], 0.0, "C1"),
-     ("tree v=0.8", ["hs16_tr_v0.8"], 0.8, "C3"), ("split v=0.8", ["hs16_sp_v0.8"], 0.8, "C4")] :
+             [("tree v=0", ["hs16_tr_v0"], 0.0, "C0"),
+              ("split v=0", ["hs16_sp_v0"], 0.0, "C1"),
+              ("tree v=0.8", ["hs16_tr_v0.8"], 0.8, "C3"),
+              ("split v=0.8", ["hs16_sp_v0.8"], 0.8, "C4")] :
              GROUP == "SP54" ?                    # the same at s_a = 54
-    [("tree v=0", ["hs54_tr_v0"], 0.0, "C0"), ("split v=0", ["hs54_sp_v0"], 0.0, "C1"),
-     ("tree v=0.8", ["hs54_tr_v0.8"], 0.8, "C3"), ("split v=0.8", ["hs54_sp_v0.8"], 0.8, "C4")] :
+             [("tree v=0", ["hs54_tr_v0"], 0.0, "C0"),
+              ("split v=0", ["hs54_sp_v0"], 0.0, "C1"),
+              ("tree v=0.8", ["hs54_tr_v0.8"], 0.8, "C3"),
+              ("split v=0.8", ["hs54_sp_v0.8"], 0.8, "C4")] :
              GROUP in ("CMP16", "CMP54") ?        # campaign hastings_compare (sscheme_plan.tex, G and K): split, split+ω, the measure form, the measure form+ω;
-    (sa = GROUP[4:5];                     # DIR = $SCRATCH/sph/hastings_compare
-     [("split v=0", ["hs$(sa)_sp_v0"], 0.0, "C0"), ("split+ω v=0", ["hs$(sa)_spw_v0"], 0.0, "C1"),
-      ("S-scheme v=0", ["hs$(sa)_ssm_v0"], 0.0, "C2"), ("S-scheme+ω v=0", ["hs$(sa)_ssmw_v0"], 0.0, "C3"),
-      ("split v=0.8", ["hs$(sa)_sp_v0.8"], 0.8, "C0"), ("split+ω v=0.8", ["hs$(sa)_spw_v0.8"], 0.8, "C1"),
-      ("S-scheme v=0.8", ["hs$(sa)_ssm_v0.8"], 0.8, "C2"), ("S-scheme+ω v=0.8", ["hs$(sa)_ssmw_v0.8"], 0.8, "C3")]) :
+             (sa=GROUP[4:5];                     # DIR = $SCRATCH/sph/hastings_compare
+              [("split v=0", ["hs$(sa)_sp_v0"], 0.0, "C0"),
+               ("split+ω v=0", ["hs$(sa)_spw_v0"], 0.0, "C1"),
+               ("S-scheme v=0", ["hs$(sa)_ssm_v0"], 0.0, "C2"),
+               ("S-scheme+ω v=0", ["hs$(sa)_ssmw_v0"], 0.0, "C3"),
+               ("split v=0.8", ["hs$(sa)_sp_v0.8"], 0.8, "C0"),
+               ("split+ω v=0.8", ["hs$(sa)_spw_v0.8"], 0.8, "C1"),
+               ("S-scheme v=0.8", ["hs$(sa)_ssm_v0.8"], 0.8, "C2"),
+               ("S-scheme+ω v=0.8", ["hs$(sa)_ssmw_v0.8"], 0.8, "C3")]) :
              GROUP in ("XCMP16", "XCMP54") ?      # hastings_compare, the exact form (sscheme_plan.tex, X6): split+ω against the exact form+ω
-    (sa = GROUP[5:6];                     # DIR = $SCRATCH/sph/hastings_compare
-     [("split+ω v=0", ["hs$(sa)_spw_v0"], 0.0, "C1"), ("exact+ω v=0", ["hs$(sa)_ssxw_v0"], 0.0, "C4"),
-      ("split+ω v=0.8", ["hs$(sa)_spw_v0.8"], 0.8, "C1"), ("exact+ω v=0.8", ["hs$(sa)_ssxw_v0.8"], 0.8, "C4")]) :
+             (sa=GROUP[5:6];                     # DIR = $SCRATCH/sph/hastings_compare
+              [("split+ω v=0", ["hs$(sa)_spw_v0"], 0.0, "C1"),
+               ("exact+ω v=0", ["hs$(sa)_ssxw_v0"], 0.0, "C4"),
+               ("split+ω v=0.8", ["hs$(sa)_spw_v0.8"], 0.8, "C1"),
+               ("exact+ω v=0.8", ["hs$(sa)_ssxw_v0.8"], 0.8, "C4")]) :
              GROUP in ("DS16", "DS54") ?          # campaign damping_scan (split_dynamics.tex): tree at rest, η/s = 0.2 (hastings_bath), 1.0, none; DIR = $SCRATCH/sph/damping_scan
-    (sa = GROUP[3:4];
-     [("η/s=0.2", ["../hastings_bath/hs$(sa)_tr_v0"], 0.0, "C0"), ("η/s=1.0", ["ds$(sa)_e1"], 0.0, "C1"),
-      ("no viscous step", ["ds$(sa)_nv"], 0.0, "C3")]) :
+             (sa=GROUP[3:4];
+              [("η/s=0.2", ["../hastings_bath/hs$(sa)_tr_v0"], 0.0, "C0"),
+               ("η/s=1.0", ["ds$(sa)_e1"], 0.0, "C1"),
+               ("no viscous step", ["ds$(sa)_nv"], 0.0, "C3")]) :
              GROUP in ("CS16", "CS54") ?          # campaign cs13 (c_s² = 1/3, ζ/s = (η/s)/3, present code) against the hastings runs at c_s² = 1/3; DIR = $SCRATCH/sph/cs13
-    (sa = GROUP[3:4];
-     [("now v=0", ["c13_$(sa)_v0"], 0.0, "C0"), ("hastings v=0", ["../hastings/hs$(sa)_h_v0"], 0.0, "C1"),
-      ("now v=0.8", ["c13_$(sa)_v0.8"], 0.8, "C3"), ("hastings v=0.8", ["../hastings/hs$(sa)_h_v0.8"], 0.8, "C4")]) :
+             (sa=GROUP[3:4];
+              [("now v=0", ["c13_$(sa)_v0"], 0.0, "C0"),
+               ("hastings v=0", ["../hastings/hs$(sa)_h_v0"], 0.0, "C1"),
+               ("now v=0.8", ["c13_$(sa)_v0.8"], 0.8, "C3"),
+               ("hastings v=0.8", ["../hastings/hs$(sa)_h_v0.8"], 0.8, "C4")]) :
              GROUP in ("OLD16", "OLD54") ?        # the c_s² = 1/3 runs of campaign hastings (moment + Hastings at rest) through the present analysis; DIR = $SCRATCH/sph/hastings
-    [("c²=1/3 η/s=0.2", ["hs$(GROUP[4:5])_h_v0"], 0.0, "C0")] :
+             [("c²=1/3 η/s=0.2", ["hs$(GROUP[4:5])_h_v0"], 0.0, "C0")] :
              GROUP == "HS16" ?                    # campaign hastings (inverse_moment.tex, stage 2): moment without/with SPH_HASTINGS, s_a = 16, $SCRATCH/sph/hastings
-    [("no Hastings v=0", ["hs16_nh_v0"], 0.0, "C0"), ("Hastings v=0", ["hs16_h_v0"], 0.0, "C1"),
-     ("no Hastings v=0.8", ["hs16_nh_v0.8"], 0.8, "C3"), ("Hastings v=0.8", ["hs16_h_v0.8"], 0.8, "C4")] :
+             [("no Hastings v=0", ["hs16_nh_v0"], 0.0, "C0"),
+              ("Hastings v=0", ["hs16_h_v0"], 0.0, "C1"),
+              ("no Hastings v=0.8", ["hs16_nh_v0.8"], 0.8, "C3"),
+              ("Hastings v=0.8", ["hs16_h_v0.8"], 0.8, "C4")] :
              GROUP == "HS54" ?                    # campaign hastings (inverse_moment.tex, stage 2): moment without/with SPH_HASTINGS, s_a = 54, $SCRATCH/sph/hastings
-    [("no Hastings v=0", ["hs54_nh_v0"], 0.0, "C0"), ("Hastings v=0", ["hs54_h_v0"], 0.0, "C1"),
-     ("no Hastings v=0.8", ["hs54_nh_v0.8"], 0.8, "C3"), ("Hastings v=0.8", ["hs54_h_v0.8"], 0.8, "C4")] :
+             [("no Hastings v=0", ["hs54_nh_v0"], 0.0, "C0"),
+              ("Hastings v=0", ["hs54_h_v0"], 0.0, "C1"),
+              ("no Hastings v=0.8", ["hs54_nh_v0.8"], 0.8, "C3"),
+              ("Hastings v=0.8", ["hs54_h_v0.8"], 0.8, "C4")] :
              GROUP == "MOA4" ?                    # campaign moment_a: v = 0.8, L = 0.6, 64 runs per scheme, $SCRATCH/sph/moment_a
-    [("common v=0.8", ["moa_c_v0.8"], 0.8, "C3"), ("moment v=0.8", ["moa_m_v0.8"], 0.8, "C4")] :
+             [("common v=0.8", ["moa_c_v0.8"], 0.8, "C3"),
+              ("moment v=0.8", ["moa_m_v0.8"], 0.8, "C4")] :
              GROUP == "MOB" ?                     # campaign moment_b: L = 1.2, 32 runs per set, $SCRATCH/sph/moment_b
-    [("common v=0", ["mob_c_v0"], 0.0, "C0"), ("moment v=0", ["mob_m_v0"], 0.0, "C1"),
-     ("common v=0.8", ["mob_c_v0.8"], 0.8, "C3"), ("moment v=0.8", ["mob_m_v0.8"], 0.8, "C4")] :
+             [("common v=0", ["mob_c_v0"], 0.0, "C0"),
+              ("moment v=0", ["mob_m_v0"], 0.0, "C1"),
+              ("common v=0.8", ["mob_c_v0.8"], 0.8, "C3"),
+              ("moment v=0.8", ["mob_m_v0.8"], 0.8, "C4")] :
              GROUP == "MOA" ?                     # the same, the stochastic step alone (SR_NOHAM=1)
-    [("common v=0", ["mo_alone_c_v0"], 0.0, "C0"), ("moment v=0", ["mo_alone_m_v0"], 0.0, "C1"),
-     ("common v=0.8", ["mo_alone_c_v0.8"], 0.8, "C3"), ("moment v=0.8", ["mo_alone_m_v0.8"], 0.8, "C4")] :
+             [("common v=0", ["mo_alone_c_v0"], 0.0, "C0"),
+              ("moment v=0", ["mo_alone_m_v0"], 0.0, "C1"),
+              ("common v=0.8", ["mo_alone_c_v0.8"], 0.8, "C3"),
+              ("moment v=0.8", ["mo_alone_m_v0.8"], 0.8, "C4")] :
              GROUP == "CKSTATS" ?                 # commonkernel.tex: grid + one kernel, high statistics, $SCRATCH/sph/ck_stats
-    [("v=0.3", ["cks_v0.3"], 0.3, "C2"), ("v=0.6", ["cks_v0.6"], 0.6, "C1")] :
+             [("v=0.3", ["cks_v0.3"], 0.3, "C2"), ("v=0.6", ["cks_v0.6"], 0.6, "C1")] :
              GROUP == "POI" ?                     # particles from a Poisson start, $SCRATCH/sph/poisson
-    [("v=0", ["po_v0"], 0.0, "C0"), ("v=0.3", ["po_v0.3"], 0.3, "C2"), ("v=0.6", ["po_v0.6"], 0.6, "C1"),
-     ("v=0.8", ["po_v0.8"], 0.8, "C3")] :
+             [("v=0", ["po_v0"], 0.0, "C0"), ("v=0.3", ["po_v0.3"], 0.3, "C2"),
+              ("v=0.6", ["po_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["po_v0.8"], 0.8, "C3")] :
              GROUP == "GRID24" ?
-    [("v=0", ["g24_v0"], 0.0, "C0"), ("v=0.6", ["g24_v0.6"], 0.6, "C1"), ("v=0.8", ["g24_v0.8"], 0.8, "C3")] :
+             [("v=0", ["g24_v0"], 0.0, "C0"), ("v=0.6", ["g24_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["g24_v0.8"], 0.8, "C3")] :
              GROUP == "ETA" ?
-    [("v=0 η/s=0.1", ["b_e01_v0E"], 0.0, "C0"), ("v=0.8 η/s=0.1", ["b_e01_v0.8"], 0.8, "C3"),
-     ("v=0 η/s=0.4", ["b_e04_v0E"], 0.0, "C2"), ("v=0.8 η/s=0.4", ["b_e04_v0.8"], 0.8, "C1"),
-     ("v=0 ideal", ["b_nv_v0E"], 0.0, "C4"), ("v=0.8 ideal", ["b_nv_v0.8"], 0.8, "C5")] :
-    [("v=0", ["b_v0"], 0.0, "C0"), ("v=0.3", ["b_v0.3"], 0.3, "C2"), ("v=0.6", ["b_v0.6"], 0.6, "C1"),
-     ("v=0.8", ["b_v0.8", "b_v0.8_long"], 0.8, "C3"), ("v=0.8, Δt/2", ["b_v0.8_dt2"], 0.8, "C4")]
+             [("v=0 η/s=0.1", ["b_e01_v0E"], 0.0, "C0"),
+              ("v=0.8 η/s=0.1", ["b_e01_v0.8"], 0.8, "C3"),
+              ("v=0 η/s=0.4", ["b_e04_v0E"], 0.0, "C2"),
+              ("v=0.8 η/s=0.4", ["b_e04_v0.8"], 0.8, "C1"),
+              ("v=0 ideal", ["b_nv_v0E"], 0.0, "C4"),
+              ("v=0.8 ideal", ["b_nv_v0.8"], 0.8, "C5")] :
+             [("v=0", ["b_v0"], 0.0, "C0"), ("v=0.3", ["b_v0.3"], 0.3, "C2"),
+              ("v=0.6", ["b_v0.6"], 0.6, "C1"),
+              ("v=0.8", ["b_v0.8", "b_v0.8_long"], 0.8, "C3"),
+              ("v=0.8, Δt/2", ["b_v0.8_dt2"], 0.8, "C4")]
 const T0BURN = parse(Float64, get(ENV, "BOOST_BURN", "5.0"))   # burn-in (BOOST_BURN): at least the slowest relaxation time
-const DTS = 0.05;  const TAUMAX = 100.0
+const DTS = 0.05;
+const TAUMAX = 100.0
 # with a burn-in other than 5 the figures get the suffix _burn<t>
-const SUFFIX = (GROUP == "L12" ? "" : "_" * GROUP) * (T0BURN == 5.0 ? "" : "_burn$(round(Int, T0BURN))")
+const SUFFIX = (GROUP == "L12" ? "" : "_" * GROUP) *
+               (T0BURN == 5.0 ? "" : "_burn$(round(Int, T0BURN))")
 # The speed of sound of the runs (the constant-c_s² EOS with T_scale = 1: e = T^((1+c_s²)/c_s²)), read from the first run of the group:
 # 1/3 for the runs before dimfix (8d50d04, e = T⁴), 1/2 after (conformal in d = 2, e = T³).  The runs of one group must agree.
 const CS2R = Ref(NaN)
-set_cs2(cs) = isnan(CS2R[]) ? (CS2R[] = cs) : (abs(cs - CS2R[]) < 1e-12 || error("runs with different cs² in one group: $(CS2R[]), $cs"))
+set_cs2(cs) = isnan(CS2R[]) ? (CS2R[] = cs) :
+              (abs(cs - CS2R[]) < 1e-12 ||
+               error("runs with different cs² in one group: $(CS2R[]), $cs"))
 mean_(v) = sum(v) / length(v)
 
 # ── thermodynamics of the boosted conformal fluid (e = T⁴ in code units) ─────────────────
 function Uof(θ)                     # θ = (−β⁰, β^x, β^y) → (ε, M_x, M_y)
-    β0 = -θ[1];  b = SVector(θ[2], θ[3]);  T = 1 / sqrt(β0^2 - dot(b, b));  v = b / β0
-    γ2 = 1 / (1 - dot(v, v));  e = T^((1 + CS2R[]) / CS2R[]);  p = CS2R[] * e;  w = e + p
+    β0 = -θ[1]
+    b = SVector(θ[2], θ[3])
+    T = 1 / sqrt(β0^2 - dot(b, b))
+    v = b / β0
+    γ2 = 1 / (1 - dot(v, v))
+    e = T^((1 + CS2R[]) / CS2R[])
+    p = CS2R[] * e
+    w = e + p
     SVector(w * γ2 - p, w * γ2 * v[1], w * γ2 * v[2])
 end
 function chi(Trel, v)               # susceptibilities per unit volume
-    γ = 1 / sqrt(1 - v^2);  θ = SVector(-γ / Trel, γ * v / Trel, 0.0);  J = zeros(3, 3)
+    γ = 1 / sqrt(1 - v^2)
+    θ = SVector(-γ / Trel, γ * v / Trel, 0.0)
+    J = zeros(3, 3)
     for j in 1:3
-        d = 1e-6 * maximum(abs, θ);  e = SVector{3}(i == j ? d : 0.0 for i in 1:3)
+        d = 1e-6 * maximum(abs, θ)
+        e = SVector{3}(i == j ? d : 0.0 for i in 1:3)
         J[:, j] = (Uof(θ + e) - Uof(θ - e)) / 2d
     end
     (J + J') / 2
 end
 # ideal fluxes F_j(U), U = (ε, M_x, M_y): F_j = (M_j, M_x v_j + p δ_jx, M_y v_j + p δ_jy)
 function vel(U)                     # conformal: M = (ε + p) v, p = c_s²(ε − M·v); solve |v|
-    ε = U[1];  M = SVector(U[2], U[3]);  m = norm(M);  m == 0 && return (zero(M), CS2R[] * ε)
-    f(x) = (ε + CS2R[] * (ε - m * x)) * x - m;  lo, hi = 0.0, 1.0
-    for _ in 1:200;  mid = (lo + hi) / 2;  f(mid) > 0 ? (hi = mid) : (lo = mid);  end
-    x = (lo + hi) / 2;  (M / m * x, CS2R[] * (ε - m * x))
+    ε = U[1]
+    M = SVector(U[2], U[3])
+    m = norm(M)
+    m == 0 && return (zero(M), CS2R[] * ε)
+    f(x) = (ε + CS2R[] * (ε - m * x)) * x - m
+    lo, hi = 0.0, 1.0
+    for _ in 1:200
+        mid = (lo + hi) / 2
+        f(mid) > 0 ? (hi = mid) : (lo = mid)
+    end
+    x = (lo + hi) / 2
+    (M / m * x, CS2R[] * (ε - m * x))
 end
-flux(U, j) = (v = vel(U);  p = v[2];  vv = v[1];
-              SVector(U[1 + j], U[2] * vv[j] + (j == 1 ? p : 0.0), U[3] * vv[j] + (j == 2 ? p : 0.0)))
+flux(U, j) = (v=vel(U); p=v[2]; vv=v[1];
+              SVector(U[1 + j], U[2] * vv[j] + (j == 1 ? p : 0.0),
+                      U[3] * vv[j] + (j == 2 ? p : 0.0)))
 function Kmat(U, k)
     K = zeros(3, 3)
     for i in 1:3
-        d = 1e-7 * abs(U[1]);  e = SVector{3}(l == i ? d : 0.0 for l in 1:3)
+        d = 1e-7 * abs(U[1])
+        e = SVector{3}(l == i ? d : 0.0 for l in 1:3)
         for j in 1:2
             k[j] == 0 && continue
             K[:, i] += k[j] * (flux(U + e, j) - flux(U - e, j)) / 2d
@@ -173,15 +260,24 @@ function Kmat(U, k)
 end
 # predicted C(k,τ) (3×3 per τ): ideal modes of K, each damped by its boosted rest-frame damping
 function predict(Trel, v, ν, k, τs)
-    γ = 1 / sqrt(1 - v^2);  U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0));  χ = chi(Trel, v)
-    F = eigen(Kmat(U, k));  ω0 = real.(F.values);  R = F.vectors;  Rinv = inv(R)
+    γ = 1 / sqrt(1 - v^2)
+    U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
+    χ = chi(Trel, v)
+    F = eigen(Kmat(U, k))
+    ω0 = real.(F.values)
+    R = F.vectors
+    Rinv = inv(R)
     ωs = ComplexF64[]
     for ω in ω0
-        Ω = γ * (ω - v * k[1]);  kx′ = γ * (k[1] - v * ω);  k2′ = kx′^2 + k[2]^2
+        Ω = γ * (ω - v * k[1])
+        kx′ = γ * (k[1] - v * ω)
+        k2′ = kx′^2 + k[2]^2
         if abs(Ω) < 1e-3 * norm(k)                        # shear
-            Γ′ = ν * k2′;  dΩ = 0.0
+            Γ′ = ν * k2′
+            dΩ = 0.0
         else                                              # sound
-            Γ′ = (1 - CS2R[]) * ν * k2′;  dΩ = CS2R[] * kx′ / Ω   # conformal, ζ = 0: (d−1)/d ν k², d = 1/c_s²
+            Γ′ = (1 - CS2R[]) * ν * k2′
+            dΩ = CS2R[] * kx′ / Ω   # conformal, ζ = 0: (d−1)/d ν k², d = 1/c_s²
         end
         push!(ωs, ω - im * Γ′ / (γ * (1 + v * dΩ)))
     end
@@ -189,8 +285,10 @@ function predict(Trel, v, ν, k, τs)
 end
 # left eigenvector ℓ of K for the shear mode: ℓ·U is the shear amplitude (no sound in it)
 function shear_left(Trel, v, k)
-    γ = 1 / sqrt(1 - v^2);  U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
-    F = eigen(Kmat(U, k));  Rinv = inv(F.vectors)
+    γ = 1 / sqrt(1 - v^2)
+    U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
+    F = eigen(Kmat(U, k))
+    Rinv = inv(F.vectors)
     i = argmin([abs(γ * (real(ω) - v * k[1])) for ω in F.values])
     real.(Rinv[i, :])
 end
@@ -204,36 +302,56 @@ end
 # that need not be the requested one (hastings_split, LOG.md).  Runs without the totals (before the run records):
 # the set-up values (meta Trel, the boost of the run), flagged "set-up".
 function measured_state(f)
-    tf = replace(f, r"\.h5$" => ".toml");  isfile(tf) || return nothing
-    t = TOML.parsefile(tf);  st = get(t, "start", Dict());  haskey(st, "E_total") && haskey(st, "M_total") || return nothing
+    tf = replace(f, r"\.h5$" => ".toml")
+    isfile(tf) || return nothing
+    t = TOML.parsefile(tf)
+    st = get(t, "start", Dict())
+    haskey(st, "E_total") && haskey(st, "M_total") || return nothing
     if get(st, "bath", "") == "nominal"          # HMC start and draw at the requested β^μ (SR_BATH=nominal): the state is that bath
-        vb = st["v0"];  return (Trel = st["T0"] / sqrt(1 - vb[1]^2 - vb[2]^2), v = vb[1], vy = vb[2], how = "bath")
+        vb = st["v0"]
+        return (Trel=st["T0"] / sqrt(1 - vb[1]^2 - vb[2]^2), v=vb[1], vy=vb[2], how="bath")
     end
     Vbox = t["sim"]["N"] * t["sim"]["vol"]
     U = SVector(st["E_total"] / Vbox, st["M_total"][1] / Vbox, st["M_total"][2] / Vbox)
-    v, p = vel(U);  er = p / CS2R[]
-    (Trel = er^(CS2R[] / (1 + CS2R[])), v = v[1], vy = v[2], how = "totals")
+    v, p = vel(U)
+    er = p / CS2R[]
+    (Trel=er^(CS2R[] / (1 + CS2R[])), v=v[1], vy=v[2], how="totals")
 end
 # ── measured correlators ─────────────────────────────────────────────────────────────────
 function files(d)
     isdir(d) || return String[]
-    [joinpath(d, f) for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")]
+    [joinpath(d, f)
+     for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")]
 end
 # U_k(t) for one run and one wave vector index: (E, M_x, M_y) from (E, ML, MT)
 function useries(rec, i)
-    k = rec.ks[i];  kh = k / norm(k);  n = length(rec.t)
-    E = [rec.E[s][i] for s in 1:n];  ML = [rec.ML[s][i] for s in 1:n];  MT = [rec.MT[s][i] for s in 1:n]
-    Mx = kh[1] .* ML .- kh[2] .* MT;  My = kh[2] .* ML .+ kh[1] .* MT
+    k = rec.ks[i]
+    kh = k / norm(k)
+    n = length(rec.t)
+    E = [rec.E[s][i] for s in 1:n]
+    ML = [rec.ML[s][i] for s in 1:n]
+    MT = [rec.MT[s][i] for s in 1:n]
+    Mx = kh[1] .* ML .- kh[2] .* MT
+    My = kh[2] .* ML .+ kh[1] .* MT
     (E, Mx, My)
 end
-function corr_run(rec, i, NV; stride = nothing)
-    t = rec.t;  dtr = t[2] - t[1];  stride = something(stride, max(1, round(Int, DTS / dtr)));  i0 = findfirst(>=(T0BURN), t)
-    sel = i0:stride:length(t);  us = [x[sel] for x in useries(rec, i)];  n = length(sel)
+function corr_run(rec, i, NV; stride=nothing)
+    t = rec.t
+    dtr = t[2] - t[1]
+    stride = something(stride, max(1, round(Int, DTS / dtr)))
+    i0 = findfirst(>=(T0BURN), t)
+    sel = i0:stride:length(t)
+    us = [x[sel] for x in useries(rec, i)]
+    n = length(sel)
     nl = min(round(Int, TAUMAX / (stride * dtr)), n ÷ 2)
     C = zeros(ComplexF64, 3, 3, nl + 1)
     for a in 1:3, b in 1:3, l in 0:nl
-        s = 0.0im;  A = us[a];  B = us[b]
-        @inbounds for q in 1:n-l;  s += A[q+l] * conj(B[q]);  end
+        s = 0.0im
+        A = us[a]
+        B = us[b]
+        @inbounds for q in 1:(n - l)
+            s += A[q+l] * conj(B[q])
+        end
         C[a, b, l+1] = s / (n - l) / NV
     end
     (C, collect(0:nl) .* stride .* dtr)
@@ -241,15 +359,21 @@ end
 
 # C(τ) on the uniform lag grid of spacing δ (from 0), at the lags τs: cubic (Catmull–Rom) interpolation in τ, elementwise
 function interp_lags(C, δ, τs)
-    n = size(C, 3);  out = zeros(ComplexF64, size(C, 1), size(C, 2), length(τs))
+    n = size(C, 3)
+    out = zeros(ComplexF64, size(C, 1), size(C, 2), length(τs))
     for (k, τ) in enumerate(τs)
-        u = τ / δ;  i = clamp(floor(Int, u), 1, n - 3);  s = u - i       # C[:, :, i+1] is at lag i δ; points i−1 … i+2
-        w = (-s * (1 - s)^2 / 2, (2 - 5s^2 + 3s^3) / 2, s * (1 + 4s - 3s^2) / 2, -s^2 * (1 - s) / 2)
+        u = τ / δ
+        i = clamp(floor(Int, u), 1, n - 3)
+        s = u - i       # C[:, :, i+1] is at lag i δ; points i−1 … i+2
+        w = (-s * (1 - s)^2 / 2, (2 - 5s^2 + 3s^3) / 2, s * (1 + 4s - 3s^2) / 2,
+             -s^2 * (1 - s) / 2)
         if u < 1                                                          # the first interval: points 0, 1, 2 (quadratic)
-            s = u;  w2 = ((1 - s) * (2 - s) / 2, s * (2 - s), s * (s - 1) / 2)
+            s = u
+            w2 = ((1 - s) * (2 - s) / 2, s * (2 - s), s * (s - 1) / 2)
             out[:, :, k] = w2[1] .* C[:, :, 1] .+ w2[2] .* C[:, :, 2] .+ w2[3] .* C[:, :, 3]
         else
-            out[:, :, k] = w[1] .* C[:, :, i] .+ w[2] .* C[:, :, i+1] .+ w[3] .* C[:, :, i+2] .+ w[4] .* C[:, :, i+3]
+            out[:, :, k] = w[1] .* C[:, :, i] .+ w[2] .* C[:, :, i+1] .+
+                           w[3] .* C[:, :, i+2] .+ w[4] .* C[:, :, i+3]
         end
     end
     out
@@ -257,166 +381,248 @@ end
 
 function unwrap(p)
     q = copy(p)
-    for i in 2:length(q);  d = q[i] - q[i-1];  q[i] -= 2π * round(d / 2π);  end
+    for i in 2:length(q)
+        d = q[i] - q[i-1]
+        q[i] -= 2π * round(d / 2π)
+    end
     q
 end
 
 # jackknife over runs: f applied to the mean of all runs but one
 function jack(f, Cs)
-    n = length(Cs);  tot = sum(Cs);  vals = [f((tot - Cs[i]) / (n - 1)) for i in 1:n];  m = sum(vals) / n
+    n = length(Cs)
+    tot = sum(Cs)
+    vals = [f((tot - Cs[i]) / (n - 1)) for i in 1:n]
+    m = sum(vals) / n
     (f(tot / n), sqrt((n - 1) / n * sum(abs2, vals .- m)))
 end
 
 res = Dict{String,Any}()
 for (run, dirs, v, col) in SETS
-    fs = vcat([files(joinpath(DIR, d)) for d in dirs]...);  isempty(fs) && continue
-    rs = [read_equilibrium(f) for f in fs];  keep = [r.rec.energies && length(r.rec.t) > 1000 && get(r.meta, :complete, true) for r in rs]
-    rs = rs[keep];  fs = fs[keep]                    # complete runs only (not checkpoints of runs in progress)
+    fs = vcat([files(joinpath(DIR, d)) for d in dirs]...)
+    isempty(fs) && continue
+    rs = [read_equilibrium(f) for f in fs]
+    keep = [r.rec.energies && length(r.rec.t) > 1000 && get(r.meta, :complete, true)
+            for r in rs]
+    rs = rs[keep]
+    fs = fs[keep]                    # complete runs only (not checkpoints of runs in progress)
     isempty(rs) && continue
-    m = rs[1].meta;  set_cs2(get(m, :cs2, 1 / 3));  ks = rs[1].rec.ks;  NV = m.N * m.V
-    ipar = sort([i for i in eachindex(ks) if abs(ks[i][2]) < 1e-9 && ks[i][1] > 0], by = i -> ks[i][1])
-    iperp = sort([i for i in eachindex(ks) if abs(ks[i][1]) < 1e-9 && ks[i][2] > 0], by = i -> ks[i][2])
+    m = rs[1].meta
+    set_cs2(get(m, :cs2, 1 / 3))
+    ks = rs[1].rec.ks
+    NV = m.N * m.V
+    ipar = sort([i for i in eachindex(ks) if abs(ks[i][2]) < 1e-9 && ks[i][1] > 0];
+                by=i -> ks[i][1])
+    iperp = sort([i for i in eachindex(ks) if abs(ks[i][1]) < 1e-9 && ks[i][2] > 0];
+                 by=i -> ks[i][2])
     C = Dict{Tuple{Symbol,Int},Any}()
-    for (dir, idx) in ((:par, ipar), (:perp, iperp)), (j, i) in enumerate(idx[1:min(3, end)])
+    for (dir, idx) in ((:par, ipar), (:perp, iperp)),
+        (j, i) in enumerate(idx[1:min(3, end)])
+
         per = [corr_run(r.rec, i, NV) for r in rs]
         # The runs of a set may have different time steps (the step is set at the start of each run), hence different lag spacings.
         # All runs go on the grid of the most common spacing; a run with another spacing is correlated at every record and put on
         # that grid by cubic interpolation.  (Before 2026-11-26 the grid of the first run was used for all, which compressed or
         # stretched the time axis of every run with another step.)
-        sp = [p[2][2] for p in per];  Δ = argmax(x -> count(y -> abs(y - x) < 1e-9 * x, sp), sp)
+        sp = [p[2][2] for p in per]
+        Δ = argmax(x -> count(y -> abs(y - x) < 1e-9 * x, sp), sp)
         same = [abs(x - Δ) < 1e-9 * Δ for x in sp]
         j == 1 && dir === :par && !all(same) &&
             println("  $run: $(count(!, same)) of $(length(rs)) runs with another lag spacing, interpolated onto Δτ = $(round(Δ, sigdigits = 4))")
         for r in findall(!, same)
-            Cf, τf = corr_run(rs[r].rec, i, NV; stride = 1)
+            Cf, τf = corr_run(rs[r].rec, i, NV; stride=1)
             nl = floor(Int, (τf[end] - τf[2]) / Δ)
             per[r] = (interp_lags(Cf, τf[2] - τf[1], (0:nl) .* Δ), collect(0:nl) .* Δ)
         end
         nl = minimum(size(p[1], 3) for p in per)
         Cs = [p[1][:, :, 1:nl] for p in per]
-        C[(dir, j)] = (C = mean_(Cs), Cs = Cs, τ = collect(0:nl-1) .* Δ, k = ks[i])
+        C[(dir, j)] = (C=mean_(Cs), Cs=Cs, τ=collect(0:(nl - 1)) .* Δ, k=ks[i])
     end
-    vreq = get(m, :boost, v);  abs(vreq - v) < 1e-9 || error("$run: SETS says v = $v, the runs were made with SR_BOOST = $vreq")
+    vreq = get(m, :boost, v)
+    abs(vreq - v) < 1e-9 ||
+        error("$run: SETS says v = $v, the runs were made with SR_BOOST = $vreq")
     sts = [measured_state(f) for f in fs]
     if all(!isnothing, sts) && length(sts) == length(rs)
-        Trel = mean_([q.Trel for q in sts]);  vm = mean_([q.v for q in sts]);  how = join(unique(q.how for q in sts), "+")
-        dT = sqrt(mean_([(q.Trel - Trel)^2 for q in sts]));  dv = sqrt(mean_([(q.v - vm)^2 for q in sts]))
-        maximum(abs(q.vy) for q in sts) > 0.05 && @warn "$run: transverse velocity up to $(maximum(abs(q.vy) for q in sts))"
+        Trel = mean_([q.Trel for q in sts])
+        vm = mean_([q.v for q in sts])
+        how = join(unique(q.how for q in sts), "+")
+        dT = sqrt(mean_([(q.Trel - Trel)^2 for q in sts]))
+        dv = sqrt(mean_([(q.v - vm)^2 for q in sts]))
+        maximum(abs(q.vy) for q in sts) > 0.05 &&
+            @warn "$run: transverse velocity up to $(maximum(abs(q.vy) for q in sts))"
     else
-        Trel = m.Trel;  vm = v;  how = "set-up";  dT = dv = NaN
+        Trel = m.Trel
+        vm = v
+        how = "set-up"
+        dT = dv = NaN
     end
     ν = m.etas / Trel
     nk = minimum(length(r.KE) for r in rs)
     sa = srel0_of(m) * m.a^2 * sqrt(3) / 2                 # entropy per particle, rest frame: S0 · vol, vol = a²√3/2 (hexagonal lattice)
-    res[run] = (; v = vm, vreq, col, C, lab = run * @sprintf(", s_a=%.0f", sa), sa, Trel, ν, how, Trel_setup = m.Trel, h = m.h, n = length(rs), t = rs[1].rec.t[end],
-                KE = mean_([mean_(r.KE[nk÷2:nk]) for r in rs]), dH = mean_([r.H[nk] for r in rs]))
+    res[run] = (; v=vm, vreq, col, C, lab=run * @sprintf(", s_a=%.0f", sa), sa, Trel, ν,
+                how, Trel_setup=m.Trel, h=m.h, n=length(rs), t=rs[1].rec.t[end],
+                KE=mean_([mean_(r.KE[(nk ÷ 2):nk]) for r in rs]),
+                dH=mean_([r.H[nk] for r in rs]))
     @printf("%-15s SR_BOOST=%.1f  %2d runs  t=%.0f  state (%s): T_rel=%.1f±%.1f v=%.3f±%.3f  (set-up T_rel=%.1f)  KE(fluct)/(2VwT)=%.3f  ΔH/H=%+.2e\n",
-            run, vreq, length(rs), res[run].t, how, Trel, dT, vm, dv, m.Trel, res[run].KE, res[run].dH)
+            run, vreq, length(rs), res[run].t, how, Trel, dT, vm, dv, m.Trel, res[run].KE,
+            res[run].dH)
 end
 runs = [s[1] for s in SETS if haskey(res, s[1])]
 fitruns = filter(r -> !occursin("Δt", r), runs)      # the Δt/2 set: in the tables only
-isempty(runs) && (println("no complete runs yet");  exit())
+isempty(runs) && (println("no complete runs yet"); exit())
 names = ("E", "M_x", "M_y")
 # every figure carries the entropy per particle (rest frame), the temperature and the directory of the runs
-const STAMP = "s_a = " * join(unique([@sprintf("%.0f", res[r].sa) for r in runs]), ", ") * " (rest frame),  T_rel = " *
-              join(unique([@sprintf("%.1f", res[r].Trel) for r in runs]), ", ") * ",  runs: " * DIR
-savefig_s(path; kw...) = (gcf().text(0.995, 0.003, STAMP, ha = "right", va = "bottom", fontsize = 8, color = "0.3");  savefig(path; kw...))
+const STAMP = "s_a = " * join(unique([@sprintf("%.0f", res[r].sa) for r in runs]), ", ") *
+              " (rest frame),  T_rel = " *
+              join(unique([@sprintf("%.1f", res[r].Trel) for r in runs]), ", ") *
+              ",  runs: " * DIR
+savefig_s(path; kw...) = (gcf().text(0.995, 0.003, STAMP; ha="right", va="bottom",
+                                     fontsize=8, color="0.3"); savefig(path; kw...))
 
 # ── equal time ───────────────────────────────────────────────────────────────────────────
-fig, axg = subplots(length(runs), 3, figsize = (15, 2.9 * length(runs)), squeeze = false)
+fig, axg = subplots(length(runs), 3; figsize=(15, 2.9 * length(runs)), squeeze=false)
 println("equal time, C_AA(k,0)/χ_AA (smallest k):")
 for (row, run) in enumerate(runs)
-    r = res[run];  χ = chi(r.Trel, r.v)
+    r = res[run]
+    χ = chi(r.Trel, r.v)
     for a in 1:3
         ax = axg[row, a]
         for (dir, mk) in ((:par, "o"), (:perp, "s"))
             js = sort([j for (d, j) in keys(r.C) if d === dir])
             kh = [norm(r.C[(dir, j)].k) * r.h for j in js] .+ (dir === :perp ? 0.008 : 0.0)
             ye = [jack(C -> real(C[a, a, 1]) / χ[a, a], r.C[(dir, j)].Cs) for j in js]     # mean ± jackknife error over runs
-            ax.errorbar(kh, first.(ye), last.(ye), fmt = mk * "-", color = r.col, mfc = dir === :perp ? "none" : r.col, capsize = 2,
-                        label = dir === :par ? "k ∥ v" : "k ⊥ v")
+            ax.errorbar(kh, first.(ye), last.(ye); fmt=mk * "-", color=r.col,
+                        mfc=dir === :perp ? "none" : r.col, capsize=2,
+                        label=dir === :par ? "k ∥ v" : "k ⊥ v")
         end
-        ax.axhline(1, color = "k", lw = 0.5);  ax.set_ylim(0.5, 1.5)
+        ax.axhline(1; color="k", lw=0.5)
+        ax.set_ylim(0.5, 1.5)
         row == length(runs) && ax.set_xlabel("kh")
-        ax.set_title("$(r.lab):  C_$(names[a])$(names[a])(k,0) / χ", fontsize = 10)
-        a == 1 && ax.legend(fontsize = 8)
+        ax.set_title("$(r.lab):  C_$(names[a])$(names[a])(k,0) / χ"; fontsize=10)
+        a == 1 && ax.legend(; fontsize=8)
     end
     for j in sort([j for (d, j) in keys(r.C) if d === :par])
         eq(dir, a) = jack(C -> real(C[a, a, 1]) / χ[a, a], r.C[(dir, j)].Cs)
         @printf("  %-15s kh=%.2f  k∥: %s   k⊥: %s\n", r.lab, norm(r.C[(:par, j)].k) * r.h,
-                join([@sprintf("%s %.3f±%.3f", names[a], eq(:par, a)...) for a in 1:3], "  "),
-                join([@sprintf("%s %.3f±%.3f", names[a], eq(:perp, a)...) for a in 1:3], "  "))
+                join([@sprintf("%s %.3f±%.3f", names[a], eq(:par, a)...) for a in 1:3],
+                     "  "),
+                join([@sprintf("%s %.3f±%.3f", names[a], eq(:perp, a)...) for a in 1:3],
+                     "  "))
     end
 end
-tight_layout();  savefig_s(joinpath(FIGD, "boost_static" * SUFFIX * ".png"), dpi = 100);  close()
+tight_layout();
+savefig_s(joinpath(FIGD, "boost_static" * SUFFIX * ".png"); dpi=100);
+close()
 
 # ── dynamics: one figure per (direction, component) family ───────────────────────────────
-function panel!(ax, r, dir, a, b; part = real, j = 1, tmax = 60.0)
-    c = r.C[(dir, j)];  it = findall(<=(tmax), c.τ);  τ = c.τ[it]
+function panel!(ax, r, dir, a, b; part=real, j=1, tmax=60.0)
+    c = r.C[(dir, j)]
+    it = findall(<=(tmax), c.τ)
+    τ = c.τ[it]
     pred, χ, _ = predict(r.Trel, r.v, r.ν, c.k, τ)
-    y = part.(c.C[a, b, it]) ./ real(c.C[a, b, 1]);  yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
-    ax.plot(τ, y, color = r.col, lw = 1.3, label = "measured")
-    ax.plot(τ, yp, color = "k", lw = 0.9, ls = "--", label = "hydrodynamics")
+    y = part.(c.C[a, b, it]) ./ real(c.C[a, b, 1])
+    yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
+    ax.plot(τ, y; color=r.col, lw=1.3, label="measured")
+    ax.plot(τ, yp; color="k", lw=0.9, ls="--", label="hydrodynamics")
 end
-for (fname, specs) in (("boost_shear", [(:par, 3, 3, real, "Re C_yy, k ∥ v (advected shear)", 80.0),
-                                        (:par, 3, 3, imag, "Im C_yy, k ∥ v", 80.0)]),
-                       ("boost_par",   [(:par, 2, 2, real, "Re C_xx, k ∥ v (sound along the flow)", 15.0),
-                                        (:par, 1, 1, real, "Re C_EE, k ∥ v", 15.0)]),
-                       ("boost_perp",  [(:perp, 3, 3, real, "Re C_yy, k ⊥ v (sound across the flow)", 15.0),
-                                        (:perp, 2, 2, real, "Re C_xx, k ⊥ v (shear + sound)", 80.0)]))
-    fig, axg = subplots(length(fitruns), 2, figsize = (15, 3.0 * length(fitruns)), squeeze = false)
-    for (row, run) in enumerate(fitruns), (col, (dir, a, b, part, title, tmax)) in enumerate(specs)
-        ax = axg[row, col];  panel!(ax, res[run], dir, a, b; part, tmax)
+for (fname, specs) in (("boost_shear",
+                        [(:par, 3, 3, real, "Re C_yy, k ∥ v (advected shear)", 80.0),
+                         (:par, 3, 3, imag, "Im C_yy, k ∥ v", 80.0)]),
+                       ("boost_par",
+                        [(:par, 2, 2, real, "Re C_xx, k ∥ v (sound along the flow)", 15.0),
+                         (:par, 1, 1, real, "Re C_EE, k ∥ v", 15.0)]),
+                       ("boost_perp",
+                        [(:perp, 3, 3, real, "Re C_yy, k ⊥ v (sound across the flow)", 15.0),
+                         (:perp, 2, 2, real, "Re C_xx, k ⊥ v (shear + sound)", 80.0)]))
+    fig, axg = subplots(length(fitruns), 2; figsize=(15, 3.0 * length(fitruns)),
+                        squeeze=false)
+    for (row, run) in enumerate(fitruns),
+        (col, (dir, a, b, part, title, tmax)) in enumerate(specs)
+
+        ax = axg[row, col]
+        panel!(ax, res[run], dir, a, b; part, tmax)
         k = res[run].C[(dir, 1)].k
-        ax.set_title(res[run].lab * ":  " * title * @sprintf(",  kh = %.2f", norm(k) * res[run].h), fontsize = 10)
-        ax.axhline(0, color = "k", lw = 0.5);  ax.set_ylim(-1.1, 1.1)
+        ax.set_title(res[run].lab * ":  " * title *
+                     @sprintf(",  kh = %.2f", norm(k) * res[run].h); fontsize=10)
+        ax.axhline(0; color="k", lw=0.5)
+        ax.set_ylim(-1.1, 1.1)
         row == length(fitruns) && ax.set_xlabel("τ")
-        row == 1 && col == 1 && ax.legend(fontsize = 8, loc = "lower left")
+        row == 1 && col == 1 && ax.legend(; fontsize=8, loc="lower left")
     end
-    tight_layout();  savefig_s(joinpath(FIGD, fname * SUFFIX * ".png"), dpi = 100);  close()
+    tight_layout()
+    savefig_s(joinpath(FIGD, fname * SUFFIX * ".png"); dpi=100)
+    close()
 end
 
 # ── method comparisons (HD, HL): one figure per correlator type, one panel per method, as in boost.tex ──────
-if GROUP in ("HD", "HL", "HL2", "HB2", "HB3", "HB4", "MO", "MOA", "MOA4", "MOB", "HS16", "HS54", "HS12", "HS8", "HS4", "SP16", "SP54", "DS16", "DS54", "OLD16", "OLD54", "CS16", "CS54", "CMP16", "CMP54", "XCMP16", "XCMP54")
+if GROUP in
+   ("HD", "HL", "HL2", "HB2", "HB3", "HB4", "MO", "MOA", "MOA4", "MOB", "HS16", "HS54",
+    "HS12", "HS8", "HS4", "SP16", "SP54", "DS16", "DS54", "OLD16", "OLD54", "CS16", "CS54",
+    "CMP16", "CMP54", "XCMP16", "XCMP54")
     # equal time: rows E, M_x, M_y; columns (v, direction); the methods overlaid, jackknife errors
-    cols = [(v, dir) for v in sort(unique(res[r].vreq for r in runs)) for dir in (:par, :perp)]
+    cols = [(v, dir) for v in sort(unique(res[r].vreq for r in runs))
+            for dir in (:par, :perp)]
     method(run) = replace(run, r" v=[0-9.]+" => "")                     # the same colour for a method at every v, one key
-    meths = unique(method.(runs));  mcol = Dict(m => "C$(i-1)" for (i, m) in enumerate(meths))
-    fig, axg = subplots(3, length(cols), figsize = (4.2 * length(cols), 9.5), squeeze = false)
+    meths = unique(method.(runs))
+    mcol = Dict(m => "C$(i-1)" for (i, m) in enumerate(meths))
+    fig, axg = subplots(3, length(cols); figsize=(4.2 * length(cols), 9.5), squeeze=false)
     for (ci, (v, dir)) in enumerate(cols), a in 1:3
-        ax = axg[a, ci];  rv = [r for r in runs if res[r].vreq == v]
+        ax = axg[a, ci]
+        rv = [r for r in runs if res[r].vreq == v]
         for (m, run) in enumerate(rv)
-            r = res[run];  χ = chi(r.Trel, r.v);  js = sort([j for (d, j) in keys(r.C) if d === dir])
-            kh = [norm(r.C[(dir, j)].k) * r.h for j in js] .+ 0.012 * (m - (length(rv) + 1) / 2)
+            r = res[run]
+            χ = chi(r.Trel, r.v)
+            js = sort([j for (d, j) in keys(r.C) if d === dir])
+            kh = [norm(r.C[(dir, j)].k) * r.h for j in js] .+
+                 0.012 * (m - (length(rv) + 1) / 2)
             ye = [jack(C -> real(C[a, a, 1]) / χ[a, a], r.C[(dir, j)].Cs) for j in js]
-            ax.errorbar(kh, first.(ye), last.(ye), fmt = "o-", ms = 4, color = mcol[method(run)], capsize = 2, lw = 1,
-                        label = method(run))
+            ax.errorbar(kh, first.(ye), last.(ye); fmt="o-", ms=4, color=mcol[method(run)],
+                        capsize=2, lw=1,
+                        label=method(run))
         end
-        ax.axhline(1, color = "k", lw = 0.5);  ax.set_ylim(0.5, 1.5)
-        ax.set_title(@sprintf("SR_BOOST = %.1f, k %s v:  C_%s%s(k,0)/χ(measured state)", v, dir === :par ? "∥" : "⊥", names[a], names[a]), fontsize = 10)
+        ax.axhline(1; color="k", lw=0.5)
+        ax.set_ylim(0.5, 1.5)
+        ax.set_title(@sprintf("SR_BOOST = %.1f, k %s v:  C_%s%s(k,0)/χ(measured state)", v,
+                              dir === :par ? "∥" : "⊥", names[a], names[a]); fontsize=10)
         a == 3 && ax.set_xlabel("kh")
     end
     h, l = axg[1, 1].get_legend_handles_labels()
-    fig.legend(h, l, loc = "upper center", ncol = length(meths), fontsize = 10, frameon = false)
-    tight_layout(rect = (0, 0, 1, 0.96));  savefig_s(joinpath(FIGD, "boost_equaltime" * SUFFIX * ".png"), dpi = 100);  close()
+    fig.legend(h, l; loc="upper center", ncol=length(meths), fontsize=10, frameon=false)
+    tight_layout(; rect=(0, 0, 1, 0.96))
+    savefig_s(joinpath(FIGD, "boost_equaltime" * SUFFIX * ".png"); dpi=100)
+    close()
     # dynamics: the correlators of boost.tex, one figure each, the methods as panels
-    types = [("shear",    :par,  3, 3, real, "Re C_yy, k ∥ v (advected shear)", 80.0, (0.0, 0.8)),
-             ("soundpar", :par,  2, 2, real, "Re C_xx, k ∥ v (sound along the flow)", 15.0, (0.0, 0.8)),
-             ("EEpar",    :par,  1, 1, real, "Re C_EE, k ∥ v", 15.0, (0.8,)),
-             ("soundperp",:perp, 3, 3, real, "Re C_yy, k ⊥ v (sound across the flow)", 15.0, (0.8,)),
-             ("shearperp",:perp, 2, 2, real, "Re C_xx, k ⊥ v (shear + sound)", 80.0, (0.8,))]
+    types = [("shear", :par, 3, 3, real, "Re C_yy, k ∥ v (advected shear)", 80.0,
+              (0.0, 0.8)),
+             ("soundpar", :par, 2, 2, real, "Re C_xx, k ∥ v (sound along the flow)", 15.0,
+              (0.0, 0.8)),
+             ("EEpar", :par, 1, 1, real, "Re C_EE, k ∥ v", 15.0, (0.8,)),
+             ("soundperp", :perp, 3, 3, real, "Re C_yy, k ⊥ v (sound across the flow)",
+              15.0, (0.8,)),
+             ("shearperp", :perp, 2, 2, real, "Re C_xx, k ⊥ v (shear + sound)", 80.0,
+              (0.8,))]
     for (tag, dir, a, b, part, title, tmax, vs) in types, v in vs
-        rv = [r for r in runs if res[r].vreq == v];  isempty(rv) && continue
-        nc = min(2, length(rv));  nr = cld(length(rv), nc)
-        fig, axg = subplots(nr, nc, figsize = (7.2 * nc, 3.1 * nr), squeeze = false)
+        rv = [r for r in runs if res[r].vreq == v]
+        isempty(rv) && continue
+        nc = min(2, length(rv))
+        nr = cld(length(rv), nc)
+        fig, axg = subplots(nr, nc; figsize=(7.2 * nc, 3.1 * nr), squeeze=false)
         for (m, run) in enumerate(rv)
-            ax = axg[(m - 1) ÷ nc + 1, (m - 1) % nc + 1];  r = res[run];  panel!(ax, r, dir, a, b; part, tmax)
+            ax = axg[(m - 1) ÷ nc + 1, (m - 1) % nc + 1]
+            r = res[run]
+            panel!(ax, r, dir, a, b; part, tmax)
             k = r.C[(dir, 1)].k
-            ax.set_title(r.lab * ":  " * title * @sprintf(",  kh = %.2f", norm(k) * r.h), fontsize = 9)
-            ax.axhline(0, color = "k", lw = 0.5);  ax.set_ylim(-1.1, 1.1);  ax.set_xlabel("τ")
-            m == 1 && ax.legend(fontsize = 8, loc = "lower left")
+            ax.set_title(r.lab * ":  " * title * @sprintf(",  kh = %.2f", norm(k) * r.h);
+                         fontsize=9)
+            ax.axhline(0; color="k", lw=0.5)
+            ax.set_ylim(-1.1, 1.1)
+            ax.set_xlabel("τ")
+            m == 1 && ax.legend(; fontsize=8, loc="lower left")
         end
-        tight_layout();  savefig_s(joinpath(FIGD, "boost_" * tag * "_v" * string(v) * SUFFIX * ".png"), dpi = 100);  close()
+        tight_layout()
+        savefig_s(joinpath(FIGD, "boost_" * tag * "_v" * string(v) * SUFFIX * ".png");
+                  dpi=100)
+        close()
     end
 end
 
@@ -424,24 +630,32 @@ end
 println("shear modes (two smallest k): fitted Ω/k and Γ against hydrodynamics")
 fit = Dict{String,Any}()
 for run in runs
-    r = res[run];  out = []
+    r = res[run]
+    out = []
     for j in 1:2, (dir, a) in ((:par, 3), (:perp, 2))
         haskey(r.C, (dir, j)) || continue
-        c = r.C[(dir, j)];  k = norm(c.k);  γ = 1 / sqrt(1 - r.v^2)
-        sl(x, z) = (xm = mean_(x); sum((x .- xm) .* (z .- mean_(z))) / sum(abs2, x .- xm))
+        c = r.C[(dir, j)]
+        k = norm(c.k)
+        γ = 1 / sqrt(1 - r.v^2)
+        sl(x, z) = (xm=mean_(x); sum((x .- xm) .* (z .- mean_(z))) / sum(abs2, x .- xm))
         # project on the shear mode, ℓ C(τ) ℓᵀ with ℓ the left eigenvector of K (across the flow
         # C_xx alone also carries sound when v ≠ 0); fit window from the full mean (|C/C0| > 0.25),
         # then the same window for every jackknife sample
         ℓ = shear_left(r.Trel, r.v, c.k)
         proj(C) = [dot(ℓ, C[:, :, i] * ℓ) for i in axes(C, 3)]
-        y0 = proj(c.C) ./ proj(c.C)[1];  iend = findfirst(i -> abs(y0[i]) < 0.25, eachindex(y0))
-        it = 2:(iend === nothing ? length(y0) : iend - 1);  τ = c.τ[it]
-        fΩ(C) = (P = proj(C);  y = P[it] ./ P[1];  -sl(τ, unwrap(angle.(y))))
-        fΓ(C) = (P = proj(C);  y = P[it] ./ P[1];  -sl(τ, log.(abs.(y))))
-        Ω, dΩ = jack(fΩ, c.Cs);  Γ, dΓ = jack(fΓ, c.Cs)
-        Γth = dir === :par ? r.ν * k^2 / γ^3 : r.ν * k^2 / γ;  Ωth = dir === :par ? r.v * k : 0.0
+        y0 = proj(c.C) ./ proj(c.C)[1]
+        iend = findfirst(i -> abs(y0[i]) < 0.25, eachindex(y0))
+        it = 2:(iend === nothing ? length(y0) : iend - 1)
+        τ = c.τ[it]
+        fΩ(C) = (P=proj(C); y=P[it] ./ P[1]; -sl(τ, unwrap(angle.(y))))
+        fΓ(C) = (P=proj(C); y=P[it] ./ P[1]; -sl(τ, log.(abs.(y))))
+        Ω, dΩ = jack(fΩ, c.Cs)
+        Γ, dΓ = jack(fΓ, c.Cs)
+        Γth = dir === :par ? r.ν * k^2 / γ^3 : r.ν * k^2 / γ
+        Ωth = dir === :par ? r.v * k : 0.0
         j == 1 && push!(out, (; dir, Ω, Γ, dΩ, dΓ, Ωth, Γth, k))
-        @printf("  %-15s kh=%.2f %-4s  Ω/k = %+.3f±%.3f (hydro %+.3f)   Γ/hydro = %.2f±%.2f   window τ ≤ %.1f\n", r.lab, k * r.h, dir,
+        @printf("  %-15s kh=%.2f %-4s  Ω/k = %+.3f±%.3f (hydro %+.3f)   Γ/hydro = %.2f±%.2f   window τ ≤ %.1f\n",
+                r.lab, k * r.h, dir,
                 Ω / k, dΩ / k, Ωth / k, Γ / Γth, dΓ / Γth, τ[end])
     end
     fit[run] = out
@@ -449,9 +663,9 @@ end
 # ── the phase of the sound modes: the frequency from the zero crossings of the normalized correlator, against the same of hydrodynamics ──
 # ω = π / (mean spacing of the zero crossings) over the first NZ crossings (τ ≤ 15), the measured and the hydrodynamic curve on the same τ grid;
 # the ratio ω/ω_hydro is the sound speed (Doppler-shifted along the flow) of the dynamics over that of the equation of state at the bath.
-function zero_omega(τ, y; nz = 6)
+function zero_omega(τ, y; nz=6)
     zs = Float64[]
-    for i in 1:length(y) - 1
+    for i in 1:(length(y) - 1)
         y[i] * y[i+1] < 0 && push!(zs, τ[i] - y[i] * (τ[i+1] - τ[i]) / (y[i+1] - y[i]))
         length(zs) == nz && break
     end
@@ -461,29 +675,48 @@ end
 println("sound modes (smallest k): ω from the zero crossings of the correlator, over hydrodynamics (the same estimator on the hydrodynamic curve)")
 for run in runs
     r = res[run]
-    for (dir, a, lab) in ((:par, 2, "Re C_xx k∥"), (:par, 1, "Re C_EE k∥"), (:perp, 3, "Re C_yy k⊥"))
+    for (dir, a, lab) in
+        ((:par, 2, "Re C_xx k∥"), (:par, 1, "Re C_EE k∥"), (:perp, 3, "Re C_yy k⊥"))
         (dir === :perp || a == 1) && r.v < 0.1 && continue
         haskey(r.C, (dir, 1)) || continue
-        c = r.C[(dir, 1)];  it = findall(<=(15.0), c.τ);  τ = c.τ[it]
+        c = r.C[(dir, 1)]
+        it = findall(<=(15.0), c.τ)
+        τ = c.τ[it]
         pred, χ, _ = predict(r.Trel, r.v, r.ν, c.k, τ)
         ωh = zero_omega(τ, [real(p[a, a]) for p in pred] ./ χ[a, a])
         ω, dω = jack(C -> zero_omega(τ, real.(C[a, a, it]) ./ real(C[a, a, 1])), c.Cs)
-        @printf("  %-15s %-11s kh=%.2f  ω/ω_hydro = %.4f ± %.4f   (ω_hydro/k = %.4f)\n", r.lab, lab, norm(c.k) * r.h, ω / ωh, dω / ωh, ωh / norm(c.k))
+        @printf("  %-15s %-11s kh=%.2f  ω/ω_hydro = %.4f ± %.4f   (ω_hydro/k = %.4f)\n",
+                r.lab, lab, norm(c.k) * r.h, ω / ωh, dω / ωh, ωh / norm(c.k))
     end
 end
 
-fig, axs = subplots(1, 2, figsize = (13, 4.8))
+fig, axs = subplots(1, 2; figsize=(13, 4.8))
 fmethod(run) = replace(run, r" v=[0-9.]+" => "")                       # one colour per method (comparison groups), shifted in v
 fmeths = unique(fmethod.(fitruns))
 for (mi, m) in enumerate(fmeths)
-    rr = [r for r in fitruns if fmethod(r) == m];  vs = [res[r].v for r in rr] .+ 0.012 * (mi - (length(fmeths) + 1) / 2)
-    lab(s) = length(fmeths) > 1 ? "$m: $s" : s;  col = length(fmeths) > 1 ? "C$(mi-1)" : "C0"
-    axs[1].errorbar(vs, [fit[r][1].Ω / fit[r][1].k for r in rr], yerr = [fit[r][1].dΩ / fit[r][1].k for r in rr], fmt = "o", ms = 8, color = col, label = lab("k ∥ v"))
-    axs[2].errorbar(vs, [fit[r][1].Γ / fit[r][1].Γth for r in rr], yerr = [fit[r][1].dΓ / fit[r][1].Γth for r in rr], fmt = "o", ms = 8, color = col, capsize = 2, label = lab("k ∥ v, against νk²/γ³"))
-    axs[2].errorbar(vs .+ 0.004, [fit[r][2].Γ / fit[r][2].Γth for r in rr], yerr = [fit[r][2].dΓ / fit[r][2].Γth for r in rr], fmt = "s", ms = 8, color = col, mfc = "none", capsize = 2, label = lab("k ⊥ v, against νk²/γ"))
+    rr = [r for r in fitruns if fmethod(r) == m]
+    vs = [res[r].v for r in rr] .+ 0.012 * (mi - (length(fmeths) + 1) / 2)
+    lab(s) = length(fmeths) > 1 ? "$m: $s" : s
+    col = length(fmeths) > 1 ? "C$(mi-1)" : "C0"
+    axs[1].errorbar(vs, [fit[r][1].Ω / fit[r][1].k for r in rr];
+                    yerr=[fit[r][1].dΩ / fit[r][1].k for r in rr], fmt="o", ms=8, color=col,
+                    label=lab("k ∥ v"))
+    axs[2].errorbar(vs, [fit[r][1].Γ / fit[r][1].Γth for r in rr];
+                    yerr=[fit[r][1].dΓ / fit[r][1].Γth for r in rr], fmt="o", ms=8,
+                    color=col, capsize=2, label=lab("k ∥ v, against νk²/γ³"))
+    axs[2].errorbar(vs .+ 0.004, [fit[r][2].Γ / fit[r][2].Γth for r in rr];
+                    yerr=[fit[r][2].dΓ / fit[r][2].Γth for r in rr], fmt="s", ms=8,
+                    color=col, mfc="none", capsize=2, label=lab("k ⊥ v, against νk²/γ"))
 end
-axs[1].plot([0, 0.85], [0, 0.85], "k:", label = "Ω/k = v")
-axs[1].set_xlabel("v");  axs[1].set_ylabel("advection speed Ω/k of the shear mode");  axs[1].legend(fontsize = 8)
-axs[2].axhline(1, color = "k", lw = 0.5);  axs[2].set_xlabel("v");  axs[2].set_ylabel("Γ / hydrodynamics (smallest k)");  axs[2].legend(fontsize = 8)
-tight_layout();  savefig_s(joinpath(FIGD, "boost_fit" * SUFFIX * ".png"), dpi = 100);  close()
+axs[1].plot([0, 0.85], [0, 0.85], "k:"; label="Ω/k = v")
+axs[1].set_xlabel("v");
+axs[1].set_ylabel("advection speed Ω/k of the shear mode");
+axs[1].legend(; fontsize=8)
+axs[2].axhline(1; color="k", lw=0.5);
+axs[2].set_xlabel("v");
+axs[2].set_ylabel("Γ / hydrodynamics (smallest k)");
+axs[2].legend(; fontsize=8)
+tight_layout();
+savefig_s(joinpath(FIGD, "boost_fit" * SUFFIX * ".png"); dpi=100);
+close()
 println("figures written to $FIGD")

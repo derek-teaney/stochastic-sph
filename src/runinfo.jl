@@ -32,14 +32,18 @@ tomlval(v::Nothing) = "none"
 tomlval(v::Union{AbstractVector,Tuple}) = [tomlval(x) for x in v]
 tomlval(v::NamedTuple) = Dict{String,Any}(string(k) => tomlval(x) for (k, x) in pairs(v))
 tomlval(v::AbstractDict) = Dict{String,Any}(string(k) => tomlval(x) for (k, x) in v)
-tomlval(v) = isstructtype(typeof(v)) && fieldcount(typeof(v)) > 0 ? fields_table(v) : string(nameof(typeof(v)))
+tomlval(v) = isstructtype(typeof(v)) && fieldcount(typeof(v)) > 0 ? fields_table(v) :
+             string(nameof(typeof(v)))
 
 # every field of a struct, by name
-fields_table(x) = Dict{String,Any}(string(k) => tomlval(getfield(x, k)) for k in fieldnames(typeof(x)))
+fields_table(x) = Dict{String,Any}(string(k) => tomlval(getfield(x, k))
+                                   for k in fieldnames(typeof(x)))
 fields_table(::Nothing) = Dict{String,Any}()
 
-settings_table() = Dict{String,Any}(n => Dict{String,Any}("value" => tomlval(s.value), "default" => tomlval(s.default),
-                                                         "set" => s.set) for (n, s) in settings_read())
+settings_table() = Dict{String,Any}(n => Dict{String,Any}("value" => tomlval(s.value),
+                                                          "default" => tomlval(s.default),
+                                                          "set" => s.set)
+                                    for (n, s) in settings_read())
 
 # The settings of a resumed run (resume_run, run.jl): a resumed run restores its RunState but reads every setting again from the
 # environment of the new job, the renormalization included.  Each setting read both by the run (the [settings] of its record) and
@@ -51,11 +55,13 @@ function check_resume_settings(record::AbstractString)
     diff = String[]
     for (n, s) in settings_read()
         (n in RESUME_MAY_DIFFER || !haskey(old, n)) && continue
-        v = tomlval(s.value);  v0 = old[n]["value"]
+        v = tomlval(s.value)
+        v0 = old[n]["value"]
         isequal(v, v0) || push!(diff, "$n = $(repr(v)) (the run had $(repr(v0)))")
     end
-    isempty(diff) || error("resuming $record with different settings: " * join(diff, "; ") *
-                           ".  Resume with the settings of the run (or start a new run).")
+    isempty(diff) ||
+        error("resuming $record with different settings: " * join(diff, "; ") *
+              ".  Resume with the settings of the run (or start a new run).")
     return nothing
 end
 
@@ -65,25 +71,31 @@ function provenance()
     try
         commit = readchomp(`git -C $dir rev-parse --short HEAD`)
         dirty = !success(`git -C $dir diff --quiet HEAD`)
-        dirty && (diffhash = string(hash(read(`git -C $dir diff HEAD`)); base = 16))
+        dirty && (diffhash = string(hash(read(`git -C $dir diff HEAD`)); base=16))
     catch
     end
     Dict{String,Any}("commit" => commit * (dirty ? "+dirty" : ""), "diff_hash" => diffhash,
-                     "julia" => string(VERSION), "threads" => Threads.nthreads(), "host" => gethostname(),
-                     "slurm_job" => get(ENV, "SLURM_ARRAY_JOB_ID", get(ENV, "SLURM_JOB_ID", "")),
+                     "julia" => string(VERSION), "threads" => Threads.nthreads(),
+                     "host" => gethostname(),
+                     "slurm_job" =>
+                         get(ENV, "SLURM_ARRAY_JOB_ID", get(ENV, "SLURM_JOB_ID", "")),
                      "slurm_task" => get(ENV, "SLURM_ARRAY_TASK_ID", ""),
                      "date" => Libc.strftime("%Y-%m-%dT%H:%M:%S", time()))
 end
 
-function write_record(base::AbstractString; run = NamedTuple(), params = nothing, eos = nothing,
-                      opts = nothing, driver = NamedTuple(), start = NamedTuple(), outcome = NamedTuple(),
-                      config = nothing)
-    rec = Dict{String,Any}("run" => tomlval(run), "sim" => fields_table(params), "eos" => fields_table(eos),
-                           "settings" => settings_table(), "unused" => unused_settings(), "driver" => tomlval(driver),
-                           "start" => tomlval(start), "provenance" => provenance(), "outcome" => tomlval(outcome))
+function write_record(base::AbstractString; run=NamedTuple(), params=nothing, eos=nothing,
+                      opts=nothing, driver=NamedTuple(), start=NamedTuple(),
+                      outcome=NamedTuple(),
+                      config=nothing)
+    rec = Dict{String,Any}("run" => tomlval(run), "sim" => fields_table(params),
+                           "eos" => fields_table(eos),
+                           "settings" => settings_table(), "unused" => unused_settings(),
+                           "driver" => tomlval(driver),
+                           "start" => tomlval(start), "provenance" => provenance(),
+                           "outcome" => tomlval(outcome))
     opts === nothing || (rec["stochastic"] = fields_table(opts))
     config === nothing || (rec["config"] = tomlval(config))   # the driver's inputs, grouped (equilibrium.jl RunConfig)
-    open(io -> TOML.print(io, rec; sorted = true), base * ".toml.tmp", "w")
-    mv(base * ".toml.tmp", base * ".toml"; force = true)
+    open(io -> TOML.print(io, rec; sorted=true), base * ".toml.tmp", "w")
+    mv(base * ".toml.tmp", base * ".toml"; force=true)
     return base * ".toml"
 end

@@ -7,22 +7,26 @@
 # StochSPH.f.
 module StochSPH
 
-for f in ("settings", "sph", "celllist", "ideal", "pointwise", "positional", "renorm_split", "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
-          "measure", "start", "hmc", "monitor", "runinfo", "run")
+for f in
+    ("settings", "sph", "celllist", "ideal", "pointwise", "positional", "renorm_split",
+     "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
+     "measure", "start", "hmc", "monitor", "runinfo", "run")
     include(joinpath(@__DIR__, "$f.jl"))
 end
 
 # inputs
 export setting
 # the fluid
-export SimParams, Particle, AbstractEOS, ConstantCs2EOS, conformal_eos, pressure, cs2, Trel, srel, e_of_srel, trel_of_srel, eta_by_s,
+export SimParams, Particle, AbstractEOS, ConstantCs2EOS, conformal_eos, pressure, cs2, Trel,
+       srel, e_of_srel, trel_of_srel, eta_by_s,
        zeta_by_s, default_phys_dim, T_scale_gluon, minimum_image, kernel_W
 # geometry
 export CellList2D, rebuild_cell_list!
 # set-up
 export setup_ic, setup_gaussian, setup_shear_wave, update_state!, plot_slice
 # particle state
-export particle_volumes!, update_thermodynamics!, particle_energy, particle_entropy, entropy_of, eos_from_energy
+export particle_volumes!, update_thermodynamics!, particle_energy, particle_entropy,
+       entropy_of, eos_from_energy
 # ideal step
 export compute_dt, leapfrog_step!, LeapfrogFailure
 # stochastic step
@@ -32,15 +36,21 @@ export rng_stream, rng_streams, stream_seed, stream_list
 # deterministic viscous step
 export viscous_step!, generic_step!
 # the start
-export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!, start_streams, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!, hmc_measure!
+export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!,
+       start_streams, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!,
+       hmc_measure!
 # a run
-export RunState, strang_loop!, resume_run, checkpoint!, save_checkpoint, record_state!, run_series, write_run_h5
+export RunState, strang_loop!, resume_run, checkpoint!, save_checkpoint, record_state!,
+       run_series, write_run_h5
 # records
-export Recorder, ParticleRecorder, record!, box_wavevectors, write_equilibrium_h5, read_equilibrium, write_record, provenance
+export Recorder, ParticleRecorder, record!, box_wavevectors, write_equilibrium_h5,
+       read_equilibrium, write_record, provenance
 # analysis
-export shell_correlators, relspread, autocorr, binned_mean, fit_oscillator, srel0_of, energy_pressure, state_from_beta
+export shell_correlators, relspread, autocorr, binned_mean, fit_oscillator, srel0_of,
+       energy_pressure, state_from_beta
 # diagnostics
-export StepMonitor, report, print_summary, monitor_summary, observe_particles!, split_counts, reset_split_counts!, sscheme_counts,
+export StepMonitor, report, print_summary, monitor_summary, observe_particles!,
+       split_counts, reset_split_counts!, sscheme_counts,
        reset_sscheme_counts!, sscheme_faillog
 
 end

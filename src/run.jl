@@ -9,7 +9,8 @@
 #
 # Returns (params, ps, cl, cold), cold the totals of the lattice as set up (cold_totals).
 function setup_fluid(tgt, eos; h, ha, L, seed)
-    params, ps, cl, _ = setup_ic(h, ha, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L, lattice = :hex, seed = stream_seed(seed, :lattice))
+    params, ps, cl, _ = setup_ic(h, ha, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L,
+                                 lattice=:hex, seed=stream_seed(seed, :lattice))
     cold = cold_totals(ps, params, cl, eos)
     return params, ps, cl, cold
 end
@@ -19,51 +20,54 @@ end
 # sums.  A checkpoint is this struct, serialized (save_checkpoint, measure.jl); a run resumes from it bit-identically, with the
 # record windows (win, lqwin) and the monitor.
 mutable struct RunState
-    seed   :: Int
-    params :: SimParams
-    ps     :: Vector{Particle}
-    cl     :: CellList2D
-    rngs   :: Vector{Xoshiro}                 # the particles' random numbers
-    rng    :: Xoshiro                         # the sweep orders and shifts
-    dotm   :: Vector{SVector{2,Float64}}
-    rec    :: Recorder                        # the Fourier modes
-    prec   :: ParticleRecorder                # the pair observables
-    Ht     :: Vector{Float64}                 # H/H0 − 1 at the records
-    KE     :: Vector{Float64}                 # the momentum fluctuations / their equilibrium value
-    sspr   :: Vector{Float64}                 # rms s_a/s̄ − 1
-    Vspr   :: Vector{Float64}                 # rms V_a/V̄ − 1
-    acc_s  :: Vector{Float64}                 # per record window: acceptances and guard fractions of the stress and residual moves
-    acc_r  :: Vector{Float64}
-    grej_s :: Vector{Float64}
-    grej_r :: Vector{Float64}
-    vmax   :: Vector{Float64}                 # the largest particle speed
-    opts   :: StochOptions                    # the options of the stochastic step, fixed for the run (saved with the checkpoint)
-    unequal_volumes :: Bool                   # the volumes differ (the hmc start): KE about the mean flow V_a M̄ (record_state!)
-    lqs_mean :: Vector{Float64}               # with SPH_HASTINGS: mean and rms of ln q′/q of the proposals, per record window
-    lqs_rms  :: Vector{Float64}
-    lqr_mean :: Vector{Float64}
-    lqr_rms  :: Vector{Float64}
-    acc    :: Vector{Float64}                 # the mean acceptances (stress, residual) over the run
-    win    :: Vector{Float64}                 # the sums of the record window in progress
-    lqwin  :: Vector{Float64}
-    mon    :: StepMonitor
-    n      :: Int                             # the steps done
-    nsteps :: Int
-    dt     :: Float64
-    H0     :: Float64
-    V      :: Float64                         # the normalization of KE, 2(N − 1) V w T: the target state's w, T
-    w      :: Float64
-    T      :: Float64
-    Trel   :: Float64
-    wall   :: Float64                         # wall time so far (s)
-    guards :: NamedTuple
-    start  :: NamedTuple                      # the description of the start (the run record's [start])
-    ssref  :: Tuple{Float64,Float64}          # the reference state of the S-scheme's measure form
+    seed::Int
+    params::SimParams
+    ps::Vector{Particle}
+    cl::CellList2D
+    rngs::Vector{Xoshiro}                 # the particles' random numbers
+    rng::Xoshiro                         # the sweep orders and shifts
+    dotm::Vector{SVector{2,Float64}}
+    rec::Recorder                        # the Fourier modes
+    prec::ParticleRecorder                # the pair observables
+    Ht::Vector{Float64}                 # H/H0 − 1 at the records
+    KE::Vector{Float64}                 # the momentum fluctuations / their equilibrium value
+    sspr::Vector{Float64}                 # rms s_a/s̄ − 1
+    Vspr::Vector{Float64}                 # rms V_a/V̄ − 1
+    acc_s::Vector{Float64}                 # per record window: acceptances and guard fractions of the stress and residual moves
+    acc_r::Vector{Float64}
+    grej_s::Vector{Float64}
+    grej_r::Vector{Float64}
+    vmax::Vector{Float64}                 # the largest particle speed
+    opts::StochOptions                    # the options of the stochastic step, fixed for the run (saved with the checkpoint)
+    unequal_volumes::Bool                   # the volumes differ (the hmc start): KE about the mean flow V_a M̄ (record_state!)
+    lqs_mean::Vector{Float64}               # with SPH_HASTINGS: mean and rms of ln q′/q of the proposals, per record window
+    lqs_rms::Vector{Float64}
+    lqr_mean::Vector{Float64}
+    lqr_rms::Vector{Float64}
+    acc::Vector{Float64}                 # the mean acceptances (stress, residual) over the run
+    win::Vector{Float64}                 # the sums of the record window in progress
+    lqwin::Vector{Float64}
+    mon::StepMonitor
+    n::Int                             # the steps done
+    nsteps::Int
+    dt::Float64
+    H0::Float64
+    V::Float64                         # the normalization of KE, 2(N − 1) V w T: the target state's w, T
+    w::Float64
+    T::Float64
+    Trel::Float64
+    wall::Float64                         # wall time so far (s)
+    guards::NamedTuple
+    start::NamedTuple                      # the description of the start (the run record's [start])
+    ssref::Tuple{Float64,Float64}          # the reference state of the S-scheme's measure form
 end
-function RunState(seed, params, ps, cl, rngs, rng; opts, unequal_volumes, rec, prec, nsteps, dt, H0, V, w, T, Trel, start)
+function RunState(seed, params, ps, cl, rngs, rng; opts, unequal_volumes, rec, prec, nsteps,
+                  dt, H0, V, w, T, Trel, start)
     f() = Float64[]
-    return RunState(seed, params, ps, cl, rngs, rng, zeros(SVector{2,Float64}, params.N), rec, prec, f(), f(), f(), f(),
-                    f(), f(), f(), f(), f(), opts, unequal_volumes, f(), f(), f(), f(), zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
+    return RunState(seed, params, ps, cl, rngs, rng, zeros(SVector{2,Float64}, params.N),
+                    rec, prec, f(), f(), f(), f(),
+                    f(), f(), f(), f(), f(), opts, unequal_volumes, f(), f(), f(), f(),
+                    zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
                     0, nsteps, dt, H0, V, w, T, Trel, 0.0, guards(), start, (NaN, NaN))
 end
 
@@ -92,7 +96,8 @@ function resume_run(chk)
     check_resume_settings(replace(chk, r"\.chk$" => ".toml"))
     st isa RunState || error("$chk: not the checkpoint of a run (a RunState)")
     restore_guards!(st.guards)
-    check_split(st.params);  check_sscheme(st.params)
+    check_split(st.params)
+    check_sscheme(st.params)
     all(isfinite, st.ssref) && sscheme_reference!(st.ssref...)
     return st
 end
@@ -105,27 +110,37 @@ end
 # KE: with st.unequal_volumes (the hmc start) the fluctuation about the mean flow V_a M̄ of each particle, M̄ the mean momentum
 # density; otherwise about the mean momentum per particle.
 function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
-    (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st;  N = params.N
-    refresh && (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))
+    (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st
+    N = params.N
+    refresh && (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos))
     u = record!(st.prec, ps, n * dt; cl)                          # pair separation, Bragg peak, g(r), ψ6, N_k
     record!(st.rec, ps, n * dt, eos; u)                            # Fourier modes, direct sums (unwrapped u)
     push!(st.Ht, sum(q.H for q in ps) / H0 - 1)                    # the state is current
     SSCHEME && isnan(st.Ht[end]) &&
-        @printf("seed %d: a particle without a state at t = %.4f (sscheme_faillog: %d)\n", st.seed, n * dt, length(sscheme_faillog()))
+        @printf("seed %d: a particle without a state at t = %.4f (sscheme_faillog: %d)\n",
+                st.seed, n * dt, length(sscheme_faillog()))
     if st.unequal_volumes
         Md = sum(q.m for q in ps) / sum(q.V for q in ps)
-        push!(st.KE, sum((d = q.m - q.V * Md;  dot(d, d)) for q in ps) / (2 * (N - 1) * V * w * T))
+        push!(st.KE,
+              sum((d=q.m - q.V * Md; dot(d, d)) for q in ps) / (2 * (N - 1) * V * w * T))
     else
         mbar = sum(q.m for q in ps) / N
-        push!(st.KE, sum(dot(q.m - mbar, q.m - mbar) for q in ps) / (2 * (N - 1) * V * w * T))
+        push!(st.KE,
+              sum(dot(q.m - mbar, q.m - mbar) for q in ps) / (2 * (N - 1) * V * w * T))
     end
     push!(st.sspr, relspread(entropy_of(q) for q in ps))           # rms s_a/s̄ − 1
     push!(st.Vspr, relspread(q.V for q in ps))                     # rms V_a/V̄ − 1
-    push!(st.acc_s, win[1] / recn);  push!(st.acc_r, win[2] / recn)
-    push!(st.grej_s, win[3] / recn);  push!(st.grej_r, win[4] / recn);  win .= 0
+    push!(st.acc_s, win[1] / recn)
+    push!(st.acc_r, win[2] / recn)
+    push!(st.grej_s, win[3] / recn)
+    push!(st.grej_r, win[4] / recn)
+    win .= 0
     if st.opts.hastings
-        push!(st.lqs_mean, lqwin[1] / recn);  push!(st.lqs_rms, sqrt(lqwin[2] / recn))
-        push!(st.lqr_mean, lqwin[3] / recn);  push!(st.lqr_rms, sqrt(lqwin[4] / recn));  lqwin .= 0
+        push!(st.lqs_mean, lqwin[1] / recn)
+        push!(st.lqs_rms, sqrt(lqwin[2] / recn))
+        push!(st.lqr_mean, lqwin[3] / recn)
+        push!(st.lqr_rms, sqrt(lqwin[4] / recn))
+        lqwin .= 0
     end
     push!(st.vmax, maximum(norm(q.v) for q in ps))
     observe_particles!(st.mon, ps)
@@ -136,8 +151,8 @@ end
 function run_series(st::RunState)
     series = (; st.sspr, st.Vspr, st.acc_s, st.acc_r, st.grej_s, st.grej_r, st.vmax)
     if st.opts.hastings
-        hastings = (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
-                    hast_lq_resid_mean = st.lqr_mean, hast_lq_resid_rms = st.lqr_rms)
+        hastings = (hast_lq_stress_mean=st.lqs_mean, hast_lq_stress_rms=st.lqs_rms,
+                    hast_lq_resid_mean=st.lqr_mean, hast_lq_resid_rms=st.lqr_rms)
         series = merge(series, hastings)
     end
     return series
@@ -145,8 +160,9 @@ end
 
 # The .h5 of a run (write_equilibrium_h5, measure.jl): meta (the driver's metadata, the attributes), the Fourier modes, H, KE, the
 # pair observables and run_series.
-write_run_h5(path, st::RunState, meta) =
-    write_equilibrium_h5(path, meta, st.rec, st.Ht, st.KE; prec = st.prec, extra = run_series(st))
+write_run_h5(path, st::RunState, meta) = write_equilibrium_h5(path, meta, st.rec, st.Ht,
+                                                              st.KE; prec=st.prec,
+                                                              extra=run_series(st))
 
 # ── The Strang loop ──────────────────────────────────────────────────────────
 # S(Δt/2) [L(Δt) S(Δt)]… L(Δt) S(Δt/2): one stochastic step of length Δt between consecutive leapfrogs (the first half step is the
@@ -154,10 +170,12 @@ write_run_h5(path, st::RunState, meta) =
 #   the ideal step (unless noham); a LeapfrogFailure goes to failed(err, n) (hmc.jl, docs/focus_plan.tex Q11);
 #   the stochastic step with the options st.opts (unless visc is false), its acceptances summed into st.acc, st.win, st.lqwin and the monitor;
 #   record(st, n) every recn steps;  after(st, n) after each step: :stop ends the loop (returns :stopped).
-function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, record, after, failed)
+function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, record, after,
+                      failed)
     (; params, ps, cl, rngs, rng, dotm, nsteps, dt, acc, win, lqwin, mon, opts) = st
-    hast = visc && opts.hastings;  cache = StochCache()
-    for n in st.n+1:nsteps
+    hast = visc && opts.hastings
+    cache = StochCache()
+    for n in (st.n + 1):nsteps
         if !noham
             try
                 leapfrog_step!(ps, params, cl, dt, eos, dotm)
@@ -167,10 +185,12 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
             end
         end
         if visc
-            a = stochastic_step!(ps, params, cl, n == nsteps ? dt / 2 : dt, eos, opts; rng, rngs, flip=isodd(n), cache)
+            a = stochastic_step!(ps, params, cl, n == nsteps ? dt / 2 : dt, eos, opts; rng,
+                                 rngs, flip=isodd(n), cache)
             acc .+= (a.stress, a.resid) ./ nsteps
             win .+= (a.stress, a.resid, a.gstress, a.gresid)
-            hast && (lqwin .+= (a.lq_stress[1], a.lq_stress[2]^2, a.lq_resid[1], a.lq_resid[2]^2))
+            hast && (lqwin .+= (a.lq_stress[1], a.lq_stress[2]^2, a.lq_resid[1],
+                                a.lq_resid[2]^2))
             observe_step!(mon, a)
         end
         n % recn == 0 && record(st, n)

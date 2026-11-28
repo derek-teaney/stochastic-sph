@@ -7,10 +7,12 @@ using FFTW, BinningAnalysis, HDF5, Serialization
 # ── Recording ────────────────────────────────────────────────────────────────
 # Wave vectors of the periodic box with |k| h ≤ khmax, one of each ±k pair.
 function box_wavevectors(params::SimParams, khmax::Float64)
-    Lx, Ly = params.L;  h = params.h
-    nxm = floor(Int, khmax / h * Lx / 2π);  nym = floor(Int, khmax / h * Ly / 2π)
+    Lx, Ly = params.L
+    h = params.h
+    nxm = floor(Int, khmax / h * Lx / 2π)
+    nym = floor(Int, khmax / h * Ly / 2π)
     ks = SVector{2,Float64}[]
-    for nx in 0:nxm, ny in -nym:nym
+    for nx in 0:nxm, ny in (-nym):nym
         (nx == 0 && ny <= 0) && continue
         k = SVector(2π * nx / Lx, 2π * ny / Ly)
         norm(k) * h <= khmax && push!(ks, k)
@@ -22,54 +24,82 @@ end
 #   M_k = Σ_a m_a e^{−ik·x_a},  S_k = Σ_a s_a e^{−ik·x_a},  E_k = Σ_a e_a e^{−ik·x_a}
 # (E_k optional, it needs the particle energies).
 mutable struct Recorder
-    ks   :: Vector{SVector{2,Float64}}
-    t    :: Vector{Float64}
-    ML   :: Vector{Vector{ComplexF64}}     # k̂·M_k
-    MT   :: Vector{Vector{ComplexF64}}     # k̂ × M_k
-    S    :: Vector{Vector{ComplexF64}}
-    E    :: Vector{Vector{ComplexF64}}
-    energies :: Bool
+    ks::Vector{SVector{2,Float64}}
+    t::Vector{Float64}
+    ML::Vector{Vector{ComplexF64}}     # k̂·M_k
+    MT::Vector{Vector{ComplexF64}}     # k̂ × M_k
+    S::Vector{Vector{ComplexF64}}
+    E::Vector{Vector{ComplexF64}}
+    energies::Bool
     # displacements from the initial sites x0 (minimum image in the box L), if x0 is given:
     # u_k = Σ_a (x_a − x0_a) e^{−i k·x0_a}, split as for M.  Then M_k ≈ wV u̇_k.
-    UL   :: Vector{Vector{ComplexF64}}
-    UT   :: Vector{Vector{ComplexF64}}
-    x0   :: Vector{SVector{2,Float64}}
-    L    :: SVector{2,Float64}
+    UL::Vector{Vector{ComplexF64}}
+    UT::Vector{Vector{ComplexF64}}
+    x0::Vector{SVector{2,Float64}}
+    L::SVector{2,Float64}
 end
-Recorder(ks; energies = false, x0 = SVector{2,Float64}[], L = SVector(0.0, 0.0)) =
-    Recorder(ks, Float64[], [], [], [], [], energies, [], [], x0, L)
-Recorder(ks, t, ML, MT, S, E, energies) = Recorder(ks, t, ML, MT, S, E, energies, [], [], SVector{2,Float64}[], SVector(0.0, 0.0))
+Recorder(ks; energies=false, x0=SVector{2,Float64}[], L=SVector(0.0, 0.0)) = Recorder(ks,
+                                                                                      Float64[],
+                                                                                      [],
+                                                                                      [],
+                                                                                      [],
+                                                                                      [],
+                                                                                      energies,
+                                                                                      [],
+                                                                                      [],
+                                                                                      x0, L)
+Recorder(ks, t, ML, MT, S, E, energies) = Recorder(ks, t, ML, MT, S, E, energies, [], [],
+                                                   SVector{2,Float64}[], SVector(0.0, 0.0))
 
 function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::AbstractEOS;
-                 u::Union{Nothing,Vector{SVector{2,Float64}}} = nothing)
+                 u::Union{Nothing,Vector{SVector{2,Float64}}}=nothing)
     nk = length(rec.ks)
-    ML = zeros(ComplexF64, nk);  MT = zeros(ComplexF64, nk);  S = zeros(ComplexF64, nk)
-    E  = zeros(ComplexF64, rec.energies ? nk : 0)
+    ML = zeros(ComplexF64, nk)
+    MT = zeros(ComplexF64, nk)
+    S = zeros(ComplexF64, nk)
+    E = zeros(ComplexF64, rec.energies ? nk : 0)
     ea = rec.energies ? [particle_energy(pa, eos) for pa in particles] : Float64[]
     disp = !isempty(rec.x0)
     if disp
-        UL = zeros(ComplexF64, nk);  UT = zeros(ComplexF64, nk)
+        UL = zeros(ComplexF64, nk)
+        UT = zeros(ComplexF64, nk)
         # displacements: unwrapped ones if given (ParticleRecorder), else by minimum image
-        u === nothing && (u = [minimum_image(pa.x - rec.x0[a], rec.L) for (a, pa) in enumerate(particles)])
+        u === nothing && (u = [minimum_image(pa.x - rec.x0[a], rec.L)
+                               for (a, pa) in enumerate(particles)])
         Threads.@threads for i in 1:nk
-            k = rec.ks[i];  kh = k / norm(k);  U = zero(SVector{2,ComplexF64})
-            for a in eachindex(u);  U += u[a] * cis(-dot(k, rec.x0[a]));  end
-            UL[i] = kh[1] * U[1] + kh[2] * U[2];  UT[i] = kh[1] * U[2] - kh[2] * U[1]
+            k = rec.ks[i]
+            kh = k / norm(k)
+            U = zero(SVector{2,ComplexF64})
+            for a in eachindex(u)
+                U += u[a] * cis(-dot(k, rec.x0[a]))
+            end
+            UL[i] = kh[1] * U[1] + kh[2] * U[2]
+            UT[i] = kh[1] * U[2] - kh[2] * U[1]
         end
-        push!(rec.UL, UL);  push!(rec.UT, UT)
+        push!(rec.UL, UL)
+        push!(rec.UT, UT)
     end
     Threads.@threads for i in 1:nk
-        k = rec.ks[i];  kh = k / norm(k)
-        M = zero(SVector{2,ComplexF64});  s = 0.0im;  en = 0.0im
+        k = rec.ks[i]
+        kh = k / norm(k)
+        M = zero(SVector{2,ComplexF64})
+        s = 0.0im
+        en = 0.0im
         for (a, pa) in enumerate(particles)
             ph = cis(-dot(k, pa.x))
-            M += pa.m * ph;  s += entropy_of(pa) * ph
+            M += pa.m * ph
+            s += entropy_of(pa) * ph
             rec.energies && (en += ea[a] * ph)
         end
-        ML[i] = kh[1] * M[1] + kh[2] * M[2];  MT[i] = kh[1] * M[2] - kh[2] * M[1];  S[i] = s
+        ML[i] = kh[1] * M[1] + kh[2] * M[2]
+        MT[i] = kh[1] * M[2] - kh[2] * M[1]
+        S[i] = s
         rec.energies && (E[i] = en)
     end
-    push!(rec.t, t);  push!(rec.ML, ML);  push!(rec.MT, MT);  push!(rec.S, S)
+    push!(rec.t, t)
+    push!(rec.ML, ML)
+    push!(rec.MT, MT)
+    push!(rec.S, S)
     rec.energies && push!(rec.E, E)
     return rec
 end
@@ -85,55 +115,65 @@ end
 # over the shortest reciprocal-lattice vectors b of the starting arrangement (box wave vectors
 # with |k| ≈ 4π/(√3 a) and |Σ_a e^{−ik·x_a}|/N > 0.5 at t = 0; none for a random start).
 mutable struct ParticleRecorder
-    L     :: SVector{2,Float64}
-    x0    :: Vector{SVector{2,Float64}}
-    xu    :: Vector{SVector{2,Float64}}       # unwrapped positions
-    xprev :: Vector{SVector{2,Float64}}
-    rs    :: Vector{Float64}                  # pair distances / a
-    pairs :: Vector{Vector{Tuple{Int,Int}}}
-    bs    :: Vector{SVector{2,Float64}}
-    t     :: Vector{Float64}
-    D2    :: Vector{Vector{Float64}}
-    MSD   :: Vector{Float64}
-    B     :: Vector{Float64}
-    Fs    :: Vector{Float64}
+    L::SVector{2,Float64}
+    x0::Vector{SVector{2,Float64}}
+    xu::Vector{SVector{2,Float64}}       # unwrapped positions
+    xprev::Vector{SVector{2,Float64}}
+    rs::Vector{Float64}                  # pair distances / a
+    pairs::Vector{Vector{Tuple{Int,Int}}}
+    bs::Vector{SVector{2,Float64}}
+    t::Vector{Float64}
+    D2::Vector{Vector{Float64}}
+    MSD::Vector{Float64}
+    B::Vector{Float64}
+    Fs::Vector{Float64}
     # pair observables (docs/equilibrium_positions.tex, stage 1); empty without a cell list
-    h     :: Float64                          # pairs within 2h (the neighbour list)
-    dr    :: Float64                          # bin width of g(r), a/20
-    nbin  :: Int
-    ks    :: Vector{SVector{2,Float64}}       # wave vectors of N_k (those of the correlators)
-    g     :: Vector{Vector{Float64}}          # g(r); g_par: bonds closer to x (the flow), g_perp: closer to y
-    gpar  :: Vector{Vector{Float64}}          #   (deprecated: kept for the runs that recorded them; use the harmonics gn)
-    gperp :: Vector{Vector{Float64}}
-    psi6  :: Vector{Float64}                  # |Σ_a q_a|/N, q_a = (1/6) Σ_{6 nearest} e^{6iθ_ab}: global bond order
-    psi6loc :: Vector{Float64}                # Σ_a |q_a|/N: local bond order
-    Nk    :: Vector{Vector{ComplexF64}}       # N_k = Σ_a e^{−ik·x_a};  S(k) = |N_k|²/N
-    pair0 :: Any                              # the pair observables of the starting positions (t = 0)
+    h::Float64                          # pairs within 2h (the neighbour list)
+    dr::Float64                          # bin width of g(r), a/20
+    nbin::Int
+    ks::Vector{SVector{2,Float64}}       # wave vectors of N_k (those of the correlators)
+    g::Vector{Vector{Float64}}          # g(r); g_par: bonds closer to x (the flow), g_perp: closer to y
+    gpar::Vector{Vector{Float64}}          #   (deprecated: kept for the runs that recorded them; use the harmonics gn)
+    gperp::Vector{Vector{Float64}}
+    psi6::Vector{Float64}                  # |Σ_a q_a|/N, q_a = (1/6) Σ_{6 nearest} e^{6iθ_ab}: global bond order
+    psi6loc::Vector{Float64}                # Σ_a |q_a|/N: local bond order
+    Nk::Vector{Vector{ComplexF64}}       # N_k = Σ_a e^{−ik·x_a};  S(k) = |N_k|²/N
+    pair0::Any                              # the pair observables of the starting positions (t = 0)
     # angular harmonics of g(r, φ) = g(r) + 2 Σ_n g_n(r) cos nφ, φ the angle of the bond to x
     # (the flow): g_n for n = 2, 4, 6 (odd n vanish: every pair is counted both ways)
-    gn    :: Vector{Matrix{Float64}}          # one nbin × 3 matrix per record, columns n = 2, 4, 6
+    gn::Vector{Matrix{Float64}}          # one nbin × 3 matrix per record, columns n = 2, 4, 6
 end
 
-function ParticleRecorder(particles::Vector{Particle}, params; rs = (1.0, 2.0, 4.0, 8.0),
-                          ks = SVector{2,Float64}[], cl = nothing)
-    x0 = [pa.x for pa in particles];  N = length(x0);  a = params.a;  L = params.L
+function ParticleRecorder(particles::Vector{Particle}, params; rs=(1.0, 2.0, 4.0, 8.0),
+                          ks=SVector{2,Float64}[], cl=nothing)
+    x0 = [pa.x for pa in particles]
+    N = length(x0)
+    a = params.a
+    L = params.L
     pairs = [Tuple{Int,Int}[] for _ in rs]
-    for i in 1:N, j in i+1:N
+    for i in 1:N, j in (i + 1):N
         d = norm(minimum_image(x0[j] - x0[i], L)) / a
-        for (c, r) in enumerate(rs);  abs(d - r) < 0.05 && push!(pairs[c], (i, j));  end
+        for (c, r) in enumerate(rs)
+            abs(d - r) < 0.05 && push!(pairs[c], (i, j))
+        end
     end
-    bmag = 4π / (sqrt(3) * a);  bs = SVector{2,Float64}[]
-    nxm = ceil(Int, 1.2bmag * L[1] / 2π);  nym = ceil(Int, 1.2bmag * L[2] / 2π)
-    for nx in -nxm:nxm, ny in -nym:nym
+    bmag = 4π / (sqrt(3) * a)
+    bs = SVector{2,Float64}[]
+    nxm = ceil(Int, 1.2bmag * L[1] / 2π)
+    nym = ceil(Int, 1.2bmag * L[2] / 2π)
+    for nx in (-nxm):nxm, ny in (-nym):nym
         k = SVector(2π * nx / L[1], 2π * ny / L[2])
         abs(norm(k) / bmag - 1) < 0.1 || continue
         abs(sum(cis(-dot(k, x)) for x in x0)) / N > 0.5 && push!(bs, k)
     end
-    dr = a / 20;  nbin = round(Int, 2params.h / dr)
+    dr = a / 20
+    nbin = round(Int, 2params.h / dr)
     pr = ParticleRecorder(L, x0, copy(x0), copy(x0), collect(Float64, rs), pairs, bs,
                           Float64[], Vector{Float64}[], Float64[], Float64[], Float64[],
-                          params.h, dr, nbin, collect(ks), Vector{Float64}[], Vector{Float64}[], Vector{Float64}[],
-                          Float64[], Float64[], Vector{ComplexF64}[], nothing, Matrix{Float64}[])
+                          params.h, dr, nbin, collect(ks), Vector{Float64}[],
+                          Vector{Float64}[], Vector{Float64}[],
+                          Float64[], Float64[], Vector{ComplexF64}[], nothing,
+                          Matrix{Float64}[])
     cl === nothing || (pr.pair0 = pair_observables(pr, particles, cl))
     return pr
 end
@@ -150,63 +190,99 @@ end
 # The cell list must be current.
 function pair_observables(pr::ParticleRecorder, particles::Vector{Particle}, cl::CellList2D)
     nl = neighbor_list!(cl, particles, pr.h)
-    N = length(particles);  L = pr.L;  n0 = N / (L[1] * L[2]);  dr = pr.dr;  nb = pr.nbin
-    g = zeros(nb);  gp = zeros(nb);  gq = zeros(nb);  gh = zeros(nb, 3);  q = Vector{ComplexF64}(undef, N)
-    d = Float64[];  θ = Float64[]
+    N = length(particles)
+    L = pr.L
+    n0 = N / (L[1] * L[2])
+    dr = pr.dr
+    nb = pr.nbin
+    g = zeros(nb)
+    gp = zeros(nb)
+    gq = zeros(nb)
+    gh = zeros(nb, 3)
+    q = Vector{ComplexF64}(undef, N)
+    d = Float64[]
+    θ = Float64[]
     for a in 1:N
-        empty!(d);  empty!(θ)
+        empty!(d)
+        empty!(θ)
         for b in neighbors(nl, a)
             b == a && continue
-            r = minimum_image(particles[b].x - particles[a].x, L);  rm = norm(r)
+            r = minimum_image(particles[b].x - particles[a].x, L)
+            rm = norm(r)
             k = floor(Int, rm / dr) + 1
             φ = atan(r[2], r[1])
             if k <= nb
                 g[k] += 1
                 abs(r[1]) > abs(r[2]) ? (gp[k] += 1) : (gq[k] += 1)
-                gh[k, 1] += cos(2φ);  gh[k, 2] += cos(4φ);  gh[k, 3] += cos(6φ)
+                gh[k, 1] += cos(2φ)
+                gh[k, 2] += cos(4φ)
+                gh[k, 3] += cos(6φ)
             end
-            push!(d, rm);  push!(θ, φ)
+            push!(d, rm)
+            push!(θ, φ)
         end
         nn = min(6, length(d))
         q[a] = nn == 0 ? 0.0im : sum(cis(6θ[i]) for i in partialsortperm(d, 1:nn)) / nn
     end
     for k in 1:nb
         shell = π * ((k * dr)^2 - ((k - 1) * dr)^2) * N * n0
-        g[k] /= shell;  gp[k] /= shell / 2;  gq[k] /= shell / 2;  gh[k, :] ./= shell
+        g[k] /= shell
+        gp[k] /= shell / 2
+        gq[k] /= shell / 2
+        gh[k, :] ./= shell
     end
     Nk = zeros(ComplexF64, length(pr.ks))
     Threads.@threads for i in eachindex(pr.ks)
-        k = pr.ks[i];  z = 0.0im
-        for pa in particles;  z += cis(-dot(k, pa.x));  end
+        k = pr.ks[i]
+        z = 0.0im
+        for pa in particles
+            z += cis(-dot(k, pa.x))
+        end
         Nk[i] = z
     end
-    return (g = g, gpar = gp, gperp = gq, gn = gh, psi6 = abs(sum(q)) / N, psi6loc = sum(abs, q) / N, Nk = Nk)
+    return (g=g, gpar=gp, gperp=gq, gn=gh, psi6=abs(sum(q)) / N, psi6loc=sum(abs, q) / N,
+            Nk=Nk)
 end
 
 # current displacements (unwrapped, mean drift removed); record! accumulates them
 function displacements(pr::ParticleRecorder)
-    u = pr.xu .- pr.x0;  ū = sum(u) / length(u)
+    u = pr.xu .- pr.x0
+    ū = sum(u) / length(u)
     return [v - ū for v in u]
 end
 
-function record!(pr::ParticleRecorder, particles::Vector{Particle}, t::Float64; cl = nothing)
+function record!(pr::ParticleRecorder, particles::Vector{Particle}, t::Float64; cl=nothing)
     for (a, pa) in enumerate(particles)
-        pr.xu[a] += minimum_image(pa.x - pr.xprev[a], pr.L);  pr.xprev[a] = pa.x
+        pr.xu[a] += minimum_image(pa.x - pr.xprev[a], pr.L)
+        pr.xprev[a] = pa.x
     end
-    u = displacements(pr);  N = length(u)
+    u = displacements(pr)
+    N = length(u)
     push!(pr.t, t)
-    push!(pr.D2, [isempty(P) ? NaN : sum(sum(abs2, u[i] - u[j]) for (i, j) in P) / length(P) for P in pr.pairs])
+    push!(pr.D2,
+          [isempty(P) ? NaN : sum(sum(abs2, u[i] - u[j]) for (i, j) in P) / length(P)
+           for P in pr.pairs])
     push!(pr.MSD, sum(sum(abs2, v) for v in u) / N)
     if isempty(pr.bs)
-        push!(pr.B, NaN);  push!(pr.Fs, NaN)
+        push!(pr.B, NaN)
+        push!(pr.Fs, NaN)
     else
-        push!(pr.B, sum(abs2(sum(cis(-dot(b, pa.x)) for pa in particles)) for b in pr.bs) / (length(pr.bs) * N^2))
-        push!(pr.Fs, sum(real(sum(cis(-dot(b, v)) for v in u)) for b in pr.bs) / (length(pr.bs) * N))
+        push!(pr.B,
+              sum(abs2(sum(cis(-dot(b, pa.x)) for pa in particles)) for b in pr.bs) /
+              (length(pr.bs) * N^2))
+        push!(pr.Fs,
+              sum(real(sum(cis(-dot(b, v)) for v in u)) for b in pr.bs) /
+              (length(pr.bs) * N))
     end
     if cl !== nothing
         po = pair_observables(pr, particles, cl)
-        push!(pr.g, po.g);  push!(pr.gpar, po.gpar);  push!(pr.gperp, po.gperp)
-        push!(pr.psi6, po.psi6);  push!(pr.psi6loc, po.psi6loc);  push!(pr.Nk, po.Nk);  push!(pr.gn, po.gn)
+        push!(pr.g, po.g)
+        push!(pr.gpar, po.gpar)
+        push!(pr.gperp, po.gperp)
+        push!(pr.psi6, po.psi6)
+        push!(pr.psi6loc, po.psi6loc)
+        push!(pr.Nk, po.Nk)
+        push!(pr.gn, po.gn)
     end
     return u
 end
@@ -215,7 +291,8 @@ end
 # C(τ) = ⟨x(t+τ) x*(t)⟩_t for one complex time series, lags 0..maxlag (records), by FFT
 # (zero-padded, so no wrap-around); real part (the imaginary part averages out).
 function autocorr(x::Vector{ComplexF64}, maxlag::Int)
-    n = length(x);  nf = nextpow(2, 2n)
+    n = length(x)
+    nf = nextpow(2, 2n)
     X = fft(vcat(x, zeros(ComplexF64, nf - n)))
     c = ifft(abs2.(X))                                   # c[τ+1] = Σ_t x(t+τ) x*(t)
     return [real(c[τ+1]) / (n - τ) for τ in 0:maxlag]
@@ -230,11 +307,13 @@ end
 
 # Correlators of one recorder, grouped in shells of equal |k| (all k of the same
 # length averaged).  field ∈ (:MT, :ML, :S).  Returns (kshell, lags in time, C[shell, lag]).
-function shell_correlators(rec::Recorder, field::Symbol; t0 = 0.0, maxlag_t = 5.0)
-    i0 = findfirst(>=(t0), rec.t);  dtr = rec.t[2] - rec.t[1]
+function shell_correlators(rec::Recorder, field::Symbol; t0=0.0, maxlag_t=5.0)
+    i0 = findfirst(>=(t0), rec.t)
+    dtr = rec.t[2] - rec.t[1]
     maxlag = min(round(Int, maxlag_t / dtr), length(rec.t) - i0 - 1)
     data = getfield(rec, field)
-    kn = norm.(rec.ks);  shells = sort(unique(round.(kn; digits=8)))
+    kn = norm.(rec.ks)
+    shells = sort(unique(round.(kn; digits=8)))
     C = zeros(length(shells), maxlag + 1)
     for (j, kv) in enumerate(shells)
         idx = findall(k -> abs(k - kv) < 1e-6, kn)
@@ -255,9 +334,11 @@ end
 function oscillator_corr(τ, γ, ω0)
     d = ω0^2 - γ^2
     if d > 1e-14
-        ω = sqrt(d);  return @. exp(-γ * τ) * (cos(ω * τ) - (γ / ω) * sin(ω * τ))
+        ω = sqrt(d)
+        return @. exp(-γ * τ) * (cos(ω * τ) - (γ / ω) * sin(ω * τ))
     elseif d < -1e-14
-        κ = sqrt(-d);  return @. exp(-γ * τ) * (cosh(κ * τ) - (γ / κ) * sinh(κ * τ))
+        κ = sqrt(-d)
+        return @. exp(-γ * τ) * (cosh(κ * τ) - (γ / κ) * sinh(κ * τ))
     else
         return @. exp(-γ * τ) * (1 - γ * τ)
     end
@@ -265,18 +346,22 @@ end
 
 # Least-squares fit of A·oscillator_corr(τ, γ, ω0) to C(τ): coarse grid, then a fine grid
 # around the best point; A is linear.  Returns (A, γ, ω0).
-function fit_oscillator(τ, C; γmax = 0.4, ω0max = 0.6, n = 120)
+function fit_oscillator(τ, C; γmax=0.4, ω0max=0.6, n=120)
     best = (Inf, 0.0, 0.0, 0.0)
     function scan(γs, ωs)
         for γ in γs, ω0 in ωs
-            f = oscillator_corr(τ, γ, ω0);  ff = dot(f, f);  ff > 0 || continue
-            A = dot(f, C) / ff;  r = sum(abs2, C .- A .* f)
+            f = oscillator_corr(τ, γ, ω0)
+            ff = dot(f, f)
+            ff > 0 || continue
+            A = dot(f, C) / ff
+            r = sum(abs2, C .- A .* f)
             r < best[1] && (best = (r, A, γ, ω0))
         end
     end
-    scan(range(0, γmax, length = n), range(0, ω0max, length = n))
+    scan(range(0, γmax; length=n), range(0, ω0max; length=n))
     dγ, dω = γmax / n, ω0max / n
-    scan(range(max(best[3] - 2dγ, 0), best[3] + 2dγ, length = 41), range(max(best[4] - 2dω, 0), best[4] + 2dω, length = 41))
+    scan(range(max(best[3] - 2dγ, 0), best[3] + 2dγ; length=41),
+         range(max(best[4] - 2dω, 0), best[4] + 2dω; length=41))
     return best[2], best[3], best[4]
 end
 
@@ -289,55 +374,79 @@ end
 # The file is written to path.tmp and renamed, so a reader (or a run killed while
 # writing) never sees a half-written file.
 function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recorder,
-                              H::Vector{Float64}, KE::Vector{Float64}; prec = nothing, extra = NamedTuple())
+                              H::Vector{Float64}, KE::Vector{Float64}; prec=nothing,
+                              extra=NamedTuple())
     nk = length(rec.ks)
     stack(v) = isempty(v) ? zeros(ComplexF64, nk, 0) : reduce(hcat, v)
     tmp = path * ".tmp"
     h5open(tmp, "w") do f
-        f["ks"] = reduce(hcat, Vector.(rec.ks));  f["t"] = rec.t
-        f["ML"] = stack(rec.ML);  f["MT"] = stack(rec.MT);  f["S"] = stack(rec.S)
+        f["ks"] = reduce(hcat, Vector.(rec.ks))
+        f["t"] = rec.t
+        f["ML"] = stack(rec.ML)
+        f["MT"] = stack(rec.MT)
+        f["S"] = stack(rec.S)
         rec.energies && (f["E"] = stack(rec.E))
-        isempty(rec.UT) || (f["UL"] = stack(rec.UL);  f["UT"] = stack(rec.UT))
-        f["H"] = H;  f["KE"] = KE
-        for (k, v) in pairs(extra);  f[string(k)] = v;  end            # further time series
+        isempty(rec.UT) || (f["UL"]=stack(rec.UL); f["UT"]=stack(rec.UT))
+        f["H"] = H
+        f["KE"] = KE
+        for (k, v) in pairs(extra)
+            f[string(k)] = v
+        end            # further time series
         if prec !== nothing && !isempty(prec.t)
-            f["part_t"] = prec.t;  f["part_rs"] = prec.rs;  f["part_D2"] = reduce(hcat, prec.D2)
-            f["part_MSD"] = prec.MSD;  f["part_B"] = prec.B;  f["part_Fs"] = prec.Fs
-            f["part_npairs"] = length.(prec.pairs);  f["part_nbragg"] = length(prec.bs)
+            f["part_t"] = prec.t
+            f["part_rs"] = prec.rs
+            f["part_D2"] = reduce(hcat, prec.D2)
+            f["part_MSD"] = prec.MSD
+            f["part_B"] = prec.B
+            f["part_Fs"] = prec.Fs
+            f["part_npairs"] = length.(prec.pairs)
+            f["part_nbragg"] = length(prec.bs)
             if !isempty(prec.g)                       # pair observables (equilibrium_positions.tex)
                 f["part_rbins"] = collect(0:prec.nbin) .* prec.dr
-                f["part_g"] = reduce(hcat, prec.g);  f["part_gpar"] = reduce(hcat, prec.gpar);  f["part_gperp"] = reduce(hcat, prec.gperp)
-                f["part_psi6"] = prec.psi6;  f["part_psi6loc"] = prec.psi6loc
+                f["part_g"] = reduce(hcat, prec.g)
+                f["part_gpar"] = reduce(hcat, prec.gpar)
+                f["part_gperp"] = reduce(hcat, prec.gperp)
+                f["part_psi6"] = prec.psi6
+                f["part_psi6loc"] = prec.psi6loc
                 if !isempty(prec.gn)                  # g_n(r, t): nbin × nt for n = 2, 4, 6
                     f["part_g2"] = reduce(hcat, [G[:, 1] for G in prec.gn])
                     f["part_g4"] = reduce(hcat, [G[:, 2] for G in prec.gn])
                     f["part_g6"] = reduce(hcat, [G[:, 3] for G in prec.gn])
                 end
-                isempty(prec.ks) || (f["part_ks"] = reduce(hcat, Vector.(prec.ks));  f["part_Nk"] = reduce(hcat, prec.Nk))
+                isempty(prec.ks) || (f["part_ks"]=reduce(hcat, Vector.(prec.ks));
+                 f["part_Nk"]=reduce(hcat, prec.Nk))
             end
             if prec.pair0 !== nothing
                 p0 = prec.pair0
-                f["part_g0"] = p0.g;  f["part_gpar0"] = p0.gpar;  f["part_gperp0"] = p0.gperp
-                f["part_psi60"] = p0.psi6;  f["part_psi6loc0"] = p0.psi6loc
-                f["part_g2_0"] = p0.gn[:, 1];  f["part_g4_0"] = p0.gn[:, 2];  f["part_g6_0"] = p0.gn[:, 3]
+                f["part_g0"] = p0.g
+                f["part_gpar0"] = p0.gpar
+                f["part_gperp0"] = p0.gperp
+                f["part_psi60"] = p0.psi6
+                f["part_psi6loc0"] = p0.psi6loc
+                f["part_g2_0"] = p0.gn[:, 1]
+                f["part_g4_0"] = p0.gn[:, 2]
+                f["part_g6_0"] = p0.gn[:, 3]
                 isempty(p0.Nk) || (f["part_Nk0"] = p0.Nk)
             end
         end
         at = attributes(f)
         for (k, v) in pairs(meta)
             if v isa NamedTuple
-                for (k2, v2) in pairs(v);  at["$(k)_$(k2)"] = v2;  end
+                for (k2, v2) in pairs(v)
+                    at["$(k)_$(k2)"] = v2
+                end
             else
                 at[string(k)] = v isa AbstractVector ? collect(v) : v
             end
         end
     end
-    mv(tmp, path; force = true)
+    mv(tmp, path; force=true)
     return path
 end
 
 # The relative rms spread of a collection, sqrt(mean((x/x̄ − 1)²)).
-relspread(it) = (v = collect(it); m = sum(v) / length(v); sqrt(sum(abs2, v ./ m .- 1) / length(v)))
+relspread(it) = (v=collect(it); m=sum(v) / length(v);
+                 sqrt(sum(abs2, v ./ m .- 1) / length(v)))
 
 # ── Checkpoints ──────────────────────────────────────────────────────────────
 # The complete state of a run (any NamedTuple: particles with all their fields, the cell
@@ -352,8 +461,8 @@ relspread(it) = (v = collect(it); m = sum(v) / length(v); sqrt(sum(abs2, v ./ m 
 const CHECKPOINT_HEADER = "StochSPH checkpoint 2\n"     # 2: RunState with opts and unequal_volumes (2026-11-28)
 function save_checkpoint(path::AbstractString, state)
     tmp = path * ".tmp"
-    open(io -> (write(io, CHECKPOINT_HEADER);  serialize(io, state)), tmp, "w")
-    mv(tmp, path; force = true)
+    open(io -> (write(io, CHECKPOINT_HEADER); serialize(io, state)), tmp, "w")
+    mv(tmp, path; force=true)
     return path
 end
 function load_checkpoint(path::AbstractString)
@@ -377,19 +486,24 @@ function read_equilibrium(path::AbstractString)
         at = attributes(f)
         meta = NamedTuple(Symbol(k) => read(at[k]) for k in keys(at))
         ks = [SVector{2,Float64}(c) for c in eachcol(read(f["ks"]))]
-        cols(name) = haskey(f, name) ? [Vector(c) for c in eachcol(read(f[name]))] : Vector{ComplexF64}[]
-        rec = Recorder(ks, read(f["t"]), cols("ML"), cols("MT"), cols("S"), cols("E"), haskey(f, "E"),
+        cols(name) = haskey(f, name) ? [Vector(c) for c in eachcol(read(f[name]))] :
+                     Vector{ComplexF64}[]
+        rec = Recorder(ks, read(f["t"]), cols("ML"), cols("MT"), cols("S"), cols("E"),
+                       haskey(f, "E"),
                        cols("UL"), cols("UT"), SVector{2,Float64}[], SVector(0.0, 0.0))
         rd(name) = haskey(f, name) ? read(f[name]) : nothing
-        part = haskey(f, "part_t") ? (t = read(f["part_t"]), rs = read(f["part_rs"]), D2 = read(f["part_D2"]),
-                                      MSD = read(f["part_MSD"]), B = read(f["part_B"]), Fs = read(f["part_Fs"]),
-                                      rbins = rd("part_rbins"), g = rd("part_g"), gpar = rd("part_gpar"), gperp = rd("part_gperp"),
-                                      psi6 = rd("part_psi6"), psi6loc = rd("part_psi6loc"), ks = rd("part_ks"), Nk = rd("part_Nk"),
-                                      g0 = rd("part_g0"), gpar0 = rd("part_gpar0"), gperp0 = rd("part_gperp0"),
-                                      psi60 = rd("part_psi60"), psi6loc0 = rd("part_psi6loc0"), Nk0 = rd("part_Nk0"),
-                                      g2 = rd("part_g2"), g4 = rd("part_g4"), g6 = rd("part_g6"),
-                                      g2_0 = rd("part_g2_0"), g4_0 = rd("part_g4_0"), g6_0 = rd("part_g6_0")) : nothing
-        return (meta = meta, rec = rec, H = read(f["H"]), KE = read(f["KE"]), part = part)
+        part = haskey(f, "part_t") ?
+               (t=read(f["part_t"]), rs=read(f["part_rs"]), D2=read(f["part_D2"]),
+                MSD=read(f["part_MSD"]), B=read(f["part_B"]), Fs=read(f["part_Fs"]),
+                rbins=rd("part_rbins"), g=rd("part_g"), gpar=rd("part_gpar"),
+                gperp=rd("part_gperp"),
+                psi6=rd("part_psi6"), psi6loc=rd("part_psi6loc"), ks=rd("part_ks"),
+                Nk=rd("part_Nk"),
+                g0=rd("part_g0"), gpar0=rd("part_gpar0"), gperp0=rd("part_gperp0"),
+                psi60=rd("part_psi60"), psi6loc0=rd("part_psi6loc0"), Nk0=rd("part_Nk0"),
+                g2=rd("part_g2"), g4=rd("part_g4"), g6=rd("part_g6"),
+                g2_0=rd("part_g2_0"), g4_0=rd("part_g4_0"), g6_0=rd("part_g6_0")) : nothing
+        return (meta=meta, rec=rec, H=read(f["H"]), KE=read(f["KE"]), part=part)
     end
 end
 
@@ -404,11 +518,15 @@ end
 #
 # Smooths and solves the state first.  Returns per unit area (E, P, Pkin, Pvir) and the
 # shear-stress components of the sum, (Sxy, (Sxx − Syy)/2), for the record.
-function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::CellList2D, eos::AbstractEOS)
-    particle_volumes!(particles, params, cl);  update_thermodynamics!(particles, eos)
+function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
+                         eos::AbstractEOS)
+    particle_volumes!(particles, params, cl)
+    update_thermodynamics!(particles, eos)
     nl = neighbor_list!(cl, particles, params.h)
     n = length(particles)
-    ea = zeros(n);  kin = zeros(SMatrix{2,2,Float64}, n);  vir = zeros(SMatrix{2,2,Float64}, n)
+    ea = zeros(n)
+    kin = zeros(SMatrix{2,2,Float64}, n)
+    vir = zeros(SMatrix{2,2,Float64}, n)
     Threads.@threads for a in 1:n
         pa = particles[a]
         ea[a] = particle_energy(pa, eos)
@@ -427,9 +545,11 @@ function energy_pressure(particles::Vector{Particle}, params::SimParams, cl::Cel
         vir[a] = PV2 * Q
     end
     A = prod(params.L)
-    K = sum(kin) / A;  Vr = sum(vir) / A
-    Pkin = (K[1, 1] + K[2, 2]) / 2;  Pvir = (Vr[1, 1] + Vr[2, 2]) / 2
+    K = sum(kin) / A
+    Vr = sum(vir) / A
+    Pkin = (K[1, 1] + K[2, 2]) / 2
+    Pvir = (Vr[1, 1] + Vr[2, 2]) / 2
     St = K + Vr
-    return (E = sum(ea) / A, P = Pkin + Pvir, Pkin = Pkin, Pvir = Pvir,
-            Sxy = (St[1, 2] + St[2, 1]) / 2, Sxxyy = (St[1, 1] - St[2, 2]) / 2)
+    return (E=sum(ea) / A, P=Pkin + Pvir, Pkin=Pkin, Pvir=Pvir,
+            Sxy=(St[1, 2] + St[2, 1]) / 2, Sxxyy=(St[1, 1] - St[2, 2]) / 2)
 end

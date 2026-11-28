@@ -6,7 +6,8 @@
 ENV["SPH_RENORM"] = "sscheme"
 haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
 using StaticArrays, LinearAlgebra, Printf, Random
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
+using .StochSPH
 const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
@@ -14,16 +15,24 @@ check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
 
 println("N3 (ii): the Jacobian determinant of the ideal step at fixed labels (form $(StochSPH.SS_FORM))")
 for c2 in CS2S
-    global eos = ConstantCs2EOS(cs2_val = c2, η_by_s = 0.2)
-    h = 0.033;  S0 = 16 / (sqrt(3) / 2 * (h / 2)^2)
-    params, ps, cl, _ = quiet(() -> setup_ic(h, 2.0, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L = 0.2, lattice = :hex, seed = 3))
-    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(2), β0 = 1 / trel_of_srel(eos, S0), β = SVector(0.0, 0.0)))
-    N = length(ps);  x0 = [q.x for q in ps];  m0 = [q.m for q in ps]
-    dt = 0.5 * compute_dt(ps, params, eos; mode = :ideal);  nsteps = 2
+    global eos = ConstantCs2EOS(; cs2_val=c2, η_by_s=0.2)
+    h = 0.033
+    S0 = 16 / (sqrt(3) / 2 * (h / 2)^2)
+    params, ps, cl, _ = quiet(() -> setup_ic(h, 2.0, eos, (x, y) -> S0,
+                                             (x, y) -> SVector(0.0, 0.0); L=0.2,
+                                             lattice=:hex, seed=3))
+    quiet(() -> equilibrium_init!(ps, params, cl, eos; rng=Xoshiro(2),
+                                  β0=1 / trel_of_srel(eos, S0), β=SVector(0.0, 0.0)))
+    N = length(ps)
+    x0 = [q.x for q in ps]
+    m0 = [q.m for q in ps]
+    dt = 0.5 * compute_dt(ps, params, eos; mode=:ideal)
+    nsteps = 2
     msc = sqrt(sum(norm(m)^2 for m in m0) / N)
     function flow(x, m)
-        StochSPH.setx!(ps, params, cl, x);  StochSPH.setm!(ps, m)
-        StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, nsteps; tol = 1e-14, maxit = 200)
+        StochSPH.setx!(ps, params, cl, x)
+        StochSPH.setm!(ps, m)
+        StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, nsteps; tol=1e-14, maxit=200)
         xs = [minimum_image(q.x - x0[a], params.L) for (a, q) in enumerate(ps)]     # displacement from x0, no wrap jumps
         return vcat(reduce(vcat, xs), reduce(vcat, [q.m for q in ps]))
     end
@@ -32,14 +41,17 @@ for c2 in CS2S
     J = zeros(4N, 4N)
     for k in 1:4N
         δ = k <= 2N ? 1e-6 * params.a : 1e-6 * msc
-        e = zeros(4N);  e[k] = δ
-        unpack(zz) = ([x0[a] + SVector(zz[2a-1], zz[2a]) for a in 1:N], [SVector(zz[2N+2a-1], zz[2N+2a]) for a in 1:N])
+        e = zeros(4N)
+        e[k] = δ
+        unpack(zz) = ([x0[a] + SVector(zz[2a-1], zz[2a]) for a in 1:N],
+                      [SVector(zz[2N+2a-1], zz[2N+2a]) for a in 1:N])
         J[:, k] = (flow(unpack(z + e)...) - flow(unpack(z - e)...)) / (2δ)
     end
     ld, sg = logabsdet(J)
     move = maximum(abs, zf[1:2N]) / params.a
-    check(sg > 0 && abs(ld) < 1e-6, @sprintf("c_s² = %.2f: N = %d, %d steps of δt = %.2e (largest displacement %.2f a), ‖J − 1‖ = %.2f: ln det J = %.1e, smallest label %.3f",
-                                             c2, N, nsteps, dt, move, opnorm(J - I), ld, minimum(q.s for q in ps)))
+    check(sg > 0 && abs(ld) < 1e-6,
+          @sprintf("c_s² = %.2f: N = %d, %d steps of δt = %.2e (largest displacement %.2f a), ‖J − 1‖ = %.2f: ln det J = %.1e, smallest label %.3f",
+                   c2, N, nsteps, dt, move, opnorm(J - I), ld, minimum(q.s for q in ps)))
 end
 ok || error("testsscheme_jacobian: failures")
 println("testsscheme_jacobian: all passed")

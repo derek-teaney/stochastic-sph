@@ -7,19 +7,20 @@
 # The geometry (N, vol, a) is already set by the SimParams constructor; this function only
 # places the particles.  The jitter has its own random numbers, Xoshiro(params.seed).
 function make_hex_particles!(params::SimParams, s_density; jitter=0.0)
-    Lx  = params.L[1];  Ly = params.L[2]
+    Lx = params.L[1]
+    Ly = params.L[2]
     a_x = params.a
     N_x = round(Int, Lx / a_x)
     N_y = round(Int, params.N / N_x)
     a_y = Ly / N_y
     rng = Xoshiro(params.seed)        # the jitter's own random numbers
     particles = Particle[]
-    for iy in 0:N_y-1
+    for iy in 0:(N_y - 1)
         x_off = (iy % 2 == 0) ? 0.0 : 0.5 * a_x
-        for ix in 0:N_x-1
+        for ix in 0:(N_x - 1)
             x0 = SVector(mod(ix * a_x + x_off, Lx), (iy + 0.5) * a_y)
             if jitter > 0.0
-                δ  = jitter * a_x * (SVector(rand(rng), rand(rng)) .- 0.5)
+                δ = jitter * a_x * (SVector(rand(rng), rand(rng)) .- 0.5)
                 x0 = SVector(mod(x0[1] + δ[1], Lx), mod(x0[2] + δ[2], Ly))
             end
             push!(particles, Particle(x0, s_density * params.vol))
@@ -59,29 +60,31 @@ end
 function plot_slice(particles, params, cl;
                     field=p->p.s, dim=:x,
                     xslice=params.L[1]/2, yslice=params.L[2]/2, Ng=400)
-    Lx = params.L[1];  Ly = params.L[2]
-    h  = params.h
-    ncx = cl.ncx;  ncy = cl.ncy
+    Lx = params.L[1]
+    Ly = params.L[2]
+    h = params.h
+    ncx = cl.ncx
+    ncy = cl.ncy
 
     xs = LinRange(0.0, dim == :x ? Lx : Ly, Ng)
     fs = zeros(Ng)
 
     for (i, t) in enumerate(xs)
-        xp  = dim == :x ? t      : xslice
-        yp  = dim == :x ? yslice : t
+        xp = dim == :x ? t : xslice
+        yp = dim == :x ? yslice : t
         ix, iy = cell_index(SVector(xp, yp), cl)
-        num   = 0.0
+        num = 0.0
         denom = 0.0
         for ddx in -1:1, ddy in neighbor_range(ncy)
             jx = mod(ix + ddx - 1, ncx) + 1
             jy = mod(iy + ddy - 1, ncy) + 1
             for b in particles_in_cell(cl, jx, jy)
-                pa   = particles[b]
+                pa = particles[b]
                 rvec = minimum_image(SVector(xp, yp) - pa.x, params.L)
-                r    = norm(rvec)
+                r = norm(rvec)
                 r >= 2h && continue
-                w      = kernel_W(r, h, params.kernel)
-                num   += field(pa) * pa.s * w
+                w = kernel_W(r, h, params.kernel)
+                num += field(pa) * pa.s * w
                 denom += pa.s * w
             end
         end
@@ -96,11 +99,13 @@ end
 # S_func(x,y) → entropy density S(x); M_func(x,y) → momentum density (SVector{2}).
 # Lattice kwargs: jitter, lattice.  Returns (params, particles, cl, eos).
 function setup_ic(h, ha_ratio, eos, S_func, M_func;
-                  L=nothing, Lx=1.0, Ly=1.0, jitter=0.0, lattice=:hex, phys_dim=default_phys_dim(), seed=42)
+                  L=nothing, Lx=1.0, Ly=1.0, jitter=0.0, lattice=:hex,
+                  phys_dim=default_phys_dim(), seed=42)
     if L !== nothing
-        Lx = Float64(L); Ly = Float64(L)
+        Lx = Float64(L)
+        Ly = Float64(L)
     end
-    params    = SimParams(Lx, Ly, h, ha_ratio; lattice, phys_dim, seed)
+    params = SimParams(Lx, Ly, h, ha_ratio; lattice, phys_dim, seed)
     particles = make_hex_particles!(params, 1.0; jitter)
     set_ic!(particles, params; S_func, M_func)
     cl = CellList2D(params.L, params.h, params.N)
@@ -120,7 +125,7 @@ function setup_gaussian(h, ha_ratio;
                         x0=L/2, y0=L/2,
                         cs2v=1.0/3.0, η_by_s=0.0, ζ_by_s=0.0, T_scale=T_scale_gluon,
                         lattice=:hex)
-    eos    = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
+    eos = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
     S_func = (x, y) -> begin
         dx = mod(x - x0 + L/2, L) - L/2
         dy = mod(y - y0 + L/2, L) - L/2
@@ -139,11 +144,11 @@ function setup_shear_wave(h, ha_ratio;
                           L=1.0, M_amp=0.01, s0=1.0,
                           cs2v=1.0/3.0, η_by_s=0.0, ζ_by_s=0.0, T_scale=T_scale_gluon,
                           lattice=:hex, phys_dim=default_phys_dim())
-    k   = 4π / L
+    k = 4π / L
     eos = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
     params, particles, cl, eos = setup_ic(h, ha_ratio, eos,
-        (x, y) -> s0,
-        (x, y) -> SVector(0.0, M_amp * sin(k * x));
-        L, lattice, phys_dim)
+                                          (x, y) -> s0,
+                                          (x, y) -> SVector(0.0, M_amp * sin(k * x));
+                                          L, lattice, phys_dim)
     return params, particles, cl, eos, k, M_amp
 end

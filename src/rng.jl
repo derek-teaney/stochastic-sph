@@ -47,7 +47,8 @@ function rng_entry(name::Symbol, kind::Symbol)
         near = names[argmin([levenshtein(string(name), n) for n in names])]
         error("unknown random stream :$name (did you mean :$near?); the streams are in RNG_STREAMS (src/rng.jl)")
     end
-    e[2] === kind || error("random stream :$name is $(e[2]): ask for it with " * (e[2] === :single ? "rng_stream" : "rng_streams"))
+    e[2] === kind || error("random stream :$name is $(e[2]): ask for it with " *
+                           (e[2] === :single ? "rng_stream" : "rng_streams"))
     return e
 end
 
@@ -68,10 +69,14 @@ end
 rng_stream(seed::Integer, name::Symbol) = Xoshiro(stream_seed(seed, name))
 
 # one stream per particle
-rng_streams(seed::Integer, name::Symbol, N::Integer) = make_phys_rng(N, checked_seed(seed, rng_entry(name, :per_particle)[1]))
+rng_streams(seed::Integer, name::Symbol, N::Integer) = make_phys_rng(N,
+                                                                     checked_seed(seed,
+                                                                                  rng_entry(name,
+                                                                                            :per_particle)[1]))
 
 # "name seed, name seed, …": the seeds of the given streams (the run record)
-stream_list(seed::Integer, names) = join(("$n $(checked_seed(seed, RNG_STREAMS[n][1]))" for n in names), ", ")
+stream_list(seed::Integer, names) = join(("$n $(checked_seed(seed, RNG_STREAMS[n][1]))"
+                                          for n in names), ", ")
 
 # N streams from the master Xoshiro(master_seed) (the per-particle family; tests call it with a seed of their own)
 function make_phys_rng(N::Integer, master_seed::Integer)

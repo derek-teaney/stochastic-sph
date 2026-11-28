@@ -29,7 +29,8 @@ const SETTING_ORDER = String[]
 #   allowed:  the values of a Symbol;
 #   infra:    set by the batch scripts or the tests, read directly from ENV (never through
 #             `setting`), not listed as unused.
-spec(type, default, meaning; allowed = nothing, infra = false) = (; type, default, meaning, allowed, infra)
+spec(type, default, meaning; allowed=nothing, infra=false) = (; type, default, meaning,
+                                                              allowed, infra)
 #! format: off
 const SETTING_SPECS = Dict{String,Any}(
     # the scheme (src/)
@@ -87,36 +88,46 @@ const SETTING_SPECS = Dict{String,Any}(
 )
 #! format: on
 
-parse_bool(name, s) = (t = lowercase(strip(s));  t in ("1", "true", "yes") ? true : t in ("0", "false", "no") ? false :
-    error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no"))
+parse_bool(name, s) = (t=lowercase(strip(s));
+                       t in ("1", "true", "yes") ? true :
+                       t in ("0", "false", "no") ? false :
+                       error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no"))
 parse_setting(::Type{Float64}, s) = parse(Float64, s)
-parse_setting(::Type{Int}, s)     = parse(Int, s)
-parse_setting(::Type{Symbol}, s)  = Symbol(s)
+parse_setting(::Type{Int}, s) = parse(Int, s)
+parse_setting(::Type{Symbol}, s) = Symbol(s)
 parse_setting(::Type{<:AbstractString}, s) = String(s)
 
 const SETTINGS_LOCK = ReentrantLock()     # setting may be called from threads (SimParams in a run)
 
 function setting(name::AbstractString, default)
     sp = get(SETTING_SPECS, name, nothing)
-    sp === nothing && error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
+    sp === nothing &&
+        error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
     sp.default === nothing || isequal(sp.default, default) ||
         error("setting $name: the default $default given differs from the table's $(sp.default) (src/settings.jl)")
     set = haskey(ENV, name)
-    value = !set ? default : default isa Bool ? parse_bool(name, ENV[name]) :
-            try parse_setting(typeof(default), ENV[name]) catch err
-                err isa ArgumentError ? error("setting $name=$(ENV[name]): not a $(typeof(default))") : rethrow() end
+    value = !set ? default :
+            default isa Bool ? parse_bool(name, ENV[name]) :
+            try
+        parse_setting(typeof(default), ENV[name])
+    catch err
+        err isa ArgumentError ?
+        error("setting $name=$(ENV[name]): not a $(typeof(default))") : rethrow()
+    end
     sp.allowed === nothing || value in sp.allowed ||
         error("setting $name=$value: the values are $(join(sp.allowed, ", "))")
     lock(SETTINGS_LOCK) do
         haskey(SETTINGS, name) || push!(SETTING_ORDER, name)
-        SETTINGS[name] = (value = value, default = default, set = set)
+        SETTINGS[name] = (value=value, default=default, set=set)
     end
     return value
 end
 function setting(name::AbstractString)
     sp = get(SETTING_SPECS, name, nothing)
-    sp === nothing && error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
-    sp.default === nothing && error("setting $name: its default depends on the driver; give it, setting(name, default)")
+    sp === nothing &&
+        error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
+    sp.default === nothing &&
+        error("setting $name: its default depends on the driver; give it, setting(name, default)")
     return setting(name, sp.default)
 end
 
@@ -141,17 +152,22 @@ const RETIRED_SETTINGS = Dict(
 )
 #! format: on
 for (name, why) in RETIRED_SETTINGS
-    haskey(ENV, name) && error("setting $name is retired: $why.  Unset it (to rerun an old campaign line, replace $name= by the new name).")
+    haskey(ENV, name) &&
+        error("setting $name is retired: $why.  Unset it (to rerun an old campaign line, replace $name= by the new name).")
 end
 
 # Unknown names stop (the nearest valid name in the message): a misspelled setting must not be
 # silently ignored.
 function levenshtein(a::AbstractString, b::AbstractString)
-    a, b = collect(a), collect(b);  d = collect(0:length(b))
+    a, b = collect(a), collect(b)
+    d = collect(0:length(b))
     for i in 1:length(a)
-        prev = d[1];  d[1] = i
+        prev = d[1]
+        d[1] = i
         for j in 1:length(b)
-            cur = d[j + 1];  d[j + 1] = min(d[j + 1] + 1, d[j] + 1, prev + (a[i] == b[j] ? 0 : 1));  prev = cur
+            cur = d[j + 1]
+            d[j + 1] = min(d[j + 1] + 1, d[j] + 1, prev + (a[i] == b[j] ? 0 : 1))
+            prev = cur
         end
     end
     return d[end]
@@ -159,8 +175,9 @@ end
 nearest_setting(name) = argmin(n -> levenshtein(name, n), collect(keys(SETTING_SPECS)))
 for name in sort(collect(keys(ENV)))
     (startswith(name, "SR_") || startswith(name, "SPH_")) || continue
-    haskey(SETTING_SPECS, name) || error("setting $name is not a setting of this code (src/settings.jl, SETTING_SPECS): did you mean " *
-                                         "$(nearest_setting(name))?  `julia src/settings.jl --list` lists them.")
+    haskey(SETTING_SPECS, name) ||
+        error("setting $name is not a setting of this code (src/settings.jl, SETTING_SPECS): did you mean " *
+              "$(nearest_setting(name))?  `julia src/settings.jl --list` lists them.")
 end
 
 # The raw string of a setting, or nothing, not recorded: only to choose how a setting is then
@@ -173,7 +190,10 @@ settings_read() = lock(() -> [n => SETTINGS[n] for n in SETTING_ORDER], SETTINGS
 # the settings set in the environment but never read (not the infrastructure): name => value.
 # The run record's [unused].
 unused_settings() = lock(SETTINGS_LOCK) do
-    Dict{String,String}(n => ENV[n] for n in keys(ENV) if haskey(SETTING_SPECS, n) && !SETTING_SPECS[n].infra && !haskey(SETTINGS, n))
+    Dict{String,String}(n => ENV[n]
+                        for n in keys(ENV)
+                        if haskey(SETTING_SPECS, n) && !SETTING_SPECS[n].infra &&
+                               !haskey(SETTINGS, n))
 end
 
 # julia src/settings.jl --list: the table
@@ -181,6 +201,7 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && "--list" in ARGS
     for n in sort(collect(keys(SETTING_SPECS)))
         sp = SETTING_SPECS[n]
         d = sp.default === nothing ? "(see meaning)" : repr(sp.default)
-        println(rpad(n, 21), rpad(string(sp.type), 8), rpad(d, 16), sp.meaning, sp.allowed === nothing ? "" : "  [$(join(sp.allowed, " | "))]")
+        println(rpad(n, 21), rpad(string(sp.type), 8), rpad(d, 16), sp.meaning,
+                sp.allowed === nothing ? "" : "  [$(join(sp.allowed, " | "))]")
     end
 end

@@ -16,11 +16,16 @@
 # The inputs (RunConfig, below) are the command-line arguments and the settings of src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, guards, monitor_summary,
-                 particle_volumes!, ParticleRecorder, print_summary, record_state!, Recorder, report, reset_guards!,
-                 reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams, RunState, setting, setup_fluid,
-                 sscheme_counts, sscheme_faillog, start_run!, start_streams, stochastic_step!, StochOptions, strang_loop!,
-                 stream_list, target_state, update_thermodynamics!, write_record, write_run_h5
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2,
+                 default_phys_dim, guards, monitor_summary,
+                 particle_volumes!, ParticleRecorder, print_summary, record_state!,
+                 Recorder, report, reset_guards!,
+                 reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams,
+                 RunState, setting, setup_fluid,
+                 sscheme_counts, sscheme_faillog, start_run!, start_streams,
+                 stochastic_step!, StochOptions, strang_loop!,
+                 stream_list, target_state, update_thermodynamics!, write_record,
+                 write_run_h5
 using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
@@ -42,97 +47,128 @@ using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
 # tests     SR_NOVISC (no stochastic step), SR_NOHAM (no ideal step: positions frozen), SR_STOP_AFTER (stop after that step, after a
 #           checkpoint).
 struct RunConfig
-    args     :: NamedTuple
-    physics  :: NamedTuple
-    numerics :: NamedTuple
-    start    :: NamedTuple
-    output   :: NamedTuple
-    tests    :: NamedTuple
+    args::NamedTuple
+    physics::NamedTuple
+    numerics::NamedTuple
+    start::NamedTuple
+    output::NamedTuple
+    tests::NamedTuple
 end
 function RunConfig(argv)
-    args = (L = parse(Float64, argv[1]), ha = parse(Float64, argv[2]), t_end = parse(Float64, argv[3]), nreal = parse(Int, argv[4]),
-            rec_every = length(argv) > 4 ? parse(Int, argv[5]) : 2,
-            tag = length(argv) > 5 ? argv[6] : "L$(argv[1])_ha$(argv[2])", argv = collect(argv))
+    args = (L=parse(Float64, argv[1]), ha=parse(Float64, argv[2]),
+            t_end=parse(Float64, argv[3]), nreal=parse(Int, argv[4]),
+            rec_every=length(argv) > 4 ? parse(Int, argv[5]) : 2,
+            tag=length(argv) > 5 ? argv[6] : "L$(argv[1])_ha$(argv[2])", argv=collect(argv))
     boost = setting("SR_BOOST")
-    physics = (srel0 = setting("SR_SREL0"), boost = boost, gamma = 1 / sqrt(1 - boost^2), etas = setting("SR_ETAS"),
-               zetas = setting("SR_ZETAS"), cs2 = setting("SR_CS2", 0.0), h = setting("SR_H"))
-    numerics = (dtfac = setting("SR_DTFAC"), khmax = setting("SR_KHMAX", 1.5), record_E = setting("SR_RECORD_E") || boost != 0,
-                kernel = setting("SPH_KERNEL"))
+    physics = (srel0=setting("SR_SREL0"), boost=boost, gamma=1 / sqrt(1 - boost^2),
+               etas=setting("SR_ETAS"),
+               zetas=setting("SR_ZETAS"), cs2=setting("SR_CS2", 0.0), h=setting("SR_H"))
+    numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),
+                record_E=setting("SR_RECORD_E") || boost != 0,
+                kernel=setting("SPH_KERNEL"))
     st = setting("SR_START", :hmc)
-    st in (:eq, :thermal) && error("SR_START=$st was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
-                                   "(hot is the former SR_POSITIONS=lattice SR_START=eq; tag pre-prune)")
-    hmc = st === :hmc ? (n = setting("SR_HMC_N"), tau = setting("SR_HMC_TAU"), dtfac = setting("SR_HMC_DTFAC", 0.35),
-                         taujit = setting("SR_HMC_TAUJIT", 0.5)) : nothing
-    start = (start = st, hmc = hmc)
-    out = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "data")));  mkpath(out)
+    st in (:eq, :thermal) &&
+        error("SR_START=$st was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
+              "(hot is the former SR_POSITIONS=lattice SR_START=eq; tag pre-prune)")
+    hmc = st === :hmc ?
+          (n=setting("SR_HMC_N"), tau=setting("SR_HMC_TAU"),
+           dtfac=setting("SR_HMC_DTFAC", 0.35),
+           taujit=setting("SR_HMC_TAUJIT", 0.5)) : nothing
+    start = (start=st, hmc=hmc)
+    out = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "data")))
+    mkpath(out)
     commit = try
         c = readchomp(`git -C $(@__DIR__) rev-parse --short HEAD`)
         success(`git -C $(@__DIR__) diff --quiet HEAD`) ? c : c * "+dirty"
     catch
         "unknown"
     end
-    output = (outdir = out, checkpoint_min = setting("SR_CHECKPOINT_MIN"), seed0 = setting("SR_SEED0", 0),
-              stride = setting("SR_SEEDSTRIDE"), seedoffset = setting("SR_SEEDOFFSET"), commit = commit)
-    tests = (novisc = setting("SR_NOVISC"), noham = setting("SR_NOHAM"), stop_after = setting("SR_STOP_AFTER"))
+    output = (outdir=out, checkpoint_min=setting("SR_CHECKPOINT_MIN"),
+              seed0=setting("SR_SEED0", 0),
+              stride=setting("SR_SEEDSTRIDE"), seedoffset=setting("SR_SEEDOFFSET"),
+              commit=commit)
+    tests = (novisc=setting("SR_NOVISC"), noham=setting("SR_NOHAM"),
+             stop_after=setting("SR_STOP_AFTER"))
     return RunConfig(args, physics, numerics, start, output, tests)
 end
 const CFG = RunConfig(ARGS)
 function print_config(c::RunConfig)
     for g in (:args, :physics, :numerics, :start, :output, :tests)
         t = getfield(c, g)
-        println(rpad("config $g:", 18), join(("$k = $(v isa NamedTuple ? repr(v) : v)" for (k, v) in pairs(t) if k !== :argv), ", "))
+        println(rpad("config $g:", 18),
+                join(("$k = $(v isa NamedTuple ? repr(v) : v)"
+                      for (k, v) in pairs(t) if k !== :argv), ", "))
     end
 end
 print_config(CFG)
-const P = CFG.physics;  const NU = CFG.numerics;  const A = CFG.args;  const TESTS = CFG.tests
+const P = CFG.physics;
+const NU = CFG.numerics;
+const A = CFG.args;
+const TESTS = CFG.tests
 
 # ── The records ──────────────────────────────────────────────────────────────
 # the metadata of the .h5 (its attributes; the keys the analysis scripts read)
 function run_meta(st::RunState, n, wall, complete, eos)
     params = st.params
-    (L = params.L, h = params.h, a = params.a, ha = A.ha, N = params.N, dt = st.dt, nsteps = st.nsteps,
-     nsteps_done = n, complete = complete,
-     etas = P.etas, srel0 = P.srel0, V = st.V, w = st.w, T = st.T, Trel = st.Trel, cs2 = cs2(eos), phys_dim = params.phys_dim,
-     T_scale = eos.T_scale, seed = st.seed,
-     acc = st.acc .* (st.nsteps / max(n, 1)), guards = guards(), wall = wall, rec_every = A.rec_every, khmax = NU.khmax,
-     monitor = monitor_summary(st.mon),
-     boost = P.boost, gamma = P.gamma, record_E = NU.record_E,
-     tag = A.tag, start = string(CFG.start.start), novisc = TESTS.novisc, dtfac = NU.dtfac,
-     noham = TESTS.noham, kernel = NU.kernel, hamiltonian = "energy", volume = "number", commit = CFG.output.commit,
-     julia = string(VERSION), threads = Threads.nthreads())
+    (L=params.L, h=params.h, a=params.a, ha=A.ha, N=params.N, dt=st.dt, nsteps=st.nsteps,
+     nsteps_done=n, complete=complete,
+     etas=P.etas, srel0=P.srel0, V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
+     phys_dim=params.phys_dim,
+     T_scale=eos.T_scale, seed=st.seed,
+     acc=st.acc .* (st.nsteps / max(n, 1)), guards=guards(), wall=wall,
+     rec_every=A.rec_every, khmax=NU.khmax,
+     monitor=monitor_summary(st.mon),
+     boost=P.boost, gamma=P.gamma, record_E=NU.record_E,
+     tag=A.tag, start=string(CFG.start.start), novisc=TESTS.novisc, dtfac=NU.dtfac,
+     noham=TESTS.noham, kernel=NU.kernel, hamiltonian="energy", volume="number",
+     commit=CFG.output.commit,
+     julia=string(VERSION), threads=Threads.nthreads())
 end
 
 # The run record <base>.toml (src/runinfo.jl): written at the start, at each checkpoint and at the end (when [outcome] changes).
-function runinfo(base, st::RunState, eos, n, wall, complete; failure = NamedTuple())
-    nk = length(st.KE);  h2 = nk ÷ 2 + 1
-    res = nk == 0 ? NamedTuple() : (t_reached = n * st.dt, KE_over_eq = sum(st.KE[h2:nk]) / (nk - h2 + 1), dH_over_H = st.Ht[end])
+function runinfo(base, st::RunState, eos, n, wall, complete; failure=NamedTuple())
+    nk = length(st.KE)
+    h2 = nk ÷ 2 + 1
+    res = nk == 0 ? NamedTuple() :
+          (t_reached=n * st.dt, KE_over_eq=sum(st.KE[h2:nk]) / (nk - h2 + 1),
+           dH_over_H=st.Ht[end])
     write_record(base;
-        run = (driver = "equilibrium.jl", tag = A.tag, seed = st.seed, args = A.argv),
-        config = (physics = P, numerics = NU, start = CFG.start, output = CFG.output, tests = TESTS),
-        params = st.params, eos, opts = TESTS.novisc ? nothing : st.opts,
-        driver = (L = A.L, h_over_a = A.ha, t_end = A.t_end, nreal = A.nreal, rec_every = A.rec_every, khmax = NU.khmax,
-                  srel0 = P.srel0, boost = P.boost, gamma = P.gamma, record_E = NU.record_E, s_a = P.gamma * P.srel0 * st.params.vol,
-                  dv = 1 / sqrt(P.srel0 * st.params.vol), dt = st.dt, dt_mode = "viscous", dt_factor = 0.5 * NU.dtfac,
-                  nsteps = st.nsteps),
-        start = st.start,
-        outcome = merge((steps_done = n, complete = complete, wall_s = wall), failure, res,
-                        (monitor = monitor_summary(st.mon), guards = guards())))
+                 run=(driver="equilibrium.jl", tag=A.tag, seed=st.seed, args=A.argv),
+                 config=(physics=P, numerics=NU, start=CFG.start, output=CFG.output,
+                         tests=TESTS),
+                 params=st.params, eos, opts=TESTS.novisc ? nothing : st.opts,
+                 driver=(L=A.L, h_over_a=A.ha, t_end=A.t_end, nreal=A.nreal,
+                         rec_every=A.rec_every, khmax=NU.khmax,
+                         srel0=P.srel0, boost=P.boost, gamma=P.gamma, record_E=NU.record_E,
+                         s_a=P.gamma * P.srel0 * st.params.vol,
+                         dv=1 / sqrt(P.srel0 * st.params.vol), dt=st.dt, dt_mode="viscous",
+                         dt_factor=0.5 * NU.dtfac,
+                         nsteps=st.nsteps),
+                 start=st.start,
+                 outcome=merge((steps_done=n, complete=complete, wall_s=wall), failure, res,
+                               (monitor=monitor_summary(st.mon), guards=guards())))
 end
 
 # the .h5 of the run (src/run.jl write_run_h5)
-write_h5(base, st, eos, n, wall, complete) = write_run_h5(base * ".h5", st, run_meta(st, n, wall, complete, eos))
+write_h5(base, st, eos, n, wall, complete) = write_run_h5(base * ".h5", st,
+                                                          run_meta(st, n, wall, complete,
+                                                                   eos))
 
 # A step of the generalized leapfrog failed down to Δt/16 (src/hmc.jl, LeapfrogFailure; docs/focus_plan.tex Q11): the state at the
 # start of the step and the failing particles go to <base>_leapfrog_fail.jls, the record is marked failed with the reason, and the
 # run stops with a nonzero exit.  (The .chk of the last checkpoint is kept.)
 function leapfrog_failed(base, err, eos, st, n, wall)
     f = base * "_leapfrog_fail.jls"
-    serialize(f, (step = n, t = (n - 1) * st.dt, dt = err.dt, reason = err.reason, x = err.x, m = err.m, s = err.s, bad = err.bad,
-                  seed = st.seed, params = st.params, guards = guards()))
-    runinfo(base, st, eos, n - 1, wall, false; failure = (failed = true, reason = "step $n: " * err.reason, diagnosis = basename(f)))
+    serialize(f,
+              (step=n, t=(n - 1) * st.dt, dt=err.dt, reason=err.reason, x=err.x, m=err.m,
+               s=err.s, bad=err.bad,
+               seed=st.seed, params=st.params, guards=guards()))
+    runinfo(base, st, eos, n - 1, wall, false;
+            failure=(failed=true, reason="step $n: " * err.reason, diagnosis=basename(f)))
     @printf("seed %d: %s\nseed %d: the state at the start of step %d and the failing particles are in %s; stopping\n",
             st.seed, sprint(showerror, err), st.seed, n, f)
-    flush(stdout);  exit(1)
+    flush(stdout)
+    exit(1)
 end
 
 # ── A realization ────────────────────────────────────────────────────────────
@@ -140,34 +176,46 @@ end
 function new_run(seed, eos)
     label = "seed $seed"
     tgt = target_state(P.srel0, P.boost, eos)
-    params, ps, cl, cold = setup_fluid(tgt, eos; h = P.h, ha = A.ha, L = A.L, seed)
-    N = params.N;  rngs = rng_streams(seed, :particles, N);  rng = rng_stream(seed, :sweeps)   # the streams of the run (src/rng.jl)
+    params, ps, cl, cold = setup_fluid(tgt, eos; h=P.h, ha=A.ha, L=A.L, seed)
+    N = params.N
+    rngs = rng_streams(seed, :particles, N)
+    rng = rng_stream(seed, :sweeps)   # the streams of the run (src/rng.jl)
     # the normalization of KE (the momentum fluctuations, 2(N−1) V w T) and the record's w, T, T_rel: the target state
-    V = ps[1].V;  w = tgt.w0;  T = tgt.Trel0 / tgt.γ;  Trel = tgt.Trel0
-    start = start_run!(ps, params, cl, eos, tgt, cold, CFG.start.start; seed, L = A.L, hmc = CFG.start.hmc, label)
+    V = ps[1].V
+    w = tgt.w0
+    T = tgt.Trel0 / tgt.γ
+    Trel = tgt.Trel0
+    start = start_run!(ps, params, cl, eos, tgt, cold, CFG.start.start; seed, L=A.L,
+                       hmc=CFG.start.hmc, label)
     dt = NU.dtfac * 0.5 * compute_dt(ps, params, eos; mode=:viscous)
     nsteps = ceil(Int, A.t_end / dt)
-    H0 = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos); sum(q.H for q in ps))
-    reset_guards!();  SSCHEME && reset_sscheme_counts!()
+    H0 = (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos);
+          sum(q.H for q in ps))
+    reset_guards!()
+    SSCHEME && reset_sscheme_counts!()
     x0 = [q.x for q in ps]
     opts = StochOptions()                            # the options of the stochastic step, fixed for the run (src/stochastic.jl)
     TESTS.novisc || stochastic_step!(ps, params, cl, dt / 2, eos, opts; rng, rngs)
     ks = box_wavevectors(params, NU.khmax)
-    head = (lattice = "hex", positions = CFG.start.start === :hmc ? "hmc" : "lattice",
-            srel0 = P.srel0, boost = P.boost, gamma = P.gamma, S_lab = P.gamma * P.srel0, M0 = [tgt.M0[1], 0.0],
-            s_a = P.gamma * P.srel0 * params.vol, T_rel_uniform = Trel, w_uniform = w, T_rel_rest = tgt.Trel0, w_rest = tgt.w0,
-            E_cold = cold.E, P_cold = collect(cold.P),
-            streams = stream_list(seed, start_streams(CFG.start.start)))   # every random stream of the run, with its seed
-    return RunState(seed, params, ps, cl, rngs, rng; opts, unequal_volumes = CFG.start.start === :hmc,
-                    rec = Recorder(ks; energies = NU.record_E, x0, L = params.L),
-                    prec = ParticleRecorder(ps, params; ks, cl),   # + pair observables
-                    nsteps, dt, H0, V, w, T, Trel, start = merge(head, start))
+    head = (lattice="hex", positions=CFG.start.start === :hmc ? "hmc" : "lattice",
+            srel0=P.srel0, boost=P.boost, gamma=P.gamma, S_lab=P.gamma * P.srel0,
+            M0=[tgt.M0[1], 0.0],
+            s_a=P.gamma * P.srel0 * params.vol, T_rel_uniform=Trel, w_uniform=w,
+            T_rel_rest=tgt.Trel0, w_rest=tgt.w0,
+            E_cold=cold.E, P_cold=collect(cold.P),
+            streams=stream_list(seed, start_streams(CFG.start.start)))   # every random stream of the run, with its seed
+    return RunState(seed, params, ps, cl, rngs, rng; opts,
+                    unequal_volumes=CFG.start.start === :hmc,
+                    rec=Recorder(ks; energies=NU.record_E, x0, L=params.L),
+                    prec=ParticleRecorder(ps, params; ks, cl),   # + pair observables
+                    nsteps, dt, H0, V, w, T, Trel, start=merge(head, start))
 end
 
 function one_realization(seed)
-    base = joinpath(CFG.output.outdir, "equilibrium_$(A.tag)_r$(seed)");  chk = base * ".chk"
-    eos = P.cs2 > 0 ? ConstantCs2EOS(; cs2_val = P.cs2, η_by_s = P.etas, ζ_by_s = P.zetas) :
-                      conformal_eos(default_phys_dim(); η_by_s = P.etas, ζ_by_s = P.zetas)
+    base = joinpath(CFG.output.outdir, "equilibrium_$(A.tag)_r$(seed)")
+    chk = base * ".chk"
+    eos = P.cs2 > 0 ? ConstantCs2EOS(; cs2_val=P.cs2, η_by_s=P.etas, ζ_by_s=P.zetas) :
+          conformal_eos(default_phys_dim(); η_by_s=P.etas, ζ_by_s=P.zetas)
     if isfile(chk)
         st = resume_run(chk)
         @printf("seed %d: resuming from %s at step %d of %d\n", seed, chk, st.n, st.nsteps)
@@ -175,7 +223,9 @@ function one_realization(seed)
         st = new_run(seed, eos)
     end
     REP = max(1, st.nsteps ÷ 20)                     # a log line every 5% of the run
-    wall0 = st.wall;  t0 = time();  tchk = time()
+    wall0 = st.wall
+    t0 = time()
+    tchk = time()
     st.n == 0 && runinfo(base, st, eos, 0, wall0, false)
     # the checkpoints: every CFG.output.checkpoint_min minutes, never at the last step
     checkpoint_due(n) = n < st.nsteps && time() - tchk > 60 * CFG.output.checkpoint_min
@@ -189,7 +239,7 @@ function one_realization(seed)
     end
     function after(st, n)
         if n % REP == 0 || n == st.nsteps
-            report(st.mon, n * st.dt; label = "seed $seed")
+            report(st.mon, n * st.dt; label="seed $seed")
         end
         if checkpoint_due(n)
             save(n)
@@ -201,27 +251,38 @@ function one_realization(seed)
         end
         return :go
     end
-    record(st, n) = record_state!(st, n, eos; recn = A.rec_every, refresh = TESTS.novisc || TESTS.noham)
-    r = strang_loop!(st, eos; visc = !TESTS.novisc, noham = TESTS.noham, recn = A.rec_every, record, after,
-                     failed = (err, n) -> leapfrog_failed(base, err, eos, st, n, wall0 + time() - t0))
+    record(st, n) = record_state!(st, n, eos; recn=A.rec_every,
+                                  refresh=TESTS.novisc || TESTS.noham)
+    r = strang_loop!(st, eos; visc=!TESTS.novisc, noham=TESTS.noham, recn=A.rec_every,
+                     record, after,
+                     failed=(err, n) -> leapfrog_failed(base, err, eos, st, n,
+                                                        wall0 + time() - t0))
     r === :stopped && return
-    wall = wall0 + time() - t0;  st.n = st.nsteps
+    wall = wall0 + time() - t0
+    st.n = st.nsteps
     write_h5(base, st, eos, st.nsteps, wall, true)
     runinfo(base, st, eos, st.nsteps, wall, true)
-    rm(chk; force = true)
-    print_summary(st.mon; label = "seed $seed")
-    SSCHEME && !isempty(sscheme_faillog()) && serialize(base * "_ssfail.jls", collect(sscheme_faillog()))   # the states without a Hamiltonian
+    rm(chk; force=true)
+    print_summary(st.mon; label="seed $seed")
+    SSCHEME && !isempty(sscheme_faillog()) &&
+        serialize(base * "_ssfail.jls", collect(sscheme_faillog()))   # the states without a Hamiltonian
     (; KE, Ht, acc) = st
     @printf("seed %d: N=%d dt=%.2e steps=%d %.0f s  acc=(%.3f, %.3f)  KE/eq=%.3f  ΔH/H=%+.2e  guards=%s\n",
-            seed, st.params.N, st.dt, st.nsteps, wall, acc[1], acc[2], sum(KE[end÷2:end]) / length(KE[end÷2:end]),
+            seed, st.params.N, st.dt, st.nsteps, wall, acc[1], acc[2],
+            sum(KE[(end ÷ 2):end]) / length(KE[(end ÷ 2):end]),
             Ht[end], guards())
-    SSCHEME && (c = sscheme_counts();  ss = minimum(q.s for q in st.ps);
-                @printf("seed %d: S-scheme (form %s): %d solves from the label (%.2f Newton steps, %d fallbacks, %d without a state, %.2e with P_a < 0); %d states from the energy, %d refused at the wall (%.2e); smallest label now %.3f, smallest S_t now %.3f\n",
-                        seed, SS_FORM, c.solves, c.iters / max(1, c.solves), c.fallbacks, c.nostate, c.negP / max(1, c.solves), c.fromenergy, c.wall, c.wall / max(1, c.fromenergy), ss,
-                        minimum(q.St for q in st.ps)))
+    SSCHEME && (c=sscheme_counts(); ss=minimum(q.s for q in st.ps);
+     @printf("seed %d: S-scheme (form %s): %d solves from the label (%.2f Newton steps, %d fallbacks, %d without a state, %.2e with P_a < 0); %d states from the energy, %d refused at the wall (%.2e); smallest label now %.3f, smallest S_t now %.3f\n",
+             seed, SS_FORM, c.solves, c.iters / max(1, c.solves), c.fallbacks,
+             c.nostate, c.negP / max(1, c.solves), c.fromenergy, c.wall,
+             c.wall / max(1, c.fromenergy), ss,
+             minimum(q.St for q in st.ps)))
 end
 
-Threads.@threads for s in CFG.output.seedoffset + CFG.output.seed0 * CFG.output.stride .+ (1:A.nreal)
+Threads.@threads for s in
+                     CFG.output.seedoffset + CFG.output.seed0 * CFG.output.stride .+
+                     (1:A.nreal)
+
     one_realization(s)
 end
 println("done")

@@ -3,10 +3,12 @@
 # 2026-11-12 (the error falls by 2.5 per halving of kh); the tolerances hold that, with a
 # margin.
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level: deterministic waves at s_a ≪ 1, below the label boundary of split
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "..", "src", "load.jl"));
+using .StochSPH
 include(joinpath(@__DIR__, "lib", "waves.jl"))
-rs = wave_report("shear", [wave_run(:shear; kh, etas = 0.02) for kh in (1.4, 0.7, 0.35)])
+rs = wave_report("shear", [wave_run(:shear; kh, etas=0.02) for kh in (1.4, 0.7, 0.35)])
 eΓ = [abs(r.Gamma / r.Gamma_hydro - 1) for r in rs]
 check(eΓ[end] < 5e-2, "damping at kh = 0.35 within 5% ($(round(eΓ[end], sigdigits=2)))")
-check(eΓ[1] / eΓ[2] > 2 && eΓ[2] / eΓ[3] > 2, "damping error falls by > 2 per halving of kh (ratios $(round.(eΓ[1:2] ./ eΓ[2:3], digits=1)))")
+check(eΓ[1] / eΓ[2] > 2 && eΓ[2] / eΓ[3] > 2,
+      "damping error falls by > 2 per halving of kh (ratios $(round.(eΓ[1:2] ./ eΓ[2:3], digits=1)))")
 finish("shear.jl")

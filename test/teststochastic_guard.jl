@@ -7,7 +7,8 @@
 # Run:  julia --project test/teststochastic_guard.jl
 using StaticArrays, LinearAlgebra, Printf, Random
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
+using .StochSPH
 
 println("Test 1: particle_entropy on unphysical states")
 let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
@@ -22,12 +23,19 @@ end
 println("Test 2: huge proposals — the guard fires, momentum conserved, all states physical")
 let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
     # low entropy per particle (s_a ≈ 0.2) and a fluid moving at v = 0.6: proposals reach |v| ≥ 1
-    params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 3e2, (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
-    w0 = ps[1].e + ps[1].p;  u = 0.6
-    for p in ps; p.m = (p.s / p.S) * w0 / (1 - u^2) * SVector(u, 0.0); end
+    params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 3e2,
+                                   (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
+    w0 = ps[1].e + ps[1].p
+    u = 0.6
+    for p in ps
+        p.m = (p.s / p.S) * w0 / (1 - u^2) * SVector(u, 0.0)
+    end
     update_state!(ps, params, cl, eos)
-    N = params.N;  rngs = make_phys_rng(N, 3);  rng = Xoshiro(4)
-    P0 = sum(p.m for p in ps);  reset_guards!()
+    N = params.N
+    rngs = make_phys_rng(N, 3)
+    rng = Xoshiro(4)
+    P0 = sum(p.m for p in ps)
+    reset_guards!()
     dt = 50 * compute_dt(ps, params, eos; mode=:viscous)
     for n in 1:5
         stochastic_step!(ps, params, cl, dt, eos; rng, rngs)
@@ -44,9 +52,14 @@ end
 
 println("Test 3: normal run — the guard never fires")
 let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
-    params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
-    N = params.N;  rngs = make_phys_rng(N, 5);  rng = Xoshiro(6);  reset_guards!()
-    dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous);  dotm = zeros(SVector{2,Float64}, N)
+    params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6,
+                                   (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
+    N = params.N
+    rngs = make_phys_rng(N, 5)
+    rng = Xoshiro(6)
+    reset_guards!()
+    dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
+    dotm = zeros(SVector{2,Float64}, N)
     for n in 1:20
         stochastic_step!(ps, params, cl, dt / 2, eos; rng, rngs)
         leapfrog_step!(ps, params, cl, dt, eos, dotm)

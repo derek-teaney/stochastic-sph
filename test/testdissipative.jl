@@ -12,23 +12,28 @@
 # those went with the other dissipations: docs/focus_plan.tex, Q5.)
 using StaticArrays, LinearAlgebra, Random, Printf
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
+using .StochSPH
 
 # ── Shared resolution ─────────────────────────────────────────────────────────
-const h_test  = 0.05
+const h_test = 0.05
 const ha_test = 8.0
-const L_test  = 1.0
-const cs2v    = 1.0 / 3.0
-const s0      = 1.0     # entropy density (per unit area)
+const L_test = 1.0
+const cs2v = 1.0 / 3.0
+const s0 = 1.0     # entropy density (per unit area)
 
 # the present state: smoothed densities, thermodynamics and velocities
-current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))
+current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);
+                                 update_thermodynamics!(ps, eos))
 
 # Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test (setup_shear_wave's, with the jitter of setup_ic).
 function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)
-    k = 4π / L_test;  eos = ConstantCs2EOS(cs2v, T_scale_gluon, η_by_s, 0.0)
-    params, particles, cl, eos = setup_ic(h_test, ha_test, eos, (x, y) -> s0, (x, y) -> SVector(0.0, M_amp * sin(k * x));
-                                          L=L_test, jitter, lattice=:hex, phys_dim=default_phys_dim())
+    k = 4π / L_test
+    eos = ConstantCs2EOS(cs2v, T_scale_gluon, η_by_s, 0.0)
+    params, particles, cl, eos = setup_ic(h_test, ha_test, eos, (x, y) -> s0,
+                                          (x, y) -> SVector(0.0, M_amp * sin(k * x));
+                                          L=L_test, jitter, lattice=:hex,
+                                          phys_dim=default_phys_dim())
     current!(particles, params, cl, eos)
     return params, particles, cl, eos
 end
@@ -36,9 +41,13 @@ end
 # The continuum dissipation of a linear field with gradient Gc (Gc[i,j] = ∂_j b_i) at particle p: V T [η tr(ℓYℓY) + ½ ζ_eff θ²]
 function K_target(p, Gc, eos, d)
     ℓ, ℓi, P, Pℓ = StochSPH.comoving_structures(p.v, cs2(eos), 2)
-    Ta = StochSPH.target_trel(p, eos);  sr = srel(eos, p.e);  η = eta_by_s(eos) * sr;  ζ = zeta_by_s(eos) * sr
+    Ta = StochSPH.target_trel(p, eos)
+    sr = srel(eos, p.e)
+    η = eta_by_s(eos) * sr
+    ζ = zeta_by_s(eos) * sr
     ζeff = ζ + 2η * (1 / 2 - 1 / d)
-    θ = sum(ℓ .* Gc) / Pℓ;  Y = (Gc + Gc') / 2 - θ * P
+    θ = sum(ℓ .* Gc) / Pℓ
+    Y = (Gc + Gc') / 2 - θ * P
     return p.V * Ta * (η * tr(ℓ * Y * ℓ * Y) + 0.5 * ζeff * θ^2)
 end
 
@@ -67,14 +76,14 @@ println("\nTest 2: entropy production ≥ 0 for all particles (nonzero η, v≠0
 let
     η_by_s = 0.3
     params, particles, cl, eos = make_test_ic(0.2; η_by_s)
-    N    = params.N
+    N = params.N
     dotm = zeros(SVector{2,Float64}, N)
     StochSPH.bond_dissipative_force!(dotm, particles, params, cl, eos)
 
-    dt        = 0.001
+    dt = 0.001
     neg_count = 0
     for a in eachindex(particles)
-        Δm   = dt .* dotm[a]
+        Δm = dt .* dotm[a]
         Δs_a = -dot(particles[a].v / particles[a].T, Δm)
         Δs_a < -1e-14 && (neg_count += 1)
     end
@@ -87,14 +96,14 @@ println("\nTest 3: total momentum conserved (Σ dotm = 0)")
 let
     η_by_s = 0.2
     params, particles, cl, eos = make_test_ic(0.15; η_by_s)
-    N    = params.N
+    N = params.N
     dotm = zeros(SVector{2,Float64}, N)
     StochSPH.bond_dissipative_force!(dotm, particles, params, cl, eos)
 
-    total     = sum(dotm)
-    err       = sqrt(total[1]^2 + total[2]^2)
+    total = sum(dotm)
+    err = sqrt(total[1]^2 + total[2]^2)
     sum_norms = sum(norm(f) for f in dotm)
-    rel_err   = err / sum_norms
+    rel_err = err / sum_norms
     @assert rel_err < 1e-14 "total viscous force rel. error = $rel_err (should be < 1e-14)"
     println("  |Σ dotm|        = $err")
     println("  Σ |dotm|        = $sum_norms")
@@ -106,11 +115,11 @@ println("\nTest 5: f = −∂K/∂b, −Σb·f = 2K, rotation & dilation give no
 let
     η_by_s = 0.2
     params, particles, cl, eos = make_test_ic(0.15; η_by_s, jitter=0.3)
-    N   = params.N
+    N = params.N
     rng = Xoshiro(5)
-    bv  = [SVector(randn(rng), randn(rng)) for _ in 1:N]
-    f   = zeros(SVector{2,Float64}, N)
-    K0  = StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, bv)
+    bv = [SVector(randn(rng), randn(rng)) for _ in 1:N]
+    f = zeros(SVector{2,Float64}, N)
+    K0 = StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, bv)
 
     # (a) entropy production identity for a quadratic K
     ent = -sum(dot(bv[i], f[i]) for i in 1:N)
@@ -121,10 +130,13 @@ let
     # (b) finite differences of K vs −f
     maxerr = 0.0
     for (i, c) in ((1, 1), (17, 2), (N ÷ 3, 1), (N ÷ 2, 2), (N - 5, 1))
-        δ  = 0.1    # K is exactly quadratic in b ⇒ central differences are exact for any δ;
-                    # a large δ keeps round-off in the ~10⁶-term sum K out of the check
-        e  = c == 1 ? SVector(δ, 0.0) : SVector(0.0, δ)
-        bp = copy(bv); bp[i] += e;  bm = copy(bv); bm[i] -= e
+        δ = 0.1    # K is exactly quadratic in b ⇒ central differences are exact for any δ;
+        # a large δ keeps round-off in the ~10⁶-term sum K out of the check
+        e = c == 1 ? SVector(δ, 0.0) : SVector(0.0, δ)
+        bp = copy(bv)
+        bp[i] += e
+        bm = copy(bv)
+        bm[i] -= e
         fd = (StochSPH.bond_dissipation(particles, params, cl, eos, bp) -
               StochSPH.bond_dissipation(particles, params, cl, eos, bm)) / (2δ)
         maxerr = max(maxerr, abs(fd + f[i][c]) / max(abs(fd), 1e-300))
@@ -135,10 +147,13 @@ let
     # (c) rigid rotation and uniform dilation give no force (unjittered lattice:
     #     the SPH gradient is exact there for linear fields); a shear does not vanish.
     params, particles, cl, eos = make_test_ic(0.0; η_by_s)
-    N   = params.N;  f = zeros(SVector{2,Float64}, N)
-    xc  = params.L / 2
-    inner = [i for i in 1:N if norm(minimum_image(particles[i].x - xc, params.L)) <
-                                minimum(params.L) / 2 - 4params.h]
+    N = params.N
+    f = zeros(SVector{2,Float64}, N)
+    xc = params.L / 2
+    inner = [i
+             for i in 1:N
+             if norm(minimum_image(particles[i].x - xc, params.L)) <
+                minimum(params.L) / 2 - 4params.h]
     function fmax(Gm)
         bvl = [Gm * minimum_image(p.x - xc, params.L) for p in particles]
         StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, bvl)
@@ -171,13 +186,18 @@ let
         pb, ps, clb, eosb = setup_ic(15.0, 2.55, eosb, (x, y) -> 1.0, (x, y) -> M0;
                                      L=150.0, lattice=:hex, phys_dim=db)
         current!(ps, pb, clb, eosb)
-        Nb = pb.N;  xc = pb.L / 2
+        Nb = pb.N
+        xc = pb.L / 2
         vb = ps[1].v
         @assert maximum(norm(p.v - vb) for p in ps) < 1e-10 "background not uniform"
-        inner = [i for i in 1:Nb if norm(minimum_image(ps[i].x - xc, pb.L)) < minimum(pb.L) / 2 - 4pb.h]
-        rng = Xoshiro(11);  worst = 0.0;  Kv = zeros(Nb)
+        inner = [i
+                 for i in 1:Nb
+                 if norm(minimum_image(ps[i].x - xc, pb.L)) < minimum(pb.L) / 2 - 4pb.h]
+        rng = Xoshiro(11)
+        worst = 0.0
+        Kv = zeros(Nb)
         for trial in 1:4
-            G  = @SMatrix randn(rng, 2, 2)                     # G[p,q] = ∂_p b_q
+            G = @SMatrix randn(rng, 2, 2)                     # G[p,q] = ∂_p b_q
             bv = [G' * minimum_image(p.x - xc, pb.L) for p in ps]
             StochSPH.bond_dissipation(ps, pb, clb, eosb, bv; Kvec=Kv)
             for i in inner
@@ -187,13 +207,17 @@ let
         end
         # finite differences at v ≠ 0 (random b; K is quadratic ⇒ central differences exact)
         bv = [SVector(randn(rng), randn(rng)) for _ in 1:Nb]
-        f  = zeros(SVector{2,Float64}, Nb)
+        f = zeros(SVector{2,Float64}, Nb)
         StochSPH.bond_dissipative_force!(f, ps, pb, clb, eosb, bv)
         fderr = 0.0
         for (i, c) in ((3, 1), (Nb ÷ 2, 2), (Nb - 7, 1))
-            e  = c == 1 ? SVector(0.1, 0.0) : SVector(0.0, 0.1)
-            bp = copy(bv); bp[i] += e;  bm = copy(bv); bm[i] -= e
-            fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, bp) - StochSPH.bond_dissipation(ps, pb, clb, eosb, bm)) / 0.2
+            e = c == 1 ? SVector(0.1, 0.0) : SVector(0.0, 0.1)
+            bp = copy(bv)
+            bp[i] += e
+            bm = copy(bv)
+            bm[i] -= e
+            fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, bp) -
+                  StochSPH.bond_dissipation(ps, pb, clb, eosb, bm)) / 0.2
             fderr = max(fderr, abs(fd + f[i][c]) / abs(fd))
         end
         @printf("  d=%d cs²=%.3g ζ/s=%.1f |v|=%.3f:  max rel. error of K vs the continuum = %.1e   FD error = %.1e\n",
@@ -212,27 +236,34 @@ end
 println("\nTest 7: jittered + moving — exact fit: linear fields, rotation blindness, FD")
 let
     eosb = ConstantCs2EOS(1/3, StochSPH.T_scale_2d_lq1, 1.0, 0.3)
-    pb, ps, clb, eosb = setup_ic(5.0, 2.55, eosb, (x, y) -> 1.0, (x, y) -> SVector(0.40, 0.23);
+    pb, ps, clb, eosb = setup_ic(5.0, 2.55, eosb, (x, y) -> 1.0,
+                                 (x, y) -> SVector(0.40, 0.23);
                                  L=150.0, lattice=:hex, phys_dim=3, jitter=0.3)
     current!(ps, pb, clb, eosb)
-    Nb = pb.N;  xc = pb.L / 2
-    inner = [i for i in 1:Nb if norm(minimum_image(ps[i].x - xc, pb.L)) < minimum(pb.L) / 2 - 4pb.h]
-    rng = Xoshiro(21);  Kv = zeros(Nb);  Kw = zeros(Nb)
+    Nb = pb.N
+    xc = pb.L / 2
+    inner = [i
+             for i in 1:Nb
+             if norm(minimum_image(ps[i].x - xc, pb.L)) < minimum(pb.L) / 2 - 4pb.h]
+    rng = Xoshiro(21)
+    Kv = zeros(Nb)
+    Kw = zeros(Nb)
     vmin, vmax = extrema(norm(p.v) for p in ps)
 
     # (a) linear field
-    G  = @SMatrix randn(rng, 2, 2)
+    G = @SMatrix randn(rng, 2, 2)
     bv = [G' * minimum_image(p.x - xc, pb.L) for p in ps]
     StochSPH.bond_dissipation(ps, pb, clb, eosb, bv; Kvec=Kv)
-    errs = [abs(Kv[i] - K_target(ps[i], G', eosb, 3)) / K_target(ps[i], G', eosb, 3) for i in inner]
+    errs = [abs(Kv[i] - K_target(ps[i], G', eosb, 3)) / K_target(ps[i], G', eosb, 3)
+            for i in inner]
     @printf("  |v| in [%.3f, %.3f], jitter 0.3a:  linear field  K_a = continuum to %.1e (%d particles)\n",
             vmin, vmax, maximum(errs), length(errs))
     @assert maximum(errs) < 1e-10 "particles miss the continuum K: $(maximum(errs))"
 
     # (b) rotation blindness for an arbitrary field
-    br  = [SVector(randn(rng), randn(rng)) for _ in 1:Nb]
-    Ω   = SMatrix{2,2}(0.0, -0.7, 0.7, 0.0)
-    bR  = [br[i] + Ω * minimum_image(ps[i].x - xc, pb.L) for i in 1:Nb]
+    br = [SVector(randn(rng), randn(rng)) for _ in 1:Nb]
+    Ω = SMatrix{2,2}(0.0, -0.7, 0.7, 0.0)
+    bR = [br[i] + Ω * minimum_image(ps[i].x - xc, pb.L) for i in 1:Nb]
     StochSPH.bond_dissipation(ps, pb, clb, eosb, br; Kvec=Kv)
     StochSPH.bond_dissipation(ps, pb, clb, eosb, bR; Kvec=Kw)
     rot = maximum(abs(Kw[i] - Kv[i]) / Kv[i] for i in inner)
@@ -244,9 +275,13 @@ let
     StochSPH.bond_dissipative_force!(f, ps, pb, clb, eosb, br)
     fderr = 0.0
     for (i, c) in ((5, 1), (Nb ÷ 3, 2), (Nb - 11, 1))
-        e  = c == 1 ? SVector(0.1, 0.0) : SVector(0.0, 0.1)
-        bp = copy(br); bp[i] += e;  bm = copy(br); bm[i] -= e
-        fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, bp) - StochSPH.bond_dissipation(ps, pb, clb, eosb, bm)) / 0.2
+        e = c == 1 ? SVector(0.1, 0.0) : SVector(0.0, 0.1)
+        bp = copy(br)
+        bp[i] += e
+        bm = copy(br)
+        bm[i] -= e
+        fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, bp) -
+              StochSPH.bond_dissipation(ps, pb, clb, eosb, bm)) / 0.2
         fderr = max(fderr, abs(fd + f[i][c]) / abs(fd))
     end
     @printf("  finite differences: max rel. error = %.1e\n", fderr)

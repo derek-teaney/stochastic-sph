@@ -26,7 +26,7 @@
 function eos_from_energy(ε::Float64, M::SVector{2,Float64}, eos::AbstractEOS;
                          tol=1e-15, maxiter=500)
     M2 = dot(M, M)
-    e  = rest_energy(ε, M2, eos; tol, maxiter)
+    e = rest_energy(ε, M2, eos; tol, maxiter)
     w = e + pressure(eos, e)
     v = M / (ε + pressure(eos, e))
     γ = 1 / sqrt(1 - dot(v, v))
@@ -39,7 +39,7 @@ function rest_energy(ε::Float64, M2::Float64, eos::AbstractEOS; tol=1e-15, maxi
     e = ε
     for _ in 1:maxiter
         e_new = ε - M2 / (ε + pressure(eos, e))
-        done  = abs(e_new - e) <= tol * ε
+        done = abs(e_new - e) <= tol * ε
         e = e_new
         done && break
     end
@@ -68,18 +68,21 @@ end
 #
 # The target's (tree level): the arithmetic of solve_eos! and eos_from_energy.
 # SPH_RENORM=split: renorm_split.jl; sscheme: sscheme.jl.
-@inline function target_forward(s, S_in, M_vec, e0, eos::AbstractEOS; M_mag = sqrt(M_vec[1]^2 + M_vec[2]^2),
-                                tol = 1e-12, maxiter = 50, verbose = false)
+@inline function target_forward(s, S_in, M_vec, e0, eos::AbstractEOS;
+                                M_mag=sqrt(M_vec[1]^2 + M_vec[2]^2),
+                                tol=1e-12, maxiter=50, verbose=false)
     e = eos_newton(S_in, M_mag, e0, eos; tol, maxiter, verbose)
     w = e + pressure(eos, e)
     G, _ = eos_wgamma(w, M_mag)
     γ = G / w
     v = M_vec * (w / G^2)            # M = w γ² v
     p = pressure(eos, e)
-    return (e = e, p = p, T = w / S_in, γ = γ, v = v, HS = (w * γ^2 - p) / S_in, FS = dot(v, M_vec / S_in) / S_in - p / S_in^2)
+    return (e=e, p=p, T=w / S_in, γ=γ, v=v, HS=(w * γ^2 - p) / S_in,
+            FS=dot(v, M_vec / S_in) / S_in - p / S_in^2)
 end
 @inline function target_inverse(e, m, V, eos::AbstractEOS)
-    ε = e / V;  M = m / V
+    ε = e / V
+    M = m / V
     (isfinite(ε) && ε > 0 && dot(M, M) < ε^2) || return (-Inf, SVector(NaN, NaN), NaN)     # |M| < ε is necessary (p ≤ e)
     r = try
         eos_from_energy(ε, M, eos)
@@ -93,7 +96,8 @@ end
 # positive arguments), so the try block, about 17% of a call, is not needed.
 # Same arithmetic: bit-identical results.
 @inline function target_inverse(e, m, V, eos::ConstantCs2EOS)
-    ε = e / V;  M = m / V
+    ε = e / V
+    M = m / V
     (isfinite(ε) && ε > 0 && dot(M, M) < ε^2) || return (-Inf, SVector(NaN, NaN), NaN)
     S, v, T = eos_from_energy(ε, M, eos)
     return ((isfinite(S) && dot(v, v) <= V2MAX) ? V * S : -Inf, v, T)
@@ -105,20 +109,31 @@ end
 # sscheme_from_label (sscheme.jl).
 if SSCHEME
     particle_forward(s, S_in, M_vec, e0, eos; kw...) = error("SPH_RENORM=sscheme: particle_forward is not used (sscheme_from_label)")
-    particle_inverse(e, m, V, eos; guess = nothing) = sscheme_inverse(e, m, V, eos)
+    particle_inverse(e, m, V, eos; guess=nothing) = sscheme_inverse(e, m, V, eos)
 elseif SPLIT
-    particle_forward(s, S_in, M_vec, e0, eos; M_mag = sqrt(M_vec[1]^2 + M_vec[2]^2), γ0 = 1.0, guess = nothing,
-                     tol = 1e-12, maxiter = 50, verbose = false) = split_forward(s, S_in, M_vec, e0, eos; M_mag, tol, maxiter, verbose)
-    particle_inverse(e, m, V, eos; guess = nothing) = split_inverse(e, m, V, eos; guess)
+    particle_forward(s, S_in, M_vec, e0, eos; M_mag=sqrt(M_vec[1]^2 + M_vec[2]^2), γ0=1.0,
+                     guess=nothing,
+                     tol=1e-12, maxiter=50, verbose=false) = split_forward(s, S_in, M_vec,
+                                                                           e0, eos; M_mag,
+                                                                           tol, maxiter,
+                                                                           verbose)
+    particle_inverse(e, m, V, eos; guess=nothing) = split_inverse(e, m, V, eos; guess)
 else
-    @inline particle_forward(s, S_in, M_vec, e0, eos; M_mag = sqrt(M_vec[1]^2 + M_vec[2]^2), γ0 = 1.0, guess = nothing,
-                             tol = 1e-12, maxiter = 50, verbose = false) = target_forward(s, S_in, M_vec, e0, eos; M_mag, tol, maxiter, verbose)
-    @inline particle_inverse(e, m, V, eos; guess = nothing) = target_inverse(e, m, V, eos)
+    @inline particle_forward(s, S_in, M_vec, e0, eos; M_mag=sqrt(M_vec[1]^2 + M_vec[2]^2),
+                             γ0=1.0, guess=nothing,
+                             tol=1e-12, maxiter=50, verbose=false) = target_forward(s, S_in,
+                                                                                    M_vec,
+                                                                                    e0, eos;
+                                                                                    M_mag,
+                                                                                    tol,
+                                                                                    maxiter,
+                                                                                    verbose)
+    @inline particle_inverse(e, m, V, eos; guess=nothing) = target_inverse(e, m, V, eos)
 end
 
 # Particle energy e_a = s_a ℰ(S_a, m_a/V_a) at the current state, through the forward map.
 # (Same arithmetic as solve_eos! on a copy with M = m_a S_a/s_a, without the copy.)
 function particle_energy(pa::Particle, eos::AbstractEOS)
     SSCHEME && return sscheme_from_label(pa.s, pa.m, pa.V, SSchemeConsts(eos), pa.St).H
-    return pa.s * particle_forward(pa.s, pa.S, pa.m * (pa.S / pa.s), pa.e, eos; γ0 = pa.γ).HS
+    return pa.s * particle_forward(pa.s, pa.S, pa.m * (pa.S / pa.s), pa.e, eos; γ0=pa.γ).HS
 end

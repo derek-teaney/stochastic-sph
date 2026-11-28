@@ -1,5 +1,6 @@
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
+using .StochSPH
 using LinearAlgebra, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -30,12 +31,12 @@ println("=" ^ 55)
 
 let
     for e_test in [0.1, 1.0, 5.0, 100.0]
-        p_val  = pressure(eos, e_test)
-        T_val  = Trel(eos, e_test)
+        p_val = pressure(eos, e_test)
+        T_val = Trel(eos, e_test)
         c2_val = cs2(eos, e_test)
-        @assert p_val  ≈ (1.0/3.0) * e_test  "pressure wrong at e=$e_test"
-        @assert T_val  ≈ e_test^(1.0/4.0)    "Trel wrong at e=$e_test"
-        @assert c2_val ≈ 1.0/3.0             "cs2 wrong at e=$e_test"
+        @assert p_val ≈ (1.0/3.0) * e_test "pressure wrong at e=$e_test"
+        @assert T_val ≈ e_test^(1.0/4.0) "Trel wrong at e=$e_test"
+        @assert c2_val ≈ 1.0/3.0 "cs2 wrong at e=$e_test"
         println("  e=$e_test  p=$(round(p_val,digits=4))  Trel=$(round(T_val,digits=4))  cs2=$c2_val")
     end
 end
@@ -49,11 +50,11 @@ println("=" ^ 55)
 
 let δ = 1e-7
     for e_test in [0.5, 1.0, 4.0]
-        dT_fd  = (Trel(eos, e_test + δ) - Trel(eos, e_test - δ)) / (2δ)
+        dT_fd = (Trel(eos, e_test + δ) - Trel(eos, e_test - δ)) / (2δ)
         dT_ana = cs2(eos, e_test) * Trel(eos, e_test) / (e_test + pressure(eos, e_test))
-        err    = abs(dT_fd - dT_ana) / abs(dT_ana)
+        err = abs(dT_fd - dT_ana) / abs(dT_ana)
         println("  e=$e_test  fd=$(round(dT_fd,sigdigits=6))  ana=$(round(dT_ana,sigdigits=6))  rel_err=$(round(err,sigdigits=2))")
-        @assert err < 1e-6  "thermodynamic identity violated at e=$e_test, rel_err=$err"
+        @assert err < 1e-6 "thermodynamic identity violated at e=$e_test, rel_err=$err"
     end
 end
 println("PASS")
@@ -69,21 +70,21 @@ println("=" ^ 55)
 
 let
     for S_in in [0.5, 1.0, 2.0, 10.0]
-        pa      = make_particle(S_smooth=S_in)
+        pa = make_particle(; S_smooth=S_in)
         StochSPH.solve_eos!(pa, eos)
         e_exact = (0.75 * S_in)^(4/3)
         p_exact = e_exact / 3.0
         T_exact = (e_exact + p_exact) / S_in
-        e_err   = abs(pa.e - e_exact) / e_exact
-        p_err   = abs(pa.p - p_exact) / p_exact
-        T_err   = abs(pa.T - T_exact) / T_exact
-        res     = abs(residual(pa, eos)) / S_in
+        e_err = abs(pa.e - e_exact) / e_exact
+        p_err = abs(pa.p - p_exact) / p_exact
+        T_err = abs(pa.T - T_exact) / T_exact
+        res = abs(residual(pa, eos)) / S_in
         println("  S=$S_in  e=$(round(pa.e,sigdigits=6)) (exact $(round(e_exact,sigdigits=6)))" *
                 "  T=$(round(pa.T,sigdigits=5))  res=$(round(res,sigdigits=2))")
-        @assert e_err < 1e-10  "e wrong at S=$S_in, rel_err=$e_err"
-        @assert p_err < 1e-10  "p wrong at S=$S_in"
-        @assert T_err < 1e-10  "T wrong at S=$S_in"
-        @assert res   < 1e-11  "residual too large at S=$S_in"
+        @assert e_err < 1e-10 "e wrong at S=$S_in, rel_err=$e_err"
+        @assert p_err < 1e-10 "p wrong at S=$S_in"
+        @assert T_err < 1e-10 "T wrong at S=$S_in"
+        @assert res < 1e-11 "residual too large at S=$S_in"
     end
 end
 println("PASS")
@@ -97,24 +98,23 @@ println("\n", "=" ^ 55)
 println("Test 4: solve_eos! residual — relativistic M≠0")
 println("=" ^ 55)
 
-let test_cases = [
-        (S_smooth=1.0,  Mx=0.3,  My=0.0),   # M/S^(4/3) ≈ 0.30
-        (S_smooth=1.0,  Mx=0.4,  My=0.3),   # M/S^(4/3) ≈ 0.50
-        (S_smooth=2.0,  Mx=0.8,  My=0.6),   # M/S^(4/3) ≈ 0.40
-        (S_smooth=0.5,  Mx=0.05, My=0.08),  # M/S^(4/3) ≈ 0.24
-    ]
+let test_cases = [(S_smooth=1.0, Mx=0.3, My=0.0),   # M/S^(4/3) ≈ 0.30
+                  (S_smooth=1.0, Mx=0.4, My=0.3),   # M/S^(4/3) ≈ 0.50
+                  (S_smooth=2.0, Mx=0.8, My=0.6),   # M/S^(4/3) ≈ 0.40
+                  (S_smooth=0.5, Mx=0.05, My=0.08)  # M/S^(4/3) ≈ 0.24
+                  ]
     for tc in test_cases
-        pa  = make_particle(S_smooth=tc.S_smooth, Mx_smooth=tc.Mx, My_smooth=tc.My)
+        pa = make_particle(; S_smooth=tc.S_smooth, Mx_smooth=tc.Mx, My_smooth=tc.My)
         StochSPH.solve_eos!(pa, eos)
         res = abs(residual(pa, eos)) / tc.S_smooth
-        M   = sqrt(tc.Mx^2 + tc.My^2)
-        v2  = sum(abs2, pa.v)
+        M = sqrt(tc.Mx^2 + tc.My^2)
+        v2 = sum(abs2, pa.v)
         println("  S=$(tc.S_smooth)  |M|=$(round(M,sigdigits=3))  e=$(round(pa.e,sigdigits=5))" *
                 "  v²=$(round(v2,sigdigits=4))  res=$(round(res,sigdigits=2))")
-        @assert res < 1e-11  "residual too large: S=$(tc.S_smooth), M=($(tc.Mx),$(tc.My))"
-        @assert v2  < 1.0    "superluminal: v²=$v2"
-        @assert pa.p > 0.0   "negative pressure"
-        @assert pa.T > 0.0   "negative temperature"
+        @assert res < 1e-11 "residual too large: S=$(tc.S_smooth), M=($(tc.Mx),$(tc.My))"
+        @assert v2 < 1.0 "superluminal: v²=$v2"
+        @assert pa.p > 0.0 "negative pressure"
+        @assert pa.T > 0.0 "negative temperature"
     end
 end
 println("PASS")
@@ -126,21 +126,21 @@ println("Test 5: post-convergence  F/S and H/S")
 println("=" ^ 55)
 
 let
-    pa  = make_particle(S_smooth=1.5, Mx_smooth=0.6, My_smooth=0.4)
+    pa = make_particle(; S_smooth=1.5, Mx_smooth=0.6, My_smooth=0.4)
     StochSPH.solve_eos!(pa, eos)
-    S   = pa.S
-    M   = pa.M
-    w   = pa.e + pa.p
+    S = pa.S
+    M = pa.M
+    w = pa.e + pa.p
     G, _ = StochSPH.eos_wgamma(w, sqrt(M[1]^2 + M[2]^2))    # G = w γ, with M = w γ² v
-    γ   = G / w
-    v   = M * (w / G^2)
-    fw  = StochSPH.particle_forward(pa.s, S, M, pa.e, eos; γ0 = pa.γ)   # the forward map: H/S, F/S (no longer fields)
+    γ = G / w
+    v = M * (w / G^2)
+    fw = StochSPH.particle_forward(pa.s, S, M, pa.e, eos; γ0=pa.γ)   # the forward map: H/S, F/S (no longer fields)
     F_over_S_check = dot(v, M / S) / S - pa.p / S^2
     H_over_S_check = (w * γ^2 - pa.p) / S
-    T_check        = w / S
-    @assert abs(fw.FS - F_over_S_check) < 1e-14  "F/S mismatch"
-    @assert abs(fw.HS - H_over_S_check) < 1e-14  "H/S mismatch"
-    @assert abs(pa.T        - T_check)        < 1e-14  "T mismatch"
+    T_check = w / S
+    @assert abs(fw.FS - F_over_S_check) < 1e-14 "F/S mismatch"
+    @assert abs(fw.HS - H_over_S_check) < 1e-14 "H/S mismatch"
+    @assert abs(pa.T - T_check) < 1e-14 "T mismatch"
     println("  F/S = $(round(fw.FS, sigdigits=6))  ✓")
     println("  H/S = $(round(fw.HS, sigdigits=6))  ✓")
     println("  T   = $(round(pa.T,        sigdigits=6))  ✓")
@@ -154,7 +154,7 @@ println("Test 6: warm start — perturb e by 10%, verify same result")
 println("=" ^ 55)
 
 let
-    pa = make_particle(S_smooth=1.0, Mx_smooth=0.5, My_smooth=0.3)
+    pa = make_particle(; S_smooth=1.0, Mx_smooth=0.5, My_smooth=0.3)
     StochSPH.solve_eos!(pa, eos)
     e1, p1, T1 = pa.e, pa.p, pa.T
     println("  first call:   e = $(round(e1, sigdigits=10))")
@@ -164,9 +164,9 @@ let
     e2, p2, T2 = pa.e, pa.p, pa.T
     println("  second call:  e = $(round(e2, sigdigits=10))")
 
-    @assert abs(e1 - e2) / e1 < 1e-10  "perturbed warm start gave different e: $e1 vs $e2"
-    @assert abs(p1 - p2) / p1 < 1e-10  "perturbed warm start gave different p"
-    @assert abs(T1 - T2) / T1 < 1e-10  "perturbed warm start gave different T"
+    @assert abs(e1 - e2) / e1 < 1e-10 "perturbed warm start gave different e: $e1 vs $e2"
+    @assert abs(p1 - p2) / p1 < 1e-10 "perturbed warm start gave different p"
+    @assert abs(T1 - T2) / T1 < 1e-10 "perturbed warm start gave different T"
 end
 println("PASS")
 
@@ -177,7 +177,7 @@ println("Test 7: Newton convergence history  (verbose, cold start)")
 println("=" ^ 55)
 
 let
-    pa = make_particle(S_smooth=1.0, Mx_smooth=0.4, My_smooth=0.3)
+    pa = make_particle(; S_smooth=1.0, Mx_smooth=0.4, My_smooth=0.3)
     StochSPH.solve_eos!(pa, eos; verbose=true)
 end
 println("PASS")
@@ -196,11 +196,11 @@ let
     eos_b = ConstantCs2EOS(0.2, 7.1, 0.0, 0.0)
     δ = 1e-7
     for e_test in [0.1, 1.0, 3.0, 10.0]
-        ds_fd  = (srel(eos_b, e_test + δ) - srel(eos_b, e_test - δ)) / (2δ)
+        ds_fd = (srel(eos_b, e_test + δ) - srel(eos_b, e_test - δ)) / (2δ)
         ds_ana = srel(eos_b, e_test) / (e_test + pressure(eos_b, e_test))
-        err    = abs(ds_fd - ds_ana) / abs(ds_ana)
+        err = abs(ds_fd - ds_ana) / abs(ds_ana)
         println("  e=$e_test  fd=$(round(ds_fd,sigdigits=6))  ana=$(round(ds_ana,sigdigits=6))  rel_err=$(round(err,sigdigits=2))")
-        @assert err < 1e-6  "dsrel/de identity violated at e=$e_test, rel_err=$err"
+        @assert err < 1e-6 "dsrel/de identity violated at e=$e_test, rel_err=$err"
     end
 end
 println("PASS")

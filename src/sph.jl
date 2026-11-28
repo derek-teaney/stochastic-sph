@@ -3,7 +3,6 @@ using Random
 using LinearAlgebra
 using Printf
 
-
 abstract type AbstractKernel end
 struct WendlandC2_2D <: AbstractKernel end   # sim dimension = 2 (default)
 struct WendlandC4_2D <: AbstractKernel end   # 2D, smoother (SPH_KERNEL=wc4); same support 2h
@@ -14,15 +13,15 @@ struct WendlandC6_2D <: AbstractKernel end   # 2D, smoother still (SPH_KERNEL=wc
 # union-splitting: each kernel call in the neighbour loops becomes a dynamic dispatch with an
 # allocation (5× slower, and worse with several realizations in one process).
 mutable struct SimParams{K<:AbstractKernel}
-    L       :: SVector{2,Float64}  # (Lx, Ly) after snapping to lattice
-    a       :: Float64             # lattice constant (= h/ha_ratio); uniform in x and y
-    h       :: Float64             # smoothing length
-    N       :: Int                 # total particle count
-    vol     :: Float64             # area per particle
-    seed    :: Int
-    phys_dim :: Int                # physical dimension d, 2 or 3 (dimension.tex)
-    lattice :: Symbol              # :hex, the only lattice
-    kernel  :: K                   # WendlandC2_2D(), C4, C6 (SPH_KERNEL)
+    L::SVector{2,Float64}  # (Lx, Ly) after snapping to lattice
+    a::Float64             # lattice constant (= h/ha_ratio); uniform in x and y
+    h::Float64             # smoothing length
+    N::Int                 # total particle count
+    vol::Float64             # area per particle
+    seed::Int
+    phys_dim::Int                # physical dimension d, 2 or 3 (dimension.tex)
+    lattice::Symbol              # :hex, the only lattice
+    kernel::K                   # WendlandC2_2D(), C4, C6 (SPH_KERNEL)
 end
 
 # The scheme (docs/focus_plan.tex; removed options: tag pre-prune).  The simulation is 2D.
@@ -55,12 +54,16 @@ const GAMMA_MAX = setting("SPH_GAMMA_MAX")
 # SPH_RENORM=split (docs/step5_plan.tex, docs/renormalization_review.tex): Step 5, the label
 # part of the counterterm in the measure, the rest in H (renorm_split.jl).  It supports d = 2
 # only (check_split).
-const SPLIT = let r = setting_peek("SPH_RENORM");  r === nothing || lowercase(strip(r)) == "split";  end
+const SPLIT = let r = setting_peek("SPH_RENORM")
+    r === nothing || lowercase(strip(r)) == "split"
+end
 # SPH_RENORM=sscheme (docs/renorm3.tex, docs/sscheme_plan.tex): state counting at one loop,
 # s = S_t − Δ_χ − Δ_ℓ (sscheme.jl).  The particle carries the label pa.s (which can be ≤ 0)
 # and its target entropy pa.St; the volume, energy and velocity are stored (pa.V, pa.H, pa.v),
 # not derived from s.  Same requirements as split (check_sscheme).
-const SSCHEME = let r = setting_peek("SPH_RENORM");  r !== nothing && lowercase(strip(r)) == "sscheme";  end
+const SSCHEME = let r = setting_peek("SPH_RENORM")
+    r !== nothing && lowercase(strip(r)) == "sscheme"
+end
 # the Hamiltonian has a domain (split, sscheme): a state outside it has NaN fields,
 # and hybrid Monte Carlo rejects the trajectory
 const HAS_DOMAIN = SPLIT || SSCHEME
@@ -73,29 +76,35 @@ let r = setting_peek("SPH_RENORM")
 end
 const V2MAX = 1 - 1 / GAMMA_MAX^2
 # the velocity with |v|² capped at V2MAX (the same vector, unchanged, below the cap)
-cap_velocity(v::SVector{2,Float64}) = (v2 = dot(v, v);  v2 <= V2MAX ? v : v * sqrt(V2MAX / v2))
+cap_velocity(v::SVector{2,Float64}) = (v2=dot(v, v); v2 <= V2MAX ? v : v * sqrt(V2MAX / v2))
 
 # Primary constructor: fixes a = h/ha_ratio, then snaps Lx and Ly to the nearest integer
 # multiples of the hex lattice spacings (a in x, a√3/2 in y).
-function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42, phys_dim=default_phys_dim(), lattice=:hex)
+function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42,
+                   phys_dim=default_phys_dim(), lattice=:hex)
     a = h / ha_ratio
-    lattice === :hex || error("SimParams: lattice = :$lattice; the hexagonal lattice is the only one (the square lattice was removed on " *
-                              "2026-11-27, docs/focus_plan.tex Q8; tag pre-prune)")
+    lattice === :hex ||
+        error("SimParams: lattice = :$lattice; the hexagonal lattice is the only one (the square lattice was removed on " *
+              "2026-11-27, docs/focus_plan.tex Q8; tag pre-prune)")
     begin
         dy = a * sqrt(3) / 2
         Nx = round(Int, Lx_t / a)
         Ny = 2 * round(Int, Ly_t / (2*dy))   # force even for periodic offset rows
-        Lx = Nx * a;  Ly = Ny * dy
-        N  = Nx * Ny
+        Lx = Nx * a
+        Ly = Ny * dy
+        N = Nx * Ny
         vol = a^2 * sqrt(3) / 2
-        kernel  = Dict("wc2" => WendlandC2_2D(), "wc4" => WendlandC4_2D(), "wc6" => WendlandC6_2D())[setting("SPH_KERNEL")]
+        kernel = Dict("wc2" => WendlandC2_2D(), "wc4" => WendlandC4_2D(),
+                      "wc6" => WendlandC6_2D())[setting("SPH_KERNEL")]
     end
     L = SVector(Lx, Ly)
-    dim_str = kernel isa WendlandC4_2D ? "2D (Wendland C4)" : kernel isa WendlandC6_2D ? "2D (Wendland C6)" : "2D"
+    dim_str = kernel isa WendlandC4_2D ? "2D (Wendland C4)" :
+              kernel isa WendlandC6_2D ? "2D (Wendland C6)" : "2D"
     @printf("SimParams: Lx=%-6g  Ly=%-6g  a=%-8g  h=%-8g  N=%-6d  h/a=%.3g  vol=%.4g  lattice=%s  sim=%s  dissipation=%s\n",
             Lx, Ly, a, h, N, h/a, vol, lattice, dim_str, "moment")
-    h/a < 0.5 && @warn "h/a = $(h/a) < 0.5: particles barely overlap, shot noise will dominate"
-    h/a > 10  && @warn "h/a = $(h/a) > 10: very diffuse smoothing, resolution is poor"
+    h/a < 0.5 &&
+        @warn "h/a = $(h/a) < 0.5: particles barely overlap, shot noise will dominate"
+    h/a > 10 && @warn "h/a = $(h/a) > 10: very diffuse smoothing, resolution is poor"
     @printf("SimParams: dissipation = moment, inverse-moment faces and the conditioned residual (inverse_moment.tex)\n")
     @printf("SimParams: hamiltonian = energy (energystep.tex)\n")
     @printf("SimParams: volume = number, V_a = 1/n_a (volume_n.tex)\n")
@@ -136,10 +145,10 @@ abstract type AbstractEOS end
 # thermodynamically consistent (ds/de = 1/T, dp/dT = s) and scale invariant (p ∝ T^(1+1/cs²)) for any cs²;
 # conformal only for cs² = 1/d (conformal_eos).
 struct ConstantCs2EOS <: AbstractEOS
-    cs2_val :: Float64   # sound speed squared
-    T_scale :: Float64   # T_rel = T_scale * e^(cs2/(1+cs2)); sets temperature units
-    η_by_s  :: Float64   # specific shear viscosity η/s (constant)
-    ζ_by_s  :: Float64   # specific bulk viscosity  ζ/s (constant)
+    cs2_val::Float64   # sound speed squared
+    T_scale::Float64   # T_rel = T_scale * e^(cs2/(1+cs2)); sets temperature units
+    η_by_s::Float64   # specific shear viscosity η/s (constant)
+    ζ_by_s::Float64   # specific bulk viscosity  ζ/s (constant)
 end
 
 # The physical entropy of a particle: the label at the tree level and with split (whose label
@@ -156,16 +165,22 @@ const T_scale_gluon = (30.0 / (16π^2))^(1/4)
 const T_scale_2d_lq1 = (3.0 / 2.0)^(1/3)
 
 # Keyword constructor.
-ConstantCs2EOS(; cs2_val, T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0) = ConstantCs2EOS(cs2_val, T_scale, η_by_s, ζ_by_s)
+ConstantCs2EOS(; cs2_val, T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0) = ConstantCs2EOS(cs2_val,
+                                                                                T_scale,
+                                                                                η_by_s,
+                                                                                ζ_by_s)
 
 # The conformal fluid in d physical dimensions: cs² = 1/d.
 # The drivers use conformal_eos(params.phys_dim; …).
-conformal_eos(d::Integer; T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0) = ConstantCs2EOS(1.0 / d, T_scale, η_by_s, ζ_by_s)
+conformal_eos(d::Integer; T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0) = ConstantCs2EOS(1.0 / d,
+                                                                                T_scale,
+                                                                                η_by_s,
+                                                                                ζ_by_s)
 
 # The parameters of the equation of state and the physical dimension, for the run record (.h5 attributes).
-eos_meta(params, eos::ConstantCs2EOS) =
-    (phys_dim = params.phys_dim, sim_dim = sim_dim(params), cs2 = eos.cs2_val, T_scale = eos.T_scale,
-     eta_by_s = eos.η_by_s, zeta_by_s = eos.ζ_by_s)
+eos_meta(params, eos::ConstantCs2EOS) = (phys_dim=params.phys_dim, sim_dim=sim_dim(params),
+                                         cs2=eos.cs2_val, T_scale=eos.T_scale,
+                                         eta_by_s=eos.η_by_s, zeta_by_s=eos.ζ_by_s)
 
 pressure(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val * e
 
@@ -173,14 +188,14 @@ pressure(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val * e
 # (exponent 1/4 for c² = 1/3: two square roots; 1/3 for c² = 1/2: cbrt; both much cheaper than the power)
 Trel(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val == 1/3 ? eos.T_scale * sqrt(sqrt(e)) :
                                         eos.cs2_val == 1/2 ? eos.T_scale * cbrt(e) :
-                                                             eos.T_scale * e^(eos.cs2_val / (1.0 + eos.cs2_val))
+                                        eos.T_scale * e^(eos.cs2_val / (1.0 + eos.cs2_val))
 
 # Sound speed squared (two-arg form for generic EOS; one-arg shortcut for ConstantCs2EOS)
-cs2(eos::ConstantCs2EOS,  e::Float64) = eos.cs2_val
-cs2(eos::ConstantCs2EOS)              = eos.cs2_val
+cs2(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val
+cs2(eos::ConstantCs2EOS) = eos.cs2_val
 
 # Specific transport coefficients
-eta_by_s(eos::ConstantCs2EOS)  = eos.η_by_s
+eta_by_s(eos::ConstantCs2EOS) = eos.η_by_s
 zeta_by_s(eos::ConstantCs2EOS) = eos.ζ_by_s
 
 # The bulk viscosity of the stochastic step (dimension.tex, "The bulk viscosity").  The
@@ -191,8 +206,9 @@ zeta_by_s(eos::ConstantCs2EOS) = eos.ζ_by_s
 # bulk), and with ζ_eff = 0 its Jacobian is singular (acceptance 0).
 #   ζ_eff/s = max(ζ/s + 2(η/s)(1/2 − 1/d), ε η/s),   ε = SPH_ZETA_FLOOR (default 0.01; 0: no floor).
 const ZETA_FLOOR = setting("SPH_ZETA_FLOOR")
-zeta_eff_by_s(eos::AbstractEOS, d::Integer) =
-    max(zeta_by_s(eos) + 2eta_by_s(eos) * (1 / 2 - 1 / d), ZETA_FLOOR * eta_by_s(eos))
+zeta_eff_by_s(eos::AbstractEOS, d::Integer) = max(zeta_by_s(eos) +
+                                                  2eta_by_s(eos) * (1 / 2 - 1 / d),
+                                                  ZETA_FLOOR * eta_by_s(eos))
 
 # Relativistic entropy density: s_rel = (e+p)/T_rel  (thermodynamic identity)
 srel(eos::ConstantCs2EOS, e::Float64) = (e + pressure(eos, e)) / Trel(eos, e)
@@ -201,9 +217,12 @@ srel(eos::ConstantCs2EOS, e::Float64) = (e + pressure(eos, e)) / Trel(eos, e)
 # Hamiltonian.  s_rel(e) is monotonic: bisection in e.
 function e_of_srel(eos::AbstractEOS, s::Float64)       # the rest-frame energy density at s
     lo, hi = 0.0, 1.0
-    while srel(eos, hi) < s;  hi *= 2;  end
+    while srel(eos, hi) < s
+        hi *= 2
+    end
     for _ in 1:200
-        mid = (lo + hi) / 2;  srel(eos, mid) < s ? (lo = mid) : (hi = mid)
+        mid = (lo + hi) / 2
+        srel(eos, mid) < s ? (lo = mid) : (hi = mid)
         hi - lo <= 1e-15 * hi && break
     end
     return (lo + hi) / 2
@@ -214,32 +233,37 @@ trel_of_srel(eos::AbstractEOS, s::Float64) = Trel(eos, e_of_srel(eos, s))
 
 mutable struct Particle
     # the particle variables
-    x        :: SVector{2, Float64}   # position
-    s        :: Float64                # entropy per particle (the S-scheme: the label)
-    m        :: SVector{2, Float64}   # momentum per particle
+    x::SVector{2,Float64}   # position
+    s::Float64                # entropy per particle (the S-scheme: the label)
+    m::SVector{2,Float64}   # momentum per particle
 
     # the input of the EOS solve (particle_volumes!): nothing is smoothed, only n_a is a kernel sum
-    S        :: Float64                # entropy density S_a = s_a/V_a (the S-scheme: the target's, St/V_a)
-    M        :: SVector{2, Float64}   # momentum density M_a = m_a/V_a
+    S::Float64                # entropy density S_a = s_a/V_a (the S-scheme: the target's, St/V_a)
+    M::SVector{2,Float64}   # momentum density M_a = m_a/V_a
 
     # the state (solve_eos!)
-    e        :: Float64                # internal energy density (also the start of the Newton solve)
-    p        :: Float64                # pressure
-    T        :: Float64                # T = T_rel/γ = (e+p)/S = ∂H/∂s_a (density-frame temperature)
-    γ        :: Float64                # Lorentz factor γ = sqrt(1 + u²)
-    V        :: Float64                # the particle volume 1/n_a
-    H        :: Float64                # the particle energy H(s_a, m_a, V_a)
-    v        :: SVector{2, Float64}   # the particle velocity ∂H/∂m_a
-    St       :: Float64                # target entropy γ s(T_rel) V (sscheme; = s_a otherwise)
+    e::Float64                # internal energy density (also the start of the Newton solve)
+    p::Float64                # pressure
+    T::Float64                # T = T_rel/γ = (e+p)/S = ∂H/∂s_a (density-frame temperature)
+    γ::Float64                # Lorentz factor γ = sqrt(1 + u²)
+    V::Float64                # the particle volume 1/n_a
+    H::Float64                # the particle energy H(s_a, m_a, V_a)
+    v::SVector{2,Float64}   # the particle velocity ∂H/∂m_a
+    St::Float64                # target entropy γ s(T_rel) V (sscheme; = s_a otherwise)
 end
 
 Particle(x::SVector{2,Float64}, s::Float64) = Particle(x, s, zero(SVector{2,Float64}))
 
-Particle(x::SVector{2,Float64}, s::Float64, m::SVector{2,Float64}) =
-    Particle(x, s, m,
-             0.0, zero(SVector{2,Float64}),   # S, M
-             0.0, 0.0, 0.0, 1.0,             # e, p, T, γ
-             NaN, NaN, zero(SVector{2,Float64}), s)   # V, H, v, St
+Particle(x::SVector{2,Float64}, s::Float64, m::SVector{2,Float64}) = Particle(x, s, m,
+                                                                              0.0,
+                                                                              zero(SVector{2,
+                                                                                           Float64}),   # S, M
+                                                                              0.0, 0.0, 0.0,
+                                                                              1.0,             # e, p, T, γ
+                                                                              NaN, NaN,
+                                                                              zero(SVector{2,
+                                                                                           Float64}),
+                                                                              s)   # V, H, v, St
 
 function kernel_W(r::Float64, h::Float64, ::WendlandC2_2D)::Float64
     q = r / h
@@ -258,17 +282,17 @@ end
 function kernel_gradW(r_vec::SVector{2,Float64}, r::Float64, h::Float64, ::WendlandC4_2D)
     q = r / h
     (q >= 2.0 || r < 1e-10) && return SVector(0.0, 0.0)
-    C    = 9.0 / (4π * h^2)
+    C = 9.0 / (4π * h^2)
     dWdr = -(14.0/3.0) * C * q * (1.0 + 2.5*q) * (1.0 - q/2.0)^5 / h
     return dWdr / r .* r_vec
 end
 
 function kernel_gradW(r_vec::SVector{2,Float64},
-                          r::Float64,
-                          h::Float64, ::WendlandC2_2D)
+                      r::Float64,
+                      h::Float64, ::WendlandC2_2D)
     q = r / h
     (q >= 2.0 || r < 1e-10) && return SVector(0.0, 0.0)
-    C    = 7.0 / (4π * h^2)
+    C = 7.0 / (4π * h^2)
     dWdr = -5C * q * (1 - q/2)^3 / h
     return dWdr / r .* r_vec
 end
@@ -284,7 +308,8 @@ end
 function kernel_gradW(r_vec::SVector{2,Float64}, r::Float64, h::Float64, ::WendlandC6_2D)
     q = r / h
     (q >= 2.0 || r < 1e-10) && return SVector(0.0, 0.0)
-    s = q / 2;  C = 78.0 / (28π * h^2)
+    s = q / 2
+    C = 78.0 / (28π * h^2)
     dWdr = -22.0 * C * s * (1 + 7s + 16s^2) * (1 - s)^7 / (2h)
     return dWdr / r .* r_vec
 end
@@ -311,10 +336,10 @@ function eos_newton(S_in::Float64, M_mag::Float64, e0::Float64, eos::AbstractEOS
                     tol=1e-12, maxiter=50, verbose=false)
     e = e0 > 0.0 ? e0 : S_in
     for iter in 1:maxiter
-        w     = e + pressure(eos, e)
+        w = e + pressure(eos, e)
         G, Gw = eos_wgamma(w, M_mag)
-        T     = Trel(eos, e)
-        f     = G / T - S_in
+        T = Trel(eos, e)
+        f = G / T - S_in
         verbose && @printf("  iter %2d:  e = %+.12e   f = %+.4e\n", iter, e, f)
         abs(f) < tol * S_in && break
         # f'(e) = [G'(w)(1 + cs²) − G cs²/w] / T,  using dT/de = cs² T/w
@@ -333,15 +358,15 @@ end
 # (pointwise.jl).
 function solve_eos!(pa::Particle, eos::AbstractEOS; tol=1e-12, maxiter=50, verbose=false)
     SSCHEME && return sscheme_solve!(pa, eos)
-    S   = pa.S
-    st  = particle_forward(pa.s, S, pa.M, pa.e, eos; γ0 = pa.γ, tol, maxiter, verbose)
-    pa.e        = st.e
-    pa.p        = st.p
-    pa.T        = st.T          # T = T_rel/γ = (e+p)/S
-    pa.γ        = st.γ
-    vS          = st.v / S
-    pa.H        = pa.s * st.HS          # s_a (H/S), v = (v/S) S: the order of operations of before (bit-identical)
-    pa.v        = vS * pa.S
+    S = pa.S
+    st = particle_forward(pa.s, S, pa.M, pa.e, eos; γ0=pa.γ, tol, maxiter, verbose)
+    pa.e = st.e
+    pa.p = st.p
+    pa.T = st.T          # T = T_rel/γ = (e+p)/S
+    pa.γ = st.γ
+    vS = st.v / S
+    pa.H = pa.s * st.HS          # s_a (H/S), v = (v/S) S: the order of operations of before (bit-identical)
+    pa.v = vS * pa.S
 end
 
 function update_thermodynamics!(particles::Vector{Particle}, eos::AbstractEOS)
@@ -349,4 +374,3 @@ function update_thermodynamics!(particles::Vector{Particle}, eos::AbstractEOS)
         solve_eos!(pa, eos)
     end
 end
-

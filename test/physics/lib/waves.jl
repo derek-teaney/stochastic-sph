@@ -15,58 +15,84 @@
 using TOML
 using Printf, LinearAlgebra, StaticArrays
 
-function wave_run(kind::Symbol; kh, ha = 3.0, etas = 0.0, L = 1.0, nx = 1, ny = 1, s0 = 2.0,
-                  A = 0.01, cs2 = 1 / default_phys_dim(), periods = 2.0, CFL = 0.2)
+function wave_run(kind::Symbol; kh, ha=3.0, etas=0.0, L=1.0, nx=1, ny=1, s0=2.0,
+                  A=0.01, cs2=1 / default_phys_dim(), periods=2.0, CFL=0.2)
     eos = ConstantCs2EOS(cs2, 1.0, etas, 0.0)
     quiet(f) = redirect_stdout(f, devnull)
     # box and background at a provisional h (Ly/L depends only on h/a)
-    p0, bg, _, _ = quiet(() -> setup_ic(0.05, ha, eos, (x, y) -> s0, (x, y) -> SVector(0.0, 0.0); L))
-    Trel = bg[1].T * bg[1].γ;  cs = sqrt(cs2);  d = p0.phys_dim
+    p0, bg, _, _ = quiet(() -> setup_ic(0.05, ha, eos, (x, y) -> s0,
+                                        (x, y) -> SVector(0.0, 0.0); L))
+    Trel = bg[1].T * bg[1].γ
+    cs = sqrt(cs2)
+    d = p0.phys_dim
     Ly = L * p0.L[2] / p0.L[1]
-    kv = SVector(2π * nx / L, 2π * ny / Ly);  k = norm(kv);  h = kh / k
-    kh_ = kv / k;  kp = SVector(-kh_[2], kh_[1])
+    kv = SVector(2π * nx / L, 2π * ny / Ly)
+    k = norm(kv)
+    h = kh / k
+    kh_ = kv / k
+    kp = SVector(-kh_[2], kh_[1])
     if kind === :sound
-        Γs = (2 * (d - 1) / d * etas) / Trel;  Γ = Γs * k^2 / 2;  ω = sqrt(max(cs2 * k^2 - Γ^2, 0.0))
+        Γs = (2 * (d - 1) / d * etas) / Trel
+        Γ = Γs * k^2 / 2
+        ω = sqrt(max(cs2 * k^2 - Γ^2, 0.0))
         S = (x, y) -> s0 + (A / Trel) * cos(dot(kv, SVector(x, y)))
-        M = (x, y) -> A * ((ω / k) * cos(dot(kv, SVector(x, y))) + (Γ / k) * sin(dot(kv, SVector(x, y)))) * kh_
-        e = kh_;  tend = periods * 2π / ω
+        M = (x, y) -> A *
+                      ((ω / k) * cos(dot(kv, SVector(x, y))) +
+                       (Γ / k) * sin(dot(kv, SVector(x, y)))) * kh_
+        e = kh_
+        tend = periods * 2π / ω
     else
-        Γ = etas * k^2 / Trel;  ω = 0.0
+        Γ = etas * k^2 / Trel
+        ω = 0.0
         S = (x, y) -> s0
         M = (x, y) -> A * cos(dot(kv, SVector(x, y))) * kp
-        e = kp;  tend = 1 / Γ                        # one e-folding
+        e = kp
+        tend = 1 / Γ                        # one e-folding
     end
     params, ps, cl, eos = quiet(() -> setup_ic(h, ha, eos, S, M; L))
-    dt = compute_dt(ps, params, eos; mode = :viscous, CFL);  n = ceil(Int, tend / dt);  dt = tend / n
+    dt = compute_dt(ps, params, eos; mode=:viscous, CFL)
+    n = ceil(Int, tend / dt)
+    dt = tend / n
     mode() = sum(dot(p.m, e) * cis(-dot(kv, p.x)) for p in ps)
-    t = zeros(n + 1);  c = zeros(ComplexF64, n + 1);  c[1] = mode()
+    t = zeros(n + 1)
+    c = zeros(ComplexF64, n + 1)
+    c[1] = mode()
     dotm = zeros(SVector{2,Float64}, params.N)
     for i in 1:n
         generic_step!(ps, params, cl, dt, eos, dotm)
-        t[i+1] = i * dt;  c[i+1] = mode()
+        t[i+1] = i * dt
+        c[i+1] = mode()
     end
     # least-squares slopes of log|c| and of the unwrapped phase
-    φ = angle.(c);  for i in 2:length(φ);  φ[i] = φ[i-1] + rem2pi(φ[i] - φ[i-1], RoundNearest);  end
+    φ = angle.(c)
+    for i in 2:length(φ)
+        φ[i] = φ[i-1] + rem2pi(φ[i] - φ[i-1], RoundNearest)
+    end
     X = hcat(ones(length(t)), t)
-    Γfit = -(X \ log.(abs.(c)))[2];  ωfit = -(X \ φ)[2]
-    return (kind = kind, kh = k * h, h = h, ha = ha, N = params.N, etas = etas, k = k, dt = dt, steps = n,
-            omega = ωfit, omega_hydro = ω, Gamma = Γfit, Gamma_hydro = Γ, t_end = tend)
+    Γfit = -(X \ log.(abs.(c)))[2]
+    ωfit = -(X \ φ)[2]
+    return (kind=kind, kh=k * h, h=h, ha=ha, N=params.N, etas=etas, k=k, dt=dt, steps=n,
+            omega=ωfit, omega_hydro=ω, Gamma=Γfit, Gamma_hydro=Γ, t_end=tend)
 end
 
 # print a table, write it to $SR_TESTOUT/<name>.toml if set, return the results
 function wave_report(name, rs)
     println(name)
-    @printf("  %6s %7s %6s %9s %9s %10s %10s\n", "kh", "N", "steps", "ω/ω_hyd", "Γ/Γ_hyd", "ω", "Γ")
+    @printf("  %6s %7s %6s %9s %9s %10s %10s\n", "kh", "N", "steps", "ω/ω_hyd", "Γ/Γ_hyd",
+            "ω", "Γ")
     for r in rs
         @printf("  %6.3f %7d %6d %9.5f %9.5f %10.5g %10.5g\n", r.kh, r.N, r.steps,
-                r.omega_hydro > 0 ? r.omega / r.omega_hydro : NaN, r.Gamma_hydro > 0 ? r.Gamma / r.Gamma_hydro : NaN,
+                r.omega_hydro > 0 ? r.omega / r.omega_hydro : NaN,
+                r.Gamma_hydro > 0 ? r.Gamma / r.Gamma_hydro : NaN,
                 r.omega, r.Gamma)
     end
     out = get(ENV, "SR_TESTOUT", "")
     if !isempty(out)
         mkpath(out)
         open(joinpath(out, name * ".toml"), "w") do io
-            TOML.print(io, Dict("run" => [Dict(string(k) => (v isa Symbol ? string(v) : v) for (k, v) in pairs(r)) for r in rs]))
+            TOML.print(io,
+                       Dict("run" => [Dict(string(k) => (v isa Symbol ? string(v) : v)
+                                           for (k, v) in pairs(r)) for r in rs]))
         end
     end
     return rs
@@ -75,4 +101,5 @@ end
 # checks: print each, count failures; exit 1 at the end if any failed
 const NFAIL = Ref(0)
 check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || (NFAIL[] += 1); ok)
-finish(name) = (println(NFAIL[] == 0 ? "$name: PASS" : "$name: $(NFAIL[]) FAILED"); NFAIL[] == 0 || exit(1))
+finish(name) = (println(NFAIL[] == 0 ? "$name: PASS" : "$name: $(NFAIL[]) FAILED");
+                NFAIL[] == 0 || exit(1))
