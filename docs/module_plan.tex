@@ -160,6 +160,36 @@ their counters; the stars, proposals, votes and sweeps of the stochastic step; t
   what each uses.  Gate: every script loads (\texttt{test/run.sh load}), the regression bit-identical.
 \item Optional, separate: \texttt{renorm\_scheme()} in place of \texttt{SPLIT}/\texttt{SSCHEME} outside \nolinkurl{src/}.
 \item The recording of a run into the library (\Sect{sec:driver}), the jitter out of production (\Sect{sec:jitter}), and the small cleanups of \Sect{sec:small}.
+\item Formatting and readability, after the final gate of stage 5 (\Sect{sec:format}).  Bit-identical.
+\end{enumerate}
+
+\section{Formatting and readability}
+\label{sec:format}
+
+Decided with the owner (2026-11-28).  Nothing formats the code today (no settings, no hook, no check), so every line is as long as its
+author made it (comment lines up to 233 columns).  The formatter does the mechanical part once; judgment does the rest.  No hard rules:
+nothing checks line length afterwards.
+\begin{enumerate}
+\item \textbf{The tool, in the repository.}  \nolinkurl{dev/Project.toml}, a small tools environment with JuliaFormatter at a pinned
+  version (not in the run environments), and \nolinkurl{.JuliaFormatter.toml}:
+\begin{verbatim}
+style = "yas"
+margin = 92
+always_use_return = false
+short_to_long_function_def = false
+\end{verbatim}
+  The last two keep the formatter from rewriting code (adding \texttt{return}, turning one-line definitions into
+  \texttt{function} blocks), so the parsed code stays the same.  (\texttt{conditional\_to\_if} is left off: the owner keeps a quick
+  \texttt{a ? b : c}; long ones are a matter for the pass below.)  Anyone runs it with
+  \texttt{julia --project=dev -e 'using Pkg; Pkg.instantiate(); using JuliaFormatter; format(".")'}.
+\item \textbf{One formatter commit} over \nolinkurl{src/}, \nolinkurl{examples/}, \nolinkurl{test/}.  The tables
+  (\texttt{SETTING\_SPECS}, \texttt{RNG\_STREAMS}, \texttt{RETIRED\_SETTINGS}) between \texttt{\#! format: off} and
+  \texttt{\#! format: on}, so that each entry stays on one line.  Gate: \nolinkurl{test/regress/astcmp.jl}, the parsed code unchanged.  The
+  commit in \nolinkurl{.git-blame-ignore-revs}.
+\item \textbf{A readability pass, file by file}, with the code style of \nolinkurl{CLAUDE.md}: what is still long, and the dense
+  one-liners the formatter cannot fix, broken where that makes them easier to follow (named intermediate values, \texttt{if} blocks);
+  string literals, table rows and short end-of-line comments kept long where breaking would make them worse; comments rewrapped to
+  about 92 columns, one point per paragraph, a \texttt{\#} line between points.  Gate: the regression, bit-identical.
 \end{enumerate}
 
 \section{What stays in the driver}

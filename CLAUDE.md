@@ -63,6 +63,10 @@ the `.tex`).  Owner: D. Teaney.
     several statements, is an `if` block.
   - no dense one-liners that do several things (a merge of a tuple with a ternary between two
     others, statements joined with `;`): named intermediate values, one thing per line.
+  - line length, a guideline, not a rule: aim for about 92 columns in code and comments
+    (`.JuliaFormatter.toml`, run by hand: `docs/module_plan.tex`, "Formatting and readability").
+    Break a line when that makes it easier to follow; keep it long when breaking would make it
+    worse (a string literal, a row of a table, a short comment at the end of its line).
 - **LaTeX notation** (match the existing notes, e.g. `docs/stochastic.tex`, `docs/particle_metrics.tex`):
   - the identity is `\one` with `\usepackage{dsfont}` and `\newcommand{\one}{\mathds{1}}`.  **Never
     `\mathbb 1` / `\mathbb{1}`**: amsfonts has no blackboard-bold digits, so it does not render.
