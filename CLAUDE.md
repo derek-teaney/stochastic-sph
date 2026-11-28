@@ -52,6 +52,13 @@ the `.tex`).  Owner: D. Teaney.
 - `M = T^{0i}` is the **density-frame** momentum density — never call it "Landau".
 - Notes: brief and pedagogical, displayed equations rather than inline ones, symbols
   defined, no material that was not asked for.
+- **Code style** (the owner, 2026-11-27/28):
+  - comments: short lines, one point per paragraph, a `#` line alone between distinct points.
+  - a short idiom on one line is fine: `after(st, n) === :stop && return :stopped`, a quick
+    `cond ? a : b`, `isfinite(x) || return -Inf`.  Longer logic, or a condition guarding
+    several statements, is an `if` block.
+  - no dense one-liners that do several things (a merge of a tuple with a ternary between two
+    others, statements joined with `;`): named intermediate values, one thing per line.
 - **LaTeX notation** (match the existing notes, e.g. `docs/stochastic.tex`, `docs/particle_metrics.tex`):
   - the identity is `\one` with `\usepackage{dsfont}` and `\newcommand{\one}{\mathds{1}}`.  **Never
     `\mathbb 1` / `\mathbb{1}`**: amsfonts has no blackboard-bold digits, so it does not render.
