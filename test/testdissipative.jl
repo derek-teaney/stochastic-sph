@@ -24,10 +24,11 @@ const s0      = 1.0     # entropy density (per unit area)
 # the present state: smoothed densities, thermodynamics and velocities
 current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))
 
-# Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test.
+# Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test (setup_shear_wave's, with the jitter of setup_ic).
 function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)
-    params, particles, cl, eos, _, _ = setup_shear_wave(h_test, ha_test;
-        L=L_test, M_amp, s0, cs2v, η_by_s, jitter)
+    k = 4π / L_test;  eos = ConstantCs2EOS(cs2v, T_scale_gluon, η_by_s, 0.0)
+    params, particles, cl, eos = setup_ic(h_test, ha_test, eos, (x, y) -> s0, (x, y) -> SVector(0.0, M_amp * sin(k * x));
+                                          L=L_test, jitter, lattice=:hex, phys_dim=default_phys_dim())
     current!(particles, params, cl, eos)
     return params, particles, cl, eos
 end

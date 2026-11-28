@@ -555,6 +555,9 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
     return path
 end
 
+# The relative rms spread of a collection, sqrt(mean((x/x̄ − 1)²)).
+relspread(it) = (v = collect(it); m = sum(v) / length(v); sqrt(sum(abs2, v ./ m .- 1) / length(v)))
+
 # ── Checkpoints ──────────────────────────────────────────────────────────────
 # The complete state of a run (any NamedTuple: particles with all their fields, the cell
 # list, the random streams, counters, the time series so far), serialized to path,

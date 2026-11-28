@@ -3,25 +3,12 @@
 
 # ── The fluid ────────────────────────────────────────────────────────────────
 # The fluid at the target state tgt (target_state, measure.jl) on the hexagonal lattice: S = γ s_rel,0, M0 = w0 γ² v.
-#
-# jitter > 0: the sites displaced (setup.jl), then the s_a rescaled so that the smoothed entropy density is uniform again
-# (iterated), and m_a = V_a M0.  Not with the S-scheme, whose label is not an entropy.
+# (The jitter of the sites is for tests, setup_ic; a production run samples the positions by the hmc start: docs/module_plan.tex,
+# "The jitter".)  seed is SimParams.seed.
 #
 # Returns (params, ps, cl, eos, cold), cold the totals of the lattice as set up (cold_totals).
-function setup_fluid(tgt, eos; h, ha, L, jitter = 0.0, seed = 42, label = "")
-    params, ps, cl, eos = setup_ic(h, ha, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L, lattice = :hex, jitter, seed)
-    SSCHEME && jitter > 0 && error("SPH_RENORM=sscheme: SR_JITTER rescales the label as an entropy; not supported")
-    if jitter > 0
-        for _ in 1:30
-            for q in ps;  q.s *= tgt.S / q.S;  end
-            update_state!(ps, params, cl, eos)
-        end
-        for q in ps;  q.m = (q.s / q.S) * tgt.M0;  end
-        update_state!(ps, params, cl, eos)
-        @printf("%s: jitter %.2f a: smoothed S/(γS0) − 1 rms %.1e, s_a/s̄ − 1 rms %.3f\n", label, jitter,
-                sqrt(sum(abs2, [q.S / tgt.S - 1 for q in ps]) / length(ps)),
-                (sb = sum(q.s for q in ps) / length(ps); sqrt(sum(abs2, [q.s / sb - 1 for q in ps]) / length(ps))))
-    end
+function setup_fluid(tgt, eos; h, ha, L, seed = 42)
+    params, ps, cl, eos = setup_ic(h, ha, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L, lattice = :hex, seed)
     cold = cold_totals(ps, params, cl, eos)
     return params, ps, cl, eos, cold
 end
@@ -101,14 +88,62 @@ end
 # split's V̄, the smoothing length of ω; the reference state of the S-scheme's measure form).
 #
 # A checkpoint of the code before the module (docs/module_plan.tex, 2026-11-28) stops in load_checkpoint (measure.jl).
+#
+# The settings now read must be those of the run (check_resume_settings, runinfo.jl; the record <base>.toml next to <base>.chk).
 function resume_run(chk)
     st = load_checkpoint(chk)
+    check_resume_settings(replace(chk, r"\.chk$" => ".toml"))
     st isa RunState || error("$chk: not the checkpoint of a run (a RunState)")
     restore_guards!(st.guards)
     check_split(st.params);  check_sscheme(st.params)
     all(isfinite, st.ssref) && sscheme_reference!(st.ssref...)
     return st
 end
+
+# ── The records of a run ─────────────────────────────────────────────────────
+# One record (every recn steps): the Fourier modes and the pair observables, H, KE, the spreads of s_a and V_a, and the stochastic step
+# since the last record (the acceptances and the fractions rejected by the guard — a state no fluid can have, for the conformal EOS
+# exactly |v| ≥ 1 — and with the Hastings correction the log ratios); the largest particle speed.
+#   refresh  bring the state up to date first (a run without the stochastic or the ideal step: H below needs it);
+#   unequal  the volumes differ (the hmc start): KE is the fluctuation about the mean flow V_a M̄ of each particle, M̄ the mean
+#            momentum density; otherwise about the mean momentum per particle.
+function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool, unequal::Bool)
+    (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st;  N = params.N
+    refresh && (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))
+    u = record!(st.prec, ps, n * dt; cl)                          # pair separation, Bragg peak, g(r), ψ6, N_k
+    record!(st.rec, ps, n * dt, eos; u)                            # Fourier modes, direct sums (unwrapped u)
+    push!(st.Ht, sum(q.H for q in ps) / H0 - 1)                    # the state is current
+    SSCHEME && isnan(st.Ht[end]) &&
+        @printf("seed %d: a particle without a state at t = %.4f (sscheme_faillog: %d)\n", st.seed, n * dt, length(sscheme_faillog()))
+    if unequal
+        Md = sum(q.m for q in ps) / sum(q.V for q in ps)
+        push!(st.KE, sum((d = q.m - q.V * Md;  dot(d, d)) for q in ps) / (2 * (N - 1) * V * w * T))
+    else
+        mbar = sum(q.m for q in ps) / N
+        push!(st.KE, sum(dot(q.m - mbar, q.m - mbar) for q in ps) / (2 * (N - 1) * V * w * T))
+    end
+    push!(st.sspr, relspread(entropy_of(q) for q in ps))           # rms s_a/s̄ − 1
+    push!(st.Vspr, relspread(q.V for q in ps))                     # rms V_a/V̄ − 1
+    push!(st.acc_s, win[1] / recn);  push!(st.acc_r, win[2] / recn)
+    push!(st.grej_s, win[3] / recn);  push!(st.grej_r, win[4] / recn);  win .= 0
+    if st.opts.hastings
+        push!(st.lqs_mean, lqwin[1] / recn);  push!(st.lqs_rms, sqrt(lqwin[2] / recn))
+        push!(st.lqr_mean, lqwin[3] / recn);  push!(st.lqr_rms, sqrt(lqwin[4] / recn));  lqwin .= 0
+    end
+    push!(st.vmax, maximum(norm(q.v) for q in ps))
+    observe_particles!(st.mon, ps)
+end
+
+# The series of a run, one value per record: the spreads, the acceptances and guard fractions of the stress and residual moves,
+# v_max, and with the Hastings correction the mean and rms of the log ratios (hast_lq_{stress,resid}_{mean,rms}).
+run_series(st::RunState) = merge((; st.sspr, st.Vspr, st.acc_s, st.acc_r, st.grej_s, st.grej_r, st.vmax),
+                                 st.opts.hastings ? (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
+                                                     hast_lq_resid_mean = st.lqr_mean, hast_lq_resid_rms = st.lqr_rms) : (;))
+
+# The .h5 of a run (write_equilibrium_h5, measure.jl): meta (the driver's metadata, the attributes), the Fourier modes, H, KE, the
+# pair observables and run_series.
+write_run_h5(path, st::RunState, meta) =
+    write_equilibrium_h5(path, meta, st.rec, st.Ht, st.KE; prec = st.prec, extra = run_series(st))
 
 # ── The Strang loop ──────────────────────────────────────────────────────────
 # S(Δt/2) [L(Δt) S(Δt)]… L(Δt) S(Δt/2): one stochastic step of length Δt between consecutive leapfrogs (the first half step is the

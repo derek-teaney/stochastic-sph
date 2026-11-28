@@ -2,7 +2,8 @@
 # Runs the driver three times (subprocesses): once straight through, once stopped after
 # step 41 (SR_STOP_AFTER), and once more to resume.  The resumed output must be
 # bit-identical to the uninterrupted one; the partial output must be marked incomplete.
-# A checkpoint of the code before the module (no header, docs/module_plan.tex) stops the driver with a message.
+# A checkpoint of the code before the module (no header, docs/module_plan.tex) stops the driver with a message, as does a
+# resume with a setting different from the run's (here SR_ETAS).
 #
 # Run:  julia --project test/testcheckpoint.jl
 using HDF5, Printf, Serialization
@@ -43,5 +44,12 @@ err = IOBuffer()
 p = run(pipeline(ignorestatus(addenv(`$jl $drv $args`, "SR_OUTDIR" => C, "SR_START" => "hmc")); stdout = devnull, stderr = err))
 msg = String(take!(err))
 check(p.exitcode != 0 && occursin("before the module StochSPH", msg), "stops with a message")
+println("a resume with a different setting")
+D = joinpath(root, "D");  drive(D; SR_STOP_AFTER = 41)
+err = IOBuffer()
+p = run(pipeline(ignorestatus(addenv(`$jl $drv $args`, "SR_OUTDIR" => D, "SR_START" => "hmc", "SR_ETAS" => "0.3")); stdout = devnull,
+                 stderr = err))
+msg = String(take!(err))
+check(p.exitcode != 0 && occursin("different settings: SR_ETAS = 0.3 (the run had 0.2)", msg), "stops with a message")
 rm(root; recursive = true)
 println("All testcheckpoint.jl checks passed.")

@@ -39,7 +39,7 @@ These are working notes and will change.
 ## Layout
 
 ```
-src/        library code; scripts include src/load.jl, which loads it in order
+src/        library code, the module StochSPH: scripts include src/load.jl (guarded) and use .StochSPH
   settings.jl     the table of every setting (julia src/settings.jl --list) and setting(name)
   sph.jl          SimParams, Particle, equation of state + Newton solve, kernels
   celllist.jl     cell list and neighbour list

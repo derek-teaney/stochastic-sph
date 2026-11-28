@@ -25,13 +25,17 @@ the `.tex`).  Owner: D. Teaney.
   cold = the lattice.
 - **A failed leapfrog step** is redone as half steps down to Δt/16 (counted: `guards().leapfrog_retries`); if it still fails the
   run stops, saving the state (`<base>_leapfrog_fail.jls`) and marking the record failed.
-- **Planned: the library as a module** (decided 2026-11-28, not started): `docs/module_plan.tex` — wrap `src/load.jl` in
-  `module StochSPH` (no change inside), an export list of the public names, each driver declares what it uses
-  (`using .StochSPH: …`), the tests qualify the internals.  Checkpoints from before the change will not resume.
+- **The library is a module**, `StochSPH` (2026-11-28, branch `module`; `docs/module_plan.tex`): `src/load.jl` is the module with
+  the export list of the public names.  A script does `isdefined(Main, :StochSPH) || include(".../src/load.jl")`, then each driver
+  names what it uses (`using .StochSPH: …`; its internals on a separate line); the tests do `using .StochSPH` and name the internals
+  `StochSPH.f`.  A script keeps its own `using StaticArrays, Printf, …` (the library's are not visible).  `Particle` has 13 fields
+  (`S`, `M` the input of the EOS solve; `H`, `v`, `T` the energy, velocity and temperature).  The stochastic options
+  (`StochOptions()`) are fixed for a run and kept in `RunState`.  Checkpoints carry a header; those from before stop with a message,
+  and a resume with settings different from the run's stops.  The jitter is for tests only (`setup_ic`; `SR_JITTER` retired).
 - **Planned: the units and the input viscosity** (decided 2026-11-28, not started; after the module work): `docs/units_plan.tex`
   — default units s = T^d (ℓ_Q = T₀ = 1, T_scale = ((d+1)/d)^{1/(d+1)}), `SR_ETAS` → `SR_ETAHAT` (η̂ = ℓ/ℓ_Q, η/s = c_s η̂),
   g_eff for comparisons only, no default scale for a non-conformal EOS.  Not bit-identical.
-- `src/` — the library, loaded by `src/load.jl`: `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
+- `src/` — the library, the module `StochSPH` (`src/load.jl`): `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
   `pointwise.jl`, `positional.jl`, `renorm_split.jl`, `sscheme*.jl`, `viscous.jl`, `setup.jl`, `rng.jl`, `stochastic.jl`,
   `measure.jl` (the start, the records, the correlators), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
   pieces of a run: the fluid, the start, `RunState`, the Strang loop).

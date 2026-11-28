@@ -55,7 +55,6 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_HMC_TAU"        => spec(Float64, 0.0, "the length of an HMC trajectory (0: L/c_s)"),
     "SR_HMC_DTFAC"      => spec(Float64, nothing, "the HMC step / the acoustic step (0.35; hmc_positions.jl 0.5)"),
     "SR_HMC_TAUJIT"     => spec(Float64, nothing, "the random fraction of an HMC trajectory length (0.5; hmc_positions.jl 0)"),
-    "SR_JITTER"         => spec(Float64, 0.0, "the jitter of the lattice sites, in units of a"),
     "SR_DTFAC"          => spec(Float64, 1.0, "Δt / the default time step"),
     "SR_KHMAX"          => spec(Float64, nothing, "the largest kh recorded (equilibrium.jl, hmc_positions.jl 1.5; eos_measure.jl, volume_fluctuations.jl 3)"),
     "SR_RECORD_E"       => spec(Bool, false, "record the energy modes E_k (always in motion)"),
@@ -123,6 +122,7 @@ end
 # one fails at once instead of being silently ignored.  The campaign files that used them are
 # kept as the record of what was run (nersc/README.md, "Retired settings").
 const RETIRED_SETTINGS = Dict(
+    "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",
     "SR_S0" => "renamed SR_SREL0 on 2026-11-23: the rest-frame entropy density s_rel,0 of the run (docs/inputs.tex)",
     "SPH_SSCHEME_BETA" => "renamed SPH_SSCHEME_BRHO on 2026-11-26: b_ρ, the exponent of the measure of the labels (β is u^μ/T in the notes; docs/sscheme_plan.tex, P4b)",
     "SPH_MEASURE" => "removed on 2026-11-27 (docs/focus_plan.tex, Q2): the Liouville measure is the only one; SPH_MEASURE=einstein is in the tag pre-prune",

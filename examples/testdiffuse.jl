@@ -183,7 +183,7 @@ h  = 0.02
 ha = 2
 params, particles, cl, eos, k, M_amp =
     setup_shear_wave(h, ha; L=1.4, s0=2.3, M_amp=0.02, cs2v=1.0/3.0,
-                     η_by_s=0.1, lattice=:hex, jitter=0.0)
+                     η_by_s=0.1, lattice=:hex)
 
 # (1) IC test: instantaneous viscous force vs analytic
 plot_diffusion_ic(params, particles, cl, eos, k, M_amp)

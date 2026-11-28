@@ -119,7 +119,7 @@ function setup_gaussian(h, ha_ratio;
                         L=1.0, e0=1.0, A=1.0, σx=Inf, σy=Inf,
                         x0=L/2, y0=L/2,
                         cs2v=1.0/3.0, η_by_s=0.0, ζ_by_s=0.0, T_scale=T_scale_gluon,
-                        jitter=0.0, lattice=:hex)
+                        lattice=:hex)
     eos    = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
     S_func = (x, y) -> begin
         dx = mod(x - x0 + L/2, L) - L/2
@@ -129,7 +129,7 @@ function setup_gaussian(h, ha_ratio;
         srel(eos, e0 + A * fx * fy)
     end
     params, particles, cl, eos = setup_ic(h, ha_ratio, eos, S_func,
-                                          (x, y) -> SVector(0.0, 0.0); L, jitter, lattice)
+                                          (x, y) -> SVector(0.0, 0.0); L, lattice)
     return params, particles, cl, eos
 end
 
@@ -138,12 +138,12 @@ end
 function setup_shear_wave(h, ha_ratio;
                           L=1.0, M_amp=0.01, s0=1.0,
                           cs2v=1.0/3.0, η_by_s=0.0, ζ_by_s=0.0, T_scale=T_scale_gluon,
-                          jitter=0.0, lattice=:hex, phys_dim=default_phys_dim())
+                          lattice=:hex, phys_dim=default_phys_dim())
     k   = 4π / L
     eos = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
     params, particles, cl, eos = setup_ic(h, ha_ratio, eos,
         (x, y) -> s0,
         (x, y) -> SVector(0.0, M_amp * sin(k * x));
-        L, jitter, lattice, phys_dim)
+        L, lattice, phys_dim)
     return params, particles, cl, eos, k, M_amp
 end

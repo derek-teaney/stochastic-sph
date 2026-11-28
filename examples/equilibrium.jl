@@ -16,11 +16,11 @@
 # The inputs (RunConfig, below) are the command-line arguments and the settings of src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, entropy_of, guards,
-                 make_phys_rng, monitor_summary, observe_particles!, particle_volumes!, ParticleRecorder, print_summary, record!,
-                 Recorder, report, reset_guards!, reset_sscheme_counts!, resume_run, RunState, save_checkpoint, setting,
-                 setup_fluid, sscheme_counts, sscheme_faillog, start_run!, stochastic_step!, StochOptions, strang_loop!,
-                 target_state, update_thermodynamics!, write_equilibrium_h5, write_record
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, guards, make_phys_rng,
+                 monitor_summary, particle_volumes!, ParticleRecorder, print_summary, record_state!, Recorder, report,
+                 reset_guards!, reset_sscheme_counts!, resume_run, RunState, save_checkpoint, setting, setup_fluid,
+                 sscheme_counts, sscheme_faillog, start_run!, stochastic_step!, StochOptions, strang_loop!, target_state,
+                 update_thermodynamics!, write_record, write_run_h5
 using .StochSPH: SSCHEME, SS_FORM, SS_REF     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
@@ -38,7 +38,6 @@ using .StochSPH: SSCHEME, SS_FORM, SS_REF     # internals (docs/module_plan.tex)
 #                   length up to SR_HMC_TAU (0: L/c_s), δt = SR_HMC_DTFAC times the acoustic step, a random fraction SR_HMC_TAUJIT
 #                   of the length (default 0.5: a fixed length equal to a period of a box sound mode freezes that mode).  No
 #                   redraw, no shift: the totals are those of the sample (canonical at the target).  For production.
-#           SR_JITTER: displace the sites by up to ±j·a/2, then make the smoothed densities uniform again.
 # output    SR_OUTDIR, SR_CHECKPOINT_MIN, the seeds SR_SEEDOFFSET + SR_SEED0·SR_SEEDSTRIDE + (1…nreal), the commit.
 # tests     SR_NOVISC (no stochastic step), SR_NOHAM (no ideal step: positions frozen), SR_STOP_AFTER (stop after that step, after a
 #           checkpoint).
@@ -64,7 +63,7 @@ function RunConfig(argv)
                                    "(hot is the former SR_POSITIONS=lattice SR_START=eq; tag pre-prune)")
     hmc = st === :hmc ? (n = setting("SR_HMC_N"), tau = setting("SR_HMC_TAU"), dtfac = setting("SR_HMC_DTFAC", 0.35),
                          taujit = setting("SR_HMC_TAUJIT", 0.5)) : nothing
-    start = (start = st, jitter = setting("SR_JITTER"), hmc = hmc)
+    start = (start = st, hmc = hmc)
     out = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "data")));  mkpath(out)
     commit = try
         c = readchomp(`git -C $(@__DIR__) rev-parse --short HEAD`)
@@ -87,12 +86,6 @@ end
 print_config(CFG)
 const P = CFG.physics;  const NU = CFG.numerics;  const A = CFG.args;  const TESTS = CFG.tests
 
-# With SPH_HASTINGS: the log ratios of the proposals, recorded as hast_lq_{stress,resid}_{mean,rms}.
-hastings_series(st, on) = on ? (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
-                                 hast_lq_resid_mean = st.lqr_mean, hast_lq_resid_rms = st.lqr_rms) : (;)
-
-relspread(it) = (v = collect(it); m = sum(v) / length(v); sqrt(sum(abs2, v ./ m .- 1) / length(v)))
-
 # ── The records ──────────────────────────────────────────────────────────────
 # the metadata of the .h5 (its attributes; the keys the analysis scripts read)
 function run_meta(st::RunState, n, wall, complete, eos)
@@ -104,7 +97,7 @@ function run_meta(st::RunState, n, wall, complete, eos)
      acc = st.acc .* (st.nsteps / max(n, 1)), guards = guards(), wall = wall, rec_every = A.rec_every, khmax = NU.khmax,
      monitor = monitor_summary(st.mon),
      boost = P.boost, gamma = P.gamma, record_E = NU.record_E,
-     tag = A.tag, start = string(CFG.start.start), jitter = CFG.start.jitter, novisc = TESTS.novisc, dtfac = NU.dtfac,
+     tag = A.tag, start = string(CFG.start.start), novisc = TESTS.novisc, dtfac = NU.dtfac,
      noham = TESTS.noham, kernel = NU.kernel, hamiltonian = "energy", volume = "number", commit = CFG.output.commit,
      julia = string(VERSION), threads = Threads.nthreads())
 end
@@ -126,9 +119,8 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure = NamedTupl
                         (monitor = monitor_summary(st.mon), guards = guards())))
 end
 
-write_h5(base, st, eos, n, wall, complete, hast) =
-    write_equilibrium_h5(base * ".h5", run_meta(st, n, wall, complete, eos), st.rec, st.Ht, st.KE; prec = st.prec,
-                         extra = merge((; st.sspr, st.Vspr, st.acc_s, st.acc_r, st.grej_s, st.grej_r, st.vmax), hastings_series(st, hast)))
+# the .h5 of the run (src/run.jl write_run_h5)
+write_h5(base, st, eos, n, wall, complete) = write_run_h5(base * ".h5", st, run_meta(st, n, wall, complete, eos))
 
 # A step of the generalized leapfrog failed down to Δt/16 (src/hmc.jl, LeapfrogFailure; docs/focus_plan.tex Q11): the state at the
 # start of the step and the failing particles go to <base>_leapfrog_fail.jls, the record is marked failed with the reason, and the
@@ -148,7 +140,7 @@ end
 function new_run(seed, eos)
     label = "seed $seed"
     tgt = target_state(P.srel0, P.boost, eos)
-    params, ps, cl, eos, cold = setup_fluid(tgt, eos; h = P.h, ha = A.ha, L = A.L, jitter = CFG.start.jitter, seed = 1000seed + 4, label)
+    params, ps, cl, eos, cold = setup_fluid(tgt, eos; h = P.h, ha = A.ha, L = A.L, seed = 1000seed + 4)
     N = params.N;  rngs = make_phys_rng(N, 1000seed + 1);  rng = Xoshiro(1000seed + 2)
     # the normalization of KE (the momentum fluctuations, 2(N−1) V w T) and the record's w, T, T_rel: the target state
     V = ps[1].V;  w = tgt.w0;  T = tgt.Trel0 / tgt.γ;  Trel = tgt.Trel0
@@ -161,7 +153,7 @@ function new_run(seed, eos)
     opts = StochOptions()                            # the options of the stochastic step, fixed for the run (src/stochastic.jl)
     TESTS.novisc || stochastic_step!(ps, params, cl, dt / 2, eos, opts; rng, rngs)
     ks = box_wavevectors(params, NU.khmax)
-    head = (lattice = "hex", positions = CFG.start.start === :hmc ? "hmc" : "lattice", bath = "nominal", jitter = CFG.start.jitter,
+    head = (lattice = "hex", positions = CFG.start.start === :hmc ? "hmc" : "lattice", bath = "nominal",
             srel0 = P.srel0, boost = P.boost, gamma = P.gamma, S_lab = P.gamma * P.srel0, M0 = [tgt.M0[1], 0.0],
             s_a = P.gamma * P.srel0 * params.vol, T_rel_uniform = Trel, w_uniform = w, T_rel_rest = tgt.Trel0, w_rest = tgt.w0,
             E_cold = cold.E, P_cold = collect(cold.P),
@@ -170,36 +162,6 @@ function new_run(seed, eos)
                     rec = Recorder(ks; energies = NU.record_E, x0, L = params.L),
                     prec = ParticleRecorder(ps, params; ks = box_wavevectors(params, NU.khmax), cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start = merge(head, start))
-end
-
-# One record: the Fourier modes and the pair observables, H, KE, the spreads of s_a and V_a, and the stochastic step since the last
-# record (the acceptances and the fractions rejected by the guard — a state no fluid can have, for the conformal EOS exactly
-# |v| ≥ 1 — and with SPH_HASTINGS the log ratios); the largest particle speed.
-function record_state!(st::RunState, n, eos, hast)
-    (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st;  N = params.N;  recn = A.rec_every
-    (TESTS.novisc || TESTS.noham) && (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))  # H below needs it
-    u = record!(st.prec, ps, n * dt; cl)                          # pair separation, Bragg peak, g(r), ψ6, N_k
-    record!(st.rec, ps, n * dt, eos; u)                            # Fourier modes, direct sums (unwrapped u)
-    push!(st.Ht, sum(q.H for q in ps) / H0 - 1)                    # smoothed state is current
-    SSCHEME && isnan(st.Ht[end]) &&
-        @printf("seed %d: a particle without a state at t = %.4f (sscheme_faillog: %d)\n", st.seed, n * dt, length(sscheme_faillog()))
-    if CFG.start.jitter > 0 || CFG.start.start === :hmc            # unequal volumes: the mean flow is V_a M̄,
-        Md = sum(q.m for q in ps) / sum(q.V for q in ps)           # M̄ the mean momentum density
-        push!(st.KE, sum((d = q.m - q.V * Md;  dot(d, d)) for q in ps) / (2 * (N - 1) * V * w * T))
-    else
-        mbar = sum(q.m for q in ps) / N                            # fluctuations about the mean flow
-        push!(st.KE, sum(dot(q.m - mbar, q.m - mbar) for q in ps) / (2 * (N - 1) * V * w * T))
-    end
-    push!(st.sspr, relspread(entropy_of(q) for q in ps))           # rms s_a/s̄ − 1
-    push!(st.Vspr, relspread(q.V for q in ps))                     # rms V_a/V̄ − 1
-    push!(st.acc_s, win[1] / recn);  push!(st.acc_r, win[2] / recn)
-    push!(st.grej_s, win[3] / recn);  push!(st.grej_r, win[4] / recn);  win .= 0
-    if hast
-        push!(st.lqs_mean, lqwin[1] / recn);  push!(st.lqs_rms, sqrt(lqwin[2] / recn))
-        push!(st.lqr_mean, lqwin[3] / recn);  push!(st.lqr_rms, sqrt(lqwin[4] / recn));  lqwin .= 0
-    end
-    push!(st.vmax, maximum(norm(q.v) for q in ps))
-    observe_particles!(st.mon, ps)
 end
 
 function one_realization(seed)
@@ -212,7 +174,6 @@ function one_realization(seed)
     else
         st = new_run(seed, eos)
     end
-    hast = st.opts.hastings
     REP = max(1, st.nsteps ÷ 20)                     # a log line every 5% of the run
     wall0 = st.wall;  t0 = time();  tchk = time()
     st.n == 0 && runinfo(base, st, eos, 0, wall0, false)
@@ -223,18 +184,19 @@ function one_realization(seed)
             wall = wall0 + time() - t0
             st.n = n;  st.wall = wall;  st.guards = guards();  st.ssref = SS_REF[]
             save_checkpoint(chk, st)
-            write_h5(base, st, eos, n, wall, false, hast)
+            write_h5(base, st, eos, n, wall, false)
             runinfo(base, st, eos, n, wall, false)
             tchk = time()
             stop && (@printf("seed %d: stopped after step %d (SR_STOP_AFTER)\n", seed, n);  return :stop)
         end
         return :go
     end
-    r = strang_loop!(st, eos; visc = !TESTS.novisc, noham = TESTS.noham, recn = A.rec_every, record = (st, n) -> record_state!(st, n, eos, hast),
+    r = strang_loop!(st, eos; visc = !TESTS.novisc, noham = TESTS.noham, recn = A.rec_every, record = (st, n) -> record_state!(st, n, eos; recn = A.rec_every, refresh = TESTS.novisc || TESTS.noham,
+                                                                        unequal = CFG.start.start === :hmc),
                      after, failed = (err, n) -> leapfrog_failed(base, err, eos, st, n, wall0 + time() - t0))
     r === :stopped && return
     wall = wall0 + time() - t0;  st.n = st.nsteps
-    write_h5(base, st, eos, st.nsteps, wall, true, hast)
+    write_h5(base, st, eos, st.nsteps, wall, true)
     runinfo(base, st, eos, st.nsteps, wall, true)
     rm(chk; force = true)
     print_summary(st.mon; label = "seed $seed")

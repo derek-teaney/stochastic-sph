@@ -14,7 +14,7 @@
 # The momentum density is the particle's own, M = m_a / V_a, so solve_eos! returns,
 # unchanged, the particle's own T_a, v_a, p_a and e_a/s_a.
 function particle_volumes!(particles::Vector{Particle}, params::SimParams,
-                              cl::CellList2D)
+                           cl::CellList2D)
     nl = neighbor_list!(cl, particles, params.h)
     Threads.@threads for a in eachindex(particles)
         S_acc = 0.0

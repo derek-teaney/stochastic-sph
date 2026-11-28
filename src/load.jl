@@ -32,11 +32,11 @@ export viscous_step!, generic_step!
 # the start
 export target_state, setup_fluid, start_run!, initial_state!, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!, hmc_measure!
 # a run
-export RunState, strang_loop!, resume_run, save_checkpoint
+export RunState, strang_loop!, resume_run, save_checkpoint, record_state!, run_series, write_run_h5
 # records
 export Recorder, ParticleRecorder, record!, box_wavevectors, write_equilibrium_h5, read_equilibrium, write_record, provenance
 # analysis
-export shell_correlators, autocorr, binned_mean, fit_oscillator, srel0_of, energy_pressure, state_from_beta
+export shell_correlators, relspread, autocorr, binned_mean, fit_oscillator, srel0_of, energy_pressure, state_from_beta
 # diagnostics
 export StepMonitor, report, print_summary, monitor_summary, observe_particles!, split_counts, reset_split_counts!, sscheme_counts,
        reset_sscheme_counts!, sscheme_faillog
