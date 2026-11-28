@@ -46,12 +46,12 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
         pa.m = SVector(0.0, AMP * sin(k * pa.x[1]) * params.vol)
     end
     update_state!(ps, params, cl, eos)
-    w = sum(p.T * p.S_smooth for p in ps) / length(ps)      # w = T S (bare T, at rest)
+    w = sum(p.T * p.S for p in ps) / length(ps)      # w = T S (bare T, at rest)
     dt = compute_dt(ps, params, eos; mode = :ideal, CFL)
     nstep = ceil(Int, TEND / dt);  dt = TEND / nstep
     dotm = zeros(SVector{2,Float64}, length(ps))
     proj(ps) = sum(p.m[2] * sin(k * p.x[1]) for p in ps)
-    energy(ps) = sum(p.s * p.H_over_S for p in ps)
+    energy(ps) = sum(p.H for p in ps)
     a0 = proj(ps);  H0 = energy(ps)
     x0 = [p.x for p in ps];  sk = [sin(k * p.x[1]) for p in ps];  sk2 = sum(abs2, sk)
     disp(ps) = sum(minimum_image(ps[i].x - x0[i], params.L)[2] * sk[i] for i in eachindex(ps)) / sk2 / params.a

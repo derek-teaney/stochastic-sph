@@ -12,7 +12,7 @@
 # Environment: MD_OUT (default data/moment_det), MD_SETS (default "A,B,C"), SR_SMOKE=1 (a few short cases).
 using StaticArrays, LinearAlgebra, Printf, Random, TOML
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
-using .StochSPH: bond_dissipation, comoving_structures, update_velocities!, viscous_step_energy!     # internals (docs/module_plan.tex)
+using .StochSPH: bond_dissipation, comoving_structures, viscous_step_energy!     # internals (docs/module_plan.tex)
 include(joinpath(@__DIR__, "..", "test", "physics", "lib", "waves.jl"))
 const OUT  = get(ENV, "MD_OUT", joinpath(@__DIR__, "..", "data", "moment_det"));  mkpath(OUT)
 const SETS = split(get(ENV, "MD_SETS", "A,B,C"), ",")
@@ -32,13 +32,13 @@ function alone_case(diss, v0, jitter, kind, dir, nk)
     e = kind === :long ? k / norm(k) : SVector(-k[2], k[1]) / norm(k)
     m0 = [p.m for p in ps];  ε = 1e-4 * w0 * params.vol
     for (a, p) in enumerate(ps);  p.m = m0[a] + ε * e * sin(dot(k, p.x));  end
-    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
-    ea = [particle_energy(p, eos) for p in ps];  Va = [p.s / p.S_smooth for p in ps]
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    ea = [particle_energy(p, eos) for p in ps];  Va = [p.s / p.S for p in ps]
     D0 = sum(particle_entropy(ea[a], m0[a], Va[a], eos) - particle_entropy(ea[a], ps[a].m, Va[a], eos) for a in eachindex(ps))
     K0 = bond_dissipation(ps, params, cl, eos)
-    βs = [p.dotx / p.Teff for p in ps];  βb = sum(βs) / length(βs)
+    βs = [p.v / p.T for p in ps];  βb = sum(βs) / length(βs)
     B = 2 * sum(dot(βs[a] - βb, e) * sin(dot(k, ps[a].x)) for a in eachindex(ps)) / length(ps)
-    p = ps[1];  ℓ, _, P, Pℓ = comoving_structures(sum(q.dotx for q in ps) / length(ps), 1/3, 2)
+    p = ps[1];  ℓ, _, P, Pℓ = comoving_structures(sum(q.v for q in ps) / length(ps), 1/3, 2)
     Ta = sum(q.T * q.γ for q in ps) / length(ps);  sr = srel(eos, sum(q.e for q in ps) / length(ps));  η = 0.2 * sr;  ζeff = 2η * (1 / 2 - 1 / 3)
     G = B * e * k';  θ = sum(ℓ .* G) / Pℓ;  Y = (G + G') / 2 - θ * P
     Ktar = 0.5 * params.L[1] * params.L[2] * Ta * (η * tr(ℓ * Y * ℓ * Y) + 0.5 * ζeff * θ^2)

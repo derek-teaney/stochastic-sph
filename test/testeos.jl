@@ -6,8 +6,8 @@ using LinearAlgebra, StaticArrays     # (no longer reached through the library: 
 
 function make_particle(; S_smooth, Mx_smooth=0.0, My_smooth=0.0)
     pa = Particle(SVector(0.0, 0.0), 1.0)
-    pa.S_smooth = S_smooth
-    pa.M_smooth = SVector(Mx_smooth, My_smooth)
+    pa.S = S_smooth
+    pa.M = SVector(Mx_smooth, My_smooth)
     return pa
 end
 
@@ -15,9 +15,9 @@ end
 function residual(pa::Particle, eos::AbstractEOS)
     e = pa.e
     w = e + pressure(eos, e)
-    M = sqrt(pa.M_smooth[1]^2 + pa.M_smooth[2]^2)
+    M = sqrt(pa.M[1]^2 + pa.M[2]^2)
     G, _ = StochSPH.eos_wgamma(w, M)                 # G = w γ
-    return G / Trel(eos, e) - pa.S_smooth
+    return G / Trel(eos, e) - pa.S
 end
 
 const eos = ConstantCs2EOS(1.0/3.0, 1.0, 0.0, 0.0)
@@ -108,7 +108,7 @@ let test_cases = [
         StochSPH.solve_eos!(pa, eos)
         res = abs(residual(pa, eos)) / tc.S_smooth
         M   = sqrt(tc.Mx^2 + tc.My^2)
-        v2  = sum(abs2, pa.v_over_S) * tc.S_smooth^2
+        v2  = sum(abs2, pa.v)
         println("  S=$(tc.S_smooth)  |M|=$(round(M,sigdigits=3))  e=$(round(pa.e,sigdigits=5))" *
                 "  v²=$(round(v2,sigdigits=4))  res=$(round(res,sigdigits=2))")
         @assert res < 1e-11  "residual too large: S=$(tc.S_smooth), M=($(tc.Mx),$(tc.My))"
@@ -128,20 +128,21 @@ println("=" ^ 55)
 let
     pa  = make_particle(S_smooth=1.5, Mx_smooth=0.6, My_smooth=0.4)
     StochSPH.solve_eos!(pa, eos)
-    S   = pa.S_smooth
-    M   = pa.M_smooth
+    S   = pa.S
+    M   = pa.M
     w   = pa.e + pa.p
     G, _ = StochSPH.eos_wgamma(w, sqrt(M[1]^2 + M[2]^2))    # G = w γ, with M = w γ² v
     γ   = G / w
     v   = M * (w / G^2)
+    fw  = StochSPH.particle_forward(pa.s, S, M, pa.e, eos; γ0 = pa.γ)   # the forward map: H/S, F/S (no longer fields)
     F_over_S_check = dot(v, M / S) / S - pa.p / S^2
     H_over_S_check = (w * γ^2 - pa.p) / S
     T_check        = w / S
-    @assert abs(pa.F_over_S - F_over_S_check) < 1e-14  "F/S mismatch"
-    @assert abs(pa.H_over_S - H_over_S_check) < 1e-14  "H/S mismatch"
+    @assert abs(fw.FS - F_over_S_check) < 1e-14  "F/S mismatch"
+    @assert abs(fw.HS - H_over_S_check) < 1e-14  "H/S mismatch"
     @assert abs(pa.T        - T_check)        < 1e-14  "T mismatch"
-    println("  F/S = $(round(pa.F_over_S, sigdigits=6))  ✓")
-    println("  H/S = $(round(pa.H_over_S, sigdigits=6))  ✓")
+    println("  F/S = $(round(fw.FS, sigdigits=6))  ✓")
+    println("  H/S = $(round(fw.HS, sigdigits=6))  ✓")
     println("  T   = $(round(pa.T,        sigdigits=6))  ✓")
 end
 println("PASS")

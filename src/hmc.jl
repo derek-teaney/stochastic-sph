@@ -74,8 +74,8 @@ function hmc_force!(F, ps, params, cl, eos)
     return F
 end
 function hmc_velocity!(v, ps, params, cl, eos)
-    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
-    for (a, q) in enumerate(ps);  v[a] = q.dotx;  end
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
+    for (a, q) in enumerate(ps);  v[a] = q.v;  end
     return v
 end
 setx!(ps, params, cl, x) = (for (a, q) in enumerate(ps);  q.x = x[a];  end;  wrap_positions!(ps, params.L);  rebuild_cell_list!(cl, ps))
@@ -227,10 +227,10 @@ function generalized_step!(ps, params, cl, dt, eos, dotm)
         finite(u) = isfinite(u[1]) && isfinite(u[2])
         bad = [a for a in eachindex(ps) if !(finite(dotm[a]) && finite(v0[a]) && finite(v1[a]))]
         setm!(ps, m0);  setx!(ps, params, cl, x0)
-        particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+        particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
         throw(LeapfrogFailure(r == -1 ? "a state without a Hamiltonian (a force or a velocity not finite)" :
                                         "the implicit iterations did not converge", dt, x0, m0, [q.s for q in ps], bad))
     end
-    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+    particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos)
     return nothing
 end

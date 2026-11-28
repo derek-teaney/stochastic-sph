@@ -22,7 +22,7 @@ const cs2v    = 1.0 / 3.0
 const s0      = 1.0     # entropy density (per unit area)
 
 # the present state: smoothed densities, thermodynamics and velocities
-current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  StochSPH.update_velocities!(ps, params, cl))
+current!(ps, params, cl, eos) = (particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos))
 
 # Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test.
 function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)
@@ -34,7 +34,7 @@ end
 
 # The continuum dissipation of a linear field with gradient Gc (Gc[i,j] = ∂_j b_i) at particle p: V T [η tr(ℓYℓY) + ½ ζ_eff θ²]
 function K_target(p, Gc, eos, d)
-    ℓ, ℓi, P, Pℓ = StochSPH.comoving_structures(p.dotx, cs2(eos), 2)
+    ℓ, ℓi, P, Pℓ = StochSPH.comoving_structures(p.v, cs2(eos), 2)
     Ta = StochSPH.target_trel(p, eos);  sr = srel(eos, p.e);  η = eta_by_s(eos) * sr;  ζ = zeta_by_s(eos) * sr
     ζeff = ζ + 2η * (1 / 2 - 1 / d)
     θ = sum(ℓ .* Gc) / Pℓ;  Y = (Gc + Gc') / 2 - θ * P
@@ -74,7 +74,7 @@ let
     neg_count = 0
     for a in eachindex(particles)
         Δm   = dt .* dotm[a]
-        Δs_a = -dot(particles[a].dotx / particles[a].Teff, Δm)
+        Δs_a = -dot(particles[a].v / particles[a].T, Δm)
         Δs_a < -1e-14 && (neg_count += 1)
     end
     @assert neg_count == 0 "$neg_count particles with Δs < 0"
@@ -171,8 +171,8 @@ let
                                      L=150.0, lattice=:hex, phys_dim=db)
         current!(ps, pb, clb, eosb)
         Nb = pb.N;  xc = pb.L / 2
-        vb = ps[1].dotx
-        @assert maximum(norm(p.dotx - vb) for p in ps) < 1e-10 "background not uniform"
+        vb = ps[1].v
+        @assert maximum(norm(p.v - vb) for p in ps) < 1e-10 "background not uniform"
         inner = [i for i in 1:Nb if norm(minimum_image(ps[i].x - xc, pb.L)) < minimum(pb.L) / 2 - 4pb.h]
         rng = Xoshiro(11);  worst = 0.0;  Kv = zeros(Nb)
         for trial in 1:4
@@ -217,7 +217,7 @@ let
     Nb = pb.N;  xc = pb.L / 2
     inner = [i for i in 1:Nb if norm(minimum_image(ps[i].x - xc, pb.L)) < minimum(pb.L) / 2 - 4pb.h]
     rng = Xoshiro(21);  Kv = zeros(Nb);  Kw = zeros(Nb)
-    vmin, vmax = extrema(norm(p.dotx) for p in ps)
+    vmin, vmax = extrema(norm(p.v) for p in ps)
 
     # (a) linear field
     G  = @SMatrix randn(rng, 2, 2)

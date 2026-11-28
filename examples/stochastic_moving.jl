@@ -25,9 +25,9 @@ function setup_moving(vt)
     u = vt
     for _ in 1:30
         w0 = ps[1].e + ps[1].p
-        for p in ps; p.m = (p.s / p.S_smooth) * w0 / (1 - u^2) * SVector(u, 0.0); end
+        for p in ps; p.m = (p.s / p.S) * w0 / (1 - u^2) * SVector(u, 0.0); end
         update_state!(ps, params, cl, eos)
-        vnow = norm(ps[1].v_over_S * ps[1].S_smooth)
+        vnow = norm(ps[1].v)
         vt == 0 && break
         u += 0.5 * (vt - vnow)
         abs(vnow - vt) < 1e-6 && break
@@ -65,7 +65,7 @@ end
 # covariance per particle is V [χ⁻¹_{ij}]⁻¹ (the spatial block, inverted).  Spatial block:
 # (β/(wγ)) [c_s²/(1−c_s²v²) (u_i + Δ⁰_i/γ)(u_j + Δ⁰_j/γ) + Δ_ij],  Δ⁰_i = γ u_i, Δ_ij = δ_ij + u_i u_j.
 function theory_cov(pa, V, eos)
-    v = pa.v_over_S * pa.S_smooth;  γ = 1 / sqrt(1 - dot(v, v));  u = γ * v
+    v = pa.v;  γ = 1 / sqrt(1 - dot(v, v));  u = γ * v
     w = pa.e + pa.p;  β = 1 / (pa.T * pa.γ);  c2 = cs2(eos)
     q = 2u
     χi = (β / (w * γ)) * (c2 / (1 - c2 * dot(v, v)) * (q * q') + I + u * u')
@@ -99,7 +99,7 @@ res = Dict{Float64,Any}()
 for vt in VTARGET
     params, ps0, cl, eos = setup_moving(vt)
     N = params.N;  fz = stochastic_frozen(ps0, params, cl, eos)
-    p = ps0[1];  V = fz.V[1];  e = fz.e[1];  m0 = p.m;  v = p.v_over_S * p.S_smooth
+    p = ps0[1];  V = fz.V[1];  e = fz.e[1];  m0 = p.m;  v = p.v
     w = p.e + p.p;  σ = sqrt(V * w * p.T)
     C = exact_cov(e, m0, V, eos, σ);  Cth = theory_cov(p, V, eos)
     dt = 0.25 * 0.5 * compute_dt(ps0, params, eos; mode=:viscous)

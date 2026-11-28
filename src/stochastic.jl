@@ -87,7 +87,7 @@ function build_stars(particles::Vector{Particle}, params::SimParams, cl::CellLis
             end
         end
         # comoving forms at the particle's velocity (docs/stochastic.tex, "A moving fluid")
-        va = SSCHEME ? sscheme_target_velocity(pa, eos) : pa.dotx   # ẋ_a (sscheme: the target's velocity, as star_coef)
+        va = SSCHEME ? sscheme_target_velocity(pa, eos) : pa.v   # ẋ_a (sscheme: the target's velocity, as star_coef)
         ℓ, ℓi, P, Pℓ = comoving_structures(va, cs2(eos), 2)
         # the bond weights of the SPH kernel at the lab distance (inverse_moment.tex)
         ψs, n_a = bond_weights_lab(nb, particles, common_bond_weight(params); ψ0 = ψ0b, Vb = Vbb)
@@ -437,7 +437,6 @@ function stochastic_frozen(particles::Vector{Particle}, params::SimParams, cl::C
                          eos::AbstractEOS; cache = nothing)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
-    update_velocities!(particles, params, cl)        # ẋ_a, the velocity of the comoving metric
     N = length(particles);  V = Vector{Float64}(undef, N);  e = Vector{Float64}(undef, N)
     Threads.@threads for a in 1:N
         pa = particles[a];  V[a] = pa.V;  e[a] = particle_energy(pa, eos)

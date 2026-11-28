@@ -1,7 +1,7 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 using LinearAlgebra, Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
-using .StochSPH: bond_dissipative_force!, cell_index, neighbor_range, particles_in_cell, update_velocities!     # internals (docs/module_plan.tex)
+using .StochSPH: bond_dissipative_force!, cell_index, neighbor_range, particles_in_cell     # internals (docs/module_plan.tex)
 
 # ── IC test ───────────────────────────────────────────────────────────────────
 # Compute the instantaneous SPH force density ∂_t M^y(x) and compare to the
@@ -16,7 +16,7 @@ function run_diffusion_test_ic(params, particles, cl, eos, k, M_amp)
     η_by_s = eta_by_s(eos)
 
     dotm = zeros(SVector{2,Float64}, params.N)
-    particle_volumes!(particles, params, cl);  update_thermodynamics!(particles, eos);  update_velocities!(particles, params, cl)
+    particle_volumes!(particles, params, cl);  update_thermodynamics!(particles, eos)
     bond_dissipative_force!(dotm, particles, params, cl, eos)     # (was dissipative_force!, removed with the other dissipations, Q5)
 
     # SPH kernel estimate of ∂_t M^y on a 1D grid at y = L[2]/2
@@ -39,11 +39,11 @@ function run_diffusion_test_ic(params, particles, cl, eos, k, M_amp)
     end
 
     xs         = [pa.x[1]                              for pa in particles]
-    My_density = [pa.M_smooth[2]                       for pa in particles]
-    dotx_y     = [pa.dotx[2]                            for pa in particles]
-    v_y        = [pa.v_over_S[2] * pa.S_smooth          for pa in particles]
-    b_y        = [pa.dotx[2] / pa.Teff                  for pa in particles]
-    My_ep      = [pa.M_smooth[2] / (pa.T * pa.S_smooth) for pa in particles]
+    My_density = [pa.M[2]                       for pa in particles]
+    dotx_y     = [pa.v[2]                            for pa in particles]
+    v_y        = [pa.v[2]          for pa in particles]
+    b_y        = [pa.v[2] / pa.T                  for pa in particles]
+    My_ep      = [pa.M[2] / (pa.T * pa.S) for pa in particles]
 
     T_rel_bg = particles[1].T * particles[1].γ
     My_anal  = @. M_amp * sin(k * xs_grid)
@@ -98,7 +98,6 @@ end
 function run_diffusion_evolve!(particles, params, cl, eos, k; n_decay=3)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
-    update_velocities!(particles, params, cl)
 
     T_rel_bg = particles[1].T * particles[1].γ
     γ_k      = eta_by_s(eos) * k^2 / T_rel_bg
@@ -112,19 +111,19 @@ function run_diffusion_evolve!(particles, params, cl, eos, k; n_decay=3)
 
     t_vals   = zeros(n_steps + 1)
     amp_vals = zeros(n_steps + 1)
-    amp_vals[1] = maximum(abs(pa.M_smooth[2]) for pa in particles)
+    amp_vals[1] = maximum(abs(pa.M[2]) for pa in particles)
 
     s_init = sum(pa.s         for pa in particles)
-    H_init = sum(pa.s * pa.H_over_S for pa in particles)
+    H_init = sum(pa.H for pa in particles)
     @printf("  %6s  %8s  %10s  %12s  %12s  %12s  %12s\n",
             "step", "t·γ_k", "amp/amp₀", "ΔH/H₀", "ΔS/S₀", "Px", "Py")
 
     for n in 1:n_steps
         viscous_step!(particles, params, cl, dt, eos)
         t_vals[n+1]   = n * dt
-        amp_vals[n+1] = maximum(abs(pa.M_smooth[2]) for pa in particles)
+        amp_vals[n+1] = maximum(abs(pa.M[2]) for pa in particles)
         if n % 20 == 0 || n == n_steps
-            H_now = sum(pa.s * pa.H_over_S for pa in particles)
+            H_now = sum(pa.H for pa in particles)
             s_now = sum(pa.s         for pa in particles)
             P_now = sum(pa.m         for pa in particles)
             @printf("  %6d  %8.4f  %10.6f  %+12.4e  %+12.4e  %+12.4e  %+12.4e\n",
@@ -157,7 +156,7 @@ end
 
 function plot_diffusion_final(particles, params, cl, k, M_amp, t_end, γ_k)
     xs_sl, My_sl = plot_slice(particles, params, cl;
-                               field=p -> p.M_smooth[2], dim=:x)
+                               field=p -> p.M[2], dim=:x)
     M_anal = @. M_amp * sin(k * xs_sl) * exp(-γ_k * t_end)
     rms = sqrt(sum((s - a)^2 for (s, a) in zip(My_sl, M_anal)) / length(My_sl))
     @printf("M^y residual at t_end: rms=%.3g  amplitude=%.3g\n", rms, M_amp*exp(-γ_k*t_end))

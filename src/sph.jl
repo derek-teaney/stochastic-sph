@@ -213,63 +213,32 @@ trel_of_srel(eos::AbstractEOS, s::Float64) = Trel(eos, e_of_srel(eos, s))
 # ─────────────────────────────────────────────────────────────────────────────
 
 mutable struct Particle
-    # primitive variables:
+    # the particle variables
     x        :: SVector{2, Float64}   # position
-    s        :: Float64                # entropy per particle
+    s        :: Float64                # entropy per particle (the S-scheme: the label)
     m        :: SVector{2, Float64}   # momentum per particle
-    
-    # Thermodynamic fields computed by particle_volumes! 
-    S_smooth :: Float64                # smoothed entropy density at x_a
-    M_smooth :: SVector{2, Float64}   # smoothed momentum density at x_a
-    
-    # Thermodynamic fields computed by solve_eos!
-    e        :: Float64                # internal energy density (Newton warm start)
+
+    # the input of the EOS solve (particle_volumes!): nothing is smoothed, only n_a is a kernel sum
+    S        :: Float64                # entropy density S_a = s_a/V_a (the S-scheme: the target's, St/V_a)
+    M        :: SVector{2, Float64}   # momentum density M_a = m_a/V_a
+
+    # the state (solve_eos!)
+    e        :: Float64                # internal energy density (also the start of the Newton solve)
     p        :: Float64                # pressure
-    T        :: Float64                # T = T_rel/γ = (e+p)/S  (density-frame temperature)
+    T        :: Float64                # T = T_rel/γ = (e+p)/S = ∂H/∂s_a (density-frame temperature)
     γ        :: Float64                # Lorentz factor γ = sqrt(1 + u²)
-    v_over_S :: SVector{2, Float64}   # (v/S)(x_a)
-    F_over_S :: Float64                # (F/S)(x_a)
-    H_over_S :: Float64                # ℰ = energy per entropy; H = Σ s_a ℰ(x_a)
-
-    # Particle-level derivatives of the Hamiltonian (smoothed sums)
-    dotx     :: SVector{2, Float64}   # ẋ_a = Σ_b s_b (v/S)_b W  [smoothed velocity]
-    Teff     :: Float64                # H_over_S_a − Σ_b s_b (F/S)_b W
-
-    # Stochastic-sweep accumulators (per-particle Metropolis sweep).
-    # During a Metropolis sweep s and m are held frozen as coefficients; the
-    # accepted increments land here and are folded in by apply_sweep! afterwards.
-    Δs       :: Float64                # Σ over accepted bonds of −b_a·δ_ab
-    Δm       :: SVector{2, Float64}   # Σ over accepted bonds of ±δ_ab
-
-    # Stored by the density pass and solve_eos! (the code reads these, not s/S_smooth,
-    # s·H_over_S, v_over_S·S_smooth):
     V        :: Float64                # the particle volume 1/n_a
     H        :: Float64                # the particle energy H(s_a, m_a, V_a)
     v        :: SVector{2, Float64}   # the particle velocity ∂H/∂m_a
     St       :: Float64                # target entropy γ s(T_rel) V (sscheme; = s_a otherwise)
 end
 
-Particle(x::SVector{2,Float64}, s::Float64) =
-    Particle(x, s,
-             zero(SVector{2,Float64}),   # m
-             0.0,                         # S_smooth
-             zero(SVector{2,Float64}),   # M_smooth
-             0.0, 0.0, 0.0, 1.0,         # e, p, T, γ
-             zero(SVector{2,Float64}),   # v_over_S
-             0.0, 0.0,                    # F_over_S, H_over_S
-             zero(SVector{2,Float64}), 0.0,   # dotx, Teff
-             0.0, zero(SVector{2,Float64}),   # Δs, Δm
-             NaN, NaN, zero(SVector{2,Float64}), s)   # V, H, v, St
+Particle(x::SVector{2,Float64}, s::Float64) = Particle(x, s, zero(SVector{2,Float64}))
 
 Particle(x::SVector{2,Float64}, s::Float64, m::SVector{2,Float64}) =
     Particle(x, s, m,
-             0.0,                         # S_smooth
-             zero(SVector{2,Float64}),   # M_smooth
-             0.0, 0.0, 0.0, 1.0,         # e, p, T, γ
-             zero(SVector{2,Float64}),   # v_over_S
-             0.0, 0.0,                    # F_over_S, H_over_S
-             zero(SVector{2,Float64}), 0.0,   # dotx, Teff
-             0.0, zero(SVector{2,Float64}),   # Δs, Δm
+             0.0, zero(SVector{2,Float64}),   # S, M
+             0.0, 0.0, 0.0, 1.0,             # e, p, T, γ
              NaN, NaN, zero(SVector{2,Float64}), s)   # V, H, v, St
 
 function kernel_W(r::Float64, h::Float64, ::WendlandC2_2D)::Float64
@@ -364,17 +333,15 @@ end
 # (pointwise.jl).
 function solve_eos!(pa::Particle, eos::AbstractEOS; tol=1e-12, maxiter=50, verbose=false)
     SSCHEME && return sscheme_solve!(pa, eos)
-    S   = pa.S_smooth
-    st  = particle_forward(pa.s, S, pa.M_smooth, pa.e, eos; γ0 = pa.γ, tol, maxiter, verbose)
+    S   = pa.S
+    st  = particle_forward(pa.s, S, pa.M, pa.e, eos; γ0 = pa.γ, tol, maxiter, verbose)
     pa.e        = st.e
     pa.p        = st.p
     pa.T        = st.T          # T = T_rel/γ = (e+p)/S
     pa.γ        = st.γ
-    pa.v_over_S = st.v / S
-    pa.F_over_S = st.FS
-    pa.H_over_S = st.HS
-    pa.H        = pa.s * pa.H_over_S          # the expressions used before H, v were stored (bit-identical)
-    pa.v        = pa.v_over_S * pa.S_smooth
+    vS          = st.v / S
+    pa.H        = pa.s * st.HS          # s_a (H/S), v = (v/S) S: the order of operations of before (bit-identical)
+    pa.v        = vS * pa.S
 end
 
 function update_thermodynamics!(particles::Vector{Particle}, eos::AbstractEOS)

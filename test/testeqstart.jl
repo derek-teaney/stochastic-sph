@@ -82,7 +82,7 @@ function lattice(v; S0 = 1e6, seed = 1, exact_totals = true)
     tgt = target_state(S0, v, eos)
     params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L = 0.6, lattice = :hex)
     update_state!(ps, params, cl, eos)
-    vbg = ps[1].v_over_S * ps[1].S_smooth
+    vbg = ps[1].v
     E0 = sum(particle_energy(p, eos) for p in ps);  M0 = sum(p.m for p in ps)
     r = equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(seed), exact_totals, bath = tgt.bath)
     return params, ps, cl, r, E0, M0, vbg
@@ -116,7 +116,7 @@ println("\nE. Canonical ensemble: totals over many configurations (lattice volum
 for (S0, v) in ((1e6, 0.0), (1e6, 0.3), (1e5, 0.0))
     tgt = target_state(S0, v, eos)
     params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L = 0.6, lattice = :hex)
-    p0 = ps;  V = [p.s / p.S_smooth for p in ps];  N = length(V)
+    p0 = ps;  V = [p.s / p.S for p in ps];  N = length(V)
     β0, β = tgt.β0, tgt.β;  mom = StochSPH.moments_table(V, β0, β, eos)
     avgs = sum(mom(v_).mean for v_ in V);  E = avgs[1];  M = SVector(avgs[2], avgs[3])    # the averages at the target's β^μ
     K = 3000;  rng = Xoshiro(21)
@@ -144,9 +144,9 @@ end
 # ── C. Consistency with the SPH representation ───────────────────────────────
 println("\nC. After re-smoothing: energies and volumes recomputed from the SPH state")
 let (params, ps, cl, r, E0, M0, _) = lattice(0.0; exact_totals = false)
-    e′ = [particle_energy(p, eos) for p in ps];  V′ = [p.s / p.S_smooth for p in ps]
+    e′ = [particle_energy(p, eos) for p in ps];  V′ = [p.s / p.S for p in ps]
     s = [p.s for p in ps]
-    H = sum(p.s * p.H_over_S for p in ps)
+    H = sum(p.H for p in ps)
     @printf("  var(e′)/var(e drawn) = %.3f   corr(e′, e) = %.3f   rms(V′/V − 1) = %.3f   rms(s/s̄ − 1) = %.3f\n",
             var(e′) / var(r.e), cor(e′, r.e), sqrt(mean((V′ ./ r.V .- 1) .^ 2)), std(s) / mean(s))
     @printf("  Σe drawn/E − 1 = %+.2e   Σe′/E − 1 = %+.2e   H/E − 1 = %+.2e\n", sum(r.e) / E0 - 1, sum(e′) / E0 - 1, H / E0 - 1)

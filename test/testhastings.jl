@@ -20,10 +20,10 @@ params, ps, cl = let
     P, p, c, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> γ * 3e4, (x, y) -> SVector(w0 * γ^2 * v0, 0.0); L = 0.6, lattice = :hex,
                                        jitter = 0.3, seed = 4))
     quiet(() -> equilibrium_init!(p, P, c, eos; rng = Xoshiro(2), bath = target_state(3e4, v0, eos).bath))   # thermal momenta (s_a ≈ 16)
-    particle_volumes!(p, P, c);  update_thermodynamics!(p, eos);  StochSPH.update_velocities!(p, P, c)
+    particle_volumes!(p, P, c);  update_thermodynamics!(p, eos)
     (P, p, c)
 end
-V = [p.s / p.S_smooth for p in ps];  e = [particle_energy(p, eos) for p in ps];  m = [p.m for p in ps]
+V = [p.s / p.S for p in ps];  e = [particle_energy(p, eos) for p in ps];  m = [p.m for p in ps]
 stars = StochSPH.build_stars(ps, params, cl, eos, V);  d = params.phys_dim
 
 println("1. star_coef against build_stars")

@@ -31,8 +31,8 @@ function setup_moving(sa, vt)
     end
     vt == 0 && return params, ps, cl, eos
     # bisection on |M| along x at fixed s_a: v rises monotonically with |M|
-    setM(M) = (for p in ps;  p.m = (p.s / p.S_smooth) * SVector(M, 0.0);  end;  update_state!(ps, params, cl, eos);
-               norm(ps[1].v_over_S * ps[1].S_smooth))
+    setM(M) = (for p in ps;  p.m = (p.s / p.S) * SVector(M, 0.0);  end;  update_state!(ps, params, cl, eos);
+               norm(ps[1].v))
     lo, hi = 0.0, ps[1].e
     while setM(hi) < vt;  hi *= 2;  end
     for _ in 1:60
@@ -118,12 +118,12 @@ let P = setup_moving(54, 0.0)[1]
 end
 for sa in SAS, v0 in V0S
     params, ps0, cl, eos = setup_moving(sa, v0)
-    p = ps0[1];  N = params.N;  V = p.s / p.S_smooth;  e = particle_energy(p, eos);  m0 = p.m
+    p = ps0[1];  N = params.N;  V = p.s / p.S;  e = particle_energy(p, eos);  m0 = p.m
     σ = sqrt(V * (p.e + p.p) * p.T)
     t = exact(e, m0, V, eos, σ)
     dtv = compute_dt(ps0, params, eos; mode = :viscous)
     @printf("\ns_a = %.4g  |v0| = %.3f  N = %d  exact: C_xx/VwT = %.4f  C_yy/VwT = %.4f  ⟨ln T⟩ = %.5f\n",
-            p.s, norm(p.v_over_S * p.S_smooth), N, t.C[1, 1] / σ^2, t.C[2, 2] / σ^2, t.lnT)
+            p.s, norm(p.v), N, t.C[1, 1] / σ^2, t.C[2, 2] / σ^2, t.lnT)
     for f in DTFS
         dt = f * dtv;  nsteps = round(Int, TRUN / f);  t0 = time()
         runs = Vector{Any}(undef, NRUN)

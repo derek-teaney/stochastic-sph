@@ -34,7 +34,7 @@ rng = Xoshiro(1000SEED + 7);  t0 = time();  nbar = params.N / prod(params.L)
 hmc_equilibrate!(ps, params, cl, eos, tg, rng; nupdates = NUPD, nsteps = NSTEPS, dt, taujit = TAUJIT) do n, u
     push!(acc, u.accepted)
     hmc_measure!(ps, params, cl, eos)
-    V = [q.s / q.S_smooth for q in ps] .* nbar                     # V_a n̄
+    V = [q.s / q.S for q in ps] .* nbar                     # V_a n̄
     μ = mean(V);  push!(vmean, μ);  push!(vvar, var(V) / μ^2);  push!(vskew, mean(((V .- μ) ./ std(V)) .^ 3))
     record!(prec, ps, n * NSTEPS * dt; cl);  record!(rec, ps, n * NSTEPS * dt, eos)
     (n % max(1, NUPD ÷ 10) == 0) && @printf("update %4d  acc %.2f  ⟨V⟩n̄ %.4f  var V/⟨V⟩² %.3e  skew %+.2f  %.0f s\n",

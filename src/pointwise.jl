@@ -1,5 +1,4 @@
-# pointwise.jl — the particle variables: the pointwise state of a particle and the maps
-# between particle energies and entropies.  Used by the viscous step (viscous.jl), the
+# pointwise.jl — the particle variables: the maps between particle energies and entropies.  Used by the viscous step (viscous.jl), the
 # stochastic step and the equilibrium start.
 #
 # The thermodynamic force of a particle is its own (pointwise) one,
@@ -12,23 +11,6 @@
 # β_a is the derivative of the particle energy E_a = V_a h(s_a/V_a, m_a/V_a) at fixed V_a:
 #   ∂E_a/∂m_a = v_a ,  ∂E_a/∂s_a = T_a ,  so  β_a = (∂E_a/∂m_a)/(∂E_a/∂s_a).
 # A step Δm_a = Δt F_a, Δs_a = −β_a·Δm_a then keeps each E_a fixed to first order.
-
-# Pointwise state of particle a: solve the EOS at (S_a, m_a/V_a).
-# Returns (β_a, e_a, T_a).  Uses a scratch copy so the smoothed fields are untouched.
-function pointwise_state(pa::Particle, eos::AbstractEOS)
-    q = deepcopy(pa)
-    q.M_smooth = pa.m * (pa.S_smooth / pa.s)          # m_a / V_a
-    solve_eos!(q, eos)
-    v = q.v_over_S * q.S_smooth
-    return v / q.T, q.e, q.T
-end
-
-function pointwise_beta!(β::AbstractVector, particles::Vector{Particle}, eos::AbstractEOS)
-    for (a, pa) in enumerate(particles)
-        β[a] = pointwise_state(pa, eos)[1]
-    end
-    return β
-end
 
 # ── Particle energies and the back map ─────────────────────────────────────────
 #
@@ -135,8 +117,8 @@ else
 end
 
 # Particle energy e_a = s_a ℰ(S_a, m_a/V_a) at the current state, through the forward map.
-# (Same arithmetic as solve_eos! on a copy with M_smooth = m_a S_a/s_a, without the copy.)
+# (Same arithmetic as solve_eos! on a copy with M = m_a S_a/s_a, without the copy.)
 function particle_energy(pa::Particle, eos::AbstractEOS)
     SSCHEME && return sscheme_from_label(pa.s, pa.m, pa.V, SSchemeConsts(eos), pa.St).H
-    return pa.s * particle_forward(pa.s, pa.S_smooth, pa.m * (pa.S_smooth / pa.s), pa.e, eos; γ0 = pa.γ).HS
+    return pa.s * particle_forward(pa.s, pa.S, pa.m * (pa.S / pa.s), pa.e, eos; γ0 = pa.γ).HS
 end

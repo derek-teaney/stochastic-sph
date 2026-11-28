@@ -62,7 +62,7 @@ end
 function run_gaussian!(particles, params, cl, eos, t_end;
                        CFL=0.2)
     s_init = sum(pa.s for pa in particles)
-    H_init = sum(pa.s * pa.H_over_S for pa in particles)
+    H_init = sum(pa.H for pa in particles)
     dotm   = zeros(SVector{2,Float64}, params.N)
 
     t          = 0.0
@@ -77,14 +77,14 @@ function run_gaussian!(particles, params, cl, eos, t_end;
         step += 1
 
         if step % 20 == 0
-            H = sum(pa.s * pa.H_over_S for pa in particles)
+            H = sum(pa.H for pa in particles)
             @printf("  step %d  t=%.4g / %.4g  dt=%.4g  H=%.10g\n", step, t, t_end, dt, H)
         end
     end
     @printf("  done: %d steps  t=%.6g\n", step, t)
 
     s_final = sum(pa.s for pa in particles)
-    H_final = sum(pa.s * pa.H_over_S for pa in particles)
+    H_final = sum(pa.H for pa in particles)
     return step, s_init, s_final, H_init, H_final
 end
 

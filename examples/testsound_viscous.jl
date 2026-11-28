@@ -78,7 +78,7 @@ function evolution_plot!(fig_ax, particles, params, cl, step, t, n_steps, mp; fl
             mp.η_by_s, mp.ζ_by_s, params.h, mp.Γ_s * mp.k / sqrt(mp.cs2v)))
 
         xs_sl, Mx_sl = plot_slice(particles, params, cl;
-                                   field=p -> p.M_smooth[1], dim=:x)
+                                   field=p -> p.M[1], dim=:x)
         Mx_ic = [analytic_Mx(0.0, x, L[2]/2, mp.A, mp.k, mp.kx, mp.ky,
                               mp.khat[1], mp.ωR, mp.Γ_s) for x in xs_sl]
         ax.plot(xs_sl, Mx_sl, color=color, linewidth=1.2, label="SPH t=0")
@@ -90,7 +90,7 @@ function evolution_plot!(fig_ax, particles, params, cl, step, t, n_steps, mp; fl
     elseif flag == :middle || flag == :end
         fig, ax = fig_ax
         xs_sl, Mx_sl = plot_slice(particles, params, cl;
-                                   field=p -> p.M_smooth[1], dim=:x)
+                                   field=p -> p.M[1], dim=:x)
         Mx_anal = [analytic_Mx(t, x, L[2]/2, mp.A, mp.k, mp.kx, mp.ky,
                                 mp.khat[1], mp.ωR, mp.Γ_s) for x in xs_sl]
 
@@ -125,8 +125,8 @@ function run_viscous_sound!(particles, params, cl, eos, t_end, ωR;
     @printf("dt=%.4g  n_steps=%d\n", dt, n_steps)
 
     s_init   = sum(pa.s               for pa in particles)
-    H_init   = sum(pa.s * pa.H_over_S for pa in particles)
-    amp_init = maximum(abs(pa.M_smooth[1]) for pa in particles)
+    H_init   = sum(pa.H for pa in particles)
+    amp_init = maximum(abs(pa.M[1]) for pa in particles)
 
     t_vals   = zeros(n_steps + 1)
     amp_vals = zeros(n_steps + 1)
@@ -143,10 +143,10 @@ function run_viscous_sound!(particles, params, cl, eos, t_end, ωR;
     for step in 1:n_steps
         generic_step!(particles, params, cl, dt, eos, dotm)
         t_vals[step+1]   = step * dt
-        amp_vals[step+1] = maximum(abs(pa.M_smooth[1]) for pa in particles)
+        amp_vals[step+1] = maximum(abs(pa.M[1]) for pa in particles)
 
         if step % 20 == 0 || step == n_steps
-            H_now = sum(pa.s * pa.H_over_S for pa in particles)
+            H_now = sum(pa.H for pa in particles)
             s_now = sum(pa.s               for pa in particles)
             @printf("  %6d  %8.4f  %10.6f  %+12.4e  %+12.4e\n",
                     step, step*dt/T_period, amp_vals[step+1]/amp_init,
@@ -161,7 +161,7 @@ function run_viscous_sound!(particles, params, cl, eos, t_end, ωR;
     end
 
     s_final = sum(pa.s               for pa in particles)
-    H_final = sum(pa.s * pa.H_over_S for pa in particles)
+    H_final = sum(pa.H for pa in particles)
     @printf("Entropy: Σs_0=%.10g  Σs_f=%.10g  rel.Δ=%+.3g\n",
             s_init, s_final, (s_final - s_init) / s_init)
     @printf("Energy:  H_0=%.10g   H_f=%.10g   rel.Δ=%+.3g\n",
@@ -200,7 +200,7 @@ function plot_final_viscous_sound(particles, params, cl,
                                    t_end, A, k, kx, ky, khat, ωR, Γ_s;
                                    nx, ny, T_period)
     xs_sl, Mx_sl = plot_slice(particles, params, cl;
-                               field=p -> p.M_smooth[1], dim=:x)
+                               field=p -> p.M[1], dim=:x)
     Mx_anal = [analytic_Mx(t_end, x, params.L[2]/2, A, k, kx, ky, khat[1], ωR, Γ_s)
                for x in xs_sl]
     Mx_ic   = [analytic_Mx(0.0,   x, params.L[2]/2, A, k, kx, ky, khat[1], ωR, Γ_s)
@@ -228,10 +228,10 @@ function plot_ic_viscous_sound(particles, params; nx, ny)
     fig, (ax1, ax2) = subplots(1, 2, figsize=(11, 4.5))
     fig.suptitle("Viscous sound IC  nx=$nx ny=$ny")
     plot_particles(particles, params;
-                   field=p -> p.M_smooth[1], clabel="Mx density",
+                   field=p -> p.M[1], clabel="Mx density",
                    title="Mx density", ax=ax1)
     plot_particles(particles, params;
-                   field=p -> p.M_smooth[2], clabel="My density",
+                   field=p -> p.M[2], clabel="My density",
                    title="My density", ax=ax2)
     tight_layout()
     return fig

@@ -51,7 +51,7 @@ function run_shear(ham::Symbol, η_by_s::Float64)
     proj(ps) = (sum(p.m[2] * sin(k * p.x[1]) for p in ps),
                 sum(p.m[2] * cos(k * p.x[1]) for p in ps),
                 maximum(abs(p.m[1]) for p in ps))
-    energy(ps) = sum(p.s * p.H_over_S for p in ps)   # needs smooth + EOS (done by the steps)
+    energy(ps) = sum(p.H for p in ps)   # needs smooth + EOS (done by the steps)
 
     a0, _, _ = proj(ps);  H0 = energy(ps);  S0tot = sum(p.s for p in ps)
     t = [0.0];  A = [1.0];  B = [0.0];  Mx = [0.0];  dH = [0.0];  dS = [0.0]

@@ -63,7 +63,7 @@ let eos = ConstantCs2EOS(0.5, StochSPH.T_scale_2d_lq1, 0.0, 0.0)
                                    L=150.0, lattice=:hex, phys_dim=2)
     nb = length(pairs_brute(ps, params.h, params.L))
     nc = length(pairs_celllist(ps, cl, params.h, params.L))
-    S  = [p.S_smooth for p in ps]
+    S  = [p.S for p in ps]
     @printf("  pairs: brute force %d, cell list %d  (missing %d)\n", nb, nc, nb - nc)
     @printf("  S_smooth on a uniform lattice: min %.6f  max %.6f\n", minimum(S), maximum(S))
     @assert nc == nb                         "[B] cell list missed $(nb - nc) pairs"

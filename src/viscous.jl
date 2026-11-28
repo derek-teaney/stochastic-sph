@@ -55,7 +55,7 @@ end
 # the factor of the residual of bond r in the metric ℓ, (r̂·ℓ r̂)² (commonkernel.tex, eq. fab)
 resid_factor(params::SimParams, ℓ, r) = (dot(r, ℓ * r) / dot(r, r))^2
 
-# The force F = −∂K/∂b into dotm.  Optional bv: the b-field (default b = ẋ/Teff; the tests
+# The force F = −∂K/∂b into dotm.  Optional bv: the b-field (default b = v/T; the tests
 # pass their own).
 #
 # bond_dissipation(...) returns K itself (same arguments).  Kvec, if given, receives each
@@ -64,12 +64,12 @@ function bond_dissipative_force!(dotm::Vector{SVector{2,Float64}},
                                  particles::Vector{Particle},
                                  params::SimParams, cl::CellList2D,
                                  eos::AbstractEOS,
-                                 bv::AbstractVector = [pa.dotx / pa.Teff for pa in particles])
+                                 bv::AbstractVector = [pa.v / pa.T for pa in particles])
     return _bond_dissipation!(dotm, particles, params, cl, eos, bv, nothing)
 end
 
 bond_dissipation(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
-                 eos::AbstractEOS, bv::AbstractVector = [pa.dotx / pa.Teff for pa in particles];
+                 eos::AbstractEOS, bv::AbstractVector = [pa.v / pa.T for pa in particles];
                  Kvec = nothing) =
     _bond_dissipation!(nothing, particles, params, cl, eos, bv, Kvec)
 
@@ -113,7 +113,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         sr   = srel(eos, pa.e)
         η    = eta_by_s(eos) * sr
         ζ    = zeta_by_s(eos) * sr
-        va   = pa.dotx                 # coarse-grained particle velocity ẋ_a (update_velocities!)
+        va   = pa.v                    # the particle velocity ẋ_a = ∂H/∂m_a
         ℓ, ℓi, P, Pℓ = comoving_structures(va, cs2v, 2)          # P with d_s = 2
 
         # weights ψ_ab and n_a
@@ -195,7 +195,7 @@ function viscous_step!(particles::Vector{Particle}, params::SimParams,
 end
 
 # The viscous step on the particle variables (energystep.tex, eq. viscstep).
-# β_a = v_a/Teff_a, Teff_a = ∂H/∂s_a;
+# β_a = v_a/T_a, T_a = ∂H/∂s_a;
 #   Δm_a = −Δt ∂K/∂β_a ,   Δs_a = −β_a·Δm_a ,
 # so ΔH = 0 to first order in Δt and ΣΔs_a = 2K Δt ≥ 0.
 #
@@ -206,8 +206,7 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
     dotm = zeros(SVector{2,Float64}, N)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
-    update_velocities!(particles, params, cl)
-    β = [pa.dotx / pa.Teff for pa in particles]
+    β = [pa.v / pa.T for pa in particles]
     K = bond_dissipation(particles, params, cl, eos, β)
     bond_dissipative_force!(dotm, particles, params, cl, eos, β)
     ΣΔs = 0.0

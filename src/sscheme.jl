@@ -278,8 +278,7 @@ end
 #   pa.H, pa.v (= v_a, along m), pa.T = T_a, pa.p = P_a the particle's own;
 #   pa.e and pa.γ the target's rest-frame energy density and Lorentz factor (the transport
 #     coefficients: target_trel, srel(eos, pa.e));
-#   pa.S_smooth = S_t/V, pa.M_smooth = m/V the target's densities.
-# H_over_S, F_over_S are not used.
+#   pa.S = S_t/V, pa.M = m/V the target's densities.
 
 # The first 200 solves without a state: (s, m, V, S_t of the warm start), for diagnosis
 # (sscheme_faillog())
@@ -293,14 +292,12 @@ function sscheme_solve!(pa::Particle, eos::AbstractEOS)
     !st.ok && lock(() -> length(SS_FAILLOG) < 200 && push!(SS_FAILLOG, (s = pa.s, m = pa.m, V = pa.V, St0 = pa.St, x = pa.x)), SS_FAILLOCK)
     if !st.ok
         pa.e = NaN;  pa.p = NaN;  pa.T = NaN;  pa.γ = NaN;  pa.H = NaN;  pa.v = SVector(NaN, NaN)
-        pa.v_over_S = SVector(NaN, NaN);  pa.H_over_S = NaN;  pa.F_over_S = NaN
         return nothing
     end
     st.Pa < 0 && sscnt!(7)
     pa.e = st.erest;  pa.p = st.Pa;  pa.T = st.Ta;  pa.γ = st.γ;  pa.H = st.H;  pa.St = st.St
     pa.v = sscheme_velocity(st, pa.m)
-    pa.S_smooth = st.St / pa.V;  pa.M_smooth = pa.m / pa.V
-    pa.v_over_S = pa.v / pa.S_smooth;  pa.H_over_S = NaN;  pa.F_over_S = NaN
+    pa.S = st.St / pa.V;  pa.M = pa.m / pa.V
     return nothing
 end
 

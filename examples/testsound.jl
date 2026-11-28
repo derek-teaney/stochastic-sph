@@ -37,10 +37,10 @@ function plot_ic_sound_wave(particles, params; nx, ny, title="Particles")
     fig, (ax1, ax2) = subplots(1, 2, figsize=(11, 4.5))
     fig.suptitle(title)
     plot_particles(particles, params;
-                  field=p -> p.M_smooth[1], clabel="Mx density",
+                  field=p -> p.M[1], clabel="Mx density",
                   title="Mx density", ax=ax1)
     plot_particles(particles, params;
-                  field=p -> p.M_smooth[2], clabel="My density",
+                  field=p -> p.M[2], clabel="My density",
                   title="My density", ax=ax2)
     tight_layout()
     return fig
@@ -72,7 +72,7 @@ function plot_final_sound_wave(particles, params, cl,
                                 nx, ny, T_period)
     xs_f    = [pa.x[1] for pa in particles]
     ys_f    = [pa.x[2] for pa in particles]
-    Mx_sph  = [pa.M_smooth[1] for pa in particles]
+    Mx_sph  = [pa.M[1] for pa in particles]
     Mx_anal_pts = [A * cs * khat[1] * cos(kx*x + ky*y - cs*k*t_end)
                    for (x, y) in zip(xs_f, ys_f)]
     rms = sqrt(sum((s - a)^2 for (s, a) in zip(Mx_sph, Mx_anal_pts)) / length(Mx_sph))
@@ -82,7 +82,7 @@ function plot_final_sound_wave(particles, params, cl,
     fig.suptitle("Sound wave  nx=$nx ny=$ny  t=$(round(t_end,digits=3)) = $(round(t_end/T_period,digits=2)) T_period  rms=$(round(rms,sigdigits=3))")
 
     xs_sl, fs_sl = plot_slice(particles, params, cl;
-                               field=p -> p.M_smooth[1], dim=:x)
+                               field=p -> p.M[1], dim=:x)
     ax.plot(xs_sl, fs_sl, color="C0", label="SPH")
     ax.plot(xs_sl,
             [A * cs * khat[1] * cos(kx*x + ky*(params.L[2]/2) - cs*k*t_end) for x in xs_sl],

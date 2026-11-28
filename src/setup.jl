@@ -41,15 +41,14 @@ function set_ic!(particles, params::SimParams; S_func=nothing, M_func=nothing)
 end
 
 # Bring every derived field of the particles up to date with x, s and m:
-# the volumes (particle_volumes!), the EOS state (update_thermodynamics!),
-# the velocities (update_velocities!).
+# the volumes (particle_volumes!) and the EOS state (update_thermodynamics!:
+# e, p, T, γ, H, v).
 #
 # Call it after setting x, s or m by hand.  A second call on an unchanged
 # state changes nothing (and costs little: the neighbour list is kept).
 function update_state!(particles, params, cl, eos)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
-    update_velocities!(particles, params, cl)
 end
 
 # SPH kernel estimate of field(p) on a line through the box:

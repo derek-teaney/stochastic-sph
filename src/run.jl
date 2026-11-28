@@ -13,13 +13,13 @@ function setup_fluid(tgt, eos; h, ha, L, jitter = 0.0, seed = 42, label = "")
     SSCHEME && jitter > 0 && error("SPH_RENORM=sscheme: SR_JITTER rescales the label as an entropy; not supported")
     if jitter > 0
         for _ in 1:30
-            for q in ps;  q.s *= tgt.S / q.S_smooth;  end
+            for q in ps;  q.s *= tgt.S / q.S;  end
             update_state!(ps, params, cl, eos)
         end
-        for q in ps;  q.m = (q.s / q.S_smooth) * tgt.M0;  end
+        for q in ps;  q.m = (q.s / q.S) * tgt.M0;  end
         update_state!(ps, params, cl, eos)
         @printf("%s: jitter %.2f a: smoothed S/(γS0) − 1 rms %.1e, s_a/s̄ − 1 rms %.3f\n", label, jitter,
-                sqrt(sum(abs2, [q.S_smooth / tgt.S - 1 for q in ps]) / length(ps)),
+                sqrt(sum(abs2, [q.S / tgt.S - 1 for q in ps]) / length(ps)),
                 (sb = sum(q.s for q in ps) / length(ps); sqrt(sum(abs2, [q.s / sb - 1 for q in ps]) / length(ps))))
     end
     cold = cold_totals(ps, params, cl, eos)

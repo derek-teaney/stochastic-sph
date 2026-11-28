@@ -29,7 +29,7 @@ function moment_stats(ps, params, cl)
             r = minimum_image(ps[b].x - ps[a].x, L);  rm = norm(r)
             rm < 2params.h && push!(nb, (b, r, rm))
         end
-        V = [ps[b].s / ps[b].S_smooth for (b, _, _) in nb];  ψ = [ψfun(rm) for (_, _, rm) in nb]
+        V = [ps[b].s / ps[b].S for (b, _, _) in nb];  ψ = [ψfun(rm) for (_, _, rm) in nb]
         na = sum(V[k] * ψ[k] * nb[k][3]^2 for k in eachindex(nb)) / 2
         Q = zero(SMatrix{2,2,Float64});  s = 0.0
         for (k, (_, r, rm)) in enumerate(nb)
