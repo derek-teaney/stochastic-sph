@@ -1274,3 +1274,8 @@ note in `docs/` with the tables and figures.
   load (95) pass; step.jl and the stability driver bit-identical to main 00064e7; equilibrium driver differs only in H, KE, Vspr, hast_lq_*
   and the unit output only in round-off, timing, the settings count, src/renorm.jl -> positional.jl, testlegendre — all as at P1.
   renorm-main is ready to merge (P8, on the owner's word).
+
+## names: the renames, full suite against main (2026-11-28)
+- Branch `names` (e702a15: thermalize! -> update_state!, smooth_to_particles! -> particle_volumes!; f15de63: docs/module_plan.tex), on main
+  fc72da7.  Full suite `nersc/unittests.sh` (MODE=all, REF=main): regular 62155842, 1 node, -t 02:00:00, worktree ~/gNames at f15de63,
+  $SCRATCH/sph/tests/names_f15de63.  Expected: unit, physics, load pass; the regression bit-identical (names only).
