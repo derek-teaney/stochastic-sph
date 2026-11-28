@@ -1282,3 +1282,18 @@ note in `docs/` with the tables and figures.
 - Result (62155842, 1 h 17 min): unit, physics, load (82 scripts) pass; step.jl, the equilibrium driver (tree and default; hot, cold, hmc;
   rest and boost) and the stability driver bit-identical to main.  The job exits 1 on the unit-test output: testcheckpoint differs only in
   the commit printed in its config line (fc72da7 vs f15de63; printed since focus Q14, not masked by test/run.sh).  The renames are clean.
+
+## module: the library as a module, StochSPH (2026-11-28)
+- Branch `module` (from `names`; docs/module_plan.tex, stages 2-4, its Results section).  Commits b924918 ... 80de550.
+- Interactive nodes, checks with `srun --jobid <id> --overlap`: 62162770 (nid200048; load and unit after each commit, the mid-way and the
+  first final gate) and 62173652 (nid200024, 3 h; the last final gate).  Scripts $SCRATCH/sph/tests/module/{ck.sh,gate.sh} (in $SCRATCH:
+  /tmp is node-local); outputs $SCRATCH/sph/tests/module/{load*,unit*,gate*}.
+- Mid-way gate (regress + unit at 44b27b1 vs origin/names): the regression bit-identical; unit output differs only in testcheckpoint
+  (the new check of an old checkpoint) and testeos_consistency (labels Teff -> T).
+- Final gate (all at e1ffa7a vs origin/names, gate3): unit, physics, load pass; 15 regressions bit-identical; unit output differs in
+  testcheckpoint, testeos_consistency, testrunrecord (no jitter; new checks; 33 settings; src/start.jl), accepted by the owner.
+- Final gate at 80de550 (gate4, against origin/names 428f664): the same as gate3 (unit, physics, load pass; 15 regressions
+  bit-identical; the three unit-output diffs identical to the accepted ones).
+- Lessons: a checkpoint from before the module would deserialize Main.RunState as StochSPH.RunState: checkpoints now carry a header
+  and old ones stop with a message.  A resume with settings different from the run's stops (SR_OUTDIR, SR_CHECKPOINT_MIN,
+  SR_STOP_AFTER exempt).

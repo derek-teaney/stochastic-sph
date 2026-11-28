@@ -413,4 +413,56 @@ Later, and only if it helps: submodules (kernels and EOS, the ideal step, the st
 records).  A precompiled package waits until the choice of renormalization is carried by the types rather than by constants read at
 load time.
 
+\section{Results}
+\label{sec:results}
+
+Done 2026-11-28 on branch \texttt{module} (from \texttt{names}), stages 2, 3 (the explicit lists) and 4; the optional
+\texttt{renorm\_scheme()} was skipped.  The commits:
+\begin{center}
+\begin{tabular}{lp{0.82\linewidth}}
+\toprule
+\texttt{b924918} & \nolinkurl{test/run.sh}: the commit of the printed config line masked \\
+\texttt{4863d97} & the module \texttt{StochSPH}: the export list, the include guard; drivers and tests \texttt{using .StochSPH} \\
+\texttt{4bc2fd7} & \texttt{Particle}, 13 fields; \texttt{update\_velocities!} removed \\
+\texttt{44b27b1} & \texttt{StochOptions} built once and kept in \texttt{RunState}; the checkpoint header \\
+\texttt{8669617} & the drivers name what they use (\texttt{using .StochSPH: \dots}) \\
+\texttt{d8569bf} & the recording of a run in the library; the jitter out of production; the settings checked on resume \\
+\texttt{5346c04} & the registry of random streams; the three starts side by side; no \texttt{tgt.bath} \\
+\texttt{e1ffa7a} & the starts in \nolinkurl{src/start.jl}; the flag \texttt{unequal\_volumes} in \texttt{RunState} \\
+\texttt{80de550} & running and checkpointing apart; \texttt{run\_series} as an \texttt{if} block; \texttt{stream\_seed} stops on overflow \\
+\bottomrule
+\end{tabular}
+\end{center}
+After each, \texttt{test/run.sh load} and \texttt{unit} passed (interactive nodes 62162770 and 62173652).
+
+\paragraph{The gates} (\texttt{test/run.sh}, against \texttt{origin/names}; one node, \texttt{srun --overlap}).
+\begin{itemize}
+\item Mid-way, \texttt{regress} and \texttt{unit} at \texttt{44b27b1}: the regression bit-identical (\nolinkurl{step.jl}; the
+  equilibrium driver, tree and default renormalization, cold, hot and hmc start, at rest and boosted; the stability driver).
+  The unit output differs in two tests only, as intended: \nolinkurl{testcheckpoint} (the new check of an old checkpoint) and
+  \nolinkurl{testeos_consistency} (labels: \texttt{Teff} $\to$ \texttt{T}, \texttt{H\_over\_S} $\to$ \texttt{H/S}; the numbers equal).
+\item Final, \texttt{all} at \texttt{e1ffa7a}: unit, physics and load pass; the 15 regressions bit-identical.  The unit output
+  differs in three tests, accepted by the owner: \nolinkurl{testcheckpoint} (no \texttt{jitter} in the config line; the checks of
+  an old checkpoint and of a resume with a different setting), \nolinkurl{testeos_consistency} (as above), \nolinkurl{testrunrecord}
+  (33 settings read, \texttt{SR\_JITTER} retired; \nolinkurl{src/start.jl} among the sources).
+\item Final, \texttt{all} at \texttt{80de550} (node 62173652): the same; the three differences of the unit output identical to those accepted at \texttt{e1ffa7a}.
+\end{itemize}
+
+\paragraph{Where the code differs from the plan.}
+\begin{itemize}
+\item The commit is masked in \nolinkurl{test/run.sh} (its comparison of the unit output), not in a separate sed file.
+\item \texttt{stoch\_opts} and \nolinkurl{hastings_baseline.jl} were done in stage 2, with \texttt{StochOptions} in \texttt{RunState}.
+\item New public names beyond \Tab{tab:public}: \texttt{record\_state!}, \texttt{run\_series}, \texttt{write\_run\_h5},
+  \texttt{relspread}, \texttt{checkpoint!}, the registry (\texttt{rng\_stream}, \texttt{rng\_streams}, \texttt{stream\_seed},
+  \texttt{stream\_list}) and the starts (\texttt{cold\_start!}, \texttt{hot\_start!}, \texttt{hmc\_start!}, \texttt{start\_streams}).
+\item \texttt{checkpoint!(chk, st, n, wall; records)}: the driver passes \texttt{records(n, wall)}, which writes its
+  \texttt{.h5} and \texttt{.toml} (their metadata is the driver's).
+\item Checkpoints carry a header (\texttt{CHECKPOINT\_HEADER}); one without it stops before it is read, since its
+  \texttt{Main.RunState} would now resolve to \texttt{StochSPH.RunState}.  The resume check exempts \texttt{SR\_OUTDIR},
+  \texttt{SR\_CHECKPOINT\_MIN} and \texttt{SR\_STOP\_AFTER}.
+\item The tests keep their own fixed seeds (\texttt{make\_phys\_rng}, \texttt{Xoshiro(n)}); only the drivers use the registry.
+  \nolinkurl{examples/stability.jl} records \texttt{SimParams.seed} $=1000\,\mathrm{seed}+4$ (the stream \texttt{:lattice}),
+  metadata only.
+\end{itemize}
+
 \end{document}
