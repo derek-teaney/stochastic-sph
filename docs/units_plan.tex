@@ -100,6 +100,11 @@ for example 3D gluons at $\eta/s=1/4\pi$ have $\hat\eta\simeq 0.26$.
   \stp
   with which the viscous physics of an old run is reproduced.
 \item \textbf{The record} writes $\hat\eta$, $\hat\zeta$ and the convention of units ($s=T^d$).
+\item \textbf{The length of an hmc trajectory.}  Its default (\texttt{SR\_HMC\_TAU = 0}, \texttt{start\_run!} in
+  \nolinkurl{src/run.jl}) is $\sqrt3\,L$, the crossing time $L/c_s$ only for $c_s^2=1/3$, a leftover; for the 2D fluid
+  ($c_s^2=1/2$) $L/c_s=\sqrt2\,L$.  The owner: the $\sqrt3$ should not be there.  Use \texttt{L / sqrt(cs2(eos))}, as the setting's
+  description and the comment already say.  The hmc start samples the same distribution with any length of order the crossing
+  time; the check is the acceptance and KE/eq of the start.
 \end{enumerate}
 
 \paragraph{Where the factor $c_s$ enters.}  $\hat\eta$ includes $c_s$ (the sound attenuation length); $\nu s^{1/d}=c_s\hat\eta$ is

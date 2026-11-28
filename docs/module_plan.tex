@@ -243,15 +243,69 @@ stage 4.
   seeds names the streams $+1$ to $+4$ but not those of the hmc start ($+6$, $+7$).  List every stream used.
 \item \textbf{\texttt{new\_run}:} \texttt{box\_wavevectors} is computed twice (\texttt{ks}, and again for the
   \texttt{ParticleRecorder}); \texttt{setup\_fluid} returns the EOS and the caller rebinds \texttt{eos}, though it does not change.
-\item \textbf{The random numbers.}  The protocol (one seed per realization; a stream \texttt{Xoshiro(1000seed + k)} per job, $k$ = 1
-  the master of the particle streams, 2 the sweeps, 3 the hot draw, 4 the lattice, 6 the hmc draw, 7 the hmc chain; one stream per
-  particle in the stochastic step) is stated in one comment, in \nolinkurl{src/rng.jl}.  The global default \texttt{PHYS\_RNG} and
-  \texttt{seed\_phys!} go: \texttt{stochastic\_step!} takes \texttt{rngs} as a required argument (only \nolinkurl{test/testdims.jl}
-  relies on the default).
+\item \textbf{The random numbers: a registry of streams} (\Sect{sec:rng}).
+
 \end{itemize}
 Not bit-identical, so not here: the default length of an hmc trajectory is $\sqrt3\,L$, ``$L/c_s$'' only for $c_s^2=1/3$; for the 2D
 fluid ($c_s^2=1/2$) $L/c_s=\sqrt2\,L$.  Use \texttt{L / sqrt(cs2(eos))} with the change of units (\nolinkurl{docs/units_plan.tex}),
 which changes the numbers anyway.
+
+\section{The random numbers: a registry of streams}
+\label{sec:rng}
+
+Today the streams are \texttt{Xoshiro(1000seed + k)}, with the numbers $k$ written where each stream is made (\texttt{new\_run}: 1,
+2; \texttt{start\_run!}: 3, 6, 7; \texttt{setup\_fluid}: 4, as \texttt{params.seed}) and nowhere listed.  The owner (2026-11-28): no
+magic numbers at the call sites.  \nolinkurl{src/rng.jl} becomes a service with one job: code that needs an independent stream asks
+for it by name and gets it.
+
+\paragraph{The registry.}  One table, the only place the numbers appear:
+\begin{verbatim}
+const RNG_STREAMS = Dict(
+  # name => (offset, kind, what it is for)
+  :particles => (1, :per_particle, "the moves of particle a"),
+  :sweeps    => (2, :single, "sweep orders, grid shifts"),
+  :hot       => (3, :single, "the hot start's draw"),
+  :lattice   => (4, :single, "the jitter of the lattice sites (tests)"),
+  :hmc_draw  => (6, :single, "the hmc start's first draw"),
+  :hmc_chain => (7, :single, "the hmc chain"),
+)
+rng_stream(seed, name)        # a single stream (kind :single)
+rng_streams(seed, name, N)    # N streams (kind :per_particle)
+\end{verbatim}
+\begin{itemize}
+\item The seed of a stream is $1000\,\textrm{seed}+\textrm{offset}$; \texttt{seed} is the realization's
+  (\texttt{SR\_SEEDOFFSET + SR\_SEED0}$\cdot$\texttt{SR\_SEEDSTRIDE + i}).  The offsets are today's, so the change is bit-identical.
+\item An unknown name stops the run with the nearest registered name, as an unknown setting does; asking for a stream with the
+  wrong function (single or per particle) stops too.  A misspelled name can then never give a different, valid stream.
+\item The per-particle streams: a master \texttt{Xoshiro(1000seed + 1)} gives $N$ 64-bit numbers in turn, and number $a$ seeds
+  \texttt{Xoshiro} of particle $a$ (today's \texttt{make\_phys\_rng}).  Particle $a$'s stream depends on (seed, $a$) only, not on $N$.
+\item Cost: one lookup per request, at the start of a run (the streams of the run come from the checkpoint on resume); building
+  $N$ particle streams is about a microsecond each, once.  Nothing in the step loop touches the registry: particle $a$ draws from
+  \texttt{rngs[a]}, an index into a vector \texttt{RunState} holds.
+\item \texttt{new\_run} asks for \texttt{:particles} and \texttt{:sweeps} (kept in \texttt{RunState}, saved in the checkpoint); the
+  starts ask for their own; \texttt{setup\_ic} takes the jitter's stream (\texttt{rng\_stream(seed, :lattice)}) in place of
+  \texttt{params.seed}.
+\item The global default \texttt{PHYS\_RNG} and \texttt{seed\_phys!} go: \texttt{stochastic\_step!} takes \texttt{rngs} as a required
+  argument (only \nolinkurl{test/testdims.jl} relies on the default).
+\end{itemize}
+
+\paragraph{The documentation in \nolinkurl{src/rng.jl}.}  The file's header says how the registry is meant to be used (short
+lines, one point per paragraph, \texttt{\#} between points), at least:
+\begin{enumerate}
+\item What it is for: every random number of a run comes from a named stream of the realization's seed; no code makes a
+  generator from a number of its own.
+\item How to ask: \texttt{rng\_stream(seed, :name)} for one stream, \texttt{rng\_streams(seed, :name, N)} for one per particle; when to
+  use which (a per-particle family only where draws are made in parallel, so that the result does not depend on the threads).
+\item How to add a stream: one line in \texttt{RNG\_STREAMS}, with a new offset (never used before, below 1000) and what it is for.
+\item The rules that keep runs reproducible: never change or reuse an offset (it changes every run that used it); a retired
+  stream keeps its line, commented, so its offset is not taken again; the offsets are below 1000 so the streams of different seeds
+  never meet.
+\item Independence: Julia hashes an integer seed (SHA-256) before seeding \texttt{Xoshiro}, so neighbouring seeds give unrelated
+  streams; within a per-particle family the seeds come from a master stream.
+\item State: streams advance as they are used; those of the run live in \texttt{RunState} and are saved with the checkpoint, so a
+  resumed run continues them; the streams of the start are used once and dropped.
+\item The present table, with the reason for each stream (the offsets 5 and $\ge 8$ are free; 5 belonged to a removed start).
+\end{enumerate}
 
 \section{The fields of a particle}
 \label{sec:particle}
