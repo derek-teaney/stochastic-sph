@@ -3,7 +3,7 @@
 # A rigid particle arrangement shows as an oscillation (transverse sound, c_t).  Averaged over k along x and y.
 #   julia --project examples/transverse_rest.jl   → docs/figs/transverse_rest.png and a table
 using PyPlot, HDF5, Printf, StaticArrays, LinearAlgebra, Statistics
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 const SC = joinpath(ENV["SCRATCH"], "sph")
 const SETS = [("particles, C2", joinpath(SC, "boost", "b_v0"), "C1"), ("particles, C4", joinpath(SC, "kernel", "k4_v0"), "C2"),
               ("grid, C2", joinpath(SC, "grid", "g_v0"), "C0")]

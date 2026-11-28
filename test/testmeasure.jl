@@ -5,7 +5,7 @@
 # removed on 2026-11-27, docs/focus_plan.tex Q2, Q6.)
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
@@ -15,7 +15,7 @@ println("1. vote entropy")
 e, m, V = 2.0, SVector(0.3, -0.1), 0.7
 S = particle_entropy(e, m, V, eos);  δ = 1e-6
 T = 2δ / (particle_entropy(e + δ, m, V, eos) - particle_entropy(e - δ, m, V, eos))     # ∂e/∂s at fixed m, V
-check(abs(vote_entropy(e, m, V, eos) - (S - log(T))) < 1e-8, @sprintf("S − ln T: %.10f vs %.10f", vote_entropy(e, m, V, eos), S - log(T)))
+check(abs(StochSPH.vote_entropy(e, m, V, eos) - (S - log(T))) < 1e-8, @sprintf("S − ln T: %.10f vs %.10f", StochSPH.vote_entropy(e, m, V, eos), S - log(T)))
 
 println("4. a stochastic step")
 let

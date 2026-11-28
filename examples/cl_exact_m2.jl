@@ -10,7 +10,7 @@
 #     d²m de = 2π e² r dr de.
 # Run (login node, seconds):  julia --project examples/cl_exact_m2.jl
 using StaticArrays, LinearAlgebra, Printf
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 const S0 = 1e6;  const H = 0.05
 eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)
 # uniform state at S0: temperature, enthalpy density (as the runs use them)

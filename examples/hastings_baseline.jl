@@ -11,7 +11,8 @@
 # Environment: HB_SA (comma list of s_a, default "16,54"), HB_V0 ("0,0.8"), HB_DTF (fractions of the viscous dt,
 # "0.5,0.125"), HB_T (run time in units of the viscous dt, default 400), HB_NRUN (8).
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using .StochSPH: stochastic_frozen, vote_entropy     # internals (docs/module_plan.tex)
 
 envlist(k, d) = parse.(Float64, split(get(ENV, k, d), ","))
 const SAS  = envlist("HB_SA", "16,54")

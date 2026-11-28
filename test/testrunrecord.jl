@@ -3,7 +3,7 @@
 # equation of state and of StochOptions, and every SR_*/SPH_* setting the library and the
 # driver read; and no such setting may be read from ENV directly (src/settings.jl).
 using TOML
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 nfail = 0
 check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || (global nfail += 1))

@@ -19,13 +19,13 @@
 # Run:  julia --project test/testeos_consistency.jl
 using StaticArrays, LinearAlgebra, Printf
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 
 eos = ConstantCs2EOS(1/3, 1.0, 0.0, 0.0)
 function solved(S, M::SVector{2,Float64}, e_guess)
     pa = Particle(SVector(0.0, 0.0), 1.0)
     pa.S_smooth = S;  pa.M_smooth = M;  pa.e = e_guess
-    solve_eos!(pa, eos)
+    StochSPH.solve_eos!(pa, eos)
     return pa
 end
 ok = true

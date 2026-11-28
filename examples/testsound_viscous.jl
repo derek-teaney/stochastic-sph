@@ -1,5 +1,6 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Analytic solution ─────────────────────────────────────────────────────────
 # Right-moving eigenmode: ω = ωR - i Γ_s k²/2, |ω/k| = cs (exact identity).

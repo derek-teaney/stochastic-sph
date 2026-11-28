@@ -4,7 +4,8 @@
 #   spread between chains; the integrated autocorrelation time of |N_k|²/N in updates; g(r) and local/global ψ6.
 #   julia --project examples/hmc_analysis.jl <dir> [<dir> ...]     → hmc_Sk_vs_k.png in SR_FIGDIR (default examples/)
 # Environment: HMC_BURN (updates dropped at the start of each chain, default 20), HMC_DKH (band width in kh, default 0.1).
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using LinearAlgebra     # (no longer reached through the library: docs/module_plan.tex)
 include(joinpath(@__DIR__, "plotsetup.jl"))
 using Printf, Statistics
 

@@ -7,7 +7,7 @@
 # Run:  julia --project test/teststochastic_guard.jl
 using StaticArrays, LinearAlgebra, Printf, Random
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 
 println("Test 1: particle_entropy on unphysical states")
 let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)

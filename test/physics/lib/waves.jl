@@ -12,6 +12,7 @@
 #     shear   ω = 0,                          Γ = (η/s) k²/T_rel
 # The sound wave starts as the exact damped eigenmode (testsound_viscous.jl), so c(t) is one
 # exponential; h is set from the requested kh, with h/a fixed.
+using TOML
 using Printf, LinearAlgebra, StaticArrays
 
 function wave_run(kind::Symbol; kh, ha = 3.0, etas = 0.0, L = 1.0, nx = 1, ny = 1, s0 = 2.0,

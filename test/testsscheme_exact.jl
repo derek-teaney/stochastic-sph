@@ -11,24 +11,24 @@ ENV["SPH_SSCHEME_FORM"] = "exact"
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")     # the maps are called directly
 haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
 using StaticArrays, LinearAlgebra, Printf
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
 d4(f, x, h) = (-f(x + 2h) + 8f(x + h) - 8f(x - h) + f(x - 2h)) / (12h)
 
 eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)        # A = 1
-c = SSchemeConsts(eos_A1(0.5));  q = c.q
-state_St(St, m, V) = (r = sscheme_target_entropy(St, m, V, c);  sscheme_state(r[1], r[2], V, c))
+c = StochSPH.SSchemeConsts(eos_A1(0.5));  q = c.q
+state_St(St, m, V) = (r = StochSPH.sscheme_target_entropy(St, m, V, c);  StochSPH.sscheme_state(r[1], r[2], V, c))
 # the state at target entropy S_t and rapidity θ: |m| = S_t T_rel γv, solved by bisection in |m| (the target map takes |m|)
 function state_Stθ(St, θ, V)
     lo, hi = 0.0, 1.0
-    f(m) = (r = sscheme_target_entropy(St, m, V, c);  asinh(r[2]))
+    f(m) = (r = StochSPH.sscheme_target_entropy(St, m, V, c);  asinh(r[2]))
     while f(hi) < θ;  hi *= 2;  end
     for _ in 1:200;  mid = (lo + hi) / 2;  f(mid) < θ ? (lo = mid) : (hi = mid);  end
     return state_St(St, (lo + hi) / 2, V), (lo + hi) / 2
 end
-Hof(s, m, V, St0) = sscheme_from_label(s, m, V, c, St0).H
+Hof(s, m, V, St0) = StochSPH.sscheme_from_label(s, m, V, c, St0).H
 
 println("1. the interpolant against the exact count")
 let f = joinpath(@__DIR__, "..", "src", "tables", "exact_lng_c05_check.csv")
@@ -36,7 +36,7 @@ let f = joinpath(@__DIR__, "..", "src", "tables", "exact_lng_c05_check.csv")
     rows = [parse.(Float64, split(l, ",")) for l in readlines(f)[2:end]]
     e0 = e1 = e2 = 0.0
     for r in rows
-        g, gx, gt = exact_g(r[1], r[2])
+        g, gx, gt = StochSPH.exact_g(r[1], r[2])
         sc = max(1.0, r[3])                                  # absolute below g = 1 (S_t ≲ 1.5), relative above
         e0 = max(e0, abs(g - r[3]) / sc);  e1 = max(e1, abs(gx - r[4]) / max(1.0, r[4]));  e2 = max(e2, abs(gt - r[5]) / max(1.0, r[4]))
     end
@@ -45,20 +45,20 @@ let f = joinpath(@__DIR__, "..", "src", "tables", "exact_lng_c05_check.csv")
 end
 
 println("2. the edges")
-let t = ssx_table(), ε = 1e-9
+let t = StochSPH.ssx_table(), ε = 1e-9
     jv = 0.0;  jx = 0.0
     for x in (t.x0, t.x0 + (t.nx - 1) * t.dx), θ in 0.0:0.5:6.0
-        a = exact_g(x - ε, θ);  b = exact_g(x + ε, θ)
+        a = StochSPH.exact_g(x - ε, θ);  b = StochSPH.exact_g(x + ε, θ)
         jv = max(jv, abs(a[1] / b[1] - 1));  jx = max(jx, abs(a[2] / b[2] - 1))
     end
     check(jv < 1e-8 && jx < 1e-8, @sprintf("at S_t = 10⁻³ and 10⁶ (ℓ = ln g linear outside): jump of g %.0e, of g_x %.0e (relative)", jv, jx))
-    z = maximum(abs(exact_g(x, 0.0)[3]) for x in range(t.x0, t.x0 + (t.nx - 1) * t.dx, length = 400))
+    z = maximum(abs(StochSPH.exact_g(x, 0.0)[3]) for x in range(t.x0, t.x0 + (t.nx - 1) * t.dx, length = 400))
     check(z == 0.0, @sprintf("g_θ at θ = 0: %.0e", z))
     # the asymptotic rows: s_exact against S_1loop + c(a)/S_t at S_t = 10⁴ (the full form's label, A = 1)
     for θ in (0.0, 2.0)
         st, _ = state_Stθ(1e4, θ, 1.0)
         ENV_s1 = 1e4 - (1.5 * log(2π * st.γ * 3 * st.Trel^3 * st.Trel) + 0.5 * log(2 - st.v^2)) - (1 + log(st.γ) - log(st.Trel))
-        cc, _ = ssx_c2(2.0, 2 - st.v^2)
+        cc, _ = StochSPH.ssx_c2(2.0, 2 - st.v^2)
         check(abs(st.s - ENV_s1 - cc / 1e4) < 1e-6, @sprintf("θ = %.0f, S_t = 10⁴: s_exact − S_1loop − c(a)/S_t = %.1e", θ, st.s - ENV_s1 - cc / 1e4))
     end
 end
@@ -80,8 +80,8 @@ end
 println("4. the two maps invert each other")
 for (St, θ, V) in ((0.5, 0.0, 1.0), (1.0, 2.0, 1.3), (16.0, 1.0, 1.3), (54.0, 3.0, 0.8), (2000.0, 4.0, 2.0))
     st, m = state_Stθ(St, θ, V);  mv = SVector(m, 0.0)
-    back = sscheme_from_energy(st.H, mv, V, c)
-    fwd = sscheme_from_label(st.s, mv, V, c, 1.3St)
+    back = StochSPH.sscheme_from_energy(st.H, mv, V, c)
+    fwd = StochSPH.sscheme_from_label(st.s, mv, V, c, 1.3St)
     check(abs(back.s - st.s) < 1e-12 * max(1, abs(st.s)) && rel(fwd.St, St) < 1e-11 && rel(fwd.H, st.H) < 1e-12,
           @sprintf("S_t = %6.2f θ = %.1f: label from the energy %.0e, S_t from the label (start 1.3 S_t) %.0e, H %.0e",
                    St, θ, abs(back.s - st.s), rel(fwd.St, St), rel(fwd.H, st.H)))
@@ -100,7 +100,7 @@ let Dmin = Inf, vmax = 0.0, bad = 0, n = 0, where = (0.0, 0.0)
 end
 
 println("6. the floor")
-let t = ssx_table(), s0 = t.smin + log(c.A)
+let t = StochSPH.ssx_table(), s0 = t.smin + log(c.A)
     r = [state_St(St, 0.0, 1.0) for St in (1e-4, 1e-2, 1.0)]
     check(all(x -> x.ok, r) && 0 < r[1].s - s0 < r[2].s - s0 < r[3].s - s0,
           @sprintf("s − [ln(A/2π) − 1] = %.1e, %.1e, %.1e at S_t = 10⁻⁴, 10⁻², 1 (a state at every S_t > 0, the label above the floor)", (x.s - s0 for x in r)...))

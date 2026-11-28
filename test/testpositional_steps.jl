@@ -6,12 +6,12 @@
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "sscheme")
 ENV["SPH_POSITIONAL"] = "1"
 using StaticArrays, LinearAlgebra, Printf, Random
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
-const CS2S = (SSCHEME && SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
-println("scheme ", SSCHEME ? "sscheme ($(SS_FORM), b_ρ = $(SS_BRHO))" : SPLIT ? "split" : "other", ", ω on, a₂ = ", POS_A2)
+println("scheme ", StochSPH.SSCHEME ? "sscheme ($(StochSPH.SS_FORM), b_ρ = $(StochSPH.SS_BRHO))" : StochSPH.SPLIT ? "split" : "other", ", ω on, a₂ = ", StochSPH.POS_A2)
 
 println("1. the Jacobian determinant of the ideal step")
 for c2 in CS2S
@@ -23,8 +23,8 @@ for c2 in CS2S
     dt = 0.5 * compute_dt(ps, params, eos; mode = :ideal)
     msc = sqrt(sum(norm(m)^2 for m in m0) / N)
     function flow(x, m)
-        setx!(ps, params, cl, x);  setm!(ps, m)
-        hmc_trajectory!(ps, params, cl, eos, dt, 2; tol = 1e-14, maxit = 200)
+        StochSPH.setx!(ps, params, cl, x);  StochSPH.setm!(ps, m)
+        StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, 2; tol = 1e-14, maxit = 200)
         return vcat(reduce(vcat, [minimum_image(q.x - x0[a], params.L) for (a, q) in enumerate(ps)]), reduce(vcat, [q.m for q in ps]))
     end
     unpack(z) = ([x0[a] + SVector(z[2a-1], z[2a]) for a in 1:N], [SVector(z[2N+2a-1], z[2N+2a]) for a in 1:N])
@@ -47,12 +47,12 @@ for c2 in CS2S
     dt = 0.35 * compute_dt(ps, params, eos; mode = :ideal);  ns = round(Int, 0.6 / sqrt(c2) / dt)
     nacc = 0;  nexit = 0
     for i in 1:20
-        u = hmc_update!(ps, params, cl, eos, tg, Xoshiro(100i); nsteps = ns, dt = dt)
+        u = StochSPH.hmc_update!(ps, params, cl, eos, tg, Xoshiro(100i); nsteps = ns, dt = dt)
         nacc += u.accepted;  nexit += !isfinite(u.dH)
     end
-    ν = [positional_omega(q.St / (1 + 1 / c2), q.V).ν for q in ps if SSCHEME]
+    ν = [StochSPH.positional_omega(q.St / (1 + 1 / c2), q.V).ν for q in ps if StochSPH.SSCHEME]
     check(nexit == 0 && nacc >= 16, @sprintf("c_s² = %.2f: %d of 20 accepted, %d left the domain%s", c2, nacc, nexit,
-                                             SSCHEME ? @sprintf("; ν_* of the particles %.3f to %.3f, smallest label %.3f", minimum(ν), maximum(ν), minimum(q.s for q in ps)) : ""))
+                                             StochSPH.SSCHEME ? @sprintf("; ν_* of the particles %.3f to %.3f, smallest label %.3f", minimum(ν), maximum(ν), minimum(q.s for q in ps)) : ""))
 end
 ok || error("testpositional_steps: failures")
 println("testpositional_steps: all passed")

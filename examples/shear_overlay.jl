@@ -4,7 +4,7 @@
 #   julia --project examples/shear_overlay.jl <tag> "<label>|<dir>" ...     (dir: a run set, absolute)
 # Writes docs/figs/shear_overlay_<tag>.png.
 using PyPlot, Printf, HDF5, Serialization, StaticArrays, LinearAlgebra, TOML
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 const TAG = ARGS[1];  const SETS = [split(a, "|"; limit = 2) for a in ARGS[2:end]]
 const DTS = 0.05;  const BURN = 5.0;  const TMAX = 12.0
 

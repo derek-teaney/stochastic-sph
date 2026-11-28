@@ -10,7 +10,8 @@
 #
 # Run:  julia -t auto --project examples/stochastic_moving.jl  → docs/figs/stochrep_moving.png
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, Serialization
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using .StochSPH: stochastic_frozen     # internals (docs/module_plan.tex)
 
 const VTARGET = (0.0, 0.5)
 const NENS    = 8

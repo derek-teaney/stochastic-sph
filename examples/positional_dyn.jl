@@ -8,7 +8,7 @@
 # 2. The approach to equilibrium from the lattice (hl, no HMC start): the mean over the runs of KE/eq(t), |ψ6|(t) and the spectra in windows
 #    of t, against the HMC values (dashed).
 using Printf, Statistics, LinearAlgebra
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 include(joinpath(@__DIR__, "plotsetup.jl"))
 const DIR = ARGS[1]
 const DKH = parse(Float64, get(ENV, "PD_DKH", "0.26"))

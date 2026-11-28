@@ -1,7 +1,7 @@
 # long_vs_hmc.jl — S(k)/(4/s_a) of the long runs of hmc_dyn (hd_long_s541, hd_long_s135; GLF, lattice start) in windows of 50,
 # against the HMC equilibrium of hmc_eq (dashed; the values of hmc_analysis.jl for hq12_s541, hq12_s135, written in below).
 #   julia --project examples/long_vs_hmc.jl <hd_long_s541 dir> <hd_long_s135 dir> <out.png>   (copy checkpoint .h5 files first)
-include(joinpath(@__DIR__, "..", "src", "load.jl"));  include(joinpath(@__DIR__, "plotsetup.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH;  include(joinpath(@__DIR__, "plotsetup.jl"))
 using Statistics, Printf
 const SC = ENV["SCRATCH"] * "/sph"
 const BANDS = (0.3, 0.5, 1.0, 1.5)

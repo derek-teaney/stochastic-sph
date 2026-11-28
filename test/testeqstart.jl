@@ -17,7 +17,7 @@
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 const ROOT = joinpath(@__DIR__, "..")
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(ROOT, "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"));  using .StochSPH
 check(ok, msg) = (println(ok ? "  ✓ " : "  ✗ FAIL: ", msg); ok || error(msg))
 const eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 
@@ -39,15 +39,15 @@ function one_particle(ε̄, v, V; n = 40000, nq = 61, rng = Xoshiro(1))
             sa, v, g[1] * T, g[2] * T, g[3] * T, v)
     check(abs(g[1] / β0 - 1) < 1e-5 && abs(g[2] + β[1]) < 1e-5 * β0 && abs(g[3]) < 1e-6 * β0, "most probable state is stationary")
     # quadrature on a grid of ±7 Gaussian standard deviations
-    H = entropy_hessian(ē, m̄, V, eos, 0.02 * sqrt(ē * T));  Hn = SMatrix{3,3,Float64}(-H)
+    H = StochSPH.entropy_hessian(ē, m̄, V, eos, 0.02 * sqrt(ē * T));  Hn = SMatrix{3,3,Float64}(-H)
     C = inv(Matrix(Hn));  L = SMatrix{3,3,Float64}(cholesky(Symmetric(C)).L);  sd = sqrt.(diag(C))
     xs = [range(-7sd[i], 7sd[i], length = nq) for i in 1:3]
-    lp = [vote_entropy(ē + x, m̄ + SVector(y, z), V, eos) - β0 * x + β[1] * y for x in xs[1], y in xs[2], z in xs[3]]
+    lp = [StochSPH.vote_entropy(ē + x, m̄ + SVector(y, z), V, eos) - β0 * x + β[1] * y for x in xs[1], y in xs[2], z in xs[3]]
     wq = exp.(lp .- maximum(filter(isfinite, lp)));  wq[.!isfinite.(wq)] .= 0;  Z = sum(wq)
     X = [SVector(x, y, z) for x in xs[1], y in xs[2], z in xs[3]]
     μq = sum(wq .* X) / Z;  Cq = sum(wq .* [(x - μq) * (x - μq)' for x in X]) / Z
     # sampler
-    R = [draw_particle(ē, m̄, V, β0, β, eos, L, Hn, rng) for _ in 1:n];  D = first.(R)
+    R = [StochSPH.draw_particle(ē, m̄, V, β0, β, eos, L, Hn, rng) for _ in 1:n];  D = first.(R)
     @printf("    sampler acceptance %.3f\n", sum(last.(R)) / (30n))
     μs = mean(D);  Cs = sum((x - μs) * (x - μs)' for x in D) / (n - 1)
     @printf("    quadrature: mean/sd = (%+.3f, %+.3f, %+.3f)  var/Gaussian = (%.4f, %.4f, %.4f)\n",
@@ -93,7 +93,7 @@ for v in (0.0, 0.3)
     @printf("  v = %.1f: N = %d, acceptance %.3f, T_rel = %.4g, v = (%.4f, %.4f)\n", v, N, r.acc, r.T * sqrt(1 / (1 - dot(r.v, r.v))), r.v...)
     check(abs(sum(r.e) / E0 - 1) < 1e-12, "Σ e_a = E exactly")
     check(norm(sum(m) - M0) < 1e-10 * norm(sum(abs.(p.m) for p in ps)), "Σ m_a = M exactly")
-    avg = sum(particle_moments(V_, r.β0, r.β, eos).mean for V_ in r.V)
+    avg = sum(StochSPH.particle_moments(V_, r.β0, r.β, eos).mean for V_ in r.V)
     @printf("    background speed %.6f;  v = β/β⁰ of the most probable state %.6f (differs at O(1/s_a))\n", vbg[1], r.v[1])
     sa = ps[1].s
     @printf("    averages at the target's β / totals − 1: E %+.2e, M_x %+.2e (1/s_a = %.1e)\n", avg[1] / E0 - 1,
@@ -103,7 +103,7 @@ for v in (0.0, 0.3)
           "the averages at the target's β reproduce the totals of the lattice to O(1/s_a)")
     check(r.acc > 0.4, "acceptance > 0.4 (30 independence steps: unmixed chains ~ 0.6^30)")
     # spread over particles against the single-particle covariance
-    C = particle_moments(r.V[1], r.β0, r.β, eos).cov            # exact single-particle covariance
+    C = StochSPH.particle_moments(r.V[1], r.β0, r.β, eos).cov            # exact single-particle covariance
     X = [SVector(r.e[a], m[a][1], m[a][2]) for a in 1:N];  μ = mean(X)
     Cs = sum((x - μ) * (x - μ)' for x in X) / (N - 1)
     @printf("    spread over particles / C: e %.3f, m_x %.3f, m_y %.3f  (statistical ± %.3f)\n",
@@ -117,10 +117,10 @@ for (S0, v) in ((1e6, 0.0), (1e6, 0.3), (1e5, 0.0))
     tgt = target_state(S0, v, eos)
     params, ps, cl, _ = setup_ic(0.05, 2.0, eos, (x, y) -> tgt.S, (x, y) -> tgt.M0; L = 0.6, lattice = :hex)
     p0 = ps;  V = [p.s / p.S_smooth for p in ps];  N = length(V)
-    β0, β = tgt.β0, tgt.β;  mom = moments_table(V, β0, β, eos)
+    β0, β = tgt.β0, tgt.β;  mom = StochSPH.moments_table(V, β0, β, eos)
     avgs = sum(mom(v_).mean for v_ in V);  E = avgs[1];  M = SVector(avgs[2], avgs[3])    # the averages at the target's β^μ
     K = 3000;  rng = Xoshiro(21)
-    tot = [sum(draw_configuration(V, β0, β, mom, eos, rng)[1]) for _ in 1:K]
+    tot = [sum(StochSPH.draw_configuration(V, β0, β, mom, eos, rng)[1]) for _ in 1:K]
     μ = mean(tot);  Ct = sum((t - μ) * (t - μ)' for t in tot) / (K - 1)
     Cpred = sum(mom(v_).cov for v_ in V)                          # N · C_a (equal volumes)
     sd = sqrt.(diag(Cpred))

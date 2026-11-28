@@ -7,7 +7,7 @@
 #   4. a stochastic step with the correction runs, conserves momentum, and leaves the entropies S_a(e_a, m_a).
 using StaticArrays, LinearAlgebra, Printf, Random
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
@@ -20,19 +20,19 @@ params, ps, cl = let
     P, p, c, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> γ * 3e4, (x, y) -> SVector(w0 * γ^2 * v0, 0.0); L = 0.6, lattice = :hex,
                                        jitter = 0.3, seed = 4))
     quiet(() -> equilibrium_init!(p, P, c, eos; rng = Xoshiro(2), bath = target_state(3e4, v0, eos).bath))   # thermal momenta (s_a ≈ 16)
-    particle_volumes!(p, P, c);  update_thermodynamics!(p, eos);  update_velocities!(p, P, c)
+    particle_volumes!(p, P, c);  update_thermodynamics!(p, eos);  StochSPH.update_velocities!(p, P, c)
     (P, p, c)
 end
 V = [p.s / p.S_smooth for p in ps];  e = [particle_energy(p, eos) for p in ps];  m = [p.m for p in ps]
-stars = build_stars(ps, params, cl, eos, V);  d = params.phys_dim
+stars = StochSPH.build_stars(ps, params, cl, eos, V);  d = params.phys_dim
 
 println("1. star_coef against build_stars")
 let err = 0.0
     for a in 1:50
-        c = star_coef(e[a], m[a], V[a], eos, d);  st = stars[a]
+        c = StochSPH.star_coef(e[a], m[a], V[a], eos, d);  st = stars[a]
         err = max(err, abs(c.T / st.T - 1), abs(c.κs / st.κs - 1), abs(c.κb / st.κb - 1), norm(c.ℓ - st.ℓ),
                   maximum(norm(c.B[k] - st.B[k]) / norm(st.B[k]) for k in 1:3),
-                  maximum(abs(resid_c(c, st, k, V[a], params) / st.c[k] - 1) for k in eachindex(st.nb)))
+                  maximum(abs(StochSPH.resid_c(c, st, k, V[a], params) / st.c[k] - 1) for k in eachindex(st.nb)))
     end
     @printf("  max relative difference over 50 stars: %.1e\n", err)
     check(err < 1e-10, "the coefficients of the particle's state are those of build_stars")
@@ -43,12 +43,12 @@ println("2. the stress move: eq. qstress2 against the Gaussian densities")
 let worst = 0.0
     for a in 1:20
         st = stars[a];  n = length(st.nb);  δ = Vector{SVector{2,Float64}}(undef, n)
-        c = star_coef(e[a], m[a], V[a], eos, d)
-        lq = propose_stress_hastings!(δ, st, c, e[a], m[a], V[a], dt, eos, d, Xoshiro(a))
+        c = StochSPH.star_coef(e[a], m[a], V[a], eos, d)
+        lq = StochSPH.propose_stress_hastings!(δ, st, c, e[a], m[a], V[a], dt, eos, d, Xoshiro(a))
         ξ = sum(δ[k] * st.r[k]' for k in 1:n) / V[a]                       # the closure: Σ_b ξ A_ab r_abᵀ = V_a ξ
-        c′ = star_coef(e[a], m[a] - sum(δ), V[a], eos, d)
-        Cm = (J -> J * J')(stress_J(c, V[a], dt));  Cp = (J -> J * J')(stress_J(c′, V[a], dt))
-        x = symvec(ξ);  lN(C, y) = -0.5 * dot(y, C \ y) - 0.5 * log(det(C))
+        c′ = StochSPH.star_coef(e[a], m[a] - sum(δ), V[a], eos, d)
+        Cm = (J -> J * J')(StochSPH.stress_J(c, V[a], dt));  Cp = (J -> J * J')(StochSPH.stress_J(c′, V[a], dt))
+        x = StochSPH.symvec(ξ);  lN(C, y) = -0.5 * dot(y, C \ y) - 0.5 * log(det(C))
         direct = lN(Cp, -x) - lN(Cm, x)
         worst = max(worst, abs(lq - direct))
         a <= 3 && @printf("  star %d: ln q ratio %+.6f, direct %+.6f\n", a, lq, direct)
@@ -60,12 +60,12 @@ println("3. the residual move: eq. qresid against the density on the zero-virial
 let worst = 0.0
     for a in 1:10
         st = stars[a];  n = length(st.nb);  δ = Vector{SVector{2,Float64}}(undef, n)
-        c = star_coef(e[a], m[a], V[a], eos, d)
-        lq = propose_resid_hastings!(δ, st, c, e[a], m[a], V[a], dt, eos, d, params, Xoshiro(100 + a))
-        c′ = star_coef(e[a], m[a] - sum(δ), V[a], eos, d)
+        c = StochSPH.star_coef(e[a], m[a], V[a], eos, d)
+        lq = StochSPH.propose_resid_hastings!(δ, st, c, e[a], m[a], V[a], dt, eos, d, params, Xoshiro(100 + a))
+        c′ = StochSPH.star_coef(e[a], m[a] - sum(δ), V[a], eos, d)
         # the 2n-dimensional Gaussian of the draws and the four virial constraints
         Σof(cc) = (S = zeros(2n, 2n);  for k in 1:n
-                       S[2k-1:2k, 2k-1:2k] = 2dt * resid_c(cc, st, k, V[a], params) * Matrix(cc.ℓ);  end;  S)
+                       S[2k-1:2k, 2k-1:2k] = 2dt * StochSPH.resid_c(cc, st, k, V[a], params) * Matrix(cc.ℓ);  end;  S)
         C = zeros(4, 2n)
         for k in 1:n, i in 1:2, j in 1:2
             C[2(i-1)+j, 2(k-1)+i] = st.r[k][j]                                # (Σ_k p_k r_kᵀ)_{ij}

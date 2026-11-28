@@ -1,5 +1,6 @@
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using LinearAlgebra, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -15,7 +16,7 @@ function residual(pa::Particle, eos::AbstractEOS)
     e = pa.e
     w = e + pressure(eos, e)
     M = sqrt(pa.M_smooth[1]^2 + pa.M_smooth[2]^2)
-    G, _ = eos_wgamma(w, M)                 # G = w γ
+    G, _ = StochSPH.eos_wgamma(w, M)                 # G = w γ
     return G / Trel(eos, e) - pa.S_smooth
 end
 
@@ -69,7 +70,7 @@ println("=" ^ 55)
 let
     for S_in in [0.5, 1.0, 2.0, 10.0]
         pa      = make_particle(S_smooth=S_in)
-        solve_eos!(pa, eos)
+        StochSPH.solve_eos!(pa, eos)
         e_exact = (0.75 * S_in)^(4/3)
         p_exact = e_exact / 3.0
         T_exact = (e_exact + p_exact) / S_in
@@ -104,7 +105,7 @@ let test_cases = [
     ]
     for tc in test_cases
         pa  = make_particle(S_smooth=tc.S_smooth, Mx_smooth=tc.Mx, My_smooth=tc.My)
-        solve_eos!(pa, eos)
+        StochSPH.solve_eos!(pa, eos)
         res = abs(residual(pa, eos)) / tc.S_smooth
         M   = sqrt(tc.Mx^2 + tc.My^2)
         v2  = sum(abs2, pa.v_over_S) * tc.S_smooth^2
@@ -126,11 +127,11 @@ println("=" ^ 55)
 
 let
     pa  = make_particle(S_smooth=1.5, Mx_smooth=0.6, My_smooth=0.4)
-    solve_eos!(pa, eos)
+    StochSPH.solve_eos!(pa, eos)
     S   = pa.S_smooth
     M   = pa.M_smooth
     w   = pa.e + pa.p
-    G, _ = eos_wgamma(w, sqrt(M[1]^2 + M[2]^2))    # G = w γ, with M = w γ² v
+    G, _ = StochSPH.eos_wgamma(w, sqrt(M[1]^2 + M[2]^2))    # G = w γ, with M = w γ² v
     γ   = G / w
     v   = M * (w / G^2)
     F_over_S_check = dot(v, M / S) / S - pa.p / S^2
@@ -153,12 +154,12 @@ println("=" ^ 55)
 
 let
     pa = make_particle(S_smooth=1.0, Mx_smooth=0.5, My_smooth=0.3)
-    solve_eos!(pa, eos)
+    StochSPH.solve_eos!(pa, eos)
     e1, p1, T1 = pa.e, pa.p, pa.T
     println("  first call:   e = $(round(e1, sigdigits=10))")
 
     pa.e *= 1.10                        # perturb warm-start by +10%
-    solve_eos!(pa, eos; verbose=true)   # should re-converge to same answer
+    StochSPH.solve_eos!(pa, eos; verbose=true)   # should re-converge to same answer
     e2, p2, T2 = pa.e, pa.p, pa.T
     println("  second call:  e = $(round(e2, sigdigits=10))")
 
@@ -176,7 +177,7 @@ println("=" ^ 55)
 
 let
     pa = make_particle(S_smooth=1.0, Mx_smooth=0.4, My_smooth=0.3)
-    solve_eos!(pa, eos; verbose=true)
+    StochSPH.solve_eos!(pa, eos; verbose=true)
 end
 println("PASS")
 

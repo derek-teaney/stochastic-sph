@@ -15,7 +15,8 @@
 #
 # The inputs (RunConfig, below) are the command-line arguments and the settings of src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using .StochSPH: SSCHEME, SS_FORM, SS_REF     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
 # Every input of a run, read once, in groups; printed at the start and written to the run record ([config]).

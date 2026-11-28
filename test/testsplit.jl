@@ -9,20 +9,20 @@
 ENV["SPH_RENORM"] = "split"
 haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
 using StaticArrays, LinearAlgebra, Printf, Random
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
-SPLIT || error("SPH_RENORM=split not set at load")
-SPLIT_VBAR[] = 1.0                                   # as the quadrature script (Δs_dyn = 𝒩 ln(γV))
+StochSPH.SPLIT || error("SPH_RENORM=split not set at load")
+StochSPH.SPLIT_VBAR[] = 1.0                                   # as the quadrature script (Δs_dyn = 𝒩 ln(γV))
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
 
 # the forward map of the particle (u, m, V), cold; H = u HS
-fwd(u, m, V, eos; kw...) = split_forward(u, u / V, m / V, 1.0, eos; kw...)
+fwd(u, m, V, eos; kw...) = StochSPH.split_forward(u, u / V, m / V, 1.0, eos; kw...)
 Hof(u, m, V, eos; kw...) = u * fwd(u, m, V, eos; kw...).HS
 # the target state (T, |v|, V) → (u, |m|) (step5_plan.tex, "The target state")
 function target_um(T, v, V, eos)
-    c = SplitConsts(eos);  γ = 1 / sqrt(1 - v^2)
+    c = StochSPH.SplitConsts(eos);  γ = 1 / sqrt(1 - v^2)
     return c.n * c.A * V * γ^c.n * T^(c.n - 1), c.n * c.A * V * γ^(c.n + 2) * T^c.n * v
 end
 
@@ -30,7 +30,7 @@ end
 onel(eos) = (c2 = eos.cs2_val;  n = 1 + 1 / c2;  A = c2 * eos.T_scale^(-n);  (k = 2 + 1.5 / c2, C = 1.5 * log(2π * n * A) - 0.5 * log(c2) + 1))
 println("1. the split adds up to the counterterm")
 for c2 in (0.5, 0.25), (T, v, V) in ((3.0, 0.0, 4.0), (3.0, 0.8, 4.0), (1.7, 0.95, 0.5), (0.9, 0.3, 2.0))
-    eos = ConstantCs2EOS(cs2_val = c2);  lc = onel(eos);  c = SplitConsts(eos);  γ = 1 / sqrt(1 - v^2);  q = 1 - c2 * v^2
+    eos = ConstantCs2EOS(cs2_val = c2);  lc = onel(eos);  c = StochSPH.SplitConsts(eos);  γ = 1 / sqrt(1 - v^2);  q = 1 - c2 * v^2
     u, _ = target_um(T, v, V, eos)
     Δleg = 2.5 * log(V) + 2.5 * log(γ) + lc.k * log(γ * T) + 0.5 * log(q) + lc.C           # δln Z_1 (legendre_plan.tex)
     Δlab = c.b * log(u) + lc.C - lc.k * c2 * log(c.n * c.A)
@@ -73,11 +73,11 @@ for c2 in (0.5, 0.25)
     eos = ConstantCs2EOS(cs2_val = c2);  worst = 0.0;  nst = 0;  rng = Xoshiro(3)
     for sa in (8.0, 16.0, 54.0, 541.0, 1e4), γ in (1.0, 1.5, 4.0, 20.0)
         v = sqrt(1 - 1 / γ^2);  T = 1.0
-        c = SplitConsts(eos);  V = sa / (c.n * c.A * γ^c.n * T^(c.n - 1))      # the target's label sa at (T, v)
+        c = StochSPH.SplitConsts(eos);  V = sa / (c.n * c.A * γ^c.n * T^(c.n - 1))      # the target's label sa at (T, v)
         u, mm = target_um(T, v, V, eos);  ϕ = 2π * rand(rng);  m = mm * SVector(cos(ϕ), sin(ϕ))
         st = fwd(u, m, V, eos);  isfinite(st.T) || continue
         e = u * st.HS
-        ui, xd, TH = split_inverse(e, m, V, eos)
+        ui, xd, TH = StochSPH.split_inverse(e, m, V, eos)
         worst = max(worst, abs(ui - u) / u, rel(TH, st.T));  nst += 1
     end
     check(worst < 3e-12, @sprintf("c_s² = %.2f: %d states (s_a 8–1e4, γ 1–20), max |u(H)/u − 1|, |∂H/∂u| rel. = %.1e", c2, nst, worst))
@@ -85,7 +85,7 @@ end
 
 println("4b. warm and cold starts of the inverse (the votes start from the particle's label)")
 for c2 in (0.5, 0.25)
-    eos = ConstantCs2EOS(cs2_val = c2);  c = SplitConsts(eos);  worst = 0.0;  rng = Xoshiro(11);  nst = 0
+    eos = ConstantCs2EOS(cs2_val = c2);  c = StochSPH.SplitConsts(eos);  worst = 0.0;  rng = Xoshiro(11);  nst = 0
     itw = 0;  itc = 0
     for sa in (8.0, 16.0, 54.0, 541.0), γ in (1.0, 1.5, 4.0)
         v = sqrt(1 - 1 / γ^2);  V = sa / (c.n * c.A * γ^c.n)
@@ -93,8 +93,8 @@ for c2 in (0.5, 0.25)
         st = fwd(u, m, V, eos);  isfinite(st.T) || continue
         # a vote: the energy and momentum moved a little from the particle's state (u, m, V)
         δm = 0.05 * sqrt(u) * SVector(randn(rng), randn(rng));  e = u * st.HS + 0.05 * st.T * sqrt(u) * randn(rng)
-        reset_split_counts!();  uc, _, Tc = split_inverse(e, m + δm, V, eos);  itc += split_counts().iters
-        reset_split_counts!();  uw, _, Tw = split_inverse(e, m + δm, V, eos; guess = (u, SVector(st.e, 0.0)));  itw += split_counts().iters
+        reset_split_counts!();  uc, _, Tc = StochSPH.split_inverse(e, m + δm, V, eos);  itc += split_counts().iters
+        reset_split_counts!();  uw, _, Tw = StochSPH.split_inverse(e, m + δm, V, eos; guess = (u, SVector(st.e, 0.0)));  itw += split_counts().iters
         isfinite(uc) || continue
         worst = max(worst, abs(uw / uc - 1), rel(Tw, Tc));  nst += 1
     end
@@ -104,13 +104,13 @@ end
 println("5. c_s² = 1/2, sound term off: the votes of SPH_RENORM=1")
 let eos = conformal_eos(2), worst = 0.0, rng = Xoshiro(5), nst = 0
     for sa in (8.0, 16.0, 54.0, 541.0), γ in (1.0, 1.3, 3.0)
-        v = sqrt(1 - 1 / γ^2);  c = SplitConsts(eos);  V = sa / (c.n * c.A * γ^c.n)
+        v = sqrt(1 - 1 / γ^2);  c = StochSPH.SplitConsts(eos);  V = sa / (c.n * c.A * γ^c.n)
         u, mm = target_um(1.0, v, V, eos);  ϕ = 2π * rand(rng);  m = mm * SVector(cos(ϕ), sin(ϕ))
         e = Hof(u, m, V, eos; sound = false)
         for lv in (true, false)
-            s5 = split_vote_entropy(e, m, V, eos, lv; sound = false)
+            s5 = StochSPH.split_vote_entropy(e, m, V, eos, lv; sound = false)
             # renorm_vote_entropy of stochastic.jl with the target's inverse (α/2 = 5/2)
-            ut, _, Tt = target_inverse(e, m, V, eos)
+            ut, _, Tt = StochSPH.target_inverse(e, m, V, eos)
             s1 = ut - 2.5 * log(ut);  lv && (s1 -= log(Tt / (1 - 2.5 / ut)))
             worst = max(worst, abs(s5 - s1) / abs(s1));  nst += 1
         end
@@ -123,23 +123,23 @@ for c2 in (0.5, 0.25)
     global eos = ConstantCs2EOS(cs2_val = c2, η_by_s = 0.2)
     params, ps, cl, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> 54.0 / (sqrt(3) / 2 * (0.05 / 2)^2), (x, y) -> SVector(0.0, 0.0);
                                              L = 0.3, lattice = :hex, seed = 4))
-    SPLIT_VBAR[] = NaN;  check_split(params)                       # V̄ = L²/N, as a run
+    StochSPH.SPLIT_VBAR[] = NaN;  StochSPH.check_split(params)                       # V̄ = L²/N, as a run
     r = quiet(() -> equilibrium_init!(ps, params, cl, eos; rng = Xoshiro(1), bath = target_state(54.0 / (sqrt(3) / 2 * (0.05 / 2)^2), 0.0, eos).bath))
     Hnow() = hmc_measure!(ps, params, cl, eos)[1]
     dt0 = 0.5 * compute_dt(ps, params, eos; mode = :ideal)
     x0 = [q.x for q in ps];  m0 = [q.m for q in ps]
     errs = Float64[]
     for f in (1, 2, 4)
-        setx!(ps, params, cl, x0);  setm!(ps, m0);  H0 = Hnow()
-        hmc_trajectory!(ps, params, cl, eos, dt0 / f, 8f)
+        StochSPH.setx!(ps, params, cl, x0);  StochSPH.setm!(ps, m0);  H0 = Hnow()
+        StochSPH.hmc_trajectory!(ps, params, cl, eos, dt0 / f, 8f)
         push!(errs, abs(Hnow() - H0) / abs(H0))
     end
-    setx!(ps, params, cl, x0);  setm!(ps, m0);  Hnow()
+    StochSPH.setx!(ps, params, cl, x0);  StochSPH.setm!(ps, m0);  Hnow()
     ratio = errs[1] / errs[3]
     check(10 < ratio < 25, @sprintf("c_s² = %.2f: |ΔH/H| at δt, δt/2, δt/4: %.2e %.2e %.2e (ratio %.1f, δt² gives 16)", c2, errs..., ratio))
     tg = HMCTarget(r.β0, r.β, params.vol, eos)
     reset_split_counts!()
-    acc = [hmc_update!(ps, params, cl, eos, tg, Xoshiro(7 + i); nsteps = 8, dt = dt0) for i in 1:5]
+    acc = [StochSPH.hmc_update!(ps, params, cl, eos, tg, Xoshiro(7 + i); nsteps = 8, dt = dt0) for i in 1:5]
     na = count(x -> x.accepted, acc);  sc = split_counts()
     check(na >= 3, @sprintf("c_s² = %.2f: %d of 5 updates accepted, heat-bath acceptance %.2f", c2, na, sum(x.heatbath for x in acc) / 5))
     check(sc.fails == 0, @sprintf("c_s² = %.2f: %d inverse solves, %.2f iterations per solve, %d failures, %d with no state",

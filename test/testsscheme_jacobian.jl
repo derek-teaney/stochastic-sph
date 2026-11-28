@@ -6,13 +6,13 @@
 ENV["SPH_RENORM"] = "sscheme"
 haskey(ENV, "SPH_POSITIONAL") || (ENV["SPH_POSITIONAL"] = "0")   # the bare scheme (ω: testpositional*.jl); the maps are called without SimParams
 using StaticArrays, LinearAlgebra, Printf, Random
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
-const CS2S = (SSCHEME && SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)   # the exact form is tabulated for c_s² = 1/2 only
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
 
-println("N3 (ii): the Jacobian determinant of the ideal step at fixed labels (form $(SS_FORM))")
+println("N3 (ii): the Jacobian determinant of the ideal step at fixed labels (form $(StochSPH.SS_FORM))")
 for c2 in CS2S
     global eos = ConstantCs2EOS(cs2_val = c2, η_by_s = 0.2)
     h = 0.033;  S0 = 16 / (sqrt(3) / 2 * (h / 2)^2)
@@ -22,8 +22,8 @@ for c2 in CS2S
     dt = 0.5 * compute_dt(ps, params, eos; mode = :ideal);  nsteps = 2
     msc = sqrt(sum(norm(m)^2 for m in m0) / N)
     function flow(x, m)
-        setx!(ps, params, cl, x);  setm!(ps, m)
-        hmc_trajectory!(ps, params, cl, eos, dt, nsteps; tol = 1e-14, maxit = 200)
+        StochSPH.setx!(ps, params, cl, x);  StochSPH.setm!(ps, m)
+        StochSPH.hmc_trajectory!(ps, params, cl, eos, dt, nsteps; tol = 1e-14, maxit = 200)
         xs = [minimum_image(q.x - x0[a], params.L) for (a, q) in enumerate(ps)]     # displacement from x0, no wrap jumps
         return vcat(reduce(vcat, xs), reduce(vcat, [q.m for q in ps]))
     end

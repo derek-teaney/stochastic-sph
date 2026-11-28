@@ -1,5 +1,7 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using LinearAlgebra, Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
+using .StochSPH: bond_dissipative_force!, cell_index, neighbor_range, particles_in_cell, update_velocities!     # internals (docs/module_plan.tex)
 
 # ── IC test ───────────────────────────────────────────────────────────────────
 # Compute the instantaneous SPH force density ∂_t M^y(x) and compare to the

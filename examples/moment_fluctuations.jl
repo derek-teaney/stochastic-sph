@@ -6,7 +6,8 @@
 # Configurations: the hexagonal lattice, Poisson positions, and hybrid Monte Carlo equilibria (src/hmc.jl) at several s_a.
 #   julia -t 4 --project examples/moment_fluctuations.jl            (MF_SA = "16,54,541", MF_NUPD = 60, MF_HA = 2, MF_L = 0.6)
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using .StochSPH: common_bond_weight, neighbor_list!, neighbors     # internals (docs/module_plan.tex)
 
 envlist(k, d) = parse.(Float64, split(get(ENV, k, d), ","))
 const SAS  = envlist("MF_SA", "16,54,541")

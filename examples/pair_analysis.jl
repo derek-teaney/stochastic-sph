@@ -4,7 +4,8 @@
 #   (2) ψ6 (global and local) and the height of the first peak of g against time;
 #   (3) S(k) = |N_k|²/N against kh in time windows.
 #   julia --project examples/pair_analysis.jl <dir> [<dir> ...]      → figures in SR_FIGDIR (default examples/)
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using LinearAlgebra     # (no longer reached through the library: docs/module_plan.tex)
 include(joinpath(@__DIR__, "plotsetup.jl"))
 using Printf, Statistics
 

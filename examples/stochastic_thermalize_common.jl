@@ -1,4 +1,7 @@
 # Shared by stochastic_thermalize.jl and (until dimfix) stochastic_smallk.jl: predictions from the frozen star.
+using LinearAlgebra, StaticArrays
+using .StochSPH: Star     # internal (docs/module_plan.tex)
+
 # K_a for the mode β_c = ê e^{ik·x_c}: total (bond form) and resolved part.
 function Kmode(st::Star, k::SVector{2,Float64}, ê::SVector{2,Float64})
     Δ = [ê * (cis(dot(k, r)) - 1) for r in st.r]

@@ -8,7 +8,8 @@
 # default 0.5), SR_OUTDIR (default data/hmc), SR_KHMAX (wave vectors of N_k, default 1.5), SR_BOOST (fluid velocity along x,
 # default 0: the rest-frame entropy density is SREL0, the lab one γS0 and M = w0 γ² v, as in examples/equilibrium.jl).
 using StaticArrays, LinearAlgebra, Printf, Random
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using .StochSPH: eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2])
 const NUPD = parse(Int, ARGS[3]);  const NSTEPS_ARG = parse(Int, ARGS[4])

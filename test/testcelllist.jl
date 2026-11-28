@@ -1,6 +1,7 @@
 # test: visual — makes plots for inspection, no pass/fail criterion (test/run.sh)
 using PyPlot
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Reusable helpers ───────────────────────────────────────────────────────────
 
@@ -13,7 +14,7 @@ function print_cell_list(cl::CellList2D, particles::Vector{Particle})
     println("\nflat indices: ", cl.indices[1:length(particles)])
     println("\nOccupied cells:")
     for iy in cl.ncy:-1:1, ix in 1:cl.ncx
-        ids = collect(particles_in_cell(cl, ix, iy))
+        ids = collect(StochSPH.particles_in_cell(cl, ix, iy))
         isempty(ids) || println("  cell ($ix,$iy) → particle indices $ids")
     end
 end
@@ -111,8 +112,8 @@ cl2 = CellList2D(SVector(L,L), h, length(particles2))
 rebuild_cell_list!(cl2, particles2)
 print_cell_list(cl2, particles2)
 println("\nVerification:")
-println("  particles_in_cell(2,2) = ", collect(particles_in_cell(cl2, 2, 2)))
-println("  particles_in_cell(1,3) = ", collect(particles_in_cell(cl2, 1, 3)))
+println("  particles_in_cell(2,2) = ", collect(StochSPH.particles_in_cell(cl2, 2, 2)))
+println("  particles_in_cell(1,3) = ", collect(StochSPH.particles_in_cell(cl2, 1, 3)))
 plot_cell_list(cl2, particles2;
                title_str = "Test 2: 3 in (2,2), 2 in (1,3)",
                filename  = joinpath(@__DIR__, "testcelllist2.png"))
@@ -132,7 +133,7 @@ cl3 = CellList2D(SVector(L,L), h, length(particles3))
 rebuild_cell_list!(cl3, particles3)
 println("Positions before wrap:")
 for (k, p) in enumerate(particles3)
-    ix, iy = cell_index(p.x, cl3)
+    ix, iy = StochSPH.cell_index(p.x, cl3)
     println("  P$k at $(p.x) → cell ($ix,$iy)")
 end
 print_cell_list(cl3, particles3)
@@ -144,11 +145,11 @@ println("\n", "=" ^ 50)
 println("Test 3B: after wrap_positions!")
 println("=" ^ 50)
 
-wrap_positions!(particles3, SVector(L,L))
+StochSPH.wrap_positions!(particles3, SVector(L,L))
 rebuild_cell_list!(cl3, particles3)
 println("Positions after wrap:")
 for (k, p) in enumerate(particles3)
-    ix, iy = cell_index(p.x, cl3)
+    ix, iy = StochSPH.cell_index(p.x, cl3)
     println("  P$k at $(p.x) → cell ($ix,$iy)")
 end
 print_cell_list(cl3, particles3)
@@ -182,7 +183,7 @@ cl4 = CellList2D(SVector(L,L), h, length(particles4))
 rebuild_cell_list!(cl4, particles4)
 println("Positions before wrap:")
 for (k, p) in enumerate(particles4)
-    ix, iy = cell_index(p.x, cl4)
+    ix, iy = StochSPH.cell_index(p.x, cl4)
     println("  P$k at $(p.x) → cell ($ix,$iy)")
 end
 print_cell_list(cl4, particles4)
@@ -194,11 +195,11 @@ println("\n", "=" ^ 50)
 println("Test 4B: after wrap_positions!")
 println("=" ^ 50)
 
-wrap_positions!(particles4, SVector(L,L))
+StochSPH.wrap_positions!(particles4, SVector(L,L))
 rebuild_cell_list!(cl4, particles4)
 println("Positions after wrap:")
 for (k, p) in enumerate(particles4)
-    ix, iy = cell_index(p.x, cl4)
+    ix, iy = StochSPH.cell_index(p.x, cl4)
     println("  P$k at $(p.x) → cell ($ix,$iy)")
 end
 print_cell_list(cl4, particles4)

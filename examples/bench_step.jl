@@ -3,7 +3,8 @@
 #   julia -t 1 --project examples/bench_step.jl
 using StaticArrays, LinearAlgebra, Printf, Random
 const ROOT = joinpath(@__DIR__, "..")
-include(joinpath(ROOT, "src", "sph.jl")); include(joinpath(ROOT, "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"));  using .StochSPH
+using .StochSPH: build_stars, color_groups, color_sweep!, shifted_cells, update_velocities!     # internals (docs/module_plan.tex)
 for ha in (2.0, 2.5)
 eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)
 params, ps, cl, eos = setup_ic(0.05, ha, eos, (x, y) -> 1e6, (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)

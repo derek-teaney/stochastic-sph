@@ -16,6 +16,7 @@ using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 # the energy Hamiltonian).  The smoothed Hamiltonian, which had the Einstein measure, is no longer run here.
 const ROOT = joinpath(@__DIR__, "..", "..")
 include(joinpath(ROOT, "src", "load.jl"))
+isdefined(Main, :StochSPH) && @eval using .StochSPH     # the module (docs/module_plan.tex); a reference before it has the library in Main
 
 function run_case(; L = 0.6, nsteps = 12, cache = get(ENV, "SR_NOCACHE", "0") == "1" ? nothing : StochCache())
     eos = conformal_eos(default_phys_dim(); η_by_s = 0.2)

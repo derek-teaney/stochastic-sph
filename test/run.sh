@@ -76,7 +76,7 @@ if [ "$MODE" = load ] || [ "$MODE" = all ]; then
     L=$OUT/load;  mkdir -p "$L"
     for f in examples/*.jl test/*.jl test/regress/*.jl test/physics/*.jl; do
         h=$L/$(echo "$f" | tr / _).jl
-        { echo "cd(\"$R/$(dirname "$f")\")"; grep -E '^(using|import|include)' "$f" | sed "s#@__DIR__#\"$R/$(dirname "$f")\"#g"; } > "$h"
+        { echo "cd(\"$R/$(dirname "$f")\")"; grep -E '^(using|import|include|isdefined\(Main, :StochSPH\))' "$f" | sed "s#@__DIR__#\"$R/$(dirname "$f")\"#g"; } > "$h"
         echo "$h"
     done | xargs -P "$JOBS" -n 1 sh -c 'julia --startup-file=no --project="$PROJ" "$0" > "$0.log" 2>&1; echo "$(basename "$0" .jl) $?"' | sort > "$L/status.txt"
     nf=$(awk '$2 != 0' "$L/status.txt" | wc -l | tr -d ' ')

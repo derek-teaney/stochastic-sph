@@ -5,12 +5,12 @@
 #   (4) ζ_eff = ζ + 2η(1/2 − 1/d) is ζ at d = 2, floored at ε η (SPH_ZETA_FLOOR) in the stochastic step.
 using StaticArrays, LinearAlgebra, Printf, Random
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")   # tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 
 println("testdims.jl — physical dimension and the constant-cs² EOS")
 
 # (1) consistency, by centered differences in e
-for c in (0.5, 1 / 3), Ts in (1.0, T_scale_2d_lq1)
+for c in (0.5, 1 / 3), Ts in (1.0, StochSPH.T_scale_2d_lq1)
     eos = ConstantCs2EOS(c, Ts, 0.0, 0.0)
     T(e) = Trel(eos, e);  s(e) = srel(eos, e);  p(e) = pressure(eos, e)
     for e in (0.01, 1.0, 37.0)
@@ -35,7 +35,7 @@ println("  (1) ds/de = 1/T, dp/dT = s, p ∝ T^(1+1/cs²) at cs² = 1/2 and 1/3 
 @assert default_phys_dim() == 2
 quiet(f) = redirect_stdout(f, devnull)
 p2 = quiet(() -> SimParams(1.0, 0.1, 2.0; lattice = :hex))
-@assert p2.phys_dim == 2 && sim_dim(p2) == 2
+@assert p2.phys_dim == 2 && StochSPH.sim_dim(p2) == 2
 println("  (2) conformal_eos(d): cs² = 1/d;  default phys_dim = sim_dim = 2  ✓")
 
 # (3) the guard
@@ -43,19 +43,19 @@ eos = conformal_eos(2; η_by_s = 0.2)
 mk(; kw...) = quiet(() -> setup_ic(0.1, 2.0, eos, (x, y) -> 1e3, (x, y) -> SVector(0.0, 0.0); L = 0.6, kw...))
 refuses(f) = try f(); false catch err; err isa ErrorException && occursin("dimension.tex", err.msg) end
 params, ps, cl, _ = mk()
-@assert check_stochastic_dims(params) === nothing
+@assert StochSPH.check_stochastic_dims(params) === nothing
 params3, ps3, cl3, _ = mk(phys_dim = 3)
-seed_phys!(length(ps3), 1)
+StochSPH.seed_phys!(length(ps3), 1)
 dt = compute_dt(ps3, params3, eos; mode = :viscous)
 @assert refuses(() -> stochastic_step!(ps3, params3, cl3, dt, eos; rng = Xoshiro(1)))
-@assert refuses(() -> hmc_update!(ps3, params3, cl3, eos, HMCTarget(1.0, SVector(0.0, 0.0), params3.vol, eos), Xoshiro(1); dt = 1e-3))
+@assert refuses(() -> StochSPH.hmc_update!(ps3, params3, cl3, eos, HMCTarget(1.0, SVector(0.0, 0.0), params3.vol, eos), Xoshiro(1); dt = 1e-3))
 println("  (3) the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ sim_dim  ✓")
 
 # (4) ζ_eff at d = 2 and d = 3
 ζeff(η, ζ, d) = ζ + 2η * (1 / 2 - 1 / d)
 @assert ζeff(1.0, 0.0, 2) == 0.0 && abs(ζeff(1.0, 0.0, 3) - 1 / 3) < 1e-15
-ε = ZETA_FLOOR;  @assert ε > 0
-fl(η, ζ, d) = zeta_eff_by_s(ConstantCs2EOS(1 / d, 1.0, η, ζ), d)
+ε = StochSPH.ZETA_FLOOR;  @assert ε > 0
+fl(η, ζ, d) = StochSPH.zeta_eff_by_s(ConstantCs2EOS(1 / d, 1.0, η, ζ), d)
 @assert fl(0.2, 0.0, 2) == ε * 0.2                    # ζ = 0: the floor
 @assert fl(0.2, 0.1, 2) == 0.1                        # ζ above the floor: unchanged
 @assert abs(fl(0.2, 0.0, 3) - 0.2 / 3) < 1e-15       # d = 3: η/3 is above the floor

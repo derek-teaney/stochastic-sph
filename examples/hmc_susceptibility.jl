@@ -2,7 +2,7 @@
 # susceptibilities χ (docs/equilibrium_positions.tex): C_AA(k) = ⟨|A_k|²⟩/(N V), A_k = Σ_a a_a e^{−ik·x_a}, a = particle energy, M_x, M_y.
 #   (1) the initial states of the HMC-start runs of hmc_liou2 (first record, t ≈ 0.03, after the HMC start): E, M_x, M_y, along x and y;
 #   (2) the HMC chains of hmc_eq (after a burn-in of 100 updates): M_L, M_T in bands of kh (energies not recorded there).
-include(joinpath(@__DIR__, "..", "src", "load.jl"));  using Statistics, Printf, StaticArrays, LinearAlgebra
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH;  using Statistics, Printf, StaticArrays, LinearAlgebra
 const CS2 = 1 / 3                                    # campaigns hmc_liou2, hmc_eq, before dimfix
 pre_dimfix(cs) = abs(cs - 1 / 3) < 1e-12 || error("this script is written for the runs before dimfix (cs² = 1/3, e = T⁴; docs/dimension.tex); the run has cs² = $cs")
 function Uof(θ)

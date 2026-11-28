@@ -15,7 +15,8 @@
 #   ∂E/∂v|_T = Cov(ℰ, 𝒫_x)/(L² T),  ∂M/∂v|_T = Var(𝒫_x)/(L² T),  ∂E/∂T|_v = Cov(ℰ, ℰ − v𝒫_x)/(L² T²),  ∂M/∂T|_v = Cov(𝒫_x, ℰ − v𝒫_x)/(L² T²),
 # and the transverse Var(𝒫_y)/(L² T) = w γ², against the target's entries, with jackknife errors.
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using .StochSPH: SPLIT, SPLIT_VBAR, SSCHEME, eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1]);  const HA = parse(Float64, ARGS[2]);  const SA = parse(Float64, ARGS[3])
 const NUPD = parse(Int, ARGS[4])

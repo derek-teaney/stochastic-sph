@@ -5,7 +5,7 @@
 #   3. one mode in a moving fluid (v0 = 0.8): K/K_target (test 2 of commonkernel.tex).
 # (The comparisons with :common, its tests 1 and 4, went with the other dissipations: docs/focus_plan.tex, Q5.)
 using StaticArrays, LinearAlgebra, Printf, Random
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
@@ -23,17 +23,17 @@ function setup(v0; L = 0.6, jitter = 0.0, ha = 2.0, poisson = false)
             for p in ps;  p.x = SVector(rand(rng) * params.L[1], rand(rng) * params.L[2]);  end
             rebuild_cell_list!(cl, ps)
         end
-        particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  update_velocities!(ps, params, cl)
+        particle_volumes!(ps, params, cl);  update_thermodynamics!(ps, eos);  StochSPH.update_velocities!(ps, params, cl)
         return params, ps, cl
     end
 end
 KF(params, ps, cl, β) = (F = zeros(SVector{2,Float64}, length(ps));
-                         K = bond_dissipation(ps, params, cl, eos, β);  bond_dissipative_force!(F, ps, params, cl, eos, β);  (K, F))
+                         K = StochSPH.bond_dissipation(ps, params, cl, eos, β);  StochSPH.bond_dissipative_force!(F, ps, params, cl, eos, β);  (K, F))
 
 println("1. at rest on the lattice: the conditioning vectors are the faces over V_a")
 let
     Pm, psm, clm = setup(0.0)
-    sm = build_stars(psm, Pm, clm, eos, [p.s / p.S_smooth for p in psm])
+    sm = StochSPH.build_stars(psm, Pm, clm, eos, [p.s / p.S_smooth for p in psm])
     dU = maximum(maximum(norm(sm[a].U[k] - sm[a].A[k] / sm[a].V) for k in eachindex(sm[a].U)) / maximum(norm, sm[a].U) for a in eachindex(sm))
     @printf("  stars: conditioning vectors − faces/V rel %.1e\n", dU)
     check(dU < 1e-12, "stars: conditioning = subtraction through the faces")
@@ -43,11 +43,11 @@ println("2. disordered stars: closure, zero virial, momentum")
 for (name, kw) in (("jittered 0.3a, v0 = 0.8", (jitter = 0.3,)), ("Poisson, v0 = 0", (poisson = true,)))
     v0 = occursin("0.8", name) ? 0.8 : 0.0
     P, ps, cl = setup(v0; kw...)
-    V = [p.s / p.S_smooth for p in ps];  st = build_stars(ps, P, cl, eos, V)
+    V = [p.s / p.S_smooth for p in ps];  st = StochSPH.build_stars(ps, P, cl, eos, V)
     clos = maximum(norm(sum(s.A[k] * s.r[k]' for k in eachindex(s.A)) / s.V - I) for s in st if !isempty(s.A))
     rng = Xoshiro(2);  δ = SVector{2,Float64}[];  vir = 0.0
     for s in st[1:50]
-        resize!(δ, length(s.nb));  propose_resid!(δ, s, 1e-3, rng)
+        resize!(δ, length(s.nb));  StochSPH.propose_resid!(δ, s, 1e-3, rng)
         vir = max(vir, norm(sum(δ[k] * s.r[k]' for k in eachindex(δ))) / maximum(norm, δ))
     end
     wmin = minimum(minimum(s.w) for s in st if !isempty(s.w))
@@ -73,8 +73,8 @@ for (kind, dir) in ((:shear, :x), (:long, :x), (:shear, :y), (:long, :y))
             k = dir === :x ? SVector(2π * nk / params.L[1], 0.0) : SVector(0.0, 2π * nk / params.L[2])
             e = kind === :long ? k / norm(k) : SVector(-k[2], k[1]) / norm(k)
             A = 1e-6;  β = [A * e * sin(dot(k, p.x)) for p in ps]
-            K = bond_dissipation(ps, params, cl, eos, β)
-            p = ps[1];  ℓ, ℓi, Pp, Pℓ = comoving_structures(p.dotx, 1/3, 2)
+            K = StochSPH.bond_dissipation(ps, params, cl, eos, β)
+            p = ps[1];  ℓ, ℓi, Pp, Pℓ = StochSPH.comoving_structures(p.dotx, 1/3, 2)
             Ta = p.T * p.γ;  sr = srel(eos, p.e);  η = 0.2 * sr;  ζeff = 2η * (1 / 2 - 1 / params.phys_dim)
             G = A * e * k';  θ = sum(ℓ .* G) / Pℓ;  Y = (G + G') / 2 - θ * Pp
             push!(rs, K / (0.5 * params.L[1] * params.L[2] * Ta * (η * tr(ℓ * Y * ℓ * Y) + 0.5 * ζeff * θ^2)))

@@ -3,7 +3,7 @@
 # the ideal step?).  A_k = Σ_a a_a e^{−ik·x_a} for a = e (particle energy), m_x, m_y; ⟨|A_k|²⟩ = N V χ_AA in equilibrium.
 #   julia --project examples/equal_time_windows.jl dir1 [dir2 ...]
 using HDF5, Printf, StaticArrays, LinearAlgebra, Statistics
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 const WINDOWS = [(0.0, 5.0), (5.0, 20.0), (20.0, 50.0), (50.0, 100.0), (100.0, 300.0)]
 const CS2 = 1 / 3                                    # runs before dimfix
 pre_dimfix(cs) = abs(cs - 1 / 3) < 1e-12 || error("this script is written for the runs before dimfix (cs² = 1/3, e = T⁴; docs/dimension.tex); the run has cs² = $cs")

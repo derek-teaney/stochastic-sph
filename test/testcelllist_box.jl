@@ -12,7 +12,7 @@ using StaticArrays
 using Random
 using LinearAlgebra
 using Printf
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 
 # All pairs (a<b) within 2h, by brute force over every pair.
 function pairs_brute(particles, h, L)
@@ -27,11 +27,11 @@ end
 function pairs_celllist(particles, cl, h, L)
     P = Set{Tuple{Int,Int}}()
     for a in eachindex(particles)
-        ix, iy = cell_index(particles[a].x, cl)
-        for dx in -1:1, dy in neighbor_range(cl.ncy)
+        ix, iy = StochSPH.cell_index(particles[a].x, cl)
+        for dx in -1:1, dy in StochSPH.neighbor_range(cl.ncy)
             jx = mod(ix + dx - 1, cl.ncx) + 1
             jy = mod(iy + dy - 1, cl.ncy) + 1
-            for b in particles_in_cell(cl, jx, jy)
+            for b in StochSPH.particles_in_cell(cl, jx, jy)
                 b > a || continue
                 norm(minimum_image(particles[a].x - particles[b].x, L)) < 2h && push!(P, (a, b))
             end
@@ -49,7 +49,7 @@ let L = SVector(8.9, 8.2), h = 1.0
     r  = norm(minimum_image(ps[1].x - ps[2].x, L))
     @printf("  ncx=%d ncy=%d   periodic distance r = %.2f  (2h = %.1f)\n", cl.ncx, cl.ncy, r, 2h)
     @printf("  cells: particle 1 in %s, particle 2 in %s\n",
-            cell_index(ps[1].x, cl), cell_index(ps[2].x, cl))
+            StochSPH.cell_index(ps[1].x, cl), StochSPH.cell_index(ps[2].x, cl))
     found = (1, 2) in pairs_celllist(ps, cl, h, L)
     println("  cell list finds the pair: ", found)
     @assert found "[A] cell list missed a pair across the y boundary"
@@ -58,7 +58,7 @@ end
 
 # ── B. the hex lattice used by the stochastic runs ──────────────────────────
 println("\n[B] hex lattice h=15, h/a=2.55, L=150 (box comes out 147.1 × 152.8)")
-let eos = ConstantCs2EOS(0.5, T_scale_2d_lq1, 0.0, 0.0)
+let eos = ConstantCs2EOS(0.5, StochSPH.T_scale_2d_lq1, 0.0, 0.0)
     params, ps, cl, eos = setup_ic(15.0, 2.55, eos, (x, y) -> 1.0, (x, y) -> SVector(0.0, 0.0);
                                    L=150.0, lattice=:hex, phys_dim=2)
     nb = length(pairs_brute(ps, params.h, params.L))

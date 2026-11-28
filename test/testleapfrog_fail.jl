@@ -7,7 +7,7 @@
 # (That a step that does not fail is unchanged is the regression's: bit-identical runs.)
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization, TOML
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)

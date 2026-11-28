@@ -1,5 +1,6 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using Printf, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 # ── Initialization ────────────────────────────────────────────────────────────
 
 function initialize_gaussian(h, ha;

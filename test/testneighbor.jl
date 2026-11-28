@@ -1,5 +1,6 @@
 using PyPlot
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
+using Printf, Random, StaticArrays     # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Core pair-finding functions ────────────────────────────────────────────────
 
@@ -20,11 +21,11 @@ function find_pairs_celllist(particles::Vector{Particle}, cl::CellList2D,
     ncx = cl.ncx;  ncy = cl.ncy
     pairs = Tuple{Int,Int,Float64}[]
     for a in 1:N
-        ix, iy = cell_index(particles[a].x, cl)
-        for dx in -1:1, dy in neighbor_range(ncy)
+        ix, iy = StochSPH.cell_index(particles[a].x, cl)
+        for dx in -1:1, dy in StochSPH.neighbor_range(ncy)
             jx = mod(ix + dx - 1, ncx) + 1
             jy = mod(iy + dy - 1, ncy) + 1
-            for b in particles_in_cell(cl, jx, jy)
+            for b in StochSPH.particles_in_cell(cl, jx, jy)
                 b <= a && continue
                 r_mic = minimum_image(particles[a].x - particles[b].x, L)
                 r_mag = sqrt(r_mic[1]^2 + r_mic[2]^2)

@@ -5,7 +5,7 @@
 #   2. Poisson positions: g(r) → 1 and S(k) = |N_k|²/N → 1 within the noise; ψ6 global ~ N^{-1/2}; the harmonics → 0;
 #   3. the sum rule: n0 ∫ g 2πr dr up to R equals the mean number of neighbours within R, counted directly.
 using StaticArrays, LinearAlgebra, Printf, Random
-include(joinpath(@__DIR__, "..", "src", "load.jl"))
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));  using .StochSPH
 quiet(f) = redirect_stdout(f, devnull)
 ok = true
 check(c, msg) = (println(c ? "  ✓ " : "  ✗ FAIL: ", msg); global ok &= c)
@@ -79,7 +79,7 @@ for (dir, s2, lab) in ((SVector(1.0, 0.0), 1.0, "along x"), (SVector(0.0, 1.0), 
     for i in 1:half
         ps[2i-1].x = cen[i];  ps[2i].x = cen[i] + 0.5a * dir
     end
-    wrap_positions!(ps, params.L);  rebuild_cell_list!(cl, ps)
+    StochSPH.wrap_positions!(ps, params.L);  rebuild_cell_list!(cl, ps)
     pd = ParticleRecorder(ps, params; cl).pair0
     sh(G) = cnt(G, 0.45a, 0.55a)
     local c, c2, c4 = sh(pd.g), sh(pd.gn[:, 1]), sh(pd.gn[:, 2])
