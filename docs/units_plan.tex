@@ -245,4 +245,68 @@ Decided with the owner:
 \end{description}
 \texttt{T\_scale\_gluon} and \texttt{T\_scale\_2d\_lq1} disappear from the library and the tests.
 
+\section{Results}
+\label{sec:results}
+
+Done 2026-11-28 on branch \texttt{units} (from \texttt{module}), in the order of the plan:
+\begin{center}
+\begin{tabular}{lp{0.8\linewidth}}
+\toprule
+\texttt{bae919f} & the EOS wrapper: \texttt{conformal\_eos(d; $\sigma$)}, \texttt{constant\_cs2\_eos(; d, cs2, $\sigma$, s\_$\Lambda$)}, $s=\sigma T^d$;
+  \texttt{SR\_EOS\_SIGMA}, \texttt{SR\_EOS\_SLAMBDA} (0: $s_{\rm rel,0}$); \texttt{setup\_ic} checks the EOS's $d$ \\
+\texttt{6022470} & $\hat\eta$, $\hat\zeta$: \texttt{SR\_ETAHAT} (default 0.35), \texttt{SR\_ZETAHAT}; $\eta/s=c_s\hat\eta$ in the
+  accessors; the record writes \texttt{etahat} and \texttt{etas}; \texttt{SR\_ETAS}, \texttt{SR\_ZETAS} retired with the conversion \\
+\texttt{261f861} & the counterterm's reference from the EOS: S-scheme $\bar s_{\rm rel}=s_\Lambda$, $\bar V=1/s_\Lambda$; split
+  $\bar V=1/s_\Lambda$ unless \texttt{SPH\_RENORM\_VBAR} \\
+\texttt{3a3d5fb} & the tests by fluid (A--D); the reference scripts take $A$; the transitional constructors removed \\
+\texttt{35ddcf1} & the hmc trajectory $L/c_s$; KE about $V_a\bar M$ always (checkpoint header 3); the two drivers' \texttt{:hmc\_draw} \\
+\texttt{b907ab2} & the campaigns of the checks \\
+\bottomrule
+\end{tabular}
+\end{center}
+Two choices beyond the plan: the default of \texttt{SR\_ETAHAT} is 0.35 ($\simeq1.73\times0.2$, the old default's physics), and the
+constructors take the viscosity either as $\hat\eta$ (a run) or as $\eta/s$ (a test comparing with a formula in $\eta/s$), not both.
+
+\paragraph{The tests.}  Unit, physics and load pass at every commit (interactive node 62185818).  The thresholds kept, except one:
+\nolinkurl{testmoment.jl}, the longitudinal mode at the smallest $kh$, 0.03 $\to$ 0.08 (at $c_s^2=1/2$ the $O((kh)^2)$ error is
+3$\times$ that at 1/3: 1.06, 1.24, 1.82 at $kh=0.26$, 0.52, 1.05; the extrapolation $r_1-(r_2-r_1)/3=1.002$).  The physics tests run at
+$s_0=4/3$ (was 2), the same $T_{\rm rel}=1.155$ at which their tolerances were set.  The 3D fluid of group A is run at the tree level:
+split is implemented for $d=2$ only.  \nolinkurl{renorm_quadrature_split.py} and \nolinkurl{sscheme_ref.py} reproduce their old tables
+at the old $A$; the exact-count table carries no $\ln A$ (the code adds it; checked by $\sigma=2$, a label higher by $\ln2$).
+
+\paragraph{The regression, rebased} (\texttt{test/run.sh all -r module} at \texttt{b907ab2}).  \nolinkurl{step.jl} bit-identical
+(it builds $s=T^2$ on both sides).  Every run of the drivers differs.  Explained by one run of the reference at its defaults against
+\texttt{units} at $\hat\eta=0.2\sqrt3$ (the conversion), tree level, $t=0.5$: the energy and momentum densities (\texttt{ML},
+\texttt{MT}, \texttt{E}) are larger by exactly $\sqrt{3/2}=1.224745$ (the units: $e$, $M\propto T$ at equal entropy), every other
+dataset (the entropy and velocity modes, $H/H_0$, KE/eq, the acceptances, the pair observables) agrees to $10^{-9}$--$10^{-15}$,
+except KE/eq of the boosted hot start, $-2\%$ ($V_a\bar M$).  The rest is the default $\hat\eta=0.35$ (against $0.2\sqrt3$), the hmc
+trajectory $\sqrt2L$ (was $\sqrt3L$), and in the unit tests their new fluids.
+
+\paragraph{An old run reproduced} (campaign \texttt{units\_repro}, job 62191121): the lines of \texttt{q9\_start} ($L=0.6$, $h/a=2$,
+$s_a=16$, 54, $v_0=0$, 0.8, $t=100$, 16 seeds) at $\hat\eta=0.2\sqrt3$, against its output in the old units
+(\nolinkurl{examples/units_repro_compare.jl}; the spectra of $M$ divided by $wT_{\rm rel}$): KE/eq, $\langle H\rangle$, the static
+spectra of $M_L$, $M_T$, $S$ at the five smallest $k$ and the correlators $C_{T,L}(\tau)/C(0)$ agree, 92 comparisons, the largest
+$2.9\sigma$: one mode ($kh=0.74$, $s_a=54$, $v_0=0.8$) where the three spectra of the same runs sit 2.3--2.9$\sigma$ low together.  KE/eq
+at rest $1.030\pm0.006$ (old $1.039\pm0.005$) at $s_a=16$, $1.007\pm0.004$ ($1.008\pm0.003$) at 54.
+
+\paragraph{The check at $c_s^2=1/4$} (campaign \texttt{units\_cs14}, job 62191122; $L=0.45$, $h/a=2$, 16 seeds of 300 hmc updates,
+the positional counterterm on, $s_\Lambda=s_{\rm rel,0}$).  $E/e(T_0)-1$ and $T^{yy}/p(T_0)-1$, in \%:
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & $s_a=16$, rest & $s_a=54$, rest & $s_a=16$, $v=0.8$ & $s_a=54$, $v=0.8$ \\
+\midrule
+split, $\bar V=1/s_\Lambda$ (default) & $+5.92$, $+6.56$ & $-0.98$, $-1.20$ & $-1.80$, $-1.62$ & $-0.41$, $-0.62$ \\
+split, $\bar V=L^2/N$ & $+9.16$, $+9.31$ & $+0.08$, $-0.13$ & $+1.27$, $+1.01$ & $-0.02$, $-0.19$ \\
+S-scheme ($T_0=\Lambda$) & $+9.28$, $+9.86$ & $-0.23$, $-0.38$ & $+0.78$, $+0.81$ & $-0.08$, $-0.24$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+(errors 0.02--0.07\%; $c_s^2$ at fixed $n$ at rest $0.248$--$0.251\pm0.001$ in all.)  (i) With $\bar V=L^2/N$ and with the S-scheme the
+equation of state is reproduced to 0.1--0.4\% at $s_a=54$; the residual falls by a factor $\gtrsim40$ from $s_a=16$ to 54, faster than
+$1/s_a^2$ ($\times11$).  (ii) \textbf{Split with $\bar V=1/s_\Lambda$ and with $\bar V=L^2/N$ are not equal at one loop at the same
+$s_a$}: they differ by 1.1\% at $s_a=54$ and 3.2\% at 16, about $1/s_a$.  At $s_\Lambda=s_{\rm rel,0}$, $\ln(L^2/N\,s_\Lambda)=\ln s_a$, so the
+two labels differ by $\mathcal N\ln s_a=2.0$ at $s_a=54$: a relabelling of order one, a change of $O(1/s_a)$ in the state.  The new
+default $\bar V=1/s_\Lambda$ leaves $-1\%$ at $s_a=54$, the old $L^2/N$ $+0.1\%$.  Not decided here (the owner).
+
 \end{document}

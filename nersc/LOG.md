@@ -1299,3 +1299,21 @@ note in `docs/` with the tables and figures.
 - Lessons: a checkpoint from before the module would deserialize Main.RunState as StochSPH.RunState: checkpoints now carry a header
   and old ones stop with a message.  A resume with settings different from the run's stops (SR_OUTDIR, SR_CHECKPOINT_MIN,
   SR_STOP_AFTER exempt).
+
+## units: the units s = T^d and the input viscosity eta-hat (2026-11-28)
+- Branch `units` (from `module`; docs/units_plan.tex, its Results section): bae919f (the EOS wrapper), 6022470 (SR_ETAHAT,
+  SR_ZETAHAT; SR_ETAS, SR_ZETAS retired), 261f861 (the counterterm's reference from the EOS), 3a3d5fb (the tests by fluid),
+  35ddcf1 (hmc L/c_s, KE about V_a M-bar, :hmc_draw), b907ab2 (the campaigns).  Not bit-identical, on purpose.
+- Interactive 62185818 (nid200036, 2.8 h): load and unit after each step (worktree ~/gU; scripts $SCRATCH/sph/tests/units,
+  CK_TREE selects the tree: an SR_* variable would stop the run as an unknown setting), the rebased regression (gate1, all
+  -r module: unit, physics, load pass, step.jl bit-identical, every driver run differs), and the scale check
+  ($SCRATCH/sph/tests/units/scale: the reference at its defaults against units at eta-hat = 0.2 sqrt 3: E, ML, MT x1.224745,
+  everything else to 1e-9..1e-15; KE of the boosted hot start -2%, the V_a M-bar change).
+- Campaign `units_repro` (nersc/campaign_units_repro.txt, regular 62191121, 1 node 40 min, worktree ~/gUrun at b907ab2): q9_start in
+  the new units, 64 tasks; examples/units_repro_compare.jl against $SCRATCH/sph/q9_new: 92 comparisons, largest 2.9 sigma (one
+  mode, kh = 0.74 at s_a = 54, v0 = 0.8; three spectra of the same runs), output $SCRATCH/sph/units_repro/compare.txt.
+- Campaign `units_cs14` (nersc/campaign_units_cs14.txt, regular 62191122, 1 node 16 min): c_s^2 = 1/4 at its own scale, split,
+  S-scheme, split with V-bar = L^2/N; s_a = 16, 54; v = 0, 0.8; 16 seeds.  $SCRATCH/sph/units_cs14/summary.txt.  At s_a = 54 at
+  rest E/e - 1: split (V-bar = 1/s_Lambda) -0.98%, split (L^2/N) +0.08%, S-scheme -0.23%.  The two V-bar differ by ~1/s_a (1.1% at
+  54, 3.2% at 16), not equal at one loop: for the owner.
+- About 4.3 node-hours in all.
