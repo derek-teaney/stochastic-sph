@@ -1315,5 +1315,6 @@ note in `docs/` with the tables and figures.
 - Campaign `units_cs14` (nersc/campaign_units_cs14.txt, regular 62191122, 1 node 16 min): c_s^2 = 1/4 at its own scale, split,
   S-scheme, split with V-bar = L^2/N; s_a = 16, 54; v = 0, 0.8; 16 seeds.  $SCRATCH/sph/units_cs14/summary.txt.  At s_a = 54 at
   rest E/e - 1: split (V-bar = 1/s_Lambda) -0.98%, split (L^2/N) +0.08%, S-scheme -0.23%.  The two V-bar differ by ~1/s_a (1.1% at
-  54, 3.2% at 16), not equal at one loop: for the owner.
+  54, 3.2% at 16): split carries T_a N ln s_a in its energy; the remedy (split at b = D/2 + 1, no V-bar) is in
+  docs/units_plan.tex, "The counterterm at b_rho = D/2 + 1, and split", not implemented.
 - About 4.3 node-hours in all.

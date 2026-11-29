@@ -213,6 +213,66 @@ schemes against each other, and split with $\bar V=L^2/N$ against $\bar V=1/s_\L
 what remains (the next order, $\propto1/s_a^2$).  The physical renormalization of a non-conformal fluid needs thought and comes after
 the cleanup; it is tied to $\Lambda$ here.
 
+\section{The counterterm at $b_\rho=D/2+1$, and split}
+\label{sec:split}
+
+Added after the check at $c_s^2=1/4$ (\Sect{sec:results}), where split with $\bar V=1/s_\Lambda$ was 0.75\% below the S-scheme at
+$s_a=54$ and 3.4\% at $s_a=16$.
+
+\paragraph{The counterterm with no volume.}  With $S_{\rm t}=\gamma V s_{\rm rel}$ the full one-loop counterterm of \Sect{sec:wrapper}
+is
+\st
+  \Delta=\Big(\frac D2+1\Big)\ln S_{\rm t}-\mathcal N\ln\frac{s_{\rm rel}}{s_\Lambda}+\tfrac12\ln(1-c_s^2v^2)
+  \label{eq:fullct}
+\stp
+($s_*=s_\Lambda$, the owner's normalization $T_0=\Lambda$).  At $b_\rho=D/2+1$ ($\lambda=1$) the measure takes the first term and the
+label keeps
+\st
+  \Delta^H=-\mathcal N\ln\frac{s_{\rm rel}}{s_\Lambda}+\tfrac12\ln(1-c_s^2v^2)
+          =-(q-d)\ln\frac{T_{\rm rel}}{\Lambda}+\tfrac12\ln(1-c_s^2v^2),
+  \label{eq:DeltaH1}
+\stp
+since $s_{\rm rel}/s_\Lambda=(T_{\rm rel}/\Lambda)^q$ and $\mathcal Nq=q-d$.  There is no volume in it and no reference state to choose:
+the only scale is the physical one, $\Lambda$, from the EOS.  The S-scheme writes \Eq{eq:DeltaH1} into the label, so it is complete as it
+stands.  $\Delta^H$ vanishes at rest at $T_{\rm rel}=\Lambda$, the operating point of a run at its own scale.
+
+\paragraph{Split.}  Split takes $u=S_{\rm t}$ as the particle's variable and writes the same $\Delta$ as
+\st
+  \Delta=\Delta s_{\rm lab}(u)+\Delta s_{\rm dyn},\qquad \Delta s_{\rm lab}=b\ln u+C,\qquad
+  \Delta s_{\rm dyn}=\mathcal N\ln\frac{\gamma V}{\bar V}+\tfrac12\ln(1-c_s^2v^2),
+\stp
+with $b=D/2+1-\mathcal N$ and $\bar V=V_*=1/s_\Lambda$, the physical value.  It keeps $\Delta s_{\rm lab}$ in the measure,
+$d\,e^{u-b\ln u}$, and adds $\Delta s_{\rm dyn}$ to the Hamiltonian as the energy $T_a\,\Delta s_{\rm dyn}$.  In the weight
+$e^{-T_a\Delta s_{\rm dyn}/T}$ this equals $e^{-\Delta s_{\rm dyn}}$ only where $T_a=T$.  The difference is small when $\Delta s_{\rm dyn}$
+is small where the particles are.  Here it is not: at rest at the operating point
+\st
+  \Delta s_{\rm dyn}=\mathcal N\ln(Vs_\Lambda)=\mathcal N\ln s_a\qquad(s_\Lambda=s_{\rm rel,0}),
+\stp
+2.0 at $c_s^2=1/4$, $s_a=54$.  An energy $T_a\,\mathcal N\ln s_a$ is not a constant: it favors the colder particles and shifts the state by
+a relative amount of order $\mathcal N\ln s_a/s_a$, the order of the one-loop terms themselves.  This is the measured difference: it has
+the sign of a cooler state and falls about as $1/s_a$ (1.1\% at $s_a=54$, 3.2\% at 16, between $\bar V=1/s_\Lambda$ and $L^2/N$).  With
+$\bar V=L^2/N$ the same term is near zero at the operating point, which is why that choice agreed with the S-scheme.
+
+\paragraph{Split at $b=D/2+1$.}  Since $\mathcal N\ln(\gamma V/V_*)=\mathcal N\ln u-\mathcal N\ln(s_{\rm rel}/s_\Lambda)$, the term
+$\mathcal N\ln u$ can be moved into the label part.  This is an identity:
+\st
+  \Delta s_{\rm lab}=\Big(\frac D2+1\Big)\ln u+C,\qquad
+  \Delta s_{\rm dyn}=-(q-d)\ln\frac{T_{\rm rel}}{\Lambda}+\tfrac12\ln(1-c_s^2v^2).
+  \label{eq:split1}
+\stp
+The measure becomes $d\,e^{u-(D/2+1)\ln u}$, the measure of the S-scheme in split's variable, and the energy carries $\Delta^H$ of
+\Eq{eq:DeltaH1}, which vanishes at the operating point.  The two schemes are then the same member, $\lambda=1$, and differ only in where
+$\Delta^H$ goes: the energy (split) or the label (the S-scheme).  Split no longer has a $\bar V$: \texttt{SPH\_RENORM\_VBAR} and
+\texttt{split\_vbar} go.  The forces change, $\partial\Delta s_{\rm dyn}/\partial V=0$ at fixed $T_{\rm rel}$ and $v$; the ensemble
+agrees with the S-scheme to one loop.  For a fluid far from its scale ($T_{\rm rel}$ far from $\Lambda$, as in a scan at fixed
+$s_\Lambda$) $\Delta s_{\rm dyn}$ is again large and the same question returns; it is the physical temperature dependence of the
+counterterm, not a choice of reference.
+
+\paragraph{To do (owner).}  Implement \Eq{eq:split1} in \nolinkurl{src/renorm_split.jl} (the label part, the forward and inverse maps,
+the vote) and in \nolinkurl{examples/renorm_quadrature_split.py}; the tests of C3 again; then the check at $c_s^2=1/4$ again, split
+against the S-scheme at $s_a=16$, 54, at rest and in motion.  Not bit-identical off conformal; at $c_s^2=1/2$ ($\mathcal N=0$) nothing
+changes.
+
 \section{The tests}
 \label{sec:tests}
 
@@ -304,9 +364,9 @@ S-scheme ($T_0=\Lambda$) & $+9.28$, $+9.86$ & $-0.23$, $-0.38$ & $+0.78$, $+0.81
 \end{center}
 (errors 0.02--0.07\%; $c_s^2$ at fixed $n$ at rest $0.248$--$0.251\pm0.001$ in all.)  (i) With $\bar V=L^2/N$ and with the S-scheme the
 equation of state is reproduced to 0.1--0.4\% at $s_a=54$; the residual falls by a factor $\gtrsim40$ from $s_a=16$ to 54, faster than
-$1/s_a^2$ ($\times11$).  (ii) \textbf{Split with $\bar V=1/s_\Lambda$ and with $\bar V=L^2/N$ are not equal at one loop at the same
-$s_a$}: they differ by 1.1\% at $s_a=54$ and 3.2\% at 16, about $1/s_a$.  At $s_\Lambda=s_{\rm rel,0}$, $\ln(L^2/N\,s_\Lambda)=\ln s_a$, so the
-two labels differ by $\mathcal N\ln s_a=2.0$ at $s_a=54$: a relabelling of order one, a change of $O(1/s_a)$ in the state.  The new
-default $\bar V=1/s_\Lambda$ leaves $-1\%$ at $s_a=54$, the old $L^2/N$ $+0.1\%$.  Not decided here (the owner).
+$1/s_a^2$ ($\times11$).  (ii) Split with $\bar V=1/s_\Lambda$ and with $\bar V=L^2/N$ differ by 1.1\% at $s_a=54$ and 3.2\% at 16, about $1/s_a$, and split with
+$\bar V=1/s_\Lambda$ is 0.75\% below the S-scheme at $s_a=54$.  The cause is split's energy, not the reference $T_0=\Lambda$: with
+$\bar V=1/s_\Lambda$ split carries $T_a\,\mathcal N\ln s_a$ in its Hamiltonian at the operating point (\Sect{sec:split}).  The remedy, split at
+$b=D/2+1$ with no $\bar V$, is in \Sect{sec:split}, not implemented.
 
 \end{document}
