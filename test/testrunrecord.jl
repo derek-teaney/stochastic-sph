@@ -29,7 +29,7 @@ function runrecord(driver, args, env)
 end
 
 for (driver, args, env) in
-    (("equilibrium.jl", ["0.6", "2.0", "0.05", "1", "2", "rr"], Dict{String,String}()),
+    (("equilibrium.jl", ["0.6", "2.0", "0.05", "1", "2", "rr"], Dict("SR_HMC_N" => "10")),   # a short hmc start
      ("stability.jl", ["2.0", "0.05", "1", "full", "star"], Dict{String,String}()))
     println(driver)
     rec = runrecord(driver, args, env)
