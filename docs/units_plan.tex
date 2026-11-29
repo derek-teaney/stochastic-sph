@@ -342,6 +342,29 @@ dataset (the entropy and velocity modes, $H/H_0$, KE/eq, the acceptances, the pa
 except KE/eq of the boosted hot start, $-2\%$ ($V_a\bar M$).  The rest is the default $\hat\eta=0.35$ (against $0.2\sqrt3$), the hmc
 trajectory $\sqrt2L$ (was $\sqrt3L$), and in the unit tests their new fluids.
 
+Every difference, one by one (interactive 62200658, 20 min; \nolinkurl{$SCRATCH/sph/tests/units/{matched,hmcN,replay}}):
+\begin{itemize}
+\item \emph{The drivers}, rerun on \texttt{units} with the old settings ($\hat\eta=0.2\sqrt3$, \texttt{SR\_HMC\_TAU} $=\sqrt3L$) against
+  the gate's reference output.  The hot and cold starts, at rest and boosted, tree level and default: \texttt{E}, \texttt{ML},
+  \texttt{MT} $\times\sqrt{3/2}$ exactly, every other dataset to $\le10^{-7}$, except KE/eq of the boosted starts (hot $-2.1\%$, cold
+  $+2.5$--$3.9\%$): KE about $V_a\bar M$ now for every start (it was so for the hmc start only).  The stability driver, energy and
+  default: every array to $10^{-9}$.  (Its log prints $\eta/s=0.245$ against 0.20: at equal entropy $T$ is $\sqrt{3/2}$ larger, so the
+  same viscous length $(\eta/s)/T$ needs $\eta/s$ larger by $\sqrt{3/2}$; $\hat\eta=0.2\sqrt3$ is that, and the old 0.20 was in the old
+  units of $T$.)
+\item \emph{The hmc start} is not reproduced point by point: the same, after $N$ hmc updates, differs by $2\times10^{-9}$,
+  $3\times10^{-8}$, $2\times10^{-7}$ at $N=1$, 2, 3 (round-off from the rescaled $T$, growing $\times10$ an update) and by $O(1)$ from
+  $N=4$, where a discrete decision of the chain flips.  Not a change of physics: the same start is reproduced statistically by
+  \texttt{units\_repro}.  \nolinkurl{testcheckpoint.jl} differs for the same reason (an hmc start), and by its config lines.
+\item \emph{The unit tests}: the old tests (\texttt{module}) on the \texttt{units} code, with their old fluids rebuilt exactly (the
+  same $c_s^2$ and $T_{\rm scale}$, no $s_\Lambda$; a shim, not committed): 15 of the 19 give the reference's output identically.
+  \nolinkurl{testsscheme_jacobian.jl} and \nolinkurl{testsscheme_hmc.jl} differ at $c_s^2=1/4$ by the reference of the measure form
+  (from the EOS now, step 3); with the old rule restored in the scratch copy they are identical too.  \nolinkurl{testrunrecord.jl}:
+  \texttt{ConstantCs2EOS} is no longer exported (its name prints with \texttt{StochSPH.}) and two settings more are read (35;
+  \texttt{SR\_EOS\_SIGMA}, \texttt{SR\_EOS\_SLAMBDA}).  \nolinkurl{testcheckpoint.jl}: above.
+\end{itemize}
+So the regression's differences are the units, the default viscosity, the trajectory length, KE about $V_a\bar M$, the reference from
+the EOS, and the fluids of the tests: all intended.
+
 \paragraph{An old run reproduced} (campaign \texttt{units\_repro}, job 62191121): the lines of \texttt{q9\_start} ($L=0.6$, $h/a=2$,
 $s_a=16$, 54, $v_0=0$, 0.8, $t=100$, 16 seeds) at $\hat\eta=0.2\sqrt3$, against its output in the old units
 (\nolinkurl{examples/units_repro_compare.jl}; the spectra of $M$ divided by $wT_{\rm rel}$): KE/eq, $\langle H\rangle$, the static

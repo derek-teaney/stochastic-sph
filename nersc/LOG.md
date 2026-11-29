@@ -1317,4 +1317,11 @@ note in `docs/` with the tables and figures.
   rest E/e - 1: split (V-bar = 1/s_Lambda) -0.98%, split (L^2/N) +0.08%, S-scheme -0.23%.  The two V-bar differ by ~1/s_a (1.1% at
   54, 3.2% at 16): split carries T_a N ln s_a in its energy; the remedy (split at b = D/2 + 1, no V-bar) is in
   docs/units_plan.tex, "The counterterm at b_rho = D/2 + 1, and split", not implemented.
-- About 4.3 node-hours in all.
+- Every regression difference explained (interactive 62200658, 20 min; $SCRATCH/sph/tests/units/{matched,hmcN,replay}): the drivers
+  rerun on units with eta-hat = 0.2 sqrt 3, SR_HMC_TAU = sqrt3 L against gate1's reference: hot/cold x rest/boost x tree/default give
+  E, ML, MT x sqrt(3/2) and the rest to <= 1e-7, except KE of the boosted starts (V_a M-bar for every start); stability driver to
+  1e-9.  The hmc start: 2e-9, 3e-8, 2e-7 after 1, 2, 3 updates, O(1) from 4 (a flipped decision; round-off), statistically
+  reproduced by units_repro.  Unit tests: the module tests on units with their old fluids (shim ~/gUold/_oldshim.jl, not
+  committed): 15/19 identical; testsscheme_jacobian/_hmc identical with the old reference rule restored (scratch); testrunrecord
+  (name not exported, 35 settings) and testcheckpoint (hmc start) by inspection.
+- About 4.6 node-hours in all.
