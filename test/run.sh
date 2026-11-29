@@ -111,37 +111,53 @@ if [ "$MODE" = regress ] || [ "$MODE" = all ]; then
     # Monte Carlo and had another proposal, so it is not compared.
     oldref=false;  grep -q 'setting("SR_POSITIONS"' "$(drv "$W")" && oldref=true   # the read, not a mention in a comment
     starts="hot cold";  $oldref || starts="hot cold hmc"
+    # All the driver runs at once (2 threads each: 24 equilibrium and 4 stability processes, 56 cores), then the
+    # comparisons.  The hmc start with SR_HMC_N=10 on both sides (the start is tested by testhmc.jl and the campaigns; here
+    # only that both sides run the same code).
+    t0=$(date +%s)
     for cfg in tree default; do
         u="";  [ $cfg = default ] && u="-u SPH_RENORM"
         for sta in $starts; do
             here_env="SR_START=$sta";  ref_env="$here_env"
             $oldref && { [ $sta = hot ] && ref_env="SR_POSITIONS=lattice SR_START=eq" || ref_env="SR_POSITIONS=lattice SR_START=cold"; }
             for c in rest boost; do
-                t0=$(date +%s);  b=""; [ $c = boost ] && b=0.6
+                b="";  [ $c = boost ] && b=0.6
                 for side in ref here; do
                     d=$R;  e=$here_env;  [ $side = ref ] && { d=$W;  e=$ref_env; }
-                    ( cd "$d" && env $u $e SR_BOOST=${b:-0} SR_OUTDIR=$OUT/drv_$side/$cfg/$sta/$c julia -t 2 --project="$PROJ" "$(drv "$d")" 0.6 2.0 0.5 1 2 $c > "$OUT/drv_${side}_${cfg}_${sta}_$c.log" 2>&1 ) &
-                done; wait
-                ok=fail
-                julia --project="$PROJ" test/regress/h5cmp.jl "$OUT/drv_ref/$cfg/$sta/$c/equilibrium_${c}_r1.h5" "$OUT/drv_here/$cfg/$sta/$c/equilibrium_${c}_r1.h5" > "$OUT/drv_cmp_${cfg}_${sta}_$c.log" 2>&1 && ok=pass
-                record "equilibrium driver, $cfg, $sta, $c" regress $ok $(( $(date +%s) - t0 ))
+                    ( cd "$d" && env $u $e SR_HMC_N=10 SR_BOOST=${b:-0} SR_OUTDIR=$OUT/drv_$side/$cfg/$sta/$c julia -t 2 --project="$PROJ" "$(drv "$d")" 0.6 2.0 0.5 1 2 $c > "$OUT/drv_${side}_${cfg}_${sta}_$c.log" 2>&1 ) &
+                done
             done
         done
     done
     sdrv() { [ -f "$1/examples/stability.jl" ] && echo "$1/examples/stability.jl" || echo "$1/examples/stochrep_hamiltonian.jl"; }
     for H in energy default; do                        # default: the energy Hamiltonian at the default renormalization (split)
-        t0=$(date +%s);  u="";  [ $H = default ] && u="-u SPH_RENORM"
+        u="";  [ $H = default ] && u="-u SPH_RENORM"
         for side in ref here; do
             d=$R; [ $side = ref ] && d=$W
             ( cd "$d" && env $u SR_OUTDIR=$OUT/stab_$side/$H julia -t 2 --project="$PROJ" "$(sdrv "$d")" 2.0 0.3 1 full star > "$OUT/stab_${side}_$H.log" 2>&1 ) &
-        done; wait
+        done
+    done
+    wait;  tdrv=$(( $(date +%s) - t0 ))
+    echo "  (the driver runs: $tdrv s, in parallel)"
+    for cfg in tree default; do
+        for sta in $starts; do
+            for c in rest boost; do
+                ok=fail
+                julia --project="$PROJ" test/regress/h5cmp.jl "$OUT/drv_ref/$cfg/$sta/$c/equilibrium_${c}_r1.h5" "$OUT/drv_here/$cfg/$sta/$c/equilibrium_${c}_r1.h5" > "$OUT/drv_cmp_${cfg}_${sta}_$c.log" 2>&1 && ok=pass
+                record "equilibrium driver, $cfg, $sta, $c" regress $ok $tdrv
+            done
+        done
+    done
+    for H in energy default; do
         ok=fail;  f=$(ls "$OUT/stab_ref/$H" 2>/dev/null | head -1)
         [ -n "$f" ] && julia --project="$PROJ" test/regress/jlscmp.jl "$OUT/stab_ref/$H/$f" "$OUT/stab_here/$H/$f" > "$OUT/stab_cmp_$H.log" 2>&1 && ok=pass
-        record "stability driver, $H" regress $ok $(( $(date +%s) - t0 ))
+        record "stability driver, $H" regress $ok $tdrv
     done
     t0=$(date +%s)
-    run_unit "$R" "$OUT/unit_tree"                 # here, at the tree level (the unit run above is at the defaults)
-    run_unit "$W" "$OUT/unit_ref"
+    # here at the tree level (the unit run above is at the defaults) and the reference, at once (JOBS each)
+    run_unit "$R" "$OUT/unit_tree" &
+    run_unit "$W" "$OUT/unit_ref" &
+    wait
     ok=pass;  ls "$OUT"/unit_ref/*.log > /dev/null 2>&1 || ok=fail
     for f in "$OUT"/unit_ref/*.log; do
         [ -f "$f" ] || continue

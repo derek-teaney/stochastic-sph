@@ -14,7 +14,7 @@
 #   SR_ETAHAT (η̂, default 0.35; η/s = c_s η̂), SR_SREL0 (s_rel,0, the rest-frame entropy density,
 #   default 1e6),
 #   SR_HFIX=1 (after each stochastic step, rescale all s_a by one factor to restore H),
-#   SR_OUTDIR (output directory), SR_SEED0 (seed offset),
+#   SR_OUTDIR (output directory, default: the current directory), SR_SEED0 (seed offset),
 #   SR_START (hot | cold, default hot: the draw at the target state s_rel,0 at rest shifted
 #   to the totals of the lattice, docs/eqstart.tex, src/measure.jl initial_state!; cold: the
 #   uniform state at rest.  eq and thermal were removed on 2026-11-27,
@@ -25,7 +25,8 @@
 
 # Run:  julia -t auto --project examples/stability.jl [h/a] [t_end] [nreal]
 #           [kinds, e.g. full,det] [vote] [Δt factor] [split]
-#   → docs/figs/stochrep_hamiltonian.png
+#   → <SR_OUTDIR>/stochrep_hamiltonian_ha<h/a>_t<t_end>….jls and .toml (the run record);
+#     the figures: stability_plot.jl, stability_real_plot.jl
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: compute_dt, conformal_eos, default_phys_dim, eta_by_s, leapfrog_step!,
@@ -60,10 +61,10 @@ const RECSPLIT = length(ARGS) > 6 && ARGS[7] == "split"
 # H = Σ e_a (energystep.tex), the only Hamiltonian (the suffix _energy)
 const ENERGYH = true
 
-const ETAHAT = setting("SR_ETAHAT")     # η̂ (η/s = c_s η̂)
+const ETAHAT = setting("SR_ETAHAT", 0.35)     # η̂ (η/s = c_s η̂)
 const SREL0 = setting("SR_SREL0")   # s_rel,0: the rest-frame entropy density (sets s_a; was SR_S0)
 const HFIX = setting("SR_HFIX")     # restore H after each stochastic step
-const OUTD = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "docs", "figs")))
+const OUTD = abspath(setting("SR_OUTDIR", pwd()))      # default: the current directory
 mkpath(OUTD)
 const SEED0 = setting("SR_SEED0", 0)      # seeds SEED0+1 … SEED0+NREAL
 const START = setting("SR_START", :hot)   # hot | cold (start_run!)

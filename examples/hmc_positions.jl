@@ -10,7 +10,7 @@
 #
 # Environment: SR_SREL0 (s_rel,0, the rest-frame entropy density, default 1e6), SR_SEED0
 # (seed, default 1), SR_HMC_DTFAC (δt / acoustic step, default 0.5), SR_OUTDIR (default
-# data/hmc), SR_KHMAX (wave vectors of N_k, default 1.5), SR_BOOST (fluid velocity along x,
+# the current directory), SR_KHMAX (wave vectors of N_k, default 1.5), SR_BOOST (fluid velocity along x,
 # default 0: the rest-frame entropy density is SREL0, the lab one γS0 and M = w0 γ² v, as in
 # examples/equilibrium.jl).
 using StaticArrays, LinearAlgebra, Printf, Random
@@ -30,7 +30,7 @@ const TAG = length(ARGS) > 4 ? ARGS[5] : "hmc_L$(LBOX)_ha$(HA)"
 const SREL0 = setting("SR_SREL0")   # s_rel,0, the rest-frame entropy density (was SR_S0)
 const SEED = setting("SR_SEED0", 1)
 const DTFAC = setting("SR_HMC_DTFAC", 0.5)
-const OUTDIR = setting("SR_OUTDIR", joinpath(@__DIR__, "..", "data", "hmc"))
+const OUTDIR = abspath(setting("SR_OUTDIR", pwd()))      # default: the current directory
 const KHMAX = setting("SR_KHMAX", 1.5)   # as examples/equilibrium.jl
 const BOOST = setting("SR_BOOST")
 const GAMMA = 1 / sqrt(1 - BOOST^2)

@@ -74,7 +74,7 @@ Requires Julia 1.12 and a Python with matplotlib for PyPlot.
 julia --project -e 'using Pkg; Pkg.instantiate()'
 julia --project test/testeos.jl
 julia --project test/teststochastic_guard.jl
-julia --project examples/testsound.jl
+julia --project examples/sound.jl 1.0 3.0 2 1 2     # a damped sound wave, with figures
 ```
 
 ### The scheme

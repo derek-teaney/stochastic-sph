@@ -21,7 +21,8 @@ args = ["0.6", "2.0", "1.0", "1", "2", "ck"]                     # L h/a t_end n
 root = mktempdir(get(ENV, "SR_TMP", tempdir()))
 A = joinpath(root, "A")
 B = joinpath(root, "B")
-drive(out; env...) = run(addenv(`$jl $drv $args`, "SR_OUTDIR" => out, "SR_START" => "hmc",
+# the hmc start with few updates (SR_HMC_N): the test is of the restart, not of the start
+drive(out; env...) = run(addenv(`$jl $drv $args`, "SR_OUTDIR" => out, "SR_START" => "hmc", "SR_HMC_N" => "10",
                                 [string(k) => string(v) for (k, v) in env]...))
 
 println("uninterrupted run")
@@ -58,7 +59,7 @@ mkpath(C)
 open(io -> serialize(io, (n=41, ps=[1.0])), joinpath(C, "equilibrium_ck_r1.chk"), "w")
 err = IOBuffer()
 p = run(pipeline(ignorestatus(addenv(`$jl $drv $args`, "SR_OUTDIR" => C,
-                                     "SR_START" => "hmc")); stdout=devnull, stderr=err))
+                                     "SR_START" => "hmc", "SR_HMC_N" => "10")); stdout=devnull, stderr=err))
 msg = String(take!(err))
 check(p.exitcode != 0 && occursin("before the module StochSPH", msg),
       "stops with a message")
@@ -67,7 +68,7 @@ D = joinpath(root, "D")
 drive(D; SR_STOP_AFTER=41)
 err = IOBuffer()
 p = run(pipeline(ignorestatus(addenv(`$jl $drv $args`, "SR_OUTDIR" => D,
-                                     "SR_START" => "hmc", "SR_ETAHAT" => "0.3"));
+                                     "SR_START" => "hmc", "SR_HMC_N" => "10", "SR_ETAHAT" => "0.3"));
                  stdout=devnull,
                  stderr=err))
 msg = String(take!(err))

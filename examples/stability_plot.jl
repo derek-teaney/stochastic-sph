@@ -1,12 +1,16 @@
 # stability_plot.jl — plots for stability.jl.
 #
 # Run:  julia --project examples/stability_plot.jl [h/a]
-#   → docs/figs/stochrep_hamiltonian_ha<h/a>.png
-using PyPlot, Printf, Serialization, StaticArrays
+#   reads  <SR_DATADIR>/stochrep_hamiltonian_ha<h/a>_t<t_end>….jls (stability.jl's output)
+#   → <SR_FIGDIR>/stochrep_hamiltonian_ha<h/a>….png
+# (both default: the current directory)
+include(joinpath(@__DIR__, "plotsetup.jl"))              # PyPlot, figpath
+using Printf, Serialization, StaticArrays
 const HA = length(ARGS) > 0 ? parse(Float64, ARGS[1]) : 2.0
 const TE = length(ARGS) > 1 ? parse(Int, ARGS[2]) : 15
 const SUF = length(ARGS) > 2 ? "_" * ARGS[3] : ""            # e.g. star
-res = deserialize(joinpath(@__DIR__, "..", "docs", "figs",
+const DATADIR = get(ENV, "SR_DATADIR", pwd())
+res = deserialize(joinpath(DATADIR,
                            "stochrep_hamiltonian_ha$(HA)_t$(TE)$(SUF).jls"))
 lab = Dict(:full => "stress + residual (λ = 1)",
            :det => "stress + deterministic residual (λ = ∞)",
@@ -68,7 +72,6 @@ r = first(values(res))
 suptitle(@sprintf("2D uniform fluid at rest, Hamiltonian step on, from m = 0:  h/a = %.1f, N = %d, Δt = %.2e",
                   HA, r.N, r.dt))
 tight_layout()
-out = joinpath(@__DIR__, "..", "docs", "figs",
-               "stochrep_hamiltonian_ha$(HA)_t$(TE)$(SUF).png")
+out = figpath("stochrep_hamiltonian_ha$(HA)_t$(TE)$(SUF).png")
 savefig(out; dpi=110)
 println("Saved ", out)
