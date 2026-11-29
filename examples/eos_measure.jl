@@ -36,7 +36,7 @@ using .StochSPH: box_wavevectors, compute_dt, conformal_eos, constant_cs2_eos, c
                  reset_split_counts!, reset_sscheme_counts!, rng_stream, setting, setup_ic,
                  split_counts, sscheme_counts,
                  state_from_beta, stream_seed, target_state, write_equilibrium_h5
-using .StochSPH: SPLIT, SPLIT_VBAR, SSCHEME, eos_meta     # internals (docs/module_plan.tex)
+using .StochSPH: SPLIT, split_vbar, SSCHEME, eos_meta     # internals (docs/module_plan.tex)
 
 const LBOX = parse(Float64, ARGS[1])
 const HA = parse(Float64, ARGS[2])
@@ -270,7 +270,7 @@ summary = ["tag" => TAG, "renorm" => SCHEME != "tree", "scheme" => SCHEME, "cs2"
            "legendre_iters_per_solve" => lc.iters / max(1, lc.solves),
            "legendre_fails" => lc.fails,
            "legendre_nostate" => lc.nostate, "seconds" => time() - t0,
-           "split_vbar" => SPLIT ? SPLIT_VBAR[] : NaN]
+           "split_vbar" => SPLIT ? split_vbar(eos) : NaN]
 
 mkpath(OUTDIR)
 meta = (L=params.L, h=params.h, a=params.a, ha=HA, N=params.N, S0=S0, s_a=SA, T0=T0,

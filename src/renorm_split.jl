@@ -46,8 +46,8 @@ function split_counts()
     return (solves=t[1], iters=t[2], fails=t[3], nostate=t[4], cold=t[5])
 end
 
-# V̄, the reference volume of Δs_dyn (SPH_RENORM_VBAR; default the mean volume L²/N of the
-# run, set by check_split)
+# V̄, the reference volume of Δs_dyn: SPH_RENORM_VBAR, or 1/s_Λ from the EOS (split_vbar);
+# for an EOS without a scale the mean volume L²/N of the run, set by check_split
 const SPLIT_VBAR = Ref(NaN)
 # read at load (the run record lists every setting); 0: L²/N
 const SPLIT_VBAR_SETTING = setting("SPH_RENORM_VBAR")
@@ -79,10 +79,24 @@ function SplitConsts(eos::ConstantCs2EOS)
     c2 = eos.cs2_val
     n = 1 + 1 / c2
     N = 1 - 2c2
-    if N != 0 && !isfinite(SPLIT_VBAR[])
+    Vbar = split_vbar(eos)
+    if N != 0 && !isfinite(Vbar)
         error("SPH_RENORM=split: V̄ not set (check_split(params), called when SimParams is built); split is the default renormalization (since 2026-11-23): set SPH_RENORM=0 for the tree level")
     end
-    return SplitConsts(c2, n, c2 * eos.T_scale^(-n), N, 2.5 - N, log(SPLIT_VBAR[]))
+    return SplitConsts(c2, n, c2 * eos.T_scale^(-n), N, 2.5 - N, log(Vbar))
+end
+
+# V̄: SPH_RENORM_VBAR if set; otherwise from the EOS, 1/s_Λ (docs/units_plan.tex, "The
+# counterterm off conformal": s_Λ V̄ = 1); for an EOS without a scale (conformal, where V̄
+# does not enter, or the transitional constructor) the run's L²/N (check_split).
+function split_vbar(eos::ConstantCs2EOS)
+    if SPLIT_VBAR_SETTING > 0
+        return SPLIT_VBAR_SETTING
+    elseif isfinite(eos.sΛ)
+        return 1 / eos.sΛ
+    else
+        return SPLIT_VBAR[]
+    end
 end
 
 SplitConsts(eos::AbstractEOS) = error("SPH_RENORM=split: implemented for ConstantCs2EOS only (got $(typeof(eos)))")
