@@ -21,7 +21,7 @@ end
 # inputs
 export setting
 # the fluid
-export SimParams, Particle, AbstractEOS, ConstantCs2EOS, conformal_eos, pressure, cs2, Trel,
+export SimParams, Particle, AbstractEOS, ConstantCs2EOS, conformal_eos, constant_cs2_eos, pressure, cs2, Trel,
        srel, e_of_srel, trel_of_srel, eta_by_s,
        zeta_by_s, default_phys_dim, T_scale_gluon, minimum_image, kernel_W
 # geometry

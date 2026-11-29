@@ -22,7 +22,7 @@
 # src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2,
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, constant_cs2_eos, cs2,
                  default_phys_dim, guards, monitor_summary,
                  particle_volumes!, ParticleRecorder, print_summary, record_state!,
                  Recorder, report, reset_guards!,
@@ -84,7 +84,8 @@ function RunConfig(argv)
     boost = setting("SR_BOOST")
     physics = (srel0=setting("SR_SREL0"), boost=boost, gamma=1 / sqrt(1 - boost^2),
                etas=setting("SR_ETAS"), zetas=setting("SR_ZETAS"),
-               cs2=setting("SR_CS2", 0.0), h=setting("SR_H"))
+               cs2=setting("SR_CS2", 0.0), sigma=setting("SR_EOS_SIGMA"),
+               sLambda=setting("SR_EOS_SLAMBDA"), h=setting("SR_H"))
 
     numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),
                 record_E=setting("SR_RECORD_E") || boost != 0,
@@ -175,6 +176,7 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure=NamedTuple(
                          rec_every=A.rec_every, khmax=NU.khmax,
                          srel0=P.srel0, boost=P.boost, gamma=P.gamma, record_E=NU.record_E,
                          s_a=P.gamma * P.srel0 * st.params.vol,
+                         srel0_over_sLambda=P.srel0 / eos.sΛ,
                          dv=1 / sqrt(P.srel0 * st.params.vol), dt=st.dt, dt_mode="viscous",
                          dt_factor=0.5 * NU.dtfac,
                          nsteps=st.nsteps),
@@ -262,10 +264,13 @@ end
 function one_realization(seed)
     base = joinpath(CFG.output.outdir, "equilibrium_$(A.tag)_r$(seed)")
     chk = base * ".chk"
-    eos = if P.cs2 > 0
-        ConstantCs2EOS(; cs2_val=P.cs2, η_by_s=P.etas, ζ_by_s=P.zetas)
+    d = default_phys_dim()
+    if P.cs2 > 0
+        s_Λ = P.sLambda > 0 ? P.sLambda : P.srel0     # default: the run at its own scale
+        eos = constant_cs2_eos(; d, cs2=P.cs2, σ=P.sigma, s_Λ, η_by_s=P.etas,
+                               ζ_by_s=P.zetas)
     else
-        conformal_eos(default_phys_dim(); η_by_s=P.etas, ζ_by_s=P.zetas)
+        eos = conformal_eos(d; σ=P.sigma, η_by_s=P.etas, ζ_by_s=P.zetas)
     end
 
     if isfile(chk)

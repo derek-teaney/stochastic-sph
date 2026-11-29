@@ -54,6 +54,8 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_ETAS"           => spec(Float64, 0.2, "η/s"),
     "SR_ZETAS"          => spec(Float64, 0.0, "ζ/s"),
     "SR_CS2"            => spec(Float64, nothing, "c_s² of the constant-c_s² EOS (equilibrium.jl: 0, the conformal fluid of d = 2; eos_measure.jl: 0.5)"),
+    "SR_EOS_SIGMA"      => spec(Float64, 1.0, "σ, the entropy constant of the EOS: s = σ T^d (T/Λ)^x (docs/units_plan.tex)"),
+    "SR_EOS_SLAMBDA"    => spec(Float64, 0.0, "s_Λ = σ Λ^d, the scale of a non-conformal EOS as an entropy density (0: s_rel,0, the run at its own scale)"),
     "SR_H"              => spec(Float64, 0.05, "the kernel scale h"),
     "SR_START"          => spec(Symbol, nothing, "the start: cold, hot, hmc (equilibrium.jl: default hmc; stability.jl: hot)"; allowed = (:cold, :hot, :hmc)),
     "SR_HMC_N"          => spec(Int, 200, "the number of hybrid Monte Carlo updates of the hmc start"),

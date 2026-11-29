@@ -13,7 +13,7 @@
 #
 # Environment: SR_OUTDIR, SR_SEED0 (default 1), SR_HMC_DTFAC (default 0.35), SR_HMC_TAUJIT
 # (default 0.5), SR_BURN (fraction discarded, default 1/3), SR_KHMAX (default 3); SR_CS2
-# (the speed of sound squared of ConstantCs2EOS, default 1/2, the conformal fluid in
+# (the speed of sound squared of the constant-cs² EOS, default 1/2, the conformal fluid in
 # d = 2) and SR_V (the velocity of the fluid along x, default 0; docs/legendre_plan.tex,
 # "The campaign").  SPH_RENORM=split, sscheme or 0 (the counters of the solves are reported
 # under legendre_*, the names of the first campaign, and V̄ as split_vbar).
@@ -29,7 +29,7 @@
 # errors.
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, ConstantCs2EOS, cs2,
+using .StochSPH: box_wavevectors, compute_dt, conformal_eos, constant_cs2_eos, cs2,
                  default_phys_dim, energy_pressure,
                  equilibrium_init!, hmc_equilibrate!, HMCTarget, ParticleRecorder, pressure,
                  record!, Recorder,
@@ -57,10 +57,15 @@ const H = 0.05
 const A = H / HA
 const S0 = SA / (sqrt(3) / 2 * A^2)
 
-eos = if CS2 == 0.5
-    conformal_eos(default_phys_dim(); η_by_s=0.2)
+# the EOS: conformal at cs² = 1/2; otherwise at its own scale, s_Λ = S0 unless
+# SR_EOS_SLAMBDA is set (docs/units_plan.tex, "The equation of state in the code")
+const SIGMA = setting("SR_EOS_SIGMA")
+const SLAMBDA = setting("SR_EOS_SLAMBDA")
+if CS2 == 0.5
+    eos = conformal_eos(default_phys_dim(); σ=SIGMA, η_by_s=0.2)
 else
-    ConstantCs2EOS(; cs2_val=CS2, η_by_s=0.2)
+    s_Λ = SLAMBDA > 0 ? SLAMBDA : S0
+    eos = constant_cs2_eos(; d=default_phys_dim(), cs2=CS2, σ=SIGMA, s_Λ, η_by_s=0.2)
 end
 params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L=LBOX,
                              lattice=:hex, seed=stream_seed(SEED, :lattice))

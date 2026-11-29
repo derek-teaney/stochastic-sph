@@ -125,6 +125,7 @@ function setup_ic(h, ha_ratio, eos, S_func, M_func;
     end
 
     params = SimParams(Lx, Ly, h, ha_ratio; lattice, phys_dim, seed)
+    check_eos_dim(eos, params)
     particles = make_hex_particles!(params, 1.0; jitter)
     set_ic!(particles, params; S_func, M_func)
     cl = CellList2D(params.L, params.h, params.N)

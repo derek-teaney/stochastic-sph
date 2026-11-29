@@ -169,16 +169,65 @@ sim_dim(params::SimParams) = 2
 
 abstract type AbstractEOS end
 
-# The equation of state with a constant speed of sound (dimension.tex):
-#   p = cs² e,   T_rel = T_scale e^(cs²/(1+cs²)),   s_rel = (e+p)/T_rel,
-# thermodynamically consistent (ds/de = 1/T, dp/dT = s) and scale invariant
-# (p ∝ T^(1+1/cs²)) for any cs²; conformal only for cs² = 1/d (conformal_eos).
+# The equation of state with a constant speed of sound (dimension.tex; docs/units_plan.tex,
+# "The equation of state in the code"), at the rest-frame temperature T:
+#   p = A T^n,   n = 1 + 1/cs²,   e = p/cs²,   s = dp/dT = σ T^d (T/Λ)^x,   x = 1/cs² − d.
+#
+# Thermodynamically consistent (ds/de = 1/T, dp/dT = s) for any cs²; conformal for cs² = 1/d
+# (x = 0, no scale Λ).
+#
+# The units: s = σ T^d, σ = 1 by default, so ℓ_Q = s^(−1/d) and T are 1 together.
+#
+# Built with conformal_eos and constant_cs2_eos, which take what a person thinks about (d,
+# cs², σ, the scale as an entropy density s_Λ = σ Λ^d) and derive A and T_scale.
 struct ConstantCs2EOS <: AbstractEOS
-    cs2_val::Float64   # sound speed squared
-    T_scale::Float64   # T_rel = T_scale * e^(cs2/(1+cs2)); sets temperature units
-    η_by_s::Float64    # specific shear viscosity η/s (constant)
-    ζ_by_s::Float64    # specific bulk viscosity  ζ/s (constant)
+    d       :: Int        # the physical dimension (0: not given, transitional)
+    cs2_val :: Float64    # the speed of sound squared
+    σ       :: Float64    # the entropy constant, s = σ T^d (T/Λ)^x
+    sΛ      :: Float64    # the scale as an entropy density, σ Λ^d (NaN: conformal)
+    Λ       :: Float64    # the scale, (s_Λ/σ)^(1/d) (NaN: conformal)
+    A       :: Float64    # p = A T^n
+    T_scale :: Float64    # T = T_scale e^(cs²/(1 + cs²)), from A
+    η_by_s  :: Float64    # specific shear viscosity η/s (constant)
+    ζ_by_s  :: Float64    # specific bulk viscosity ζ/s (constant)
 end
+
+# T_scale from A: e = (T/T_scale)^n, so p = cs² T_scale^(−n) T^n and T_scale = (cs²/A)^(1/n).
+function eos_from_A(d, cs2, σ, sΛ, Λ, A, η_by_s, ζ_by_s)
+    n = 1 + 1 / cs2
+    T_scale = (cs2 / A)^(1 / n)
+    return ConstantCs2EOS(d, cs2, σ, sΛ, Λ, A, T_scale, η_by_s, ζ_by_s)
+end
+
+# The conformal fluid in d dimensions: cs² = 1/d, s = σ T^d, no scale.  Production:
+# conformal_eos(2), s = T² (ℓ_Q = T_0 = 1).
+function conformal_eos(d::Integer; σ=1.0, η_by_s=0.0, ζ_by_s=0.0)
+    cs2 = 1.0 / d
+    A = σ / (1 + d)
+    return eos_from_A(d, cs2, σ, NaN, NaN, A, η_by_s, ζ_by_s)
+end
+
+# A fluid of constant cs² in d dimensions at the scale s_Λ (an entropy density, the one at
+# which T = Λ): s = σ T^d (T/Λ)^x.  s_Λ is required: a non-conformal fluid has a scale.
+#
+# A = σ Λ^(−x)/n.  (cs² = 1/d gives the conformal fluid, x = 0, whatever s_Λ.)
+function constant_cs2_eos(; d::Integer, cs2, σ=1.0, s_Λ, η_by_s=0.0, ζ_by_s=0.0)
+    s_Λ > 0 || error("constant_cs2_eos: the scale s_Λ must be positive (got $s_Λ)")
+    n = 1 + 1 / cs2
+    x = 1 / cs2 - d
+    Λ = (s_Λ / σ)^(1 / d)
+    A = σ * Λ^(-x) / n
+    return eos_from_A(d, cs2, σ, s_Λ, Λ, A, η_by_s, ζ_by_s)
+end
+
+# Transitional (until the tests are by fluid, docs/units_plan.tex "The tests"): the old
+# keyword form, cs² and T_scale given; d, σ, s_Λ unknown.
+function ConstantCs2EOS(; cs2_val, T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0)
+    n = 1 + 1 / cs2_val
+    A = cs2_val * T_scale^(-n)
+    return ConstantCs2EOS(0, cs2_val, NaN, NaN, NaN, A, T_scale, η_by_s, ζ_by_s)
+end
+ConstantCs2EOS(cs2_val, T_scale, η_by_s, ζ_by_s) = ConstantCs2EOS(; cs2_val, T_scale, η_by_s, ζ_by_s)
 
 # The physical entropy of a particle: the label at the tree level and with split (whose
 # label is the target's entropy); the target entropy S_t with sscheme, whose label
@@ -186,26 +235,26 @@ end
 entropy_of(pa) = SSCHEME ? pa.St : pa.s
 
 # Gluon-gas Stefan-Boltzmann scale: e = (16π²/30) T⁴  →  T_scale = (30/(16π²))^(1/4)
+# (transitional: conformal_eos(3; σ = 32π²/45) is this fluid)
 const T_scale_gluon = (30.0 / (16π^2))^(1/4)
 
-# Natural-units scale (ℓ_Q = T_0 = 1) for the 2D conformal fluid, cs² = 1/2:
-# s_rel = (3/2) T_rel²/T_scale³, so s_rel(T_rel=1) = 1 ⟹ T_scale = (3/2)^(1/3).
-# (For cs² = 1/3 the analogous value is (4/3)^(1/4).)
+# s = T² for cs² = 1/2 (ℓ_Q = T_0 = 1; transitional: conformal_eos(2) is this fluid)
 const T_scale_2d_lq1 = (3.0 / 2.0)^(1/3)
 
-# Keyword constructor.
-ConstantCs2EOS(; cs2_val, T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0) =
-    ConstantCs2EOS(cs2_val, T_scale, η_by_s, ζ_by_s)
-
-# The conformal fluid in d physical dimensions: cs² = 1/d.
-# The drivers use conformal_eos(params.phys_dim; …).
-conformal_eos(d::Integer; T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0) =
-    ConstantCs2EOS(1.0 / d, T_scale, η_by_s, ζ_by_s)
+# The EOS knows its dimension: it must be the run's (d = 0: the transitional constructor).
+function check_eos_dim(eos::ConstantCs2EOS, params)
+    if eos.d != 0 && eos.d != params.phys_dim
+        error("the equation of state is of d = $(eos.d), the run of phys_dim = $(params.phys_dim)")
+    end
+    return nothing
+end
+check_eos_dim(eos::AbstractEOS, params) = nothing
 
 # The parameters of the equation of state and the physical dimension, for the run record
 # (.h5 attributes).
 eos_meta(params, eos::ConstantCs2EOS) = (phys_dim=params.phys_dim, sim_dim=sim_dim(params),
-                                         cs2=eos.cs2_val, T_scale=eos.T_scale,
+                                         cs2=eos.cs2_val, sigma=eos.σ, s_Lambda=eos.sΛ,
+                                         Lambda=eos.Λ, A=eos.A, T_scale=eos.T_scale,
                                          eta_by_s=eos.η_by_s, zeta_by_s=eos.ζ_by_s)
 
 pressure(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val * e
