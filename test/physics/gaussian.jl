@@ -1,5 +1,6 @@
 # gaussian.jl — the Gaussian blob of examples/gaussian.jl against its reference: e and M_x
-# along x at y = Ly/2 at t_end must be those of test/reference/gaussian.toml (2026-11-28).
+# along x at y = Ly/2 at t_end must be those of test/reference/gaussian.toml (2026-11-28;
+# renewed 2026-11-29 for the units, s = T², its header).
 #
 # The run: examples/gaussian.jl 1.0 2.0 1.0 (L = 1, h/a = 2, t_end = 1, about 1800
 # particles, 71 steps; the defaults otherwise), as a subprocess, figures off.
