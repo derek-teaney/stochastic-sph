@@ -527,7 +527,8 @@ end
 # before deserializing it.
 #
 # 2: RunState with opts and unequal_volumes (2026-11-28)
-const CHECKPOINT_HEADER = "StochSPH checkpoint 2\n"
+# 3: RunState without unequal_volumes (the units, docs/units_plan.tex, 2026-11-28)
+const CHECKPOINT_HEADER = "StochSPH checkpoint 3\n"
 
 function save_checkpoint(path::AbstractString, state)
     tmp = path * ".tmp"
@@ -544,7 +545,7 @@ function load_checkpoint(path::AbstractString)
         header = String(read(io, sizeof(CHECKPOINT_HEADER)))
         if header != CHECKPOINT_HEADER
             error("$path: a checkpoint of the code before the module StochSPH or of an older RunState (docs/module_plan.tex, 2026-11-28) does not resume; " *
-                  "remove it and rerun, or resume with main at fc72da7")
+                  "remove it and rerun, or resume with the checkout that wrote it")
         end
         return deserialize(io)
     end

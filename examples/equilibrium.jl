@@ -256,7 +256,6 @@ function new_run(seed, eos)
             E_cold=cold.E, P_cold=collect(cold.P),
             streams=stream_list(seed, start_streams(CFG.start.start)))
     return RunState(seed, params, ps, cl, rngs, rng; opts,
-                    unequal_volumes=CFG.start.start === :hmc,
                     rec=Recorder(ks; energies=NU.record_E, x0, L=params.L),
                     prec=ParticleRecorder(ps, params; ks, cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start=merge(head, start))

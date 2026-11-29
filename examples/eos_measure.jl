@@ -80,9 +80,9 @@ params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.
 # beta_from_averages: docs/focus_plan.tex Q9.
 const NEXP = 1 + 1 / CS2
 const TGT = target_state(S0, VFLUID, eos)
-# :hot is this script's old seed (1000 SEED + 3), kept so that its runs reproduce; it
-# becomes :hmc_draw with the change of units (docs/units_plan.tex)
-start = equilibrium_init!(ps, params, cl, eos; rng=rng_stream(SEED, :hot),
+# the first draw of the chain: the stream :hmc_draw (until the units, :hot, the script's old
+# seed 1000 SEED + 3; docs/units_plan.tex)
+start = equilibrium_init!(ps, params, cl, eos; rng=rng_stream(SEED, :hmc_draw),
                           β0=target_state(S0, 0.0, eos).β0, β=target_state(S0, 0.0, eos).β)
 const BATH = (β0=TGT.β0, β=TGT.β, T=1 / TGT.β0, v=SVector(VFLUID, 0.0))
 tg = HMCTarget(BATH.β0, BATH.β, params.vol, eos)

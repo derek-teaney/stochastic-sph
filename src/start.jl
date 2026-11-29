@@ -310,7 +310,7 @@ end
 
 # hmc: the draw at the target's β^μ (stream :hmc_draw), then hybrid Monte Carlo
 # (hmc_equilibrate!, hmc.jl; stream :hmc_chain) with the settings
-# hmc = (n, tau, dtfac, taujit); tau = 0 is √3 L (L/c_s at c_s² = 1/3).
+# hmc = (n, tau, dtfac, taujit); tau = 0 is the crossing time L/c_s.
 #
 # For production.
 function hmc_start!(ps, params, cl, eos, tgt; seed, L, hmc, label="")
@@ -319,7 +319,7 @@ function hmc_start!(ps, params, cl, eos, tgt; seed, L, hmc, label="")
 
     tg = HMCTarget(tgt.β0, tgt.β, params.vol, eos)
     dtH = hmc.dtfac * compute_dt(ps, params, eos; mode=:ideal)
-    tauH = hmc.tau > 0 ? hmc.tau : L * sqrt(3)
+    tauH = hmc.tau > 0 ? hmc.tau : L / sqrt(cs2(eos))
     nH = max(1, round(Int, tauH / dtH))
 
     th = time()

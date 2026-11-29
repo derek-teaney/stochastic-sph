@@ -52,7 +52,6 @@ mutable struct RunState
     vmax            :: Vector{Float64}           # the largest particle speed
 
     opts            :: StochOptions              # the stochastic step's options (fixed)
-    unequal_volumes :: Bool                      # the hmc start: KE about V_a M̄
 
     # with SPH_HASTINGS: mean and rms of ln q′/q of the proposals, per record window
     lqs_mean        :: Vector{Float64}
@@ -82,13 +81,13 @@ mutable struct RunState
 end
 #! format: on
 
-function RunState(seed, params, ps, cl, rngs, rng; opts, unequal_volumes, rec, prec,
+function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                   nsteps, dt, H0, V, w, T, Trel, start)
     f() = Float64[]
     dotm = zeros(SVector{2,Float64}, params.N)
     return RunState(seed, params, ps, cl, rngs, rng, dotm, rec, prec,
                     f(), f(), f(), f(), f(), f(), f(), f(), f(),     # Ht … vmax
-                    opts, unequal_volumes,
+                    opts,
                     f(), f(), f(), f(),                              # lqs_mean … lqr_rms
                     zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
                     0, nsteps, dt, H0,
@@ -141,9 +140,9 @@ end
 # refresh: bring the state up to date first (a run without the stochastic or the ideal
 # step, where nothing else has; H needs it).
 #
-# KE: with st.unequal_volumes (the hmc start) the fluctuation about the mean flow V_a M̄
-# of each particle, M̄ the mean momentum density; otherwise about the mean momentum per
-# particle.
+# KE: the fluctuation about the mean flow V_a M̄ that each particle carries, M̄ the mean
+# momentum density (docs/units_plan.tex, "KE/eq with the mean flow of each particle": the
+# volumes spread, so the mean momentum per particle is not the mean flow).
 function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
     (; params, ps, cl, dt, H0, V, w, T, win, lqwin) = st
     N = params.N
@@ -165,13 +164,8 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
 
     # KE: the momentum fluctuations over their equilibrium value
     ke_eq = 2 * (N - 1) * V * w * T
-    if st.unequal_volumes
-        Md = sum(q.m for q in ps) / sum(q.V for q in ps)
-        push!(st.KE, sum((d = q.m - q.V * Md; dot(d, d)) for q in ps) / ke_eq)
-    else
-        mbar = sum(q.m for q in ps) / N
-        push!(st.KE, sum(dot(q.m - mbar, q.m - mbar) for q in ps) / ke_eq)
-    end
+    Md = sum(q.m for q in ps) / sum(q.V for q in ps)
+    push!(st.KE, sum((d = q.m - q.V * Md; dot(d, d)) for q in ps) / ke_eq)
 
     push!(st.sspr, relspread(entropy_of(q) for q in ps))
     push!(st.Vspr, relspread(q.V for q in ps))
