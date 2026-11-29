@@ -64,8 +64,8 @@ const GAMMA_MAX = setting("SPH_GAMMA_MAX")
 # Deterministic hydrodynamics has no fluctuations, so no counterterms: the tree-level
 # Hamiltonian (SPH_RENORM=0), and the stochastic step stops (check_stochastic_dims).
 #
-# A deterministic script sets it before it loads the library:
-#     ENV["SPH_MODE"] = "deterministic"
+# A deterministic script (sound.jl, gaussian.jl) puts SPH_MODE=deterministic in the
+# environment before it loads the library.
 const DETERMINISTIC = setting("SPH_MODE") === :deterministic
 
 # deterministic: SPH_RENORM unset or 0; anything else is a mix nobody intends
