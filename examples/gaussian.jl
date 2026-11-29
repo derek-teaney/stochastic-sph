@@ -2,6 +2,7 @@
 # the nonlinear expansion, with figures.  It replaces testgaussian.jl (examples/legacy).
 #
 # Run:  julia --project examples/gaussian.jl L h/a t_end [tag]
+#   (-h, or too few arguments, prints this header)
 #   L      the box (Lx = L, Ly ≈ L, snapped to the lattice)
 #   h/a    the kernel scale over the lattice spacing (h from SR_H)
 #   t_end  the length of the run
@@ -33,6 +34,17 @@
 get(ENV, "SPH_MODE", "deterministic") == "deterministic" ||
     error("gaussian.jl is deterministic: unset SPH_MODE (it is $(ENV["SPH_MODE"]))")
 ENV["SPH_MODE"] = "deterministic"
+
+const NARGS = 3                          # the required arguments
+
+# -h, --help, or too few arguments: this header, then stop (before the library loads)
+if any(a -> a in ("-h", "--help"), ARGS) || length(ARGS) < NARGS
+    for line in eachline(@__FILE__)
+        startswith(line, "#") || break
+        println(replace(line, r"^# ?" => ""))
+    end
+    exit(any(a -> a in ("-h", "--help"), ARGS) ? 0 : 1)
+end
 
 using Printf, LinearAlgebra, StaticArrays, TOML
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))

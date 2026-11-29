@@ -9,6 +9,7 @@
 # and check the ratios in its record against tolerances.
 #
 # Run:  julia --project examples/sound.jl L h/a nx ny periods [tag]
+#   (-h, or too few arguments, prints this header)
 #   L        the box (Lx = L, Ly ≈ L, snapped to the lattice)
 #   h/a      the kernel scale over the lattice spacing (h from SR_H, or SR_KH)
 #   nx ny    the wave vector k = 2π (nx/Lx, ny/Ly), two integers
@@ -42,6 +43,17 @@
 get(ENV, "SPH_MODE", "deterministic") == "deterministic" ||
     error("sound.jl is deterministic: unset SPH_MODE (it is $(ENV["SPH_MODE"]))")
 ENV["SPH_MODE"] = "deterministic"
+
+const NARGS = 5                          # the required arguments
+
+# -h, --help, or too few arguments: this header, then stop (before the library loads)
+if any(a -> a in ("-h", "--help"), ARGS) || length(ARGS) < NARGS
+    for line in eachline(@__FILE__)
+        startswith(line, "#") || break
+        println(replace(line, r"^# ?" => ""))
+    end
+    exit(any(a -> a in ("-h", "--help"), ARGS) ? 0 : 1)
+end
 
 using Printf, LinearAlgebra, StaticArrays
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
