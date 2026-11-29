@@ -75,6 +75,24 @@ the `.tex`).  Owner: D. Teaney.
     or as its own next commit: the formatter on those files, then by hand the points above
     (comments, idioms, blank lines, long lines).  Check that the code is unchanged
     (astcmp.jl, modulo the formatter) and the tests still pass.
+- **Outputs** (the owner, 2026-11-29; commit cdd7a4b):
+  - a script writes where it is run: the default is `pwd()`, never a path in the source tree.
+  - `SR_OUTDIR` overrides it for what a run writes (data, the run record, checkpoints, saved
+    states): `abspath(setting("SR_OUTDIR", pwd()))`, absolute so the record says where.
+  - analysis scripts: figures through `figpath` (`SR_FIGDIR`), input from `SR_DATADIR`; both
+    default to `pwd()`.
+  - the files of one run share a base name and differ by extension (`.h5`, `.toml`, `.chk`,
+    `_*.png`).  The library takes a path or a base; only the driver picks the directory.
+  - the base name, a guideline: what the file is (the driver, or the format its readers look
+    for, as `hmc_positions.jl` writes `equilibrium_…`), then the tag, then the seed, e.g.
+    `equilibrium_<tag>_r<seed>`.  Existing names stay; the analysis scripts and the data on
+    scratch depend on them.
+  - tests, the regression and the NERSC scripts set the directory explicitly; they never rely
+    on the default.
+  - `docs/figs` holds only figures chosen for the notes, copied in by hand and committed with
+    the `.tex` that uses them.  Older analysis scripts that write there directly
+    (`boost_analysis`, `cl_analysis`, `stochastic_correlators`, `transverse_*`, …) are left as
+    they are for now.
 - **LaTeX notation** (match the existing notes, e.g. `docs/stochastic.tex`, `docs/particle_metrics.tex`):
   - the identity is `\one` with `\usepackage{dsfont}` and `\newcommand{\one}{\mathds{1}}`.  **Never
     `\mathbb 1` / `\mathbb{1}`**: amsfonts has no blackboard-bold digits, so it does not render.
