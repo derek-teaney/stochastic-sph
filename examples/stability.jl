@@ -11,7 +11,7 @@
 # smoothed energy H and the particle energies Σe over time, and the lattice disorder.
 #
 # Environment:
-#   SR_ETAS (η/s, default 0.2), SR_SREL0 (s_rel,0, the rest-frame entropy density,
+#   SR_ETAHAT (η̂, default 0.35; η/s = c_s η̂), SR_SREL0 (s_rel,0, the rest-frame entropy density,
 #   default 1e6),
 #   SR_HFIX=1 (after each stochastic step, rescale all s_a by one factor to restore H),
 #   SR_OUTDIR (output directory), SR_SEED0 (seed offset),
@@ -28,7 +28,8 @@
 #   → docs/figs/stochrep_hamiltonian.png
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, conformal_eos, default_phys_dim, leapfrog_step!, minimum_image,
+using .StochSPH: compute_dt, conformal_eos, default_phys_dim, eta_by_s, leapfrog_step!,
+                 minimum_image,
                  particle_energy, particle_volumes!,
                  rng_stream, rng_streams, setting, setup_fluid, start_run!,
                  stochastic_step!, StochCache, StochOptions,
@@ -59,7 +60,7 @@ const RECSPLIT = length(ARGS) > 6 && ARGS[7] == "split"
 # H = Σ e_a (energystep.tex), the only Hamiltonian (the suffix _energy)
 const ENERGYH = true
 
-const ETAS = setting("SR_ETAS")     # η/s
+const ETAHAT = setting("SR_ETAHAT")     # η̂ (η/s = c_s η̂)
 const SREL0 = setting("SR_SREL0")   # s_rel,0: the rest-frame entropy density (sets s_a; was SR_S0)
 const HFIX = setting("SR_HFIX")     # restore H after each stochastic step
 const OUTD = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "docs", "figs")))
@@ -67,7 +68,7 @@ mkpath(OUTD)
 const SEED0 = setting("SR_SEED0", 0)      # seeds SEED0+1 … SEED0+NREAL
 const START = setting("SR_START", :hot)   # hot | cold (start_run!)
 const SUF = (VOTE === :bonds ? "" : "_$(VOTE)") * (DTF == 1 ? "" : "_dt$(DTF)") *
-            (ETAS == 0.2 ? "" : "_eta$(ETAS)") * (SREL0 == 1e6 ? "" : "_S$(SREL0)") *
+            (ETAHAT == 0.35 ? "" : "_etahat$(ETAHAT)") * (SREL0 == 1e6 ? "" : "_S$(SREL0)") *
             (HFIX ? "_hfix" : "") *
             (START === :hot ? "" : "_$(START)") * (ENERGYH ? "_energy" : "")
 
@@ -118,7 +119,7 @@ function restore_H!(ps, params, cl, eos, Htarget)
 end
 
 function run(kind, seed=1)
-    eos = conformal_eos(default_phys_dim(); η_by_s=ETAS)
+    eos = conformal_eos(default_phys_dim(); ηhat=ETAHAT)
     # the fluid at the target state at rest (src/run.jl, src/measure.jl): the normalization
     # of KE, 2(N−1) V w T, the start
     tgt = target_state(SREL0, 0.0, eos)
@@ -133,7 +134,7 @@ function run(kind, seed=1)
     eq = N * V * w * T
     if seed == 1
         @printf("%-7s h/a=%.1f η/s=%.2f s_a=%.1f  thermal |δv| per component=%.3f\n", kind,
-                HA, ETAS, p.s, sqrt(T / (V * w)))
+                HA, eta_by_s(eos), p.s, sqrt(T / (V * w)))
     end
 
     # SR_START (default hot), at the target state

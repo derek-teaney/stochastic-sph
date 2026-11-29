@@ -51,8 +51,8 @@ const SETTING_SPECS = Dict{String,Any}(
     # the run (examples/: equilibrium.jl and the other drivers)
     "SR_SREL0"          => spec(Float64, 1e6, "s_rel,0, the rest-frame entropy density of the run"),
     "SR_BOOST"          => spec(Float64, 0.0, "the speed v of the fluid along x"),
-    "SR_ETAS"           => spec(Float64, 0.2, "η/s"),
-    "SR_ZETAS"          => spec(Float64, 0.0, "ζ/s"),
+    "SR_ETAHAT"         => spec(Float64, 0.35, "η̂ = ℓ/ℓ_Q, the shear viscosity in units of the entropy spacing; η/s = c_s η̂ (docs/units_plan.tex)"),
+    "SR_ZETAHAT"        => spec(Float64, 0.0, "ζ̂, the bulk viscosity likewise; ζ/s = c_s ζ̂"),
     "SR_CS2"            => spec(Float64, nothing, "c_s² of the constant-c_s² EOS (equilibrium.jl: 0, the conformal fluid of d = 2; eos_measure.jl: 0.5)"),
     "SR_EOS_SIGMA"      => spec(Float64, 1.0, "σ, the entropy constant of the EOS: s = σ T^d (T/Λ)^x (docs/units_plan.tex)"),
     "SR_EOS_SLAMBDA"    => spec(Float64, 0.0, "s_Λ = σ Λ^d, the scale of a non-conformal EOS as an entropy density (0: s_rel,0, the run at its own scale)"),
@@ -155,6 +155,8 @@ end
 # (nersc/README.md, "Retired settings").
 #! format: off
 const RETIRED_SETTINGS = Dict(
+    "SR_ETAS" => "replaced by SR_ETAHAT on 2026-11-28 (docs/units_plan.tex): η̂ = SR_ETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D), reproduces the viscous physics of an old run",
+    "SR_ZETAS" => "replaced by SR_ZETAHAT on 2026-11-28 (docs/units_plan.tex): ζ̂ = SR_ZETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D)",
     "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",
     "SR_S0" => "renamed SR_SREL0 on 2026-11-23: the rest-frame entropy density s_rel,0 of the run (docs/inputs.tex)",
     "SPH_SSCHEME_BETA" => "renamed SPH_SSCHEME_BRHO on 2026-11-26: b_ρ, the exponent of the measure of the labels (β is u^μ/T in the notes; docs/sscheme_plan.tex, P4b)",

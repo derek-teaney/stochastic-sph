@@ -23,7 +23,7 @@
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: box_wavevectors, compute_dt, conformal_eos, constant_cs2_eos, cs2,
-                 default_phys_dim, guards, monitor_summary,
+                 default_phys_dim, eta_by_s, guards, monitor_summary,
                  particle_volumes!, ParticleRecorder, print_summary, record_state!,
                  Recorder, report, reset_guards!,
                  reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams,
@@ -31,7 +31,7 @@ using .StochSPH: box_wavevectors, compute_dt, conformal_eos, constant_cs2_eos, c
                  sscheme_counts, sscheme_faillog, start_run!, start_streams,
                  stochastic_step!, StochOptions, strang_loop!,
                  stream_list, target_state, update_thermodynamics!, write_record,
-                 write_run_h5
+                 write_run_h5, zeta_by_s
 using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
@@ -83,7 +83,7 @@ function RunConfig(argv)
 
     boost = setting("SR_BOOST")
     physics = (srel0=setting("SR_SREL0"), boost=boost, gamma=1 / sqrt(1 - boost^2),
-               etas=setting("SR_ETAS"), zetas=setting("SR_ZETAS"),
+               etahat=setting("SR_ETAHAT"), zetahat=setting("SR_ZETAHAT"),
                cs2=setting("SR_CS2", 0.0), sigma=setting("SR_EOS_SIGMA"),
                sLambda=setting("SR_EOS_SLAMBDA"), h=setting("SR_H"))
 
@@ -142,7 +142,8 @@ function run_meta(st::RunState, n, wall, complete, eos)
     params = st.params
     (L=params.L, h=params.h, a=params.a, ha=A.ha, N=params.N, dt=st.dt, nsteps=st.nsteps,
      nsteps_done=n, complete=complete,
-     etas=P.etas, srel0=P.srel0, V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
+     etahat=P.etahat, etas=eta_by_s(eos), zetahat=P.zetahat, zetas=zeta_by_s(eos),
+     srel0=P.srel0, V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
      phys_dim=params.phys_dim,
      T_scale=eos.T_scale, seed=st.seed,
      acc=st.acc .* (st.nsteps / max(n, 1)), guards=guards(), wall=wall,
@@ -267,10 +268,10 @@ function one_realization(seed)
     d = default_phys_dim()
     if P.cs2 > 0
         s_Λ = P.sLambda > 0 ? P.sLambda : P.srel0     # default: the run at its own scale
-        eos = constant_cs2_eos(; d, cs2=P.cs2, σ=P.sigma, s_Λ, η_by_s=P.etas,
-                               ζ_by_s=P.zetas)
+        eos = constant_cs2_eos(; d, cs2=P.cs2, σ=P.sigma, s_Λ, ηhat=P.etahat,
+                               ζhat=P.zetahat)
     else
-        eos = conformal_eos(d; σ=P.sigma, η_by_s=P.etas, ζ_by_s=P.zetas)
+        eos = conformal_eos(d; σ=P.sigma, ηhat=P.etahat, ζhat=P.zetahat)
     end
 
     if isfile(chk)

@@ -1,6 +1,6 @@
 # collect_runs.jl — gather the run records (<run>.toml, src/runinfo.jl) of a campaign into one
 # spreadsheet, <campaign dir>/runs.csv: one row per run, one column per entry ("sim.h",
-# "outcome.KE_over_eq", ...; a setting appears as its value, "settings.SR_ETAS").
+# "outcome.KE_over_eq", ...; a setting appears as its value, "settings.SR_ETAHAT").
 #   julia --project=nersc nersc/collect_runs.jl $SCRATCH/sph/<campaign> [more dirs…]
 using TOML
 function flatten!(row, d, prefix = "")

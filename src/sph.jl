@@ -188,36 +188,50 @@ struct ConstantCs2EOS <: AbstractEOS
     Λ       :: Float64    # the scale, (s_Λ/σ)^(1/d) (NaN: conformal)
     A       :: Float64    # p = A T^n
     T_scale :: Float64    # T = T_scale e^(cs²/(1 + cs²)), from A
-    η_by_s  :: Float64    # specific shear viscosity η/s (constant)
-    ζ_by_s  :: Float64    # specific bulk viscosity ζ/s (constant)
+    ηhat    :: Float64    # the shear viscosity as η̂ = ℓ/ℓ_Q (η/s = c_s η̂: eta_by_s)
+    ζhat    :: Float64    # the bulk viscosity as ζ̂ (ζ/s = c_s ζ̂: zeta_by_s)
+end
+
+# The viscosities: given as η̂ (the input of a run) or as η/s (a test comparing with a
+# formula in η/s), not both; stored as η̂ = (η/s)/c_s.  Likewise ζ.
+function viscosity_hat(cs2, hat, by_s, name)
+    if hat !== nothing && by_s !== nothing
+        error("give the $name viscosity as $(name)hat or as $(name)_by_s, not both")
+    end
+    by_s === nothing || return by_s / sqrt(cs2)
+    return hat === nothing ? 0.0 : Float64(hat)
 end
 
 # T_scale from A: e = (T/T_scale)^n, so p = cs² T_scale^(−n) T^n and T_scale = (cs²/A)^(1/n).
-function eos_from_A(d, cs2, σ, sΛ, Λ, A, η_by_s, ζ_by_s)
+function eos_from_A(d, cs2, σ, sΛ, Λ, A; ηhat, ζhat, η_by_s, ζ_by_s)
     n = 1 + 1 / cs2
     T_scale = (cs2 / A)^(1 / n)
-    return ConstantCs2EOS(d, cs2, σ, sΛ, Λ, A, T_scale, η_by_s, ζ_by_s)
+    η̂ = viscosity_hat(cs2, ηhat, η_by_s, "η")
+    ζ̂ = viscosity_hat(cs2, ζhat, ζ_by_s, "ζ")
+    return ConstantCs2EOS(d, cs2, σ, sΛ, Λ, A, T_scale, η̂, ζ̂)
 end
 
 # The conformal fluid in d dimensions: cs² = 1/d, s = σ T^d, no scale.  Production:
 # conformal_eos(2), s = T² (ℓ_Q = T_0 = 1).
-function conformal_eos(d::Integer; σ=1.0, η_by_s=0.0, ζ_by_s=0.0)
+function conformal_eos(d::Integer; σ=1.0, ηhat=nothing, ζhat=nothing, η_by_s=nothing,
+                       ζ_by_s=nothing)
     cs2 = 1.0 / d
     A = σ / (1 + d)
-    return eos_from_A(d, cs2, σ, NaN, NaN, A, η_by_s, ζ_by_s)
+    return eos_from_A(d, cs2, σ, NaN, NaN, A; ηhat, ζhat, η_by_s, ζ_by_s)
 end
 
 # A fluid of constant cs² in d dimensions at the scale s_Λ (an entropy density, the one at
 # which T = Λ): s = σ T^d (T/Λ)^x.  s_Λ is required: a non-conformal fluid has a scale.
 #
 # A = σ Λ^(−x)/n.  (cs² = 1/d gives the conformal fluid, x = 0, whatever s_Λ.)
-function constant_cs2_eos(; d::Integer, cs2, σ=1.0, s_Λ, η_by_s=0.0, ζ_by_s=0.0)
+function constant_cs2_eos(; d::Integer, cs2, σ=1.0, s_Λ, ηhat=nothing, ζhat=nothing,
+                          η_by_s=nothing, ζ_by_s=nothing)
     s_Λ > 0 || error("constant_cs2_eos: the scale s_Λ must be positive (got $s_Λ)")
     n = 1 + 1 / cs2
     x = 1 / cs2 - d
     Λ = (s_Λ / σ)^(1 / d)
     A = σ * Λ^(-x) / n
-    return eos_from_A(d, cs2, σ, s_Λ, Λ, A, η_by_s, ζ_by_s)
+    return eos_from_A(d, cs2, σ, s_Λ, Λ, A; ηhat, ζhat, η_by_s, ζ_by_s)
 end
 
 # Transitional (until the tests are by fluid, docs/units_plan.tex "The tests"): the old
@@ -225,7 +239,9 @@ end
 function ConstantCs2EOS(; cs2_val, T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0)
     n = 1 + 1 / cs2_val
     A = cs2_val * T_scale^(-n)
-    return ConstantCs2EOS(0, cs2_val, NaN, NaN, NaN, A, T_scale, η_by_s, ζ_by_s)
+    ηhat = η_by_s / sqrt(cs2_val)
+    ζhat = ζ_by_s / sqrt(cs2_val)
+    return ConstantCs2EOS(0, cs2_val, NaN, NaN, NaN, A, T_scale, ηhat, ζhat)
 end
 ConstantCs2EOS(cs2_val, T_scale, η_by_s, ζ_by_s) = ConstantCs2EOS(; cs2_val, T_scale, η_by_s, ζ_by_s)
 
@@ -255,7 +271,8 @@ check_eos_dim(eos::AbstractEOS, params) = nothing
 eos_meta(params, eos::ConstantCs2EOS) = (phys_dim=params.phys_dim, sim_dim=sim_dim(params),
                                          cs2=eos.cs2_val, sigma=eos.σ, s_Lambda=eos.sΛ,
                                          Lambda=eos.Λ, A=eos.A, T_scale=eos.T_scale,
-                                         eta_by_s=eos.η_by_s, zeta_by_s=eos.ζ_by_s)
+                                         etahat=eos.ηhat, zetahat=eos.ζhat,
+                                         eta_by_s=eta_by_s(eos), zeta_by_s=zeta_by_s(eos))
 
 pressure(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val * e
 
@@ -277,9 +294,11 @@ end
 cs2(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val
 cs2(eos::ConstantCs2EOS) = eos.cs2_val
 
-# Specific transport coefficients
-eta_by_s(eos::ConstantCs2EOS) = eos.η_by_s
-zeta_by_s(eos::ConstantCs2EOS) = eos.ζ_by_s
+# Specific transport coefficients, η/s and ζ/s
+# (the only place the factor c_s enters: the EOS stores η̂, ζ̂; docs/units_plan.tex, "Where the
+# factor c_s enters")
+eta_by_s(eos::ConstantCs2EOS) = sqrt(eos.cs2_val) * eos.ηhat
+zeta_by_s(eos::ConstantCs2EOS) = sqrt(eos.cs2_val) * eos.ζhat
 
 # The bulk viscosity of the stochastic step (dimension.tex, "The bulk viscosity").
 #
