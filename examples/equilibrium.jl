@@ -83,7 +83,7 @@ function RunConfig(argv)
 
     boost = setting("SR_BOOST")
     physics = (srel0=setting("SR_SREL0"), boost=boost, gamma=1 / sqrt(1 - boost^2),
-               etas=setting("SR_ETAS"), zetas=setting("SR_ZETAS"),
+               etas=setting("SR_ETAS", 0.2), zetas=setting("SR_ZETAS"),
                cs2=setting("SR_CS2", 0.0), h=setting("SR_H"))
 
     numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),

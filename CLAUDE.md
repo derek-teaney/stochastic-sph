@@ -63,13 +63,18 @@ the `.tex`).  Owner: D. Teaney.
     several statements, is an `if` block.
   - no dense one-liners that do several things (a merge of a tuple with a ternary between two
     others, statements joined with `;`): named intermediate values, one thing per line.
-  - inside a function, a blank line between logical thoughts (as between paragraphs), with a short
-    comment heading a block when its purpose isn't obvious.  Lines of one thought stay together.
+  - inside a function, a blank line between logical thoughts (as between paragraphs).  A short
+    comment before a block helps when the block is longer or its purpose cryptic; a short, obvious
+    block needs none.  Lines of one thought stay together.
     `docs/style_example_run.jl` is a worked example (src/run.jl after the readability pass).
   - line length, a guideline, not a rule: aim for about 92 columns in code and comments
     (`.JuliaFormatter.toml`, run by hand: `docs/module_plan.tex`, "Formatting and readability").
     Break a line when that makes it easier to follow; keep it long when breaking would make it
     worse (a string literal, a row of a table, a short comment at the end of its line).
+  - after new code, a format and readability pass over the files it touched, before the commit
+    or as its own next commit: the formatter on those files, then by hand the points above
+    (comments, idioms, blank lines, long lines).  Check that the code is unchanged
+    (astcmp.jl, modulo the formatter) and the tests still pass.
 - **LaTeX notation** (match the existing notes, e.g. `docs/stochastic.tex`, `docs/particle_metrics.tex`):
   - the identity is `\one` with `\usepackage{dsfont}` and `\newcommand{\one}{\mathds{1}}`.  **Never
     `\mathbb 1` / `\mathbb{1}`**: amsfonts has no blackboard-bold digits, so it does not render.
