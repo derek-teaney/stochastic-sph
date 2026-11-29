@@ -172,7 +172,9 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             R += c * (r * r')
             Xt += c * ((bv[b] - bv[a]) * r')
         end
-        X = Xt * inv(R)
+        # η = 0 (bulk viscosity only): the residual has no tractions, and its weights,
+        # all ∝ η, give R = 0
+        X = η == 0 ? zero(SMatrix{2,2,Float64}) : Xt * inv(R)
 
         # the residual tractions
         for (k, (b, r, rr)) in enumerate(nb)

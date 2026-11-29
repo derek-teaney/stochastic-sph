@@ -155,7 +155,10 @@ if "C" in SETS
         out = Vector{Any}(undef, length(jobs))
         Threads.@threads :dynamic for i in eachindex(jobs)
             kind, kh = jobs[i]
-            r = wave_run(kind; kh, etas=0.02, periods=SMOKE ? 0.2 : 2.0)
+            # a run of examples/sound.jl (test/physics/lib/waves.jl): 2 periods of the sound
+            # wave, 1 e-folding of the shear wave
+            periods = SMOKE ? 0.2 : (kind === :sound ? 2.0 : 1.0)
+            r = sound_run(kind, kh; etas=0.02, periods)
             out[i] = Dict("set" => "C", "scheme" => string(diss), "kind" => string(kind),
                           "kh" => r.kh,
                           "Gamma_over_hydro" => r.Gamma / r.Gamma_hydro,

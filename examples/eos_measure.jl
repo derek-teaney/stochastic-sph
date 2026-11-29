@@ -9,7 +9,7 @@
 #
 # Writes <outdir>/<tag>.txt (a summary, key = value) and <outdir>/<tag>.h5 (the format of
 # examples/volume_fluctuations.jl: S(k), g(r), the volume series, plus the E and P series),
-# outdir = SR_OUTDIR (default data/eos).
+# outdir = SR_OUTDIR (default: the current directory).
 #
 # Environment: SR_OUTDIR, SR_SEED0 (default 1), SR_HMC_DTFAC (default 0.35), SR_HMC_TAUJIT
 # (default 0.5), SR_BURN (fraction discarded, default 1/3), SR_KHMAX (default 3); SR_CS2
@@ -47,7 +47,7 @@ const DTFAC = setting("SR_HMC_DTFAC", 0.35)
 const TAUJIT = setting("SR_HMC_TAUJIT", 0.5)
 const BURN = setting("SR_BURN")
 const KHMAX = setting("SR_KHMAX", 3.0)
-const OUTDIR = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "data", "eos")))
+const OUTDIR = abspath(setting("SR_OUTDIR", pwd()))      # default: the current directory
 const SCHEME = SSCHEME ? "sscheme" : SPLIT ? "split" : "tree"
 const CS2 = setting("SR_CS2", 0.5)
 const VFLUID = setting("SR_V")

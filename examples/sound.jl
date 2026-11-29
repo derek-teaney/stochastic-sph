@@ -1,0 +1,381 @@
+# sound.jl — a plane wave in deterministic hydrodynamics, with figures, against linearized
+# hydrodynamics: the damped sound wave (default) or the shear wave.
+#
+# It shows and checks the ideal step (the speed of sound, any constant c_s²) and the
+# viscous step (the damping by η and ζ), in physical dimension d = 2 or 3 (the simulation
+# is 2D).  It replaces testsound.jl and testsound_viscous.jl (examples/legacy).
+#
+# It is also the physics tests' wave: test/physics/*.jl run it (SR_PLOT=0) at several kh
+# and check the ratios in its record against tolerances.
+#
+# Run:  julia --project examples/sound.jl L h/a nx ny periods [tag]
+#   (-h, or too few arguments, prints this header)
+#   L        the box (Lx = L, Ly ≈ L, snapped to the lattice)
+#   h/a      the kernel scale over the lattice spacing (h from SR_H, or SR_KH)
+#   nx ny    the wave vector k = 2π (nx/Lx, ny/Ly), two integers
+#   periods  the length of the run: periods of the sound wave, e-foldings of the shear wave
+#   tag      the name of the outputs (default <wave>_<nx><ny>_d<d>)
+#
+# Outputs, in SR_OUTDIR (default: the current directory):
+#   <tag>.toml                the run record: inputs, ω_R and Γ measured and from
+#                             hydrodynamics, the conservation of H
+#   <tag>_ic.png              the particles at the start, colored by M_x and M_y
+#   <tag>_evolution.png       M·e along x at y = L/2 at several times, with hydrodynamics
+#   <tag>_decay.png           |c(t)|/|c(0)| of the Fourier mode against e^{−Γt}
+#   <tag>_final.png           M·e along x at the end, with hydrodynamics
+#   <tag>_final_particles.png the particles at the end
+# The figures need PyPlot (the full project); SR_PLOT=0 turns them off.
+#
+# The inputs (src/settings.jl, `julia src/settings.jl --list`):
+#   SR_WAVE      sound (default) or shear
+#   SR_WAVE_AMP  the amplitude ε: δs/s (sound) or the speed (shear) (default 1e-3)
+#   SR_H         the kernel scale h (default 0.05)
+#   SR_KH        kh instead: h = kh/k (default 0: h from SR_H)
+#   SR_ETAS      η/s (default 0.02), SR_ZETAS ζ/s (default 0)
+#   SR_CS2       c_s² (default 0: the conformal fluid of dimension d, 1/d)
+#   SR_PHYS_DIM  d = 2 (default) or 3
+#   SR_OUTDIR, SR_PLOT
+#
+# The fluid is at rest at T_rel = 1, so the sound wave damps at Γ_s k²/2 with
+# Γ_s = 2(1 − 1/d) η/s + ζ/s.
+#
+# Deterministic mode (SPH_MODE=deterministic): the tree-level Hamiltonian.
+get(ENV, "SPH_MODE", "deterministic") == "deterministic" ||
+    error("sound.jl is deterministic: unset SPH_MODE (it is $(ENV["SPH_MODE"]))")
+ENV["SPH_MODE"] = "deterministic"
+
+const NARGS = 5                          # the required arguments
+
+# -h, --help, or too few arguments: this header, then stop (before the library loads)
+if any(a -> a in ("-h", "--help"), ARGS) || length(ARGS) < NARGS
+    for line in eachline(@__FILE__)
+        startswith(line, "#") || break
+        println(replace(line, r"^# ?" => ""))
+    end
+    exit(any(a -> a in ("-h", "--help"), ARGS) ? 0 : 1)
+end
+
+using Printf, LinearAlgebra, StaticArrays
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH
+
+# ── The plane wave ──────────────────────────────────────────────────────────
+# The fluid: at rest at T_rel = T0 = 1, on the hexagonal lattice in a periodic box, with
+# one plane wave of wave vector k = 2π (nx/Lx, ny/Ly).
+#
+# Linearized hydrodynamics in d physical dimensions (phys_dim; the simulation is 2D):
+#   sound   ω = ω_R − iΓ,   ω_R = √(c_s²k² − Γ²),   Γ = Γ_s k²/2,
+#           Γ_s = (2(1 − 1/d) η/s + ζ/s) / T0
+#   shear   ω_R = 0,   Γ = (η/s) k² / T0
+#
+# The sound wave starts as the exact damped eigenmode, so that its Fourier mode is one
+# exponential.
+#
+# The measurement: the Fourier mode of the particle momenta along e,
+#   c(t) = Σ_a (m_a·e) e^{−i k·x_a},   e = k̂ (sound) or k̂⊥ (shear),
+# recorded every step and fitted to c₀ e^{−iω_R t − Γt}: ω_R from the slope of its
+# unwrapped phase, Γ from the slope of log|c|.
+
+# Linearized hydrodynamics: ω_R, Γ and Γ_s of the wave.
+#
+# The sound wave must propagate: Γ < c_s k.
+function wave_hydro(kind::Symbol, k, cs2, etas, zetas, d, T0)
+    if kind === :sound
+        Γs = (2 * (d - 1) / d * etas + zetas) / T0
+        Γ = Γs * k^2 / 2
+        if Γ >= sqrt(cs2) * k
+            error("sound wave overdamped: Γ = Γ_s k²/2 = $Γ ≥ c_s k = $(sqrt(cs2) * k); " *
+                  "lower η/s, ζ/s or k")
+        end
+        return (omega=sqrt(cs2 * k^2 - Γ^2), Gamma=Γ, Gamma_s=Γs)
+    elseif kind === :shear
+        return (omega=0.0, Gamma=etas * k^2 / T0, Gamma_s=NaN)
+    else
+        error("wave_hydro: kind = :$kind; the waves are :sound and :shear")
+    end
+end
+
+# The background entropy density at T_rel = T0 for the constant-c_s² EOS:
+# T ∝ s^{c_s²}, so s0 = s1 (T0/T1)^{1/c_s²} with T1 the temperature at s1 = 1.
+function wave_background(eos::ConstantCs2EOS, T0)
+    cs2v = cs2(eos)
+    s0 = (T0 / trel_of_srel(eos, 1.0))^(1 / cs2v)
+    return s0
+end
+
+# The fluid with its wave.
+#
+# The background is at T_rel = T0.
+#
+# h is given, or kh (then h = kh/k at the box's k; the kh reached is in the result).
+# cs2 = 0 is the conformal fluid of dimension d, c_s² = 1/d.  eps is the amplitude:
+# δs/s for the sound wave, the speed for the shear wave.
+function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny=1,
+                    cs2=0.0, etas=0.0, zetas=0.0, d=2, eps=1e-3, T0=1.0)
+    cs2v = cs2 > 0 ? cs2 : 1 / d
+    eos = ConstantCs2EOS(cs2v, 1.0, etas, zetas)
+
+    s0 = wave_background(eos, T0)
+    w0 = T0 * s0                            # e + p at rest
+
+    # h from kh, at the nominal box (the lattice snaps Ly a little)
+    if h === nothing
+        kh === nothing && error("wave_setup: give h or kh")
+        h = kh / (2π * sqrt(nx^2 + ny^2) / L)
+    end
+
+    # the box of the run, then the wave vector
+    p0 = redirect_stdout(() -> SimParams(L, L, h, ha; phys_dim=d), devnull)
+    kv = SVector(2π * nx / p0.L[1], 2π * ny / p0.L[2])
+    k = norm(kv)
+    k̂ = kv / k
+    k̂⊥ = SVector(-k̂[2], k̂[1])
+    hyd = wave_hydro(kind, k, cs2v, etas, zetas, d, T0)
+
+    # the initial condition: the damped eigenmode (sound) or a transverse flow (shear)
+    A = eps * w0
+    phase(x, y) = dot(kv, SVector(x, y))
+    if kind === :sound
+        S = (x, y) -> s0 * (1 + eps * cos(phase(x, y)))
+        M = (x, y) -> A * ((hyd.omega / k) * cos(phase(x, y)) +
+                           (hyd.Gamma / k) * sin(phase(x, y))) * k̂
+        e = k̂
+    else
+        S = (x, y) -> s0
+        M = (x, y) -> A * cos(phase(x, y)) * k̂⊥
+        e = k̂⊥
+    end
+
+    params, ps, cl, eos = setup_ic(h, ha, eos, S, M; L, phys_dim=d)
+    return (; kind, params, ps, cl, eos, kv, k, e, hyd, T0, s0, w0, A, eps, cs2=cs2v,
+            etas, zetas, d, nx, ny)
+end
+
+# the Fourier mode of the momenta along e
+wave_mode(ps, kv, e) = sum(dot(p.m, e) * cis(-dot(kv, p.x)) for p in ps)
+
+# Evolve the wave with the deterministic step (generic_step!: viscous half steps around the
+# leapfrog) to t_end, recording c(t) every step.
+#
+# t_end: `periods` periods of the sound wave, or `periods` e-foldings of the shear wave.
+#
+# each(step, t), if given, is called after every step (the table and the figures).
+function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
+    (; params, ps, cl, eos, kv, e, hyd) = w
+    t_end = w.kind === :sound ? periods * 2π / hyd.omega : periods / hyd.Gamma
+    isfinite(t_end) || error("wave_evolve!: the shear wave needs η/s > 0")
+
+    dt = compute_dt(ps, params, eos; mode=:viscous, CFL)
+    n = ceil(Int, t_end / dt)
+    dt = t_end / n
+
+    t = zeros(n + 1)
+    c = zeros(ComplexF64, n + 1)
+    c[1] = wave_mode(ps, kv, e)
+    H0 = sum(p.H for p in ps)
+    S0 = sum(entropy_of(p) for p in ps)
+
+    dotm = zeros(SVector{2,Float64}, params.N)
+    for i in 1:n
+        generic_step!(ps, params, cl, dt, eos, dotm)
+        t[i+1] = i * dt
+        c[i+1] = wave_mode(ps, kv, e)
+        each === nothing || each(i, t[i+1])
+    end
+
+    H1 = sum(p.H for p in ps)
+    S1 = sum(entropy_of(p) for p in ps)
+    return (; t, c, dt, steps=n, t_end, dH=(H1 - H0) / abs(H0), dS=(S1 - S0) / S0)
+end
+
+# ω_R and Γ from c(t): least-squares slopes of the unwrapped phase and of log|c|
+function wave_fit(t, c)
+    φ = angle.(c)
+    for i in 2:length(φ)
+        φ[i] = φ[i-1] + rem2pi(φ[i] - φ[i-1], RoundNearest)
+    end
+
+    X = hcat(ones(length(t)), t)
+    Γ = -(X \ log.(abs.(c)))[2]
+    ω = -(X \ φ)[2]
+    return (omega=ω, Gamma=Γ)
+end
+
+# ── The inputs ───────────────────────────────────────────────────────────────
+function read_inputs(argv)
+    if length(argv) < 5
+        error("usage: julia --project examples/sound.jl L h/a nx ny periods [tag]")
+    end
+
+    wave = setting("SR_WAVE")
+    d = setting("SR_PHYS_DIM")
+    args = (L=parse(Float64, argv[1]), ha=parse(Float64, argv[2]),
+            nx=parse(Int, argv[3]), ny=parse(Int, argv[4]),
+            periods=parse(Float64, argv[5]), argv=collect(argv))
+    tag = length(argv) > 5 ? argv[6] : "$(wave)_$(args.nx)$(args.ny)_d$(d)"
+
+    physics = (wave=wave, d=d, etas=setting("SR_ETAS", 0.02), zetas=setting("SR_ZETAS"),
+               cs2=setting("SR_CS2", 0.0), h=setting("SR_H"), kh=setting("SR_KH"),
+               eps=setting("SR_WAVE_AMP"))
+    output = (outdir=setting("SR_OUTDIR", pwd()), plot=setting("SR_PLOT"), tag=tag)
+    return (; args, physics, output)
+end
+
+const CFG = read_inputs(ARGS)
+for g in (:args, :physics, :output)
+    t = getfield(CFG, g)
+    items = ["$k = $v" for (k, v) in pairs(t) if k !== :argv]
+    println(rpad("config $g:", 18), join(items, ", "))
+end
+
+# PyPlot first, so that a missing PyPlot stops the run before it starts
+CFG.output.plot && include(joinpath(@__DIR__, "plotsetup.jl"))
+
+# ── The fluid and its wave ───────────────────────────────────────────────────
+const A = CFG.args
+const P = CFG.physics
+w = wave_setup(P.wave; L=A.L, ha=A.ha, nx=A.nx, ny=A.ny, cs2=P.cs2, etas=P.etas,
+               zetas=P.zetas, d=P.d, eps=P.eps,
+               h=(P.kh > 0 ? nothing : P.h), kh=(P.kh > 0 ? P.kh : nothing))
+hyd = w.hyd
+mkpath(CFG.output.outdir)
+base = joinpath(CFG.output.outdir, CFG.output.tag)
+
+@printf("k = 2π(%d/Lx, %d/Ly) = (%.4g, %.4g), |k| = %.4g, kh = %.3g\n", A.nx, A.ny,
+        w.kv[1], w.kv[2], w.k, w.k * w.params.h)
+@printf("c_s² = %.4g  η/s = %.4g  ζ/s = %.4g  d = %d\n", w.cs2, w.etas, w.zetas, w.d)
+if P.wave === :sound
+    @printf("hydrodynamics: ω_R = %.6g  Γ = %.6g  (Γ/ω_R = %.3g)\n", hyd.omega, hyd.Gamma,
+            hyd.Gamma / hyd.omega)
+else
+    @printf("hydrodynamics: Γ = %.6g\n", hyd.Gamma)
+end
+
+# the analytic momentum density along e (sound: the damped eigenmode; shear: its decay)
+function analytic_Me(x, y, t)
+    φ = dot(w.kv, SVector(x, y)) - hyd.omega * t
+    decay = exp(-hyd.Gamma * t)
+    if P.wave === :sound
+        return w.A * ((hyd.omega / w.k) * cos(φ) + (hyd.Gamma / w.k) * sin(φ)) * decay
+    else
+        return w.A * cos(φ) * decay
+    end
+end
+
+# M·e along x at y = L/2: the SPH kernel average and hydrodynamics
+const YSLICE = w.params.L[2] / 2
+function slice(t)
+    xs, fs = plot_slice(w.ps, w.params, w.cl; field=p -> dot(p.M, w.e), dim=:x)
+    return (; t, xs, fs, hydro=[analytic_Me(x, YSLICE, t) for x in xs])
+end
+
+# the particles colored by M_x and M_y
+function particles_figure(title, file)
+    fig, (ax1, ax2) = subplots(1, 2; figsize=(11, 4.5))
+    fig.suptitle(title)
+    plot_particles(w.ps, w.params; field=p -> p.M[1], clabel="M_x", title="M_x", ax=ax1)
+    plot_particles(w.ps, w.params; field=p -> p.M[2], clabel="M_y", title="M_y", ax=ax2)
+    tight_layout()
+    savefig(file; dpi=150)
+end
+
+title = @sprintf("%s  k=2π(%d,%d)  d=%d  c_s²=%.3g  η/s=%.3g  ζ/s=%.3g  kh=%.2f", P.wave,
+                 A.nx, A.ny, w.d, w.cs2, w.etas, w.zetas, w.k * w.params.h)
+CFG.output.plot && particles_figure("start: " * title, base * "_ic.png")
+
+# ── The run ──────────────────────────────────────────────────────────────────
+# the unit of time: the period (sound) or the e-folding time (shear)
+tunit = P.wave === :sound ? 2π / hyd.omega : 1 / hyd.Gamma
+tname = P.wave === :sound ? "t/period" : "t·Γ"
+
+# the table about every 10% of the run, a slice for the figures about every 12%
+nominal = ceil(Int, A.periods * tunit / compute_dt(w.ps, w.params, w.eos; mode=:viscous))
+every_row = max(1, nominal ÷ 10)
+every_slice = max(1, nominal ÷ 8)
+slices = CFG.output.plot ? [slice(0.0)] : []
+
+c0 = abs(wave_mode(w.ps, w.kv, w.e))
+H0 = sum(p.H for p in w.ps)
+@printf("  %8s  %10s  %10s  %10s  %12s\n", "step", tname, "|c|/|c₀|", "e^{−Γt}", "ΔH/H₀")
+function each_step(step, t)
+    if step % every_row == 0
+        c = abs(wave_mode(w.ps, w.kv, w.e))
+        H = sum(p.H for p in w.ps)
+        @printf("  %8d  %10.4f  %10.6f  %10.6f  %+12.3e\n", step, t / tunit, c / c0,
+                exp(-hyd.Gamma * t), (H - H0) / abs(H0))
+    end
+    if CFG.output.plot && step % every_slice == 0
+        push!(slices, slice(t))
+    end
+end
+
+wall0 = time()
+ev = wave_evolve!(w; periods=A.periods, each=each_step)
+wall = time() - wall0
+fit = wave_fit(ev.t, ev.c)
+
+# ── The comparison ───────────────────────────────────────────────────────────
+ωr = hyd.omega > 0 ? fit.omega / hyd.omega : NaN
+Γr = hyd.Gamma > 0 ? fit.Gamma / hyd.Gamma : NaN
+println()
+@printf("measured:      ω_R = %.6g  Γ = %.6g\n", fit.omega, fit.Gamma)
+@printf("hydrodynamics: ω_R = %.6g  Γ = %.6g\n", hyd.omega, hyd.Gamma)
+@printf("ratio:         ω_R/ω_hyd = %.5f  Γ/Γ_hyd = %.5f\n", ωr, Γr)
+@printf("conservation:  ΔH/H = %+.2e  ΔS/S = %+.2e (the entropy produced)\n", ev.dH, ev.dS)
+@printf("%d steps, dt = %.4g, %.1f s\n", ev.steps, ev.dt, wall)
+
+# ── The record ───────────────────────────────────────────────────────────────
+write_record(base;
+             run=(driver="sound.jl", tag=CFG.output.tag, args=A.argv),
+             config=(args=A, physics=P, output=CFG.output),
+             params=w.params, eos=w.eos,
+             driver=(k=collect(w.kv), kh=w.k * w.params.h, N=w.params.N, T0=w.T0, s0=w.s0, eps=w.eps,
+                     t_end=ev.t_end, dt=ev.dt, steps=ev.steps),
+             outcome=(omega=fit.omega, omega_hydro=hyd.omega, Gamma=fit.Gamma,
+                      Gamma_hydro=hyd.Gamma, omega_ratio=ωr, Gamma_ratio=Γr, dH=ev.dH,
+                      dS=ev.dS, wall_s=wall))
+println("wrote $base.toml")
+
+# ── The figures ──────────────────────────────────────────────────────────────
+if CFG.output.plot
+    # the evolution: SPH (colors, early to late) and hydrodynamics (dotted)
+    _, ax = subplots(1, 1; figsize=(9, 5))
+    cmap = get_cmap("plasma")
+    for (i, s) in enumerate(slices)
+        color = cmap(0.05 + 0.85 * (i - 1) / max(length(slices) - 1, 1))
+        ax.plot(s.xs, s.fs; color=color, label=@sprintf("%s = %.2f", tname, s.t / tunit))
+        ax.plot(s.xs, s.hydro, "k:"; linewidth=0.7)
+    end
+    ax.set_xlabel("x")
+    ax.set_ylabel("M·e at y = L/2")
+    ax.set_title(title)
+    ax.legend(; fontsize=7, ncol=2)
+    tight_layout()
+    savefig(base * "_evolution.png"; dpi=150)
+
+    # the decay of the Fourier mode
+    _, ax = subplots(1, 1; figsize=(7, 4.5))
+    ax.semilogy(ev.t ./ tunit, abs.(ev.c) ./ abs(ev.c[1]); label="SPH")
+    ax.semilogy(ev.t ./ tunit, exp.(-hyd.Gamma .* ev.t), "k--"; label="hydrodynamics")
+    ax.set_xlabel(tname)
+    ax.set_ylabel("|c(t)| / |c(0)|")
+    ax.set_title(title)
+    ax.legend()
+    tight_layout()
+    savefig(base * "_decay.png"; dpi=150)
+
+    # the end
+    s = slice(ev.t_end)
+    _, ax = subplots(1, 1; figsize=(7, 4.5))
+    ax.plot(s.xs, s.fs; label="SPH")
+    ax.plot(s.xs, s.hydro, "--"; label="hydrodynamics")
+    ax.set_xlabel("x")
+    ax.set_ylabel("M·e at y = L/2")
+    ax.set_title(@sprintf("end, %s = %.2f: %s", tname, ev.t_end / tunit, title))
+    ax.legend()
+    tight_layout()
+    savefig(base * "_final.png"; dpi=150)
+
+    particles_figure("end: " * title, base * "_final_particles.png")
+    println("wrote the figures $(base)_{ic,evolution,decay,final,final_particles}.png")
+end

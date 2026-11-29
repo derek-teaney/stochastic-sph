@@ -1,83 +1,50 @@
-# waves.jl — the plane-wave harness of the physics tests (test/physics/*.jl).
+# waves.jl — the physics tests' plane waves (test/physics/*.jl): run examples/sound.jl,
+# read its record, report, check.
 #
-# A conformal fluid at rest (entropy density s0, hexagonal lattice, periodic box Lx = L, Ly
-# from the lattice) with one plane wave of wave vector k = 2π (nx/Lx, ny/Ly) (periodic in
-# both directions).
-#
-# The full deterministic step (generic_step!: viscous half steps around the leapfrog)
-# evolves it, and the Fourier mode of the particle momenta along e,
-#     c(t) = Σ_a (m_a·e) e^{−i k·x_a},   e = k̂ (sound) or k̂⊥ (shear),
-# is recorded every step and fitted to c(t) = c₀ e^{−iωt − Γt}: ω from the slope of its
-# phase, Γ from the slope of log|c|.
-#
-# These are compared with linearized hydrodynamics (physical dimension d = phys_dim of the
-# run, = 2 by default since dimfix; cs² = 1/d by default):
-#     sound   ω = √(c_s²k² − (Γ_s k²/2)²),   Γ = Γ_s k²/2,   Γ_s = (2(1 − 1/d) η/s + ζ/s)/T_rel
-#     shear   ω = 0,                          Γ = (η/s) k²/T_rel
-#
-# The sound wave starts as the exact damped eigenmode (testsound_viscous.jl), so c(t) is one
-# exponential; h is set from the requested kh, with h/a fixed.
-using TOML
-using Printf, LinearAlgebra, StaticArrays
+# The example is the test: each wave is a run of examples/sound.jl (a subprocess, figures
+# off, in a scratch directory), and the test checks ω_R and Γ in its run record against
+# linearized hydrodynamics (as testcheckpoint.jl does with examples/equilibrium.jl).
+using TOML, Printf
 
-function wave_run(kind::Symbol; kh, ha=3.0, etas=0.0, L=1.0, nx=1, ny=1, s0=2.0,
-                  A=0.01, cs2=1 / default_phys_dim(), periods=2.0, CFL=0.2)
-    eos = ConstantCs2EOS(cs2, 1.0, etas, 0.0)
-    quiet(f) = redirect_stdout(f, devnull)
-    # box and background at a provisional h (Ly/L depends only on h/a)
-    p0, bg, _, _ = quiet(() -> setup_ic(0.05, ha, eos, (x, y) -> s0,
-                                        (x, y) -> SVector(0.0, 0.0); L))
-    Trel = bg[1].T * bg[1].γ
-    cs = sqrt(cs2)
-    d = p0.phys_dim
-    Ly = L * p0.L[2] / p0.L[1]
-    kv = SVector(2π * nx / L, 2π * ny / Ly)
-    k = norm(kv)
-    h = kh / k
-    kh_ = kv / k
-    kp = SVector(-kh_[2], kh_[1])
-    if kind === :sound
-        Γs = (2 * (d - 1) / d * etas) / Trel
-        Γ = Γs * k^2 / 2
-        ω = sqrt(max(cs2 * k^2 - Γ^2, 0.0))
-        S = (x, y) -> s0 + (A / Trel) * cos(dot(kv, SVector(x, y)))
-        M = (x, y) -> A *
-                      ((ω / k) * cos(dot(kv, SVector(x, y))) +
-                       (Γ / k) * sin(dot(kv, SVector(x, y)))) * kh_
-        e = kh_
-        tend = periods * 2π / ω
-    else
-        Γ = etas * k^2 / Trel
-        ω = 0.0
-        S = (x, y) -> s0
-        M = (x, y) -> A * cos(dot(kv, SVector(x, y))) * kp
-        e = kp
-        tend = 1 / Γ                        # one e-folding
+const SOUND = joinpath(@__DIR__, "..", "..", "..", "examples", "sound.jl")
+const JULIA = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -t 2`
+
+# One run of examples/sound.jl at kh; returns its outcome.
+#
+# periods: 2 periods of the sound wave, 1 e-folding of the shear wave (the default).
+# etas, zetas, cs2 (0: conformal, 1/d), d: the fluid (SR_ETAS, SR_ZETAS, SR_CS2,
+# SR_PHYS_DIM).
+function sound_run(kind::Symbol, kh; L=1.0, ha=3.0, nx=1, ny=1,
+                   periods=(kind === :sound ? 2.0 : 1.0), etas=0.0, zetas=0.0, cs2=0.0,
+                   d=2, dir=mktempdir())
+    tag = "$(kind)_kh$(kh)"
+    args = [string(L), string(ha), string(nx), string(ny), string(periods), tag]
+    env = ["SR_WAVE" => string(kind), "SR_KH" => string(kh), "SR_ETAS" => string(etas),
+           "SR_ZETAS" => string(zetas), "SR_CS2" => string(cs2),
+           "SR_PHYS_DIM" => string(d), "SR_PLOT" => "0", "SR_OUTDIR" => dir]
+    log = joinpath(dir, tag * ".log")
+
+    ok = success(pipeline(addenv(`$JULIA $SOUND $args`, env...); stdout=log, stderr=log))
+    if !ok
+        println(read(log, String))
+        error("examples/sound.jl failed ($kind, kh = $kh); its output is above")
     end
-    params, ps, cl, eos = quiet(() -> setup_ic(h, ha, eos, S, M; L))
-    dt = compute_dt(ps, params, eos; mode=:viscous, CFL)
-    n = ceil(Int, tend / dt)
-    dt = tend / n
-    mode() = sum(dot(p.m, e) * cis(-dot(kv, p.x)) for p in ps)
-    t = zeros(n + 1)
-    c = zeros(ComplexF64, n + 1)
-    c[1] = mode()
-    dotm = zeros(SVector{2,Float64}, params.N)
-    for i in 1:n
-        generic_step!(ps, params, cl, dt, eos, dotm)
-        t[i+1] = i * dt
-        c[i+1] = mode()
+
+    rec = TOML.parsefile(joinpath(dir, tag * ".toml"))
+    out = rec["outcome"]
+    drv = rec["driver"]
+    return (kind=kind, kh=drv["kh"], N=drv["N"], steps=drv["steps"], omega=out["omega"],
+            omega_hydro=out["omega_hydro"], Gamma=out["Gamma"],
+            Gamma_hydro=out["Gamma_hydro"], dH=out["dH"])
+end
+
+# the runs at several kh, in parallel
+function sound_runs(kind::Symbol, khs; kw...)
+    rs = Vector{Any}(undef, length(khs))
+    @sync for (i, kh) in enumerate(khs)
+        @async rs[i] = sound_run(kind, kh; kw...)
     end
-    # least-squares slopes of log|c| and of the unwrapped phase
-    φ = angle.(c)
-    for i in 2:length(φ)
-        φ[i] = φ[i-1] + rem2pi(φ[i] - φ[i-1], RoundNearest)
-    end
-    X = hcat(ones(length(t)), t)
-    Γfit = -(X \ log.(abs.(c)))[2]
-    ωfit = -(X \ φ)[2]
-    return (kind=kind, kh=k * h, h=h, ha=ha, N=params.N, etas=etas, k=k, dt=dt, steps=n,
-            omega=ωfit, omega_hydro=ω, Gamma=Γfit, Gamma_hydro=Γ, t_end=tend)
+    return rs
 end
 
 # print a table, write it to $SR_TESTOUT/<name>.toml if set, return the results
@@ -86,20 +53,20 @@ function wave_report(name, rs)
     @printf("  %6s %7s %6s %9s %9s %10s %10s\n", "kh", "N", "steps", "ω/ω_hyd", "Γ/Γ_hyd",
             "ω", "Γ")
     for r in rs
-        @printf("  %6.3f %7d %6d %9.5f %9.5f %10.5g %10.5g\n", r.kh, r.N, r.steps,
-                r.omega_hydro > 0 ? r.omega / r.omega_hydro : NaN,
-                r.Gamma_hydro > 0 ? r.Gamma / r.Gamma_hydro : NaN,
+        ωr = r.omega_hydro > 0 ? r.omega / r.omega_hydro : NaN
+        Γr = r.Gamma_hydro > 0 ? r.Gamma / r.Gamma_hydro : NaN
+        @printf("  %6.3f %7d %6d %9.5f %9.5f %10.5g %10.5g\n", r.kh, r.N, r.steps, ωr, Γr,
                 r.omega, r.Gamma)
     end
+
     out = get(ENV, "SR_TESTOUT", "")
     if !isempty(out)
         mkpath(out)
-        open(joinpath(out, name * ".toml"), "w") do io
-            runs = [Dict(string(k) => (v isa Symbol ? string(v) : v) for (k, v) in pairs(r))
-                    for r in rs]
-            TOML.print(io, Dict("run" => runs))
-        end
+        runs = [Dict(string(k) => (v isa Symbol ? string(v) : v) for (k, v) in pairs(r))
+                for r in rs]
+        open(io -> TOML.print(io, Dict("run" => runs)), joinpath(out, name * ".toml"), "w")
     end
+
     return rs
 end
 

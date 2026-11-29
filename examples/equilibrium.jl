@@ -12,7 +12,7 @@
 # Run:  julia -t auto --project examples/equilibrium.jl L h/a t_end nreal [rec_every] [tag]
 #   → <SR_OUTDIR>/equilibrium_<tag>_r<seed>.h5 (write_equilibrium_h5, src/measure.jl;
 #     read_equilibrium loads it) and the run record equilibrium_<tag>_r<seed>.toml
-#     (src/runinfo.jl).
+#     (src/runinfo.jl).  SR_OUTDIR defaults to the current directory.
 #
 # A run that stops early resumes from equilibrium_<tag>_r<seed>.chk (the RunState,
 # src/run.jl), written every SR_CHECKPOINT_MIN minutes: a task that hit its time limit is
@@ -83,7 +83,7 @@ function RunConfig(argv)
 
     boost = setting("SR_BOOST")
     physics = (srel0=setting("SR_SREL0"), boost=boost, gamma=1 / sqrt(1 - boost^2),
-               etas=setting("SR_ETAS"), zetas=setting("SR_ZETAS"),
+               etas=setting("SR_ETAS", 0.2), zetas=setting("SR_ZETAS"),
                cs2=setting("SR_CS2", 0.0), h=setting("SR_H"))
 
     numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),
@@ -103,7 +103,8 @@ function RunConfig(argv)
     end
     start = (start=st, hmc=hmc)
 
-    out = setting("SR_OUTDIR", normpath(joinpath(@__DIR__, "..", "data")))
+    # the output directory: SR_OUTDIR, or the current directory (absolute, for the record)
+    out = abspath(setting("SR_OUTDIR", pwd()))
     mkpath(out)
     commit = try
         c = readchomp(`git -C $(@__DIR__) rev-parse --short HEAD`)

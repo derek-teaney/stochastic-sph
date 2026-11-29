@@ -37,6 +37,7 @@ spec(type, default, meaning; allowed=nothing, infra=false) = (; type, default, m
 #! format: off
 const SETTING_SPECS = Dict{String,Any}(
     # the scheme (src/)
+    "SPH_MODE"          => spec(Symbol, :stochastic, "stochastic (default) or deterministic: the tree-level Hamiltonian, no counterterms, no stochastic step; read by sph.jl"; allowed = (:stochastic, :deterministic)),
     "SPH_RENORM"        => spec(Symbol, nothing, "the renormalization: split (default), sscheme, or 0 (the tree level); read by sph.jl"),
     "SPH_SSCHEME_FORM"  => spec(Symbol, :measure, "the form of the S-scheme: measure (default) or exact"; allowed = (:measure, :exact)),
     "SPH_SSCHEME_BRHO"  => spec(Float64, nothing, "b_ρ, the exponent of the measure of the labels of the S-scheme (default D/2 + 1)"),
@@ -51,10 +52,15 @@ const SETTING_SPECS = Dict{String,Any}(
     # the run (examples/: equilibrium.jl and the other drivers)
     "SR_SREL0"          => spec(Float64, 1e6, "s_rel,0, the rest-frame entropy density of the run"),
     "SR_BOOST"          => spec(Float64, 0.0, "the speed v of the fluid along x"),
-    "SR_ETAS"           => spec(Float64, 0.2, "η/s"),
+    "SR_ETAS"           => spec(Float64, nothing, "η/s (equilibrium.jl, stability.jl: 0.2; sound.jl: 0.02; gaussian.jl: 0.002)"),
     "SR_ZETAS"          => spec(Float64, 0.0, "ζ/s"),
     "SR_CS2"            => spec(Float64, nothing, "c_s² of the constant-c_s² EOS (equilibrium.jl: 0, the conformal fluid of d = 2; eos_measure.jl: 0.5)"),
     "SR_H"              => spec(Float64, 0.05, "the kernel scale h"),
+    "SR_PHYS_DIM"       => spec(Int, 2, "the physical dimension d of a deterministic run (sound.jl, gaussian.jl): 2, or 3 (a z-independent 3D fluid)"; allowed = (2, 3)),
+    "SR_WAVE"           => spec(Symbol, :sound, "sound.jl: the plane wave, sound (default) or shear"; allowed = (:sound, :shear)),
+    "SR_KH"             => spec(Float64, 0.0, "sound.jl: kh, so that h = kh/k (0, the default: h from SR_H)"),
+    "SR_WAVE_AMP"       => spec(Float64, 1e-3, "sound.jl: the amplitude ε of the wave, δs/s (sound) or v (shear)"),
+    "SR_PLOT"           => spec(Bool, true, "sound.jl, gaussian.jl: the figures (default on; needs PyPlot, the full project)"),
     "SR_START"          => spec(Symbol, nothing, "the start: cold, hot, hmc (equilibrium.jl: default hmc; stability.jl: hot)"; allowed = (:cold, :hot, :hmc)),
     "SR_HMC_N"          => spec(Int, 200, "the number of hybrid Monte Carlo updates of the hmc start"),
     "SR_HMC_TAU"        => spec(Float64, 0.0, "the length of an HMC trajectory (0: L/c_s)"),
@@ -71,7 +77,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_SEEDOFFSET"     => spec(Int, 0, "added to every seed (new realizations of a set)"),
     "SR_V"              => spec(Float64, 0.0, "eos_measure.jl: the speed of the bath"),
     "SR_BURN"           => spec(Float64, 1 / 3, "eos_measure.jl: the fraction of the updates discarded"),
-    "SR_OUTDIR"         => spec(String, nothing, "the output directory (each driver its own default)"),
+    "SR_OUTDIR"         => spec(String, nothing, "the output directory (the drivers: the current directory; other scripts: their own default)"),
     "SR_CHECKPOINT_MIN" => spec(Float64, 20.0, "minutes of wall time between checkpoints"),
     "SR_STOP_AFTER"     => spec(Int, 0, "test: stop after this step, after a checkpoint"),
     "SR_SMOKE"          => spec(Bool, false, "a few short cases (moment_det.jl)"),

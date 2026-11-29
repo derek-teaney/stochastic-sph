@@ -59,15 +59,32 @@ end
 # Default 100 (|v|² ≤ 1 − 10⁻⁴).
 const GAMMA_MAX = setting("SPH_GAMMA_MAX")
 
+# The mode, SPH_MODE: stochastic (the default) or deterministic.
+#
+# Deterministic hydrodynamics has no fluctuations, so no counterterms: the tree-level
+# Hamiltonian (SPH_RENORM=0), and the stochastic step stops (check_stochastic_dims).
+#
+# A deterministic script sets it before it loads the library:
+#     ENV["SPH_MODE"] = "deterministic"
+const DETERMINISTIC = setting("SPH_MODE") === :deterministic
+
+# deterministic: SPH_RENORM unset or 0; anything else is a mix nobody intends
+let r = setting_peek("SPH_RENORM")
+    if DETERMINISTIC && r !== nothing && !(lowercase(strip(r)) in ("0", "false"))
+        error("SPH_MODE=deterministic with SPH_RENORM=$r: deterministic runs are at the tree level.  " *
+              "Unset SPH_RENORM (or set it to 0).")
+    end
+end
+
 # The renormalization, SPH_RENORM: split (the default, SPH_RENORM unset), sscheme,
-# or 0 (the tree level).
+# or 0 (the tree level).  Deterministic mode: always the tree level.
 #
 # SPH_RENORM=split (docs/step5_plan.tex, docs/renormalization_review.tex): Step 5, the
 # label part of the counterterm in the measure, the rest in H (renorm_split.jl).
 #
 # It supports d = 2 only (check_split).
 const SPLIT = let r = setting_peek("SPH_RENORM")
-    r === nothing || lowercase(strip(r)) == "split"
+    !DETERMINISTIC && (r === nothing || lowercase(strip(r)) == "split")
 end
 
 # SPH_RENORM=sscheme (docs/renorm3.tex, docs/sscheme_plan.tex): state counting at one loop,
@@ -135,6 +152,10 @@ function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42,
     @printf("SimParams: volume = number, V_a = 1/n_a (volume_n.tex)\n")
     @printf("SimParams: ideal = generalized, the generalized leapfrog (hmc.jl)\n")
     @printf("SimParams: measure = liouville, flat in the entropy (S_a − ln T_a in the votes)\n")
+    if DETERMINISTIC
+        @printf("SimParams: mode = deterministic, the tree-level Hamiltonian (no counterterms), phys_dim = %d\n",
+                phys_dim)
+    end
 
     sp = SimParams(L, a, h, N, vol, seed, phys_dim, lattice, kernel)
     check_split(sp)                               # split: checks; sets V̄ before any map is used
@@ -145,7 +166,9 @@ end
 # Stochastic runs (the stochastic step, hybrid Monte Carlo) are two-dimensional
 # (dimension.tex).
 function check_stochastic_dims(params::SimParams)
-    check_split(params)                           # SPH_RENORM=split (renorm_split.jl)
+    DETERMINISTIC &&
+        error("SPH_MODE=deterministic: the stochastic step and hybrid Monte Carlo need the stochastic mode (the default)")
+    check_split(params)                          # SPH_RENORM=split (renorm_split.jl)
     check_sscheme(params)                         # SPH_RENORM=sscheme (sscheme.jl)
     params.phys_dim == 2 ||
         error("stochastic runs need phys_dim = sim_dim (= 2), got phys_dim = $(params.phys_dim): with fluctuations the fluid is the " *
