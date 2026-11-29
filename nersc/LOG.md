@@ -1325,3 +1325,22 @@ note in `docs/` with the tables and figures.
   committed): 15/19 identical; testsscheme_jacobian/_hmc identical with the old reference rule restored (scratch); testrunrecord
   (name not exported, 35 settings) and testcheckpoint (hmc start) by inspection.
 - About 4.6 node-hours in all.
+
+## The merges: deterministic into module, module into units, units to module (2026-11-29)
+- origin/deterministic (fef1e16, SPH_MODE=deterministic, sound.jl and gaussian.jl as examples and physics tests) merged into
+  module (fa6dd03, clean).  Its gate (worktree ~/gDet, all -r module): unit, physics (7), load pass, except testrunrecord: its
+  source scan read a comment in src/sph.jl (`ENV["SPH_MODE"] = ...`) as an ENV access; reworded on module (1e7f2b9).
+- A shorter suite (08129fd): SR_HMC_N=10 in testcheckpoint, testrunrecord and the regression's hmc driver runs (both sides);
+  the driver regressions and the regression's two unit runs in parallel.  `all` went from 80 min to 29 min (64 at a time).
+- Gate of module (1e7f2b9) against cc83824: unit, physics, load pass; the regression bit-identical, except the unit output of
+  testrunrecord (one more setting read, SPH_MODE) and testcheckpoint (SR_HMC_N=10 on one side).  Pushed to module.
+- module merged into units (5b67cce, 7459686): SR_ETAHAT with a default per driver (0.35 in equilibrium.jl, stability.jl;
+  sound.jl 0.02/c_s, gaussian.jl 0.002/c_s: the same eta/s); sound.jl and gaussian.jl on conformal_eos/constant_cs2_eos.
+  test/reference/gaussian.toml renewed at sigma = 1 (436e7fc, the reason in its header: the blob is given in e, so it is
+  (3/2)^(1/3) hotter); checked: sigma = 3/2 gives the old reference to 8e-16.  The split at b = D/2 + 1 is labelled
+  "proposed, not adopted" in docs/units_plan.tex (26e24fc).
+- Gate of units against module (1e7f2b9), 14 min: unit, physics, load pass; step.jl bit-identical; the driver comparisons
+  identical to the units gate1 (explained above); the unit-output differences the same files and lines as gate1, except
+  testrunrecord (one more setting on both sides) and testcheckpoint (both sides at SR_HMC_N=10).
+- Interactive 62254322 (nid200069), about 2.2 node-hours.  Scripts and output $SCRATCH/sph/tests/det/{gate1,gate2,gate3}.
+- units fast-forwarded to module.  module into main waits for the owner.
