@@ -268,7 +268,7 @@ agrees with the S-scheme to one loop.  For a fluid far from its scale ($T_{\rm r
 $s_\Lambda$) $\Delta s_{\rm dyn}$ is again large and the same question returns; it is the physical temperature dependence of the
 counterterm, not a choice of reference.
 
-\paragraph{To do (owner).}  Implement \Eq{eq:split1} in \nolinkurl{src/renorm_split.jl} (the label part, the forward and inverse maps,
+\paragraph{Status: proposed, not adopted} (2026-11-29; the owner's decision is open).  The code keeps split as it is ($b=D/2+1-\mathcal N$, $\bar V=1/s_\Lambda$ off conformal).  If adopted: implement \Eq{eq:split1} in \nolinkurl{src/renorm_split.jl} (the label part, the forward and inverse maps,
 the vote) and in \nolinkurl{examples/renorm_quadrature_split.py}; the tests of C3 again; then the check at $c_s^2=1/4$ again, split
 against the S-scheme at $s_a=16$, 54, at rest and in motion.  Not bit-identical off conformal; at $c_s^2=1/2$ ($\mathcal N=0$) nothing
 changes.
