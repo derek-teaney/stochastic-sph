@@ -144,13 +144,16 @@ end
 #
 # Pass σx=Inf or σy=Inf to suppress variation in that direction (factor becomes 1).
 #
+# The fluid: pure glue in 3D by default, s = (32π²/45) T³, with η/s and ζ/s given; pass
+# `eos` for another fluid.  The physical dimension is the fluid's.
+#
 # Returns (params, particles, cl, eos).
 function setup_gaussian(h, ha_ratio;
                         L=1.0, e0=1.0, A=1.0, σx=Inf, σy=Inf,
                         x0=L/2, y0=L/2,
-                        cs2v=1.0/3.0, η_by_s=0.0, ζ_by_s=0.0, T_scale=T_scale_gluon,
+                        η_by_s=0.0, ζ_by_s=0.0,
+                        eos=conformal_eos(3; σ=32π^2 / 45, η_by_s, ζ_by_s),
                         lattice=:hex)
-    eos = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
     S_func = (x, y) -> begin
         dx = mod(x - x0 + L/2, L) - L/2
         dy = mod(y - y0 + L/2, L) - L/2
@@ -159,22 +162,25 @@ function setup_gaussian(h, ha_ratio;
         srel(eos, e0 + A * fx * fy)
     end
     M_func = (x, y) -> SVector(0.0, 0.0)
-    params, particles, cl, eos = setup_ic(h, ha_ratio, eos, S_func, M_func; L, lattice)
+    params, particles, cl, eos = setup_ic(h, ha_ratio, eos, S_func, M_func;
+                                          L, lattice, phys_dim=eos.d)
     return params, particles, cl, eos
 end
 
 # Shear-wave IC: uniform entropy s0, sinusoidal y-momentum M_amp*sin(k*x), k=4π/L.
 #
+# The fluid as in setup_gaussian: pure glue in 3D unless `eos` is given.
+#
 # Returns (params, particles, cl, eos, k, M_amp).
 function setup_shear_wave(h, ha_ratio;
                           L=1.0, M_amp=0.01, s0=1.0,
-                          cs2v=1.0/3.0, η_by_s=0.0, ζ_by_s=0.0, T_scale=T_scale_gluon,
-                          lattice=:hex, phys_dim=default_phys_dim())
+                          η_by_s=0.0, ζ_by_s=0.0,
+                        eos=conformal_eos(3; σ=32π^2 / 45, η_by_s, ζ_by_s),
+                          lattice=:hex)
     k = 4π / L
-    eos = ConstantCs2EOS(cs2v, T_scale, η_by_s, ζ_by_s)
     params, particles, cl, eos = setup_ic(h, ha_ratio, eos,
                                           (x, y) -> s0,
                                           (x, y) -> SVector(0.0, M_amp * sin(k * x));
-                                          L, lattice, phys_dim)
+                                          L, lattice, phys_dim=eos.d)
     return params, particles, cl, eos, k, M_amp
 end

@@ -12,26 +12,52 @@
 #     →  data/volfluct/single_particle.csv
 using StaticArrays, LinearAlgebra, Printf, HDF5
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: conformal_eos, ConstantCs2EOS, cs2, default_phys_dim, eos_from_energy
+using .StochSPH: conformal_eos, constant_cs2_eos, cs2, default_phys_dim, eos_from_energy
 using .StochSPH: V2MAX     # internals (docs/module_plan.tex)
 
 const NE = 2400
 const NX = 2400
 const DV = 0.01
 
-# the equation of state of the runs (from the first file's attributes; cs² = 1/3 for files
-# written before dimfix), or for the grid the conformal default; SR_CS2 overrides.
+# The equation of state of the runs, from the first file's attributes, or for the grid the
+# conformal fluid conformal_eos(2) (SR_CS2 overrides: another cs² at the scale s_Λ = 1;
+# the grid depends on s(T)V only, not on the scale).
 #
-# Continuum thermodynamics of ConstantCs2EOS: e(T), s(T) = (1+cs²)e/T, C_V = de/dT.
+# Continuum thermodynamics of the constant-cs² EOS: e(T), s(T) = (1+cs²)e/T, C_V = de/dT.
 const GRIDMODE = !isempty(ARGS) && ARGS[1] == "grid"
-const CS2 = if haskey(ENV, "SR_CS2")
-    parse(Float64, ENV["SR_CS2"])
-elseif GRIDMODE
-    cs2(conformal_eos(default_phys_dim()))
-else
-    h5open(h -> get(attrs(h), "cs2", 1 / 3), ARGS[1])
+
+# The fluid of a run from its attributes.  The files written since the units
+# (docs/units_plan.tex) carry σ and s_Λ (NaN: conformal).
+#
+# Before, only cs² and T_scale (cs² = 1/3 and T_scale = 1 before dimfix, no attributes):
+# p = A T^n with A = cs² T_scale^(−n), n = 1 + 1/cs², rebuilt as the same fluid, with σ = n A
+# if conformal, else with σ = 1 and Λ from A = Λ^(−x)/n.
+function eos_of_attrs(a)
+    d = get(a, "phys_dim", default_phys_dim())
+    c2 = get(a, "cs2", 1 / 3)
+    if haskey(a, "sigma")
+        σ = a["sigma"]
+        sΛ = a["s_Lambda"]
+        isnan(sΛ) && return conformal_eos(d; σ)
+        return constant_cs2_eos(; d, cs2=c2, σ, s_Λ=sΛ)
+    end
+
+    n = 1 + 1 / c2
+    A = c2 * get(a, "T_scale", 1.0)^(-n)
+    abs(c2 - 1 / d) < 1e-12 && return conformal_eos(d; σ=n * A)
+    x = 1 / c2 - d
+    Λ = (n * A)^(-1 / x)
+    return constant_cs2_eos(; d, cs2=c2, s_Λ=Λ^d)
 end
-eos = ConstantCs2EOS(CS2, 1.0, 0.2, 0.0)
+
+const eos = if haskey(ENV, "SR_CS2")
+    constant_cs2_eos(; d=default_phys_dim(), cs2=parse(Float64, ENV["SR_CS2"]), s_Λ=1.0)
+elseif GRIDMODE
+    conformal_eos(default_phys_dim())
+else
+    h5open(h -> eos_of_attrs(attrs(h)), ARGS[1])
+end
+const CS2 = cs2(eos)
 e_of_T(T) = (T / eos.T_scale)^(1 + 1 / CS2)
 s_of_T(T) = (1 + CS2) * e_of_T(T) / T
 CV_of_T(T) = (1 + 1 / CS2) * e_of_T(T) / T

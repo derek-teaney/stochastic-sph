@@ -181,7 +181,7 @@ abstract type AbstractEOS end
 # Built with conformal_eos and constant_cs2_eos, which take what a person thinks about (d,
 # cs², σ, the scale as an entropy density s_Λ = σ Λ^d) and derive A and T_scale.
 struct ConstantCs2EOS <: AbstractEOS
-    d       :: Int        # the physical dimension (0: not given, transitional)
+    d       :: Int        # the physical dimension
     cs2_val :: Float64    # the speed of sound squared
     σ       :: Float64    # the entropy constant, s = σ T^d (T/Λ)^x
     sΛ      :: Float64    # the scale as an entropy density, σ Λ^d (NaN: conformal)
@@ -234,32 +234,14 @@ function constant_cs2_eos(; d::Integer, cs2, σ=1.0, s_Λ, ηhat=nothing, ζhat=
     return eos_from_A(d, cs2, σ, s_Λ, Λ, A; ηhat, ζhat, η_by_s, ζ_by_s)
 end
 
-# Transitional (until the tests are by fluid, docs/units_plan.tex "The tests"): the old
-# keyword form, cs² and T_scale given; d, σ, s_Λ unknown.
-function ConstantCs2EOS(; cs2_val, T_scale=1.0, η_by_s=0.0, ζ_by_s=0.0)
-    n = 1 + 1 / cs2_val
-    A = cs2_val * T_scale^(-n)
-    ηhat = η_by_s / sqrt(cs2_val)
-    ζhat = ζ_by_s / sqrt(cs2_val)
-    return ConstantCs2EOS(0, cs2_val, NaN, NaN, NaN, A, T_scale, ηhat, ζhat)
-end
-ConstantCs2EOS(cs2_val, T_scale, η_by_s, ζ_by_s) = ConstantCs2EOS(; cs2_val, T_scale, η_by_s, ζ_by_s)
-
 # The physical entropy of a particle: the label at the tree level and with split (whose
 # label is the target's entropy); the target entropy S_t with sscheme, whose label
 # s = S_t − Δ is not an entropy.
 entropy_of(pa) = SSCHEME ? pa.St : pa.s
 
-# Gluon-gas Stefan-Boltzmann scale: e = (16π²/30) T⁴  →  T_scale = (30/(16π²))^(1/4)
-# (transitional: conformal_eos(3; σ = 32π²/45) is this fluid)
-const T_scale_gluon = (30.0 / (16π^2))^(1/4)
-
-# s = T² for cs² = 1/2 (ℓ_Q = T_0 = 1; transitional: conformal_eos(2) is this fluid)
-const T_scale_2d_lq1 = (3.0 / 2.0)^(1/3)
-
-# The EOS knows its dimension: it must be the run's (d = 0: the transitional constructor).
+# The EOS knows its dimension: it must be the run's.
 function check_eos_dim(eos::ConstantCs2EOS, params)
-    if eos.d != 0 && eos.d != params.phys_dim
+    if eos.d != params.phys_dim
         error("the equation of state is of d = $(eos.d), the run of phys_dim = $(params.phys_dim)")
     end
     return nothing

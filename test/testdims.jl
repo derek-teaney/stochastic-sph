@@ -1,7 +1,7 @@
 # testdims.jl — the physical dimension of a run and the constant-cs² equation of state
 # (docs/dimension.tex):
-#   (1) thermodynamic consistency of ConstantCs2EOS at cs² = 1/2 and 1/3: ds/de = 1/T,
-#       dp/dT = s, p ∝ T^(1+1/cs²);
+#   (1) thermodynamic consistency of the constant-cs² EOS at cs² = 1/2 and 1/3, at σ = 1
+#       and at an arbitrary scale: ds/de = 1/T, dp/dT = s, p ∝ T^(1+1/cs²);
 #   (2) conformal_eos(d) has cs² = 1/d; the default physical dimension is the simulation
 #       dimension;
 #   (3) the guard: the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ sim_dim
@@ -16,9 +16,17 @@ using .StochSPH
 
 println("testdims.jl — physical dimension and the constant-cs² EOS")
 
-# (1) consistency, by centered differences in e
-for c in (0.5, 1 / 3), Ts in (1.0, StochSPH.T_scale_2d_lq1)
-    eos = ConstantCs2EOS(c, Ts, 0.0, 0.0)
+# (1) consistency, by centered differences in e.
+#
+# The scale: σ and s_Λ (1/3 is not conformal at d = 2), 1 and arbitrary values.
+function fluid(c, σ, s_Λ)
+    c == 0.5 && return conformal_eos(2; σ)
+    return constant_cs2_eos(; d=2, cs2=c, σ, s_Λ)
+end
+
+for c in (0.5, 1 / 3), (σ, s_Λ) in ((1.0, 1.0), (2.3, 0.37))
+    eos = fluid(c, σ, s_Λ)
+    Ts = eos.T_scale
     T(e) = Trel(eos, e)
     s(e) = srel(eos, e)
     p(e) = pressure(eos, e)
@@ -77,7 +85,7 @@ println("  (3) the stochastic step and hybrid Monte Carlo refuse phys_dim ≠ si
 @assert ζeff(1.0, 0.0, 2) == 0.0 && abs(ζeff(1.0, 0.0, 3) - 1 / 3) < 1e-15
 ε = StochSPH.ZETA_FLOOR
 @assert ε > 0
-fl(η, ζ, d) = StochSPH.zeta_eff_by_s(ConstantCs2EOS(1 / d, 1.0, η, ζ), d)
+fl(η, ζ, d) = StochSPH.zeta_eff_by_s(conformal_eos(d; η_by_s=η, ζ_by_s=ζ), d)
 @assert fl(0.2, 0.0, 2) == ε * 0.2                    # ζ = 0: the floor
 @assert fl(0.2, 0.1, 2) == 0.1                        # ζ above the floor: unchanged
 @assert abs(fl(0.2, 0.0, 3) - 0.2 / 3) < 1e-15       # d = 3: η/3 is above the floor

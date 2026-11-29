@@ -28,7 +28,13 @@ isdefined(Main, :StochSPH) && @eval using .StochSPH
 
 function run_case(; L=0.6, nsteps=12,
                   cache=get(ENV, "SR_NOCACHE", "0") == "1" ? nothing : StochCache())
-    eos = conformal_eos(default_phys_dim(); η_by_s=0.2)
+    # the 2D conformal fluid s = T² (docs/units_plan.tex): conformal_eos(2); a reference
+    # before the units (no constant_cs2_eos) has T_scale = 1, s = (3/2) T², unless given
+    if isdefined(Main, :constant_cs2_eos)
+        eos = conformal_eos(default_phys_dim(); η_by_s=0.2)
+    else
+        eos = conformal_eos(default_phys_dim(); T_scale=(3.0 / 2.0)^(1 / 3), η_by_s=0.2)
+    end
     params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 1e5,
                                    (x, y) -> SVector(0.0, 0.0); L, lattice=:hex)
     N = params.N

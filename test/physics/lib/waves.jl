@@ -10,8 +10,15 @@
 # is recorded every step and fitted to c(t) = c₀ e^{−iωt − Γt}: ω from the slope of its
 # phase, Γ from the slope of log|c|.
 #
+# The fluid is conformal_eos(d), d = default_phys_dim() = 2, with η/s = etas, so cs² = 1/d.
+#
+# s0 = 4/3 (s = T²: T_rel = 1.155) keeps the temperature of the runs the tolerances were set
+# from (2026-11-12: s0 = 2 with s = (3/2) T², before the units, docs/units_plan.tex).  The
+# linear waves depend on T, η/s and c_s only; at s0 = 2 now (T_rel = 1.414) the shear
+# damping error at kh = 0.35 is 4.9%, its ratio per halving 2.0.
+#
 # These are compared with linearized hydrodynamics (physical dimension d = phys_dim of the
-# run, = 2 by default since dimfix; cs² = 1/d by default):
+# run):
 #     sound   ω = √(c_s²k² − (Γ_s k²/2)²),   Γ = Γ_s k²/2,   Γ_s = (2(1 − 1/d) η/s + ζ/s)/T_rel
 #     shear   ω = 0,                          Γ = (η/s) k²/T_rel
 #
@@ -20,9 +27,10 @@
 using TOML
 using Printf, LinearAlgebra, StaticArrays
 
-function wave_run(kind::Symbol; kh, ha=3.0, etas=0.0, L=1.0, nx=1, ny=1, s0=2.0,
-                  A=0.01, cs2=1 / default_phys_dim(), periods=2.0, CFL=0.2)
-    eos = ConstantCs2EOS(cs2, 1.0, etas, 0.0)
+function wave_run(kind::Symbol; kh, ha=3.0, etas=0.0, L=1.0, nx=1, ny=1, s0=4 / 3,
+                  A=0.01, periods=2.0, CFL=0.2)
+    eos = conformal_eos(default_phys_dim(); η_by_s=etas)
+    cs2 = eos.cs2_val
     quiet(f) = redirect_stdout(f, devnull)
     # box and background at a provisional h (Ly/L depends only on h/a)
     p0, bg, _, _ = quiet(() -> setup_ic(0.05, ha, eos, (x, y) -> s0,

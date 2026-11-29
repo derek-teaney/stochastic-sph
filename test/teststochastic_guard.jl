@@ -13,7 +13,7 @@ isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl")
 using .StochSPH
 
 println("Test 1: particle_entropy on unphysical states")
-let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
+let eos = conformal_eos(2; η_by_s=0.2)
     e, V = 1.0, 0.1
     @assert isfinite(particle_entropy(e, SVector(0.5e, 0.0), V, eos))
     @assert particle_entropy(e, SVector(1.0e, 0.0), V, eos) == -Inf
@@ -23,7 +23,7 @@ let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 end
 
 println("Test 2: huge proposals — the guard fires, momentum conserved, all states physical")
-let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
+let eos = conformal_eos(2; η_by_s=0.2)
     # low entropy per particle (s_a ≈ 0.2) and a fluid moving at v = 0.6: proposals reach
     # |v| ≥ 1
     params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 3e2,
@@ -54,7 +54,7 @@ let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
 end
 
 println("Test 3: normal run — the guard never fires")
-let eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
+let eos = conformal_eos(2; η_by_s=0.2)
     params, ps, cl, eos = setup_ic(0.05, 2.0, eos, (x, y) -> 1e6,
                                    (x, y) -> SVector(0.0, 0.0); L=0.6, lattice=:hex)
     N = params.N

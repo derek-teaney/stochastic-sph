@@ -7,7 +7,8 @@
 #   1. the interpolant against the exact count (mpmath) at 85 points off the grid
 #      (src/tables/exact_lng_c05_check.csv): g, g_x, g_θ;
 #   2. the edges of the table (ℓ linear outside) are continuous; g_θ = 0 at θ = 0; above
-#      S_t = 600 the label is S_1loop + c(a)/S_t;
+#      S_t = 600 the label is S_1loop + c(a)/S_t (at the fluid's A); A → 2A moves the label
+#      by ln 2 (the code adds ln A, the table is at A = 1);
 #   3. ∂H/∂s = T_a, ∂H/∂m = v_a, ∂H/∂V = −P_a by central differences of H(s, m, V),
 #      S_t = 0.5 to 2000, at rest and in motion;
 #   4. the map from the energy inverts the map from the label, and the reverse;
@@ -30,8 +31,9 @@ end
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
 d4(f, x, h) = (-f(x + 2h) + 8f(x + h) - 8f(x - h) + f(x - 2h)) / (12h)
 
-eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)        # A = 1
-c = StochSPH.SSchemeConsts(eos_A1(0.5))
+# the conformal fluid of a run, A = 1/3: the table is at A = 1 and the label takes ln A
+eos = conformal_eos(2)
+c = StochSPH.SSchemeConsts(eos)
 q = c.q
 function state_St(St, m, V)
     r = StochSPH.sscheme_target_entropy(St, m, V, c)
@@ -99,17 +101,33 @@ let t = StochSPH.ssx_table(), ε = 1e-9
                 for x in range(t.x0, t.x0 + (t.nx - 1) * t.dx; length=400))
     check(z == 0.0, @sprintf("g_θ at θ = 0: %.0e", z))
     # the asymptotic rows: s_exact against S_1loop + c(a)/S_t at S_t = 10⁴ (the full form's
-    # label, A = 1)
+    # label at the fluid's A, w = n A T_rel^n, V = 1); at fixed S_t it contains ln A, as
+    # the code's s = s_min + ln A + g
     for θ in (0.0, 2.0)
         st, _ = state_Stθ(1e4, θ, 1.0)
-        ENV_s1 = 1e4 -
-                 (1.5 * log(2π * st.γ * 3 * st.Trel^3 * st.Trel) + 0.5 * log(2 - st.v^2)) -
+        w = c.n * eos.A * st.Trel^c.n
+        S1loop = 1e4 - (1.5 * log(2π * st.γ * w * st.Trel) + 0.5 * log(2 - st.v^2)) -
                  (1 + log(st.γ) - log(st.Trel))
         cc, _ = StochSPH.ssx_c2(2.0, 2 - st.v^2)
-        check(abs(st.s - ENV_s1 - cc / 1e4) < 1e-6,
-              @sprintf("θ = %.0f, S_t = 10⁴: s_exact − S_1loop − c(a)/S_t = %.1e", θ,
-                       st.s - ENV_s1 - cc / 1e4))
+        check(abs(st.s - S1loop - cc / 1e4) < 1e-6,
+              @sprintf("θ = %.0f, S_t = 10⁴, A = %.4g: s_exact − S_1loop − c(a)/S_t = %.1e",
+                       θ, eos.A, st.s - S1loop - cc / 1e4))
     end
+
+    # ln A: the fluid of σ = 2 (A twice) has, at the same S_t at rest, the label higher by
+    # ln 2, at any S_t (the table, at A = 1, does not contain it)
+    c2A = StochSPH.SSchemeConsts(conformal_eos(2; σ=2.0))
+    dA = 0.0
+    for St in (0.01, 1.0, 16.0, 1e4)
+        r1 = StochSPH.sscheme_target_entropy(St, 0.0, 1.0, c)
+        r2 = StochSPH.sscheme_target_entropy(St, 0.0, 1.0, c2A)
+        s1 = StochSPH.sscheme_state(r1[1], r1[2], 1.0, c).s
+        s2 = StochSPH.sscheme_state(r2[1], r2[2], 1.0, c2A).s
+        dA = max(dA, abs(s2 - s1 - log(2)))
+    end
+    check(dA < 1e-12,
+          @sprintf("A → 2A at fixed S_t (10⁻² to 10⁴, rest): the label moves by ln 2 to %.0e",
+                   dA))
 end
 
 println("3. the derivatives of H(s, m, V)")

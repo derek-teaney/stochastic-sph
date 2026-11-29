@@ -1,7 +1,9 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
+# the 3D fluid: the tree level (split, the default renormalization, is for d = 2); set
+# before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, ConstantCs2EOS, generic_step!, plot_slice, setup_ic, srel,
-                 T_scale_gluon
+using .StochSPH: compute_dt, conformal_eos, cs2, generic_step!, plot_slice, setup_ic, srel
 using Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Initialization ────────────────────────────────────────────────────────────
@@ -10,8 +12,9 @@ function initialize_gaussian(h, ha;
                              L=1.0, A=1.0, delta=1e-4,
                              sigmax=0.1, sigmay=0.14,
                              x0=0.0, y0=0.0, n_images=1,
-                             cs2v=1.0/3.0, η_by_s=0.002, ζ_by_s=0.0)
-    eos = ConstantCs2EOS(cs2v, T_scale_gluon, η_by_s, ζ_by_s)
+                             η_by_s=0.002, ζ_by_s=0.0)
+    # pure glue in 3D: s = (32π²/45) T³, cs² = 1/3
+    eos = conformal_eos(3; σ=32π^2 / 45, η_by_s, ζ_by_s)
 
     # Energy density: small floor + Gaussian at (x0,y0) plus periodic images.
     # sigmay=Inf → flat in y (no y-images needed).
@@ -30,8 +33,9 @@ function initialize_gaussian(h, ha;
     S_func = (x, y) -> srel(eos, e_ic(x, y))
 
     params, particles, cl, eos = setup_ic(h, ha, eos, S_func,
-                                          (x, y) -> SVector(0.0, 0.0); L)
-    cs = sqrt(cs2v)
+                                          (x, y) -> SVector(0.0, 0.0);
+                                          L, phys_dim=eos.d)
+    cs = sqrt(cs2(eos))
     sigmay_str = flat_y ? "Inf" : @sprintf("%.4g", sigmay)
     @printf("Gaussian: A=%.4g  δ=%.4g  σx=%.4g  σy=%s  center=(%.3g,%.3g)  n_img=%d  cs=%.4g  η/s=%.4g\n",
             A, delta, sigmax, sigmay_str, x0, y0, n_images, cs, η_by_s)

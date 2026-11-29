@@ -1,6 +1,10 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
+# the 3D fluid: the tree level (split, the default renormalization, is for d = 2); set
+# before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, ConstantCs2EOS, generic_step!, plot_slice, setup_ic
+using .StochSPH: compute_dt, conformal_eos, cs2, eta_by_s, zeta_by_s, generic_step!, plot_slice,
+                 setup_ic
 using Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Analytic solution ─────────────────────────────────────────────────────────
@@ -21,17 +25,18 @@ end
 
 # ── Initialization ─────────────────────────────────────────────────────────────
 
-function initialize_viscous_sound(h, ha, Lx, Ly, s0, A, cs2v, nx, ny, η_by_s, ζ_by_s)
-    cs = sqrt(cs2v)
+function initialize_viscous_sound(h, ha, Lx, Ly, s0, A, eos, nx, ny)
+    cs = sqrt(cs2(eos))
+    η_by_s = eta_by_s(eos)
+    ζ_by_s = zeta_by_s(eos)
     kx = 2π / Lx * nx
     ky = 2π / Ly * ny
     k = sqrt(kx^2 + ky^2)
     khat = SVector(kx, ky) / k
 
-    eos = ConstantCs2EOS(cs2v, 1.0, η_by_s, ζ_by_s)
-
     # Uniform background → T_rel_0 for IC closure and Γ_s.
-    p0, bg, _, _ = setup_ic(h, ha, eos, (x, y) -> s0, (x, y) -> SVector(0.0, 0.0); Lx, Ly)
+    p0, bg, _, _ = setup_ic(h, ha, eos, (x, y) -> s0, (x, y) -> SVector(0.0, 0.0);
+                          Lx, Ly, phys_dim=eos.d)
     T_rel_0 = bg[1].T * bg[1].γ
     d = p0.phys_dim
 
@@ -59,7 +64,8 @@ function initialize_viscous_sound(h, ha, Lx, Ly, s0, A, cs2v, nx, ny, η_by_s, �
     params, particles, cl, eos = setup_ic(h, ha, eos,
                                           (x, y) -> s0 + (A / T_rel_0) * cos(kx*x + ky*y),
                                           (x, y) -> analytic_M(0.0, x, y, A, k, kx, ky,
-                                                               khat, ωR, Γ_s); Lx, Ly)
+                                                               khat, ωR, Γ_s);
+                                          Lx, Ly, phys_dim=eos.d)
 
     return params, particles, cl, eos, kx, ky, khat, k, cs, ωR, T_period, T_rel_0, Γ_s
 end
@@ -255,14 +261,15 @@ Lx = 1.2
 Ly = 1.6
 s0 = 2.0
 A = 0.02        # perturbation amplitude (keep ≪ s0)
-cs2v = 1.0 / 3.0
 nx = 2
 ny = 1
 η_by_s = 0.02
 ζ_by_s = 0.0
+eos = conformal_eos(3; σ=32π^2 / 45, η_by_s, ζ_by_s)   # pure glue, s = (32π²/45) T³
+cs2v = cs2(eos)
 
 params, particles, cl, eos, kx, ky, khat, k, cs, ωR, T_period, T_rel_0, Γ_s =
-    initialize_viscous_sound(h, ha, Lx, Ly, s0, A, cs2v, nx, ny, η_by_s, ζ_by_s)
+    initialize_viscous_sound(h, ha, Lx, Ly, s0, A, eos, nx, ny)
 
 fig_ic = plot_ic_viscous_sound(particles, params; nx, ny)
 savefig(figpath("testsound_viscous_ic.png"); dpi=150)

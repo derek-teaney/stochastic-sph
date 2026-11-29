@@ -255,30 +255,37 @@ const TAUMAX = 100.0
 const SUFFIX = (GROUP == "L12" ? "" : "_" * GROUP) *
                (T0BURN == 5.0 ? "" : "_burn$(round(Int, T0BURN))")
 
-# The speed of sound of the runs (the constant-c_s² EOS with T_scale = 1:
-# e = T^((1+c_s²)/c_s²)), read from the first run of the group: 1/3 for the runs before
-# dimfix (8d50d04, e = T⁴), 1/2 after (conformal in d = 2, e = T³).
+# The equation of state of the runs, e = (T/T_scale)^((1+c_s²)/c_s²), read from the first
+# run of the group: c_s² = 1/3 for the runs before dimfix (8d50d04, e = T⁴), 1/2 after
+# (conformal in d = 2).
+#
+# T_scale = 1 for the runs before the units (docs/units_plan.tex; files without the
+# attribute); (3/2)^(1/3) after, s = T².
 #
 # The runs of one group must agree.
 const CS2R = Ref(NaN)
-function set_cs2(cs)
+const TSCALER = Ref(NaN)
+function set_eos(cs, Ts)
     if isnan(CS2R[])
         CS2R[] = cs
+        TSCALER[] = Ts
     else
         abs(cs - CS2R[]) < 1e-12 ||
             error("runs with different cs² in one group: $(CS2R[]), $cs")
+        abs(Ts - TSCALER[]) < 1e-12 ||
+            error("runs with different T_scale in one group: $(TSCALER[]), $Ts")
     end
 end
 mean_(v) = sum(v) / length(v)
 
-# ── thermodynamics of the boosted conformal fluid (e = T⁴ in code units) ─────────────────
+# ── thermodynamics of the boosted conformal fluid (e = (T/T_scale)^n) ─────────────────
 function Uof(θ)                     # θ = (−β⁰, β^x, β^y) → (ε, M_x, M_y)
     β0 = -θ[1]
     b = SVector(θ[2], θ[3])
     T = 1 / sqrt(β0^2 - dot(b, b))
     v = b / β0
     γ2 = 1 / (1 - dot(v, v))
-    e = T^((1 + CS2R[]) / CS2R[])
+    e = (T / TSCALER[])^((1 + CS2R[]) / CS2R[])
     p = CS2R[] * e
     w = e + p
     SVector(w * γ2 - p, w * γ2 * v[1], w * γ2 * v[2])
@@ -398,7 +405,7 @@ function measured_state(f)
     U = SVector(st["E_total"] / Vbox, st["M_total"][1] / Vbox, st["M_total"][2] / Vbox)
     v, p = vel(U)
     er = p / CS2R[]
-    (Trel=er^(CS2R[] / (1 + CS2R[])), v=v[1], vy=v[2], how="totals")
+    (Trel=TSCALER[] * er^(CS2R[] / (1 + CS2R[])), v=v[1], vy=v[2], how="totals")
 end
 # ── measured correlators ─────────────────────────────────────────────────────────────────
 function files(d)
@@ -493,7 +500,7 @@ for (run, dirs, v, col) in SETS
     fs = fs[keep]                    # complete runs only (not checkpoints of runs in progress)
     isempty(rs) && continue
     m = rs[1].meta
-    set_cs2(get(m, :cs2, 1 / 3))
+    set_eos(get(m, :cs2, 1 / 3), get(m, :T_scale, 1.0))
     ks = rs[1].rec.ks
     NV = m.N * m.V
     ipar = sort([i for i in eachindex(ks) if abs(ks[i][2]) < 1e-9 && ks[i][1] > 0];

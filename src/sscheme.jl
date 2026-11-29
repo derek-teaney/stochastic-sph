@@ -83,9 +83,8 @@ const SS_D = 3                # D = d + 1 (d = 2)
 # along (τ = ln T_rel, rapidity, ln V); it shifts Δ_p by −bᵨ(q − v²), Δ_θ by −bᵨv and
 # P_a V/T_a by bᵨ(1 − q/n).
 #
-# The reference (s̄_rel, V̄) is set from the initial condition (sscheme_reference!, called
-# by sscheme_labels!): s̄_rel the mean rest-frame entropy density of the targets, V̄ = L²/N,
-# as split sets its V̄.
+# The reference (s̄_rel, V̄) is set from the EOS (sscheme_labels!): s̄_rel = s_Λ, V̄ = 1/s_Λ
+# (docs/units_plan.tex); 1, 1 for a conformal fluid.
 #
 # measure-f (the factor F of eq. schemeF) is reserved.
 #
@@ -452,21 +451,11 @@ function sscheme_labels!(particles, params, cl, eos)
     # off conformal"): T_0 = Λ, s̄_rel = s_Λ, V̄ = 1/s_Λ.
     #
     # A conformal fluid has no scale and the reference does not enter at 𝒩 = 0: s̄_rel = V̄ = 1.
-    # An EOS of the transitional constructor (d = 0, no scale): from the run, as before.
     if SS_MEASURE
         if isfinite(eos.sΛ)
             sscheme_reference!(eos.sΛ, 1 / eos.sΛ)
-        elseif eos.d != 0
-            sscheme_reference!(1.0, 1.0)
         else
-            c0 = SSchemeConsts(eos.cs2_val, 1 / eos.cs2_val, 1 + 1 / eos.cs2_val,
-                               eos.cs2_val * eos.T_scale^(-1 - 1 / eos.cs2_val), 0.0, 0.0, 0.0)
-            sr = 0.0
-            for pa in particles
-                Tr, _ = sscheme_target_entropy(pa.s, norm(pa.m), pa.V, c0)
-                sr += c0.n * c0.A * Tr^c0.q
-            end
-            sscheme_reference!(sr / length(particles), prod(params.L) / params.N)
+            sscheme_reference!(1.0, 1.0)
         end
         println(@sprintf("SPH_SSCHEME_FORM=measure, b_ρ = %.4g: reference s̄_rel = %.10g, V̄ = %.10g (S̄_t = %.6g)",
                          SS_BRHO, SS_REF[]..., prod(SS_REF[])))

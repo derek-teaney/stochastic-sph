@@ -24,7 +24,7 @@
 # few short cases).
 using StaticArrays, LinearAlgebra, Printf, Random, TOML
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, conformal_eos, ConstantCs2EOS, cs2, default_phys_dim,
+using .StochSPH: compute_dt, conformal_eos, cs2, default_phys_dim,
                  generic_step!, particle_energy,
                  particle_entropy, particle_volumes!, setup_ic, srel, Trel,
                  update_thermodynamics!

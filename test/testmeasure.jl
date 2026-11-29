@@ -17,7 +17,7 @@ function check(c, msg)
     println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
     global ok &= c
 end
-eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
+eos = conformal_eos(2; η_by_s=0.2)
 
 println("1. vote entropy")
 e, m, V = 2.0, SVector(0.3, -0.1), 0.7

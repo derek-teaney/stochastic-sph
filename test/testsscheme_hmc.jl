@@ -13,6 +13,13 @@ using .StochSPH
 # the exact form is tabulated for c_s² = 1/2 only
 const CS2S = (StochSPH.SSCHEME && StochSPH.SS_FORM === :exact) ? (0.5,) : (0.5, 0.25)
 quiet(f) = redirect_stdout(f, devnull)
+
+# The fluid of a run at the state s_rel,0 (docs/units_plan.tex, "The tests", C3): c_s² = 1/2
+# conformal; 1/4 at the default scale of a run, s_Λ = s_rel,0.
+function run_fluid(c2, srel0)
+    c2 == 0.5 && return conformal_eos(2; η_by_s=0.2)
+    return constant_cs2_eos(; d=2, cs2=c2, s_Λ=srel0, η_by_s=0.2)
+end
 ok = true
 function check(c, msg)
     println(c ? "  ✓ " : "  ✗ FAIL: ", msg)
@@ -22,8 +29,8 @@ StochSPH.SSCHEME || error("SPH_RENORM=sscheme not set at load")
 
 println("7. hybrid Monte Carlo with SPH_RENORM=sscheme")
 for c2 in CS2S
-    global eos = ConstantCs2EOS(; cs2_val=c2, η_by_s=0.2)
     Sd = 54.0 / (sqrt(3) / 2 * (0.05 / 2)^2)                       # s_a = 54 at h/a = 2
+    global eos = run_fluid(c2, Sd)
     params, ps, cl, _ = quiet(() -> setup_ic(0.05, 2.0, eos, (x, y) -> Sd,
                                              (x, y) -> SVector(0.0, 0.0); L=0.3,
                                              lattice=:hex, seed=4))
@@ -75,9 +82,9 @@ end
 if get(ENV, "SR_TEST_QUICK", "0") != "1"
     println("8. (N3 iii) hybrid Monte Carlo at s_a = 16, 20 updates of length 0.6/c_s (SR_TEST_QUICK=1 skips it)")
     for c2 in CS2S
-        global eos = ConstantCs2EOS(; cs2_val=c2, η_by_s=0.2)
         h = 0.6 / sqrt(672 / (2 / sqrt(3))) * 2
         S0 = 16 / (sqrt(3) / 2 * (h / 2)^2)
+        global eos = run_fluid(c2, S0)
         params, ps, cl, _ = quiet(() -> setup_ic(h, 2.0, eos, (x, y) -> S0,
                                                  (x, y) -> SVector(0.0, 0.0); L=0.6,
                                                  lattice=:hex, seed=5))

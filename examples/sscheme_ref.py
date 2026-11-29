@@ -7,6 +7,14 @@ The script checks the closed forms for T_a, v_a, P_a against central differences
 energy inverts the map from the label, and the identity that relates the scheme to the split scheme.
 The functions state_m and from_label_m are the form with the logarithm of the entropy in the measure
 (docs/sscheme_plan.tex, "Level 1, amended").
+  python3 examples/sscheme_ref.py         the checks above, at A = 1
+  python3 examples/sscheme_ref.py ref     the reference values of test/testsscheme_measure.jl, test 3 (state_m, F = 1): one row
+                                          (c_s^2, S_t, |m|, V, s, H, T_a, v_a, P_a, weight) per state.  Inputs (comma-separated, one value
+                                          per c_s^2 or one for all; fractions allowed):
+      SR_CS2      the speeds of sound squared (default 0.5,0.25)
+      SR_A        the A of p = A T_rel^n (default 1; the code's EOS: eos.A)
+      SR_SRELBAR  the reference rest-frame entropy density s_rel(T_0) (default 16; the code: s_Λ of the EOS, 1 if conformal)
+    test/testsscheme_measure.jl:  SR_CS2=0.5,0.25 SR_A=1/3,1/80 SR_SRELBAR=1,16 python3 examples/sscheme_ref.py ref
 Needs mpmath.  At level 2 the loop integral I0 is replaced by a smooth stand-in: the checks test the chain rule only."""
 from mpmath import mp, mpf, log, cosh, sinh, tanh, atanh, findroot, pi, sin, diff
 mp.dps = 30
@@ -105,7 +113,42 @@ def from_label_m(s, m, V, c, T0, St0, factor=False):
     return st
 
 
+def ref_inputs():
+    """(c_s^2, A, s_rel bar) per speed of sound, from SR_CS2, SR_A, SR_SRELBAR"""
+    import os
+    cs2s = os.environ.get("SR_CS2", "0.5,0.25").split(",")
+    def per(name, default):
+        vals = os.environ.get(name, default).split(",")
+        if len(vals) == 1:
+            vals = vals * len(cs2s)
+        if len(vals) != len(cs2s):
+            raise SystemExit(f"{name}: one value per c_s^2 ({len(cs2s)}), or one for all")
+        def num(x):
+            if "/" in x:
+                a, b = x.split("/")
+                return mpf(a)/mpf(b)
+            return mpf(x)
+        return [num(x) for x in vals]
+    return list(zip([mpf(x) for x in cs2s], per("SR_A", "1"), per("SR_SRELBAR", "16")))
+
+def reference_table():
+    """the rows of test/testsscheme_measure.jl, test 3: the state of target entropy S_t, momentum |m|, volume V (state_m, F = 1),
+    T_0 = T_rel at s_rel = SR_SRELBAR"""
+    for cs2, A, sbar in ref_inputs():
+        c = Consts(cs2, A=A)
+        T0 = (sbar/(c.n*c.A))**(1/c.q)                                    # s_rel = n A T_rel^q
+        print(f"# c_s^2 = {mp.nstr(cs2, 17)}: A = {mp.nstr(A, 17)}, s_rel bar = {mp.nstr(sbar, 17)} (T_0 = {mp.nstr(T0, 17)})")
+        for (St, m, V) in [(16, 0, 1), (16, 9, '1.3'), (54, 40, '0.8'), (541, 900, '1.1'), (30, 200, '0.7'), (4, 2, 1)]:
+            m, V = mpf(m), mpf(V)
+            r = state_m(*target_from_entropy(mpf(St), m, V, c), V, c, T0)
+            vals = ", ".join(repr(float(r[k])) for k in ("s", "e", "Ta", "va", "Pa", "weight"))
+            print(f"       ({float(cs2)}, {St}, {int(m)}, {float(V)}, {vals}),")
+
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "ref":
+        reference_table()
+        raise SystemExit(0)
     for level in (1, 2):
         for cs2 in ('0.5', '0.25'):
             c = Consts(cs2, level=level, a2=mpf('0.3') if level == 2 else 0)

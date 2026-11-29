@@ -44,8 +44,19 @@ let ref = [(3.89, -0.9791), (16.4, -3.6480), (18.0, -3.8777), (60.0, -7.7547),
 end
 
 if StochSPH.SSCHEME
-    eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)
-    StochSPH.sscheme_reference!(16.0, 1.0)
+    # the fluids, built as a run builds them: c_s² = 1/2 conformal, 1/4 at the scale
+    # s_Λ = 16 (the states' entropy densities); the reference of the measure form as
+    # sscheme_labels! sets it, s̄_rel = s_Λ, V̄ = 1/s_Λ (a conformal fluid: 1, 1)
+    function consts(c2)
+        if c2 == 0.5
+            eos = conformal_eos(2)
+            StochSPH.sscheme_reference!(1.0, 1.0)
+        else
+            eos = constant_cs2_eos(; d=2, cs2=c2, s_Λ=16.0)
+            StochSPH.sscheme_reference!(eos.sΛ, 1 / eos.sΛ)
+        end
+        return StochSPH.SSchemeConsts(eos)
+    end
     function state_St(St, m, V, c)
         r = StochSPH.sscheme_target_entropy(St, m, V, c)
         return StochSPH.sscheme_state(r[1], r[2], V, c)
@@ -57,7 +68,7 @@ if StochSPH.SSCHEME
         ((16.0, 0.0, 1.0), (16.0, 9.0, 1.3), (54.0, 40.0, 0.8), (541.0, 900.0, 1.1),
          (54.0, 300.0, 0.8), (4.0, 2.0, 1.0))
 
-        c = StochSPH.SSchemeConsts(eos_A1(c2))
+        c = consts(c2)
         st = state_St(St, m, V, c)
         s = st.s
         mv = SVector(m, 0.0)
@@ -80,7 +91,7 @@ if StochSPH.SSCHEME
         (St, m, V) in
         ((16.0, 9.0, 1.3), (54.0, 40.0, 0.8), (541.0, 900.0, 1.1), (4.0, 2.0, 1.0))
 
-        c = StochSPH.SSchemeConsts(eos_A1(c2))
+        c = consts(c2)
         st = state_St(St, m, V, c)
         mv = SVector(m, 0.0)
         st.ok || continue
@@ -92,7 +103,7 @@ if StochSPH.SSCHEME
     end
     println("3. (N3 i) with ω: the label increases with S_t, and every label above the wall has a state")
     for c2 in CS2S
-        c = StochSPH.SSchemeConsts(eos_A1(c2))
+        c = consts(c2)
         bad = 0
         Dmin = Inf
         n = 0
@@ -118,7 +129,9 @@ if StochSPH.SSCHEME
                        Dmin))
     end
 else
-    StochSPH.SPLIT_VBAR[] = 1.0
+    # the fluids, built as a run builds them: c_s² = 1/2 conformal, 1/4 at the scale
+    # s_Λ = 2 (T = Λ = √2 among the states' temperatures); split's V̄ = 1/s_Λ
+    fluid(c2) = c2 == 0.5 ? conformal_eos(2) : constant_cs2_eos(; d=2, cs2=c2, s_Λ=2.0)
     fwd(u, m, V, eos) = StochSPH.split_forward(u, u / V, m / V, 1.0, eos)
     Hof(u, m, V, eos) = u * fwd(u, m, V, eos).HS
     function target_um(T, v, V, eos)
@@ -129,9 +142,9 @@ else
     println("1. the fields of the forward map with ω (central differences of H)")
     for c2 in CS2S,
         (T, v, V) in ((3.0, 0.0, 4.0), (3.0, 0.8, 4.0), (1.7, 0.95, 0.5), (2.0, 0.5, 1.3),
-                      (0.6, 0.3, 1.0))
+                      (0.75, 0.3, 1.0))
 
-        eos = ConstantCs2EOS(; cs2_val=c2)
+        eos = fluid(c2)
         u, mm = target_um(T, v, V, eos)
         m = SVector(mm * 0.6, mm * 0.8)
         st = fwd(u, m, V, eos)
@@ -154,15 +167,16 @@ else
     end
     println("2. the inverse of the forward map with ω")
     for c2 in CS2S
-        eos = ConstantCs2EOS(; cs2_val=c2)
+        eos = fluid(c2)
         worst = 0.0
         nst = 0
         rng = Xoshiro(3)
         for sa in (8.0, 16.0, 54.0, 541.0), γ in (1.0, 1.5, 4.0)
             v = sqrt(1 - 1 / γ^2)
-            T = 1.0
             c = StochSPH.SplitConsts(eos)
-            V = sa / (c.n * c.A * γ^c.n * T^(c.n - 1))
+            # the label sa at V = 1 (V/h² = 1/4, as in the runs), whatever A
+            V = 1.0
+            T = (sa / (c.n * c.A * γ^c.n * V))^(1 / (c.n - 1))
             u, mm = target_um(T, v, V, eos)
             ϕ = 2π * rand(rng)
             m = mm * SVector(cos(ϕ), sin(ϕ))

@@ -34,7 +34,7 @@ for (driver, args, env) in
     println(driver)
     rec = runrecord(driver, args, env)
     for (sec, T) in
-        (("sim", SimParams), ("eos", ConstantCs2EOS), ("stochastic", StochOptions))
+        (("sim", SimParams), ("eos", StochSPH.ConstantCs2EOS), ("stochastic", StochOptions))
         missing = setdiff(string.(fieldnames(T)), keys(get(rec, sec, Dict())))
         check(isempty(missing),
               "[$sec] has every field of $T" *

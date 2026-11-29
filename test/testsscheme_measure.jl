@@ -5,8 +5,8 @@
 #      1e-9;
 #   2. the map from the energy inverts the map from the label, and the reverse;
 #   3. reference values of s, H, T_a, v_a, P_a and the weight ln ρ(s) − ln T_a from state_m
-#      of examples/sscheme_ref.py (mpmath, A = 1, F = 1, T_0 at s_rel = 16), to 1e-12
-#      relative;
+#      of examples/sscheme_ref.py (mpmath, F = 1, at the A and the reference of the fluids
+#      below), to 1e-12 relative;
 #   4. s − (S_t − Δ_χ − Δ_ℓ + b_ρ ln S_t) is one constant for every state;
 #   5. (N3 i) on a grid of (|m|, V): the label increases with S_t on the domain, the domain
 #      is one interval, and the label b_ρ + 1e-6 (just above the wall) has a state;
@@ -25,10 +25,23 @@ function check(c, msg)
     global ok &= c
 end
 rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
-eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)  # A = 1, as the reference script
 
-# s̄_rel = 16 (T_0 of the reference values); V̄ does not enter at b_ρ = D/2 + 1
-StochSPH.sscheme_reference!(16.0, 1.0)
+# The fluids, built as a run builds them (docs/units_plan.tex, "The tests", C3):
+# c_s² = 1/2 conformal (A = 1/3), 1/4 at the scale s_Λ = 16, near the states' rest-frame
+# entropy densities (A = 1/80).
+fluid(c2) = c2 == 0.5 ? conformal_eos(2) : constant_cs2_eos(; d=2, cs2=c2, s_Λ=16.0)
+
+# The constants of the maps, with the reference of the measure form as sscheme_labels! sets
+# it: s̄_rel = s_Λ, V̄ = 1/s_Λ; a conformal fluid 1, 1 (it does not enter).
+function consts(c2)
+    eos = fluid(c2)
+    if isfinite(eos.sΛ)
+        StochSPH.sscheme_reference!(eos.sΛ, 1 / eos.sΛ)
+    else
+        StochSPH.sscheme_reference!(1.0, 1.0)
+    end
+    return StochSPH.SSchemeConsts(eos)
+end
 
 function state_St(St, m, V, c)
     r = StochSPH.sscheme_target_entropy(St, m, V, c)
@@ -44,7 +57,7 @@ for c2 in (0.5, 0.25),
     ((16.0, 0.0, 1.0), (16.0, 9.0, 1.3), (54.0, 40.0, 0.8), (541.0, 900.0, 1.1),
      (54.0, 300.0, 0.8), (4.0, 2.0, 1.0))
 
-    c = StochSPH.SSchemeConsts(eos_A1(c2))
+    c = consts(c2)
     st = state_St(St, m, V, c)
     s = st.s
     mv = SVector(m, 0.0)
@@ -64,7 +77,7 @@ for c2 in (0.5, 0.25),
     ((16.0, 9.0, 1.3), (54.0, 40.0, 0.8), (541.0, 900.0, 1.1), (54.0, 300.0, 0.8),
      (4.0, 2.0, 1.0))
 
-    c = StochSPH.SSchemeConsts(eos_A1(c2))
+    c = consts(c2)
     st = state_St(St, m, V, c)
     mv = SVector(m, 0.0)
     back = StochSPH.sscheme_from_energy(st.H, mv, V, c)
@@ -75,33 +88,27 @@ for c2 in (0.5, 0.25),
 end
 
 println("3. reference values (examples/sscheme_ref.py, state_m)")
-# (c_s², S_t, |m|, V, s, H, T_a, v_a, P_a, weight)
-ref = [(0.5, 16, 0, 1, 16.0, 24.633611485424034, 2.309401076758503, 0.0, 12.316805742712017,
-        8.061640940819313),
-       (0.5, 16, 9, 1.3, 16.018904749432007, 22.84284180104857, 1.9183333087881456,
-        0.2645133156268539, 7.870085369387263, 8.263343565789725),
-       (0.5, 54, 40, 0.8, 54.00605931439679, 173.87672966682916, 4.65900924069681,
-        0.15380992504359972, 104.82770791567822, 42.44711908121232),
-       (0.5, 541, 900, 1.1, 541.004202476671, 4676.277945575474, 12.643089081589412,
-        0.12926350016543614, 2072.700361557537, 522.7288923652686),
-       (0.5, 30, 200, 0.7, 30.305202921175983, 203.21150353452464, 0.6056501704014059,
-        0.9554925006324826, 8.652145291448656, 22.192260876260193),
-       (0.5, 4, 2, 1, 4.044618939730518, 3.5022292765237637, 1.03631514348561,
-        0.36936111361440194, 1.38175352464748, -0.44713080427682916),
-       (0.25, 16, 0, 1, 16.0, 17.119751807396405, 1.2969508944997277, 0.0,
-        3.631462504599237, 8.638613113820483),
-       (0.25, 16, 9, 1.3, 15.84315601246043, 17.981559418077648, 1.0730938675217057,
-        0.4240800407545701, 2.31127909927752, 8.694032032278614),
-       (0.25, 54, 40, 0.8, 54.70083005769028, 90.3284599451199, 1.7343268622228907,
-        0.3677952188050466, 22.546249208897578, 44.09873299734082),
-       (0.25, 541, 900, 1.1, 542.6771271402074, 1589.2093897366417, 2.672838776696165,
-        0.4792618129687365, 261.93820011622415, 525.9480822511764),
-       (0.25, 30, 200, 0.7, 29.71686667830387, 201.5789218086538, 0.16639098607901015,
-        0.9875949087416297, 1.3311278886320814, 22.943116728312003),
-       (0.25, 4, 2, 1, 3.2711599073822972, 3.5294389682089076, 0.7000610835455972,
-        0.5046095337223789, 0.2800244334182389, -0.7801181495628776)]
+# (c_s², S_t, |m|, V, s, H, T_a, v_a, P_a, weight), made at A = 1/3 (c_s² = 1/2, s̄_rel = 1)
+# and A = 1/80 (c_s² = 1/4, s̄_rel = s_Λ = 16) by
+#   SR_CS2=0.5,0.25 SR_A=1/3,1/80 SR_SRELBAR=1,16 python3 examples/sscheme_ref.py ref
+ref = [(0.5, 16, 0, 1.0, 16.0, 42.666666666666664, 4.0, 0.0, 21.333333333333332, 7.512334796485259),
+       (0.5, 16, 9, 1.3, 16.00638552204022, 38.140345812868084, 3.4453377418344844, 0.15445295184817562, 14.134718940859424, 7.667069077233601),
+       (0.5, 54, 40, 0.8, 54.002028075096305, 297.57155188836816, 8.166820220536847, 0.0891505987260421, 183.75345496207905, 41.88199402105065),
+       (0.5, 541, 900, 1.1, 541.0014047982562, 8032.227954565437, 22.083748957493302, 0.0748398117365037, 3620.3964200011746, 522.1683763425416),
+       (0.5, 30, 200, 0.7, 30.18932682402801, 220.85958217752705, 3.14201633563273, 0.7900962773243622, 44.885947651896146, 20.4392995515973),
+       (0.5, 4, 2, 1.0, 4.015378436492163, 5.581390498172762, 1.930331704014426, 0.2169196437338125, 2.573775605352568, -1.0921088133640764),
+       (0.25, 16, 0, 1.0, 16.0, 51.2, 3.878787878787879, 0.0, 10.860606060606061, 7.543106455152013),
+       (0.25, 16, 9, 1.3, 15.865991777634855, 48.62237726376483, 3.5804530475594976, 0.15115522621994065, 7.711745025512764, 7.508593211304175),
+       (0.25, 54, 40, 0.8, 54.717678157053456, 250.2270049878438, 5.620802907853517, 0.12899995513576176, 73.07043780209573, 42.9389707929964),
+       (0.25, 541, 900, 1.1, 542.7088459560586, 4155.3438307091565, 9.229314814240345, 0.17467183686693216, 904.4728517955538, 524.7404115285725),
+       (0.25, 30, 200, 0.7, 30.290820304805173, 225.20354094904783, 2.360238546989162, 0.8380686020125614, 18.881908375913294, 20.818806900630445),
+       (0.25, 4, 2, 1.0, 3.302932053185807, 9.2267170494613, 2.4605246582730147, 0.18441413983922325, 0.9842098633092059, -1.9987647469024004)]
+let A = (fluid(0.5).A, fluid(0.25).A)
+    check(rel(A[1], 1 / 3) < 1e-15 && rel(A[2], 1 / 80) < 1e-15,
+          @sprintf("the fluids' A = %.17g, %.17g, those of the reference values", A...))
+end
 for (c2, St, m, V, s, H, Ta, va, Pa, wt) in ref
-    c = StochSPH.SSchemeConsts(eos_A1(c2))
+    c = consts(c2)
     st = state_St(float(St), float(m), float(V), c)
     err = maximum((abs(st.s - s) / max(1, abs(s)), rel(st.H, H), rel(st.Ta, Ta),
                    abs(st.va - va), rel(st.Pa, Pa), abs(st.weight - wt) / max(1, abs(wt))))
@@ -112,7 +119,7 @@ end
 
 println("4. the relation to the full form: s − (S_t − Δ_χ − Δ_ℓ + b_ρ ln S_t) is a constant")
 for c2 in (0.5, 0.25)
-    c = StochSPH.SSchemeConsts(eos_A1(c2))
+    c = consts(c2)
     vals = Float64[]
     for (St, m, V) in
         ((16.0, 9.0, 1.3), (54.0, 40.0, 0.8), (541.0, 900.0, 1.1), (30.0, 200.0, 0.7),
@@ -133,7 +140,7 @@ end
 
 println("5. (N3 i) the label increases with S_t, and every label above the wall has a state")
 for c2 in (0.5, 0.25)
-    c = StochSPH.SSchemeConsts(eos_A1(c2))
+    c = consts(c2)
     nonmono = 0
     nogap = 0
     noroot = 0
@@ -163,7 +170,7 @@ for c2 in (0.5, 0.25)
 end
 
 println("6. the wall")
-let c = StochSPH.SSchemeConsts(eos_A1(0.25))
+let c = consts(0.25)
     fl = StochSPH.sscheme_from_label(c.bᵨ - 1e-3, SVector(1.0, 0.0), 1.0, c, 10.0)
     check(StochSPH.ss_lnrho(c.bᵨ, c) == -Inf && StochSPH.ss_lnrho(c.bᵨ - 0.1, c) == -Inf &&
               isfinite(StochSPH.ss_lnrho(c.bᵨ + 1e-9, c)) && !fl.ok && fl.weight == -Inf,

@@ -1,8 +1,9 @@
 # renorm_quadrature_split.py — Step 5 for any constant c_s^2 against the Legendre Hamiltonian, by the exact single-particle quadrature
 # (docs/partition.tex, "Step 5 for any c_s^2: a plan for the comparison with the Legendre transform").
-# Constant c_s^2, d = 2, ConstantCs2EOS: p = A T_rel^n, n = 1 + 1/c_s^2, A = c_s^2 T_scale^(-n).  N = 1 - 2 c_s^2.
+# Constant c_s^2, d = 2: p = A T_rel^n, n = 1 + 1/c_s^2.  N = 1 - 2 c_s^2.
 # The counterterm of the Legendre script, written at the target state of the label u and the momentum m,
-#   δlnZ_1 = Δs_lab(u) + Δs_dyn,   Δs_lab = (5/2 - N) ln u + C - k c_s^2 ln(nA),   Δs_dyn = N ln(γV) + ½ ln(1 - c_s^2 v^2).
+#   δlnZ_1 = Δs_lab(u) + Δs_dyn,   Δs_lab = (5/2 - N) ln u + C - k c_s^2 ln(nA) + N ln V̄,   Δs_dyn = N ln(γV/V̄) + ½ ln(1 - c_s^2 v^2)
+# (V̄ the reference volume of the code's split, src/renorm_split.jl: 1/s_Λ of the EOS).
 # Models (all with the label gas):
 #   tree     label u, measure e^u du d^2m, H = e_t(u, m, V)
 #   label    the label part only: measure e^{u - Δs_lab(u)} J_lab du d^2m, J_lab = 1 - (5/2 - N)/u, H = e_t  (= SPH_RENORM at c_s^2 = 1/2)
@@ -13,9 +14,17 @@
 # Also reported for step5: the weight within 3 of the label boundary u = 5/2 - N, and the largest |dx/dt| = |∂H/∂m| on the grid
 # (and the weight beyond the light cone).
 #   python3 examples/renorm_quadrature_split.py [c_s^2 ...]     (default 0.5 0.25; SR_SA, SR_V as in the Legendre script)
+# The constants are inputs, one value per c_s^2 (or one for all), fractions allowed:
+#   SR_A     the A of p = A T_rel^n (default c_s^2, i.e. T_scale = 1; the code's EOS: eos.A)
+#   SR_VBAR  V̄ of Δs_dyn (default 1; the code: split_vbar(eos) = 1/s_Λ)
+#   python3 examples/renorm_quadrature_split.py ref [c_s^2 ...]
+#            the reference values of test/testsplit.jl, test 2: H(u, m, V) = e_t + T Δs_dyn of the model step5-du0 at the
+#            target states (T, v, V) of the test, one row (c_s^2, T, v, V, u, |m|, H) per state.  test/testsplit.jl:
+#            SR_A=1/3,1/10 SR_VBAR=1,1/2 python3 examples/renorm_quadrature_split.py ref 0.5 0.25
 # SR_MODELS: the models to run (default tree,label,step5,legendre; also step5-du0).  SR_CSV=<file>: write the rows of the first model
 # as c2,s,v,E,M,p,R (s = s_a), the single-particle reference of examples/eos_split.py (docs/figs/split_quadrature.csv, step5-du0).
 import os, sys
+from fractions import Fraction
 import numpy as np
 from scipy.optimize import minimize
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,12 +33,14 @@ from renorm_quadrature_legendre import Model as LegendreModel
 
 
 class Split:
-    def __init__(self, c2, T_scale=1.0):
-        self.leg = LegendreModel(c2, T_scale)
-        self.c2 = c2;  self.n = 1 + 1 / c2;  self.A = c2 * T_scale**(-self.n);  self.k = 2 + 1.5 / c2
-        self.N = 1 - 2 * c2
+    def __init__(self, c2, A=None, Vbar=1.0):
+        n = 1 + 1 / c2
+        A = c2 if A is None else A                                 # A = c_s^2 T_scale^(-n)
+        self.leg = LegendreModel(c2, (c2 / A)**(1 / n))
+        self.c2 = c2;  self.n = n;  self.A = A;  self.k = 2 + 1.5 / c2
+        self.N = 1 - 2 * c2;  self.Vbar = Vbar
         self.blab = 2.5 - self.N                                   # coefficient of ln u in Δs_lab; the label boundary
-        self.Clab = self.leg.C - self.k * c2 * np.log(self.n * self.A)
+        self.Clab = self.leg.C - self.k * c2 * np.log(self.n * self.A) + self.N * np.log(Vbar)
 
     def target(self, T, v, V):
         """the target's u, M/v, e_t and the entries of ∂(u,M)/∂(T,v) at (T, |v|)"""
@@ -48,7 +59,7 @@ class Split:
 
     def ds_dyn(self, v, V):
         g = 1 / np.sqrt(1 - v * v)
-        return self.N * np.log(g * V) + 0.5 * np.log(1 - self.c2 * v * v)
+        return self.N * np.log(g * V / self.Vbar) + 0.5 * np.log(1 - self.c2 * v * v)
 
     def dyn_energy(self, T, v, V, du=True):
         """T_a [Δs_dyn + ∂Δs_dyn/∂u|_{m,V}] at the target state (T, v)"""
@@ -141,8 +152,44 @@ class Split:
         return o
 
 
+def per_c2(name, default, n):
+    """the input name (comma-separated, fractions allowed): one value per c_s^2, or one for all"""
+    raw = os.environ.get(name)
+    if raw is None:
+        return [default] * n
+    vals = [float(Fraction(x)) for x in raw.split(",")]
+    if len(vals) == 1:
+        return vals * n
+    if len(vals) != n:
+        sys.exit(f"{name}: one value per c_s^2 ({n}), or one for all")
+    return vals
+
+
+# the target states (T, v, V) of test/testsplit.jl, test 2
+REF_STATES = [(3.0, 0.0, 4.0), (3.0, 0.8, 4.0), (1.7, 0.95, 0.5), (0.9, 0.3, 2.0)]
+
+
+def reference(mdl):
+    """rows (c_s^2, T, v, V, u, |m|, H) for the test: H = e_t + T Δs_dyn (step5-du0, no ∂Δs_dyn/∂u)"""
+    for (T, v, V) in REF_STATES:
+        u, Mv, e = mdl.target(T, v, V)[:3]
+        H = e + mdl.dyn_energy(T, v, V, du=False)
+        print(f"       ({mdl.c2}, {T}, {v}, {V}, {u:.12e}, {Mv * v:.12e}, {H:.12e}),")
+
+
 if __name__ == "__main__":
-    c2s = [float(x) for x in sys.argv[1:]] or [0.5, 0.25]
+    args = sys.argv[1:]
+    refmode = bool(args) and args[0] == "ref"
+    args = args[1:] if refmode else args
+    c2s = [float(x) for x in args] or [0.5, 0.25]
+    As = per_c2("SR_A", None, len(c2s))
+    Vbars = per_c2("SR_VBAR", 1.0, len(c2s))
+    if refmode:
+        for c2, A, Vb in zip(c2s, As, Vbars):
+            mdl = Split(c2, A, Vb)
+            print(f"# c_s^2 = {c2}: A = {mdl.A!r}, V̄ = {Vb!r}")
+            reference(mdl)
+        sys.exit(0)
     sas = [float(x) for x in os.environ.get("SR_SA", "16,54,541").split(",")]
     vbs = [float(x) for x in os.environ.get("SR_V", "0,0.8").split(",")]
     models = os.environ.get("SR_MODELS", "tree,label,step5,legendre").split(",")   # also step5-du0
@@ -150,9 +197,9 @@ if __name__ == "__main__":
     if csv:
         with open(csv, "w") as f:
             f.write("c2,s,v,E,M,p,R\n")
-    for c2 in c2s:
-        mdl = Split(c2)
-        print(f"c_s^2 = {c2}  (N = {mdl.N:+.3f}, label boundary u = {mdl.blab:.2f}; check of the split: {mdl.check_split():.1e})")
+    for c2, A, Vb in zip(c2s, As, Vbars):
+        mdl = Split(c2, A, Vb)
+        print(f"c_s^2 = {c2}, A = {mdl.A:.6g}, V̄ = {Vb:.6g}  (N = {mdl.N:+.3f}, label boundary u = {mdl.blab:.2f}; check of the split: {mdl.check_split():.1e})")
         for s_a in sas:
             for vb in vbs:
                 for name in models:

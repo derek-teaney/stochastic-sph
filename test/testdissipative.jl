@@ -23,8 +23,13 @@ using .StochSPH
 const h_test = 0.05
 const ha_test = 8.0
 const L_test = 1.0
-const cs2v = 1.0 / 3.0
 const s0 = 1.0     # entropy density (per unit area)
+
+# The fluids (docs/units_plan.tex, "The tests"): the shear-wave checks (tests 1–3) on pure
+# glue in 3D, s = (32π²/45) T³; the jittered lattice (test 5) on the 2D conformal fluid of
+# production, s = T².
+glue_eos(η_by_s) = conformal_eos(3; σ=32π^2 / 45, η_by_s)
+conformal2d_eos(η_by_s) = conformal_eos(2; η_by_s)
 
 # the present state: smoothed densities, thermodynamics and velocities
 function current!(ps, params, cl, eos)
@@ -33,14 +38,12 @@ function current!(ps, params, cl, eos)
 end
 
 # Build a shear-wave IC (k=4π/L) with given M_amp for a dissipative test (setup_shear_wave's,
-# with the jitter of setup_ic).
-function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0)
+# with the jitter of setup_ic).  The fluid: pure glue in 3D unless `eos` is given.
+function make_test_ic(M_amp; η_by_s=0.0, jitter=0.0, eos=glue_eos(η_by_s))
     k = 4π / L_test
-    eos = ConstantCs2EOS(cs2v, T_scale_gluon, η_by_s, 0.0)
     params, particles, cl, eos = setup_ic(h_test, ha_test, eos, (x, y) -> s0,
                                           (x, y) -> SVector(0.0, M_amp * sin(k * x));
-                                          L=L_test, jitter, lattice=:hex,
-                                          phys_dim=default_phys_dim())
+                                          L=L_test, jitter, lattice=:hex, phys_dim=eos.d)
     current!(particles, params, cl, eos)
     return params, particles, cl, eos
 end
@@ -123,7 +126,7 @@ end
 println("\nTest 5: f = −∂K/∂b, −Σb·f = 2K, rotation & dilation give no force")
 let
     η_by_s = 0.2
-    params, particles, cl, eos = make_test_ic(0.15; η_by_s, jitter=0.3)
+    params, particles, cl, eos = make_test_ic(0.15; jitter=0.3, eos=conformal2d_eos(η_by_s))
     N = params.N
     rng = Xoshiro(5)
     bv = [SVector(randn(rng), randn(rng)) for _ in 1:N]
@@ -155,7 +158,7 @@ let
 
     # (c) rigid rotation and uniform dilation give no force (unjittered lattice:
     #     the SPH gradient is exact there for linear fields); a shear does not vanish.
-    params, particles, cl, eos = make_test_ic(0.0; η_by_s)
+    params, particles, cl, eos = make_test_ic(0.0; eos=conformal2d_eos(η_by_s))
     N = params.N
     f = zeros(SVector{2,Float64}, N)
     xc = params.L / 2
@@ -189,12 +192,15 @@ end
 # Then f = −∂K/∂b by finite differences at v ≠ 0.
 println("\nTest 6: moving backgrounds — K_a = V T [η tr(ℓYℓY) + ½ ζ_eff θ²] of a linear field, f = −∂K/∂b")
 let
-    # the fits are exact for linear fields ⇒ reproduced to round-off
-    for (cs2b, db, ζb, M0, tol) in ((0.5, 2, 0.0, SVector(0.40, 0.23), 1e-12),
-                                    (0.5, 2, 0.0, SVector(0.52, 0.30), 1e-12),
-                                    (1/3, 3, 0.0, SVector(0.40, 0.23), 1e-12),
-                                    (1/3, 3, 0.5, SVector(0.52, 0.30), 1e-12))
-        eosb = ConstantCs2EOS(cs2b, StochSPH.T_scale_2d_lq1, 1.0, ζb)
+    # the fits are exact for linear fields ⇒ reproduced to round-off.  The conformal fluids:
+    # d = 2, s = T²; d = 3, pure glue, s = (32π²/45) T³.
+    for (db, ζb, M0, tol) in ((2, 0.0, SVector(0.40, 0.23), 1e-12),
+                              (2, 0.0, SVector(0.52, 0.30), 1e-12),
+                              (3, 0.0, SVector(0.40, 0.23), 1e-12),
+                              (3, 0.5, SVector(0.52, 0.30), 1e-12))
+        σb = db == 3 ? 32π^2 / 45 : 1.0
+        eosb = conformal_eos(db; σ=σb, η_by_s=1.0, ζ_by_s=ζb)
+        cs2b = cs2(eosb)
         pb, ps, clb, eosb = setup_ic(15.0, 2.55, eosb, (x, y) -> 1.0, (x, y) -> M0;
                                      L=150.0, lattice=:hex, phys_dim=db)
         current!(ps, pb, clb, eosb)
@@ -247,10 +253,11 @@ end
 #  (c) f = −∂K/∂b by finite differences.
 println("\nTest 7: jittered + moving — exact fit: linear fields, rotation blindness, FD")
 let
-    eosb = ConstantCs2EOS(1/3, StochSPH.T_scale_2d_lq1, 1.0, 0.3)
+    # the 2D conformal fluid of production, s = T²
+    eosb = conformal_eos(2; η_by_s=1.0, ζ_by_s=0.3)
     pb, ps, clb, eosb = setup_ic(5.0, 2.55, eosb, (x, y) -> 1.0,
                                  (x, y) -> SVector(0.40, 0.23);
-                                 L=150.0, lattice=:hex, phys_dim=3, jitter=0.3)
+                                 L=150.0, lattice=:hex, phys_dim=2, jitter=0.3)
     current!(ps, pb, clb, eosb)
     Nb = pb.N
     xc = pb.L / 2
@@ -266,7 +273,7 @@ let
     G = @SMatrix randn(rng, 2, 2)
     bv = [G' * minimum_image(p.x - xc, pb.L) for p in ps]
     StochSPH.bond_dissipation(ps, pb, clb, eosb, bv; Kvec=Kv)
-    errs = [abs(Kv[i] - K_target(ps[i], G', eosb, 3)) / K_target(ps[i], G', eosb, 3)
+    errs = [abs(Kv[i] - K_target(ps[i], G', eosb, 2)) / K_target(ps[i], G', eosb, 2)
             for i in inner]
     @printf("  |v| in [%.3f, %.3f], jitter 0.3a:  linear field  K_a = continuum to %.1e (%d particles)\n",
             vmin, vmax, maximum(errs), length(errs))

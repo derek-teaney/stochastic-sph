@@ -26,14 +26,18 @@ function check(ok, msg)
     println(ok ? "  ✓ " : "  ✗ FAIL: ", msg)
     ok || error(msg)
 end
-const eos = ConstantCs2EOS(1/3, 1.0, 0.2, 0.0)
+const eos = conformal_eos(2; η_by_s=0.2)
+
+# the conformal fluid in 2D: p = c_s² e, e ∝ T^n_T, n_T = 1 + 1/c_s² (c_s² = 1/2, n_T = 3)
+const c2 = cs2(eos)
+const n_T = 1 + 1 / c2
 
 # ── A. One particle ──────────────────────────────────────────────────────────
 function one_particle(ε̄, v, V; n=40000, nq=61, rng=Xoshiro(1))
     # rest-frame state with velocity v and energy density ε̄ in the frame of the box
     γ2 = 1 / (1 - v^2)
     e_r = find_zero_e(ε̄, v)                        # rest-frame e with wγ² − p = ε̄
-    w = e_r * (1 + 1/3)
+    w = e_r * (1 + c2)
     M̄ = SVector(w * γ2 * v, 0.0)
     _, vv, T = eos_from_energy(ε̄, M̄, eos)
     β0 = 1 / T
@@ -85,18 +89,20 @@ function one_particle(ε̄, v, V; n=40000, nq=61, rng=Xoshiro(1))
           "sampler e–m_x covariance = quadrature")
     return C, T, ē, V
 end
-# rest-frame e for box energy density ε̄ at speed v (conformal): ε̄ = (4/3) e γ² − e/3
-find_zero_e(ε̄, v) = ε̄ / ((4/3) / (1 - v^2) - 1/3)
+# rest-frame e for box energy density ε̄ at speed v: ε̄ = (1 + c_s²) e γ² − c_s² e
+find_zero_e(ε̄, v) = ε̄ / ((1 + c2) / (1 - v^2) - c2)
 
 println("A. One particle: sampler vs quadrature")
-for (ε̄, v, V) in ((1.0e8, 0.0, 5.4e-4), (1.0e8, 0.5, 5.4e-4), (3.2e6, 0.0, 5.4e-4),
-                  (3.2e6, 0.5, 5.4e-4))
+# s_a ≈ 710 and 52 at rest (e = 2T³/3, s = T²)
+for (ε̄, v, V) in ((1.0e9, 0.0, 5.4e-4), (1.0e9, 0.5, 5.4e-4), (2.0e7, 0.0, 5.4e-4),
+                  (2.0e7, 0.5, 5.4e-4))
     C, T, ē, Vp = one_particle(ε̄, v, V)
     if v == 0
-        w = ε̄ * 4/3
-        @printf("    at rest: var(e)/(4 V ε T) = %.4f,  var(m)/(V w T) = %.4f  (Gaussian, from the Hessian)\n",
-                C[1, 1] / (4 * Vp * ε̄ * T), C[2, 2] / (Vp * w * T))
-        check(abs(C[1, 1] / (4 * Vp * ε̄ * T) - 1) < 1e-3 &&
+        # c_v = de/dT = n_T e/T
+        w = ε̄ * (1 + c2)
+        @printf("    at rest: var(e)/(n_T V ε T) = %.4f,  var(m)/(V w T) = %.4f  (Gaussian, from the Hessian)\n",
+                C[1, 1] / (n_T * Vp * ε̄ * T), C[2, 2] / (Vp * w * T))
+        check(abs(C[1, 1] / (n_T * Vp * ε̄ * T) - 1) < 1e-3 &&
                   abs(C[2, 2] / (Vp * w * T) - 1) < 1e-3,
               "at rest: var(e) = V T² c_v, var(m) = V w T")
     end
@@ -186,9 +192,9 @@ for (S0, v) in ((1e6, 0.0), (1e6, 0.3), (1e5, 0.0))
             Ct[1, 2] / sqrt(Ct[1, 1] * Ct[2, 2]),
             Cpred[1, 2] / sqrt(Cpred[1, 1] * Cpred[2, 2]), sqrt(2 / K))
     if v == 0
-        w = 4/3 * (st.ε)
+        w = (1 + c2) * st.ε
         @printf("      thermodynamics (Gaussian): Var E/(V_tot T² c_v) = %.3f,  Var P_x/(V_tot w T) = %.3f\n",
-                Ct[1, 1] / (Vt * T^2 * 4 * st.ε / T), Ct[2, 2] / (Vt * w * T))
+                Ct[1, 1] / (Vt * T^2 * n_T * st.ε / T), Ct[2, 2] / (Vt * w * T))
     end
     check(all(abs.(μ - SVector(E, M[1], M[2])) ./ (sd ./ sqrt(K)) .< 4.5),
           "average totals = Σ_a ⟨(e_a, m_a)⟩ within 4.5σ")

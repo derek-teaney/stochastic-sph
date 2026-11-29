@@ -24,11 +24,21 @@ function check(c, msg)
     global ok &= c
 end
 
-# A = c_s² T_scale^(−n) = 1, as the reference script
-eos_A1(c2) = ConstantCs2EOS(c2, c2^(1 / (1 + 1 / c2)), 0.0, 0.0)
+# The fluids, built as a run builds them (docs/units_plan.tex, "The tests", C3):
+# c_s² = 1/2 conformal, 1/4 at the scale s_Λ = 16 (the states' entropy densities).
+fluid(c2) = c2 == 0.5 ? conformal_eos(2) : constant_cs2_eos(; d=2, cs2=c2, s_Λ=16.0)
 
-# s̄_rel = 16 (T_0 off conformal); V̄ does not enter at b_ρ = D/2 + 1
-StochSPH.sscheme_reference!(16.0, 1.0)
+# The constants of the maps, with the reference of the measure form as sscheme_labels! sets
+# it: s̄_rel = s_Λ, V̄ = 1/s_Λ; a conformal fluid 1, 1 (it does not enter).
+function consts(c2)
+    eos = fluid(c2)
+    if isfinite(eos.sΛ)
+        StochSPH.sscheme_reference!(eos.sΛ, 1 / eos.sΛ)
+    else
+        StochSPH.sscheme_reference!(1.0, 1.0)
+    end
+    return StochSPH.SSchemeConsts(eos)
+end
 
 # the state with target entropy S_t, momentum (|m|, 0) and volume V
 function state_St(St, m, V, c)
@@ -38,7 +48,7 @@ end
 
 println("1. the relation to the split scheme")
 for c2 in (0.5, 0.25)
-    c = StochSPH.SSchemeConsts(eos_A1(c2))
+    c = consts(c2)
     N = 1 - 2c2
     b = 1.5 + 1 - N
     vals = Float64[]
@@ -50,12 +60,12 @@ for c2 in (0.5, 0.25)
         push!(vals, Δ - b * log(st.St) - N * log(st.γ * V) - 0.5 * log(1 - c2 * st.v^2))
     end
     check(maximum(vals) - minimum(vals) < 1e-12 * maximum(abs, vals) + 1e-12,
-          @sprintf("c_s² = %.2f (b_ρ = %.2f): S_t − s + b_ρ ln S_t − [b ln S_t + 𝒩 ln(γV) + ½ ln(1 − c_s² v²)] = %.12f, spread %.0e",
-                   c2, c.bᵨ, vals[1], maximum(vals) - minimum(vals)))
+          @sprintf("c_s² = %.2f (A = %.4g, b_ρ = %.2f): S_t − s + b_ρ ln S_t − [b ln S_t + 𝒩 ln(γV) + ½ ln(1 − c_s² v²)] = %.12f, spread %.0e",
+                   c2, c.A, c.bᵨ, vals[1], maximum(vals) - minimum(vals)))
 end
 
 println("2. conformal at rest: the weight of the entropy shift u − (5/2) ln u (the removed SPH_RENORM=1)")
-let c = StochSPH.SSchemeConsts(eos_A1(0.5)), d = Float64[]
+let c = consts(0.5), d = Float64[]
     for (St, V) in ((16.0, 1.0), (54.0, 0.8), (541.0, 1.1), (30.0, 2.5))
         st = state_St(St, 0.0, V, c)
         u = st.St

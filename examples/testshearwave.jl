@@ -1,4 +1,7 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
+# the 3D fluid of the deterministic checks (setup_gaussian, setup_shear_wave): split is for
+# d = 2 only, so the tree level
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: plot_slice, setup_gaussian, setup_shear_wave, srel
 
@@ -6,7 +9,6 @@ using .StochSPH: plot_slice, setup_gaussian, setup_shear_wave, srel
 h = 0.05
 ha = 2.5       # h/a ≈ 2.5 → a ≈ 0.02, N ≈ 2900 (hex)
 L = 1.0
-cs2v = 1.0/3.0
 η_by_s = 0.0
 
 # ── Test 1: 2D Gaussian entropy blob ─────────────────────────────────────────
@@ -14,7 +16,7 @@ cs2v = 1.0/3.0
 e0 = 1.0
 A = 0.8
 
-params_g, particles_g, cl_g, eos_g = setup_gaussian(h, ha; L, e0, A, σx=σ, σy=σ, cs2v,
+params_g, particles_g, cl_g, eos_g = setup_gaussian(h, ha; L, e0, A, σx=σ, σy=σ,
                                                     η_by_s)
 
 analytic_g = (x, y) -> srel(eos_g, e0 + A * exp(-((x - L/2)^2 + (y - L/2)^2) / (2*σ^2)))
@@ -48,7 +50,7 @@ savefig(figpath("testshearwave_gaussian2d.png"); dpi=150)
 println("Saved testshearwave_gaussian2d.png")
 
 # ── Test 2: 1D Gaussian stripe  (σx finite, σy = Inf) ────────────────────────
-params_s, particles_s, cl_s, eos_s = setup_gaussian(h, ha; L, e0, A, σx=σ, σy=Inf, cs2v,
+params_s, particles_s, cl_s, eos_s = setup_gaussian(h, ha; L, e0, A, σx=σ, σy=Inf,
                                                     η_by_s)
 
 analytic_stripe = x -> srel(eos_s, e0 + A * exp(-(x - L/2)^2 / (2*σ^2)))
@@ -84,7 +86,7 @@ println("Saved testshearwave_gaussian1d.png")
 M_amp = 0.02
 s0_sw = 1.5
 
-params_w, particles_w, cl_w, eos_w, k, _ = setup_shear_wave(h, ha; L, M_amp, s0=s0_sw, cs2v,
+params_w, particles_w, cl_w, eos_w, k, _ = setup_shear_wave(h, ha; L, M_amp, s0=s0_sw,
                                                             η_by_s)
 
 My_density_analytic = x -> M_amp * sin(k * x)

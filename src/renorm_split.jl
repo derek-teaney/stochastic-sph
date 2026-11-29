@@ -88,7 +88,7 @@ end
 
 # V̄: SPH_RENORM_VBAR if set; otherwise from the EOS, 1/s_Λ (docs/units_plan.tex, "The
 # counterterm off conformal": s_Λ V̄ = 1); for an EOS without a scale (conformal, where V̄
-# does not enter, or the transitional constructor) the run's L²/N (check_split).
+# does not enter) the run's L²/N (check_split).
 function split_vbar(eos::ConstantCs2EOS)
     if SPLIT_VBAR_SETTING > 0
         return SPLIT_VBAR_SETTING

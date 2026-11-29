@@ -1,12 +1,15 @@
 include(joinpath(@__DIR__, "plotsetup.jl"))      # PyPlot, Agg in batch jobs, figpath
+# the 3D fluid: the tree level (split, the default renormalization, is for d = 2); set
+# before src/load.jl
+haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, ConstantCs2EOS, leapfrog_step!, plot_slice, setup_ic
+using .StochSPH: compute_dt, conformal_eos, cs2, leapfrog_step!, plot_slice, setup_ic
 using Printf, StaticArrays   # (no longer reached through the library: docs/module_plan.tex)
 
 # ── Initialization ────────────────────────────────────────────────────────────
 
-function initialize_sound_wave(h, ha, L, s0, A, cs2v, nx, ny)
-    cs = sqrt(cs2v)
+function initialize_sound_wave(h, ha, L, s0, A, eos, nx, ny)
+    cs = sqrt(cs2(eos))
     kx = 2π / L * nx
     ky = 2π / L * ny
     k = sqrt(kx^2 + ky^2)
@@ -14,17 +17,17 @@ function initialize_sound_wave(h, ha, L, s0, A, cs2v, nx, ny)
     khat = SVector(Float64(nx), Float64(ny)) / knorm
     T_period = L / (cs * knorm)
 
-    eos = ConstantCs2EOS(cs2v, 1.0, 0.0, 0.0)
-
     # Uniform background → read off T_rel_0 for the entropy IC closure.
-    _, bg, _, _ = setup_ic(h, ha, eos, (x, y) -> s0, (x, y) -> SVector(0.0, 0.0); L)
+    _, bg, _, _ = setup_ic(h, ha, eos, (x, y) -> s0, (x, y) -> SVector(0.0, 0.0);
+                       L, phys_dim=eos.d)
     T_rel_0 = bg[1].T * bg[1].γ
     @printf("T_rel_0 = %.8g\n", T_rel_0)
 
     # Right-moving mode: δS = A/T_rel_0 cos(k⃗·x),  δM⃗ = A cs k̂ cos(k⃗·x)
     params, particles, cl, eos = setup_ic(h, ha, eos,
                                           (x, y) -> s0 + (A / T_rel_0) * cos(kx*x + ky*y),
-                                          (x, y) -> (A * cs) * khat * cos(kx*x + ky*y); L)
+                                          (x, y) -> (A * cs) * khat * cos(kx*x + ky*y);
+                                          L, phys_dim=eos.d)
 
     @printf("k⃗=2π/L·(%d,%d)  k=%.4g  cs=%.4g  T_period=%.4g\n",
             nx, ny, k, cs, T_period)
@@ -104,11 +107,11 @@ ha = 1.5
 L = 1.0
 s0 = 2.0
 A = 0.01        # perturbation amplitude (keep ≪ s0)
-cs2v = 1.0 / 3.0
+eos = conformal_eos(3; σ=32π^2 / 45)   # pure glue, s = (32π²/45) T³, cs² = 1/3
 nx = 2
 ny = 1
 params, particles, cl, eos, kx, ky, khat, k, cs, T_period =
-    initialize_sound_wave(h, ha, L, s0, A, cs2v, nx, ny)
+    initialize_sound_wave(h, ha, L, s0, A, eos, nx, ny)
 
 fig_ic = plot_ic_sound_wave(particles, params; nx, ny, title="Initial Particles")
 savefig(figpath("testsound_ic.png"); dpi=150)
