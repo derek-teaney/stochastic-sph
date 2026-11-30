@@ -287,23 +287,25 @@ has_shift(g::NewtonianGravity) = is_on(g.chi) || (is_on(g.psi) && !is_static(g.p
 
 # The covariant bond difference of b seen from a (gravity.tex, Eqs. covdiff and covdiffB),
 # with ³Γ = 0 (Ψ = 0):
-#   D_ab β = β⃗_b − β⃗_a − (w_a β^τ_a + w_b β^τ_b) K_ab r_ab ,
-# with K_ab the extrinsic curvature at the midpoint of the bond, and the temperature of the
-# vector transported, β^τ_b: (w_a, w_b) = (0, 1).  (The owner's choice of 2026-11-30, after
-# the comparison with the star centre and with the average of the two temperatures,
-# gravity.tex, Stage B.)  Δβ = β⃗_b − β⃗_a.
+#   D_ab β = β⃗_b − β⃗_a − (w_a β^τ_a + w_b β^τ_b) (K r)_ab ,
+# with the temperature of the vector transported, β^τ_b: (w_a, w_b) = (0, 1).
+# Δβ = β⃗_b − β⃗_a.  (K r)_ab is by default the discrete form of a shift (gravity.tex,
+# Eq. Kdiscrete; the owner's default of 2026-11-30, after Stage C), else, with Ψ or with
+# DISCRETE_SHIFT_KR[] = false, K_ab r_ab with K at the midpoint of the bond.
 #
-# Returns (D_ab β, K_ab r_ab, w_a, w_b): the traction p_ab of the bond delivers the energies
-# w_a p_ab·K_ab r_ab to a and w_b p_ab·K_ab r_ab to b (∂K/∂β^τ, Eq. incrB).
+# Returns (D_ab β, (K r)_ab, w_a, w_b): the traction p_ab of the bond delivers the energies
+# w_a p_ab·(K r)_ab to a and w_b p_ab·(K r)_ab to b (∂K/∂β^τ, Eq. incrB).
 const BETA_TAU_WEIGHTS = (0.0, 1.0)
 
-# An experiment, off (gravity.tex, Stage C): the discrete K r of a shift,
+# The default (gravity.tex, Stage C): the discrete K r of a shift,
 #   (K r)_ab = (N_b − N_a − Ω_a r_ab) / (w_a N_a + w_b N_b),
 # Ω_a the antisymmetric part of ∇N^i at x_a.  It equals K_ab r_ab up to the change of the
 # rotation across the bond, and it makes the step keep H exactly (each traction changes it
 # by −p_ab·Ω_a r_ab, which the symmetric stress sums to zero) and the equilibrium at
-# coordinate rest exactly free of dissipation.  Not with Ψ.
-const DISCRETE_SHIFT_KR = Ref(false)
+# coordinate rest exactly free of dissipation.  Not with Ψ, which takes K at the midpoint.
+# DISCRETE_SHIFT_KR[] = false gives K at the midpoint with a shift too (the comparisons
+# of gravity.tex, Stage C).
+const DISCRETE_SHIFT_KR = Ref(true)
 
 function discrete_shift_Kr(g::NewtonianGravity, xa, r, t::Float64)
     xb = xa + r

@@ -8,7 +8,8 @@
 # examples/shear_shift.jl: N^x = A sin ky cos ωt, A = 0.01, η̂ = 0.14, at ω = Γ_η.  The
 #   steady v_x against Γ_η/(Γ_η − iω).
 #
-# Tolerances from the runs of 2026-11-30, with a margin (docs/gravity.tex, Stage C).
+# Tolerances from the runs of 2026-11-30 (the shift with the discrete K r), with a margin
+# (docs/gravity.tex, Stage C).
 using TOML, Printf
 
 const EXAMPLES = joinpath(@__DIR__, "..", "..", "examples")
@@ -71,11 +72,9 @@ check(abs(sh["resp_ratio"] - 1) < 0.05 && abs(sh["dphase"]) < 0.05,
       "the shift: the response Γ_η/(Γ_η − iω) to 5% and 0.05 rad")
 check(all(abs(r["balance"]) < 1e-2 for r in sound),
       "sound: the energy balance H(T) − H(0) = ∫ ∂H/∂t dt to 1%")
-# The shift: the viscous step with K at the midpoint keeps H only up to the residual
-# tractions times the change of the rotation across a bond, which grows as the lattice
-# shears; at kh = 0.5 the balance misses by 3.6% at ω = Γ_η (26% at 0.3 Γ_η, where the work
-# is smallest).  gravity.tex, Stage C; the discrete K r (gravity.jl, off) removes it.
-check(abs(sh["balance"]) < 0.1, "the shift: the energy balance to 10% (see the comment)")
+# The shift: with the discrete K r (gravity.tex, Eq. Kdiscrete, the default) the viscous
+# step keeps H, and the balance closes to 3.6e-3 at ω = Γ_η (with K at the midpoint 3.6e-2).
+check(abs(sh["balance"]) < 1e-2, "the shift: the energy balance to 1%")
 
 println(nfail == 0 ? "driven.jl: all passed" : "driven.jl: $nfail FAILED")
 nfail == 0 || exit(1)
