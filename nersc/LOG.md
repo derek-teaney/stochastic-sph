@@ -1410,3 +1410,14 @@ note in `docs/` with the tables and figures.
   pass; the regression bit-identical; the only unit-output difference testgravity (checks 17-20).
 - Node-hours: interactive 62274735 ran 2 h 27 min in all for C and D (released).  **Running total: about 1.7 + 2.4 = 4.1 of 100
   (A-C 3.8, D 0.3).**
+
+## gravity C and D merged; the defaults (2026-11-30, morning)
+- Owner: merge C and D; adopt the discrete K r of a shift and the exact proper length.  gravity-C and gravity-D merged into
+  gravity (07a72a4, 22f5639; the tree of the gated gravity-D).
+- Branch `gravity-defaults`: DISCRETE_SHIFT_KR = true (with Psi the step still takes K at the midpoint); Eq. proper exact in the note;
+  the note's list of weak-field and near-rest choices (owner: code as if gravity is strong, record every shortcut with its date).
+  Tests re-based: testgravity check 13 (discrete K = 1e-30; the midpoint still checked), shear_shift (B/(wA) 1.0016 and the drift
+  8e-5 at every kh), driven (the shift balance 3.6e-3, tolerance 1%).  Runs: $SCRATCH/sph/gravity/def.
+- Gate (all -r origin/gravity at 22f5639, SR_TESTPROJECT=~/gGrav; $SCRATCH/sph/tests/grav/gateDef, 20 min): unit, physics (10), load
+  (90) pass; the regression bit-identical; the only unit-output difference testgravity (checks 11-13).  Merged into gravity.
+- Node-hours: interactive 62298706, about 0.6 (released).  **Running total: about 4.7 of 100.**
