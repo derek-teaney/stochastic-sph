@@ -111,8 +111,10 @@ function compute_dt(particles, params, eos;
                            for pa in particles if entropy_of(pa) > s_cut)   # T_rel = γ T
     end
 
+    # in a background the rates in coordinate time are N times the flat ones (gravity.jl)
+    Nmax = max_lapse(params.gravity)
     Γ_s = visc / Trel_min
-    dt_diffusive = CFL * params.h^2 / Γ_s
+    dt_diffusive = CFL * params.h^2 / (Γ_s * Nmax)
     dt = min(dt_acoustic, dt_diffusive)
 
     # The viscous step damps the shortest modes at up to Γ_max (changerep.tex, "The time
@@ -120,7 +122,7 @@ function compute_dt(particles, params, eos;
     #
     # generic_step! applies two viscous half steps of Δt/2 each; require Γ_bound Δt/2 ≤ 1,
     # with Γ_bound ≥ Γ_max.
-    dt = min(dt, 2 / viscous_rate_bound(params, eos, Trel_min))
+    dt = min(dt, 2 / (viscous_rate_bound(params, eos, Trel_min) * Nmax))
     return dt
 end
 

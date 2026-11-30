@@ -43,8 +43,8 @@ function setup(v0; L=0.6, jitter=0.0, ha=2.0, poisson=false)
 end
 function KF(params, ps, cl, β)
     F = zeros(SVector{2,Float64}, length(ps))
-    K = StochSPH.bond_dissipation(ps, params, cl, eos, β)
-    StochSPH.bond_dissipative_force!(F, ps, params, cl, eos, β)
+    K = StochSPH.bond_dissipation(ps, params, cl, eos, 0.0, β)
+    StochSPH.bond_dissipative_force!(F, ps, params, cl, eos, 0.0, β)
     return (K, F)
 end
 
@@ -108,7 +108,7 @@ for (kind, dir) in ((:shear, :x), (:long, :x), (:shear, :y), (:long, :y))
             e = kind === :long ? k / norm(k) : SVector(-k[2], k[1]) / norm(k)
             A = 1e-6
             β = [A * e * sin(dot(k, p.x)) for p in ps]
-            K = StochSPH.bond_dissipation(ps, params, cl, eos, β)
+            K = StochSPH.bond_dissipation(ps, params, cl, eos, 0.0, β)
             p = ps[1]
             ℓ, ℓi, Pp, Pℓ = StochSPH.comoving_structures(p.v, cs2(eos), 2)
             Ta = p.T * p.γ

@@ -17,8 +17,10 @@
 # NoGravity() is flat space: every function returns its flat value, with no arithmetic,
 # so that the code without a field is the code before.
 #
-# Stage A1: a static lapse.  The shift (stage B), the volume factor (stage D) and fields
-# that depend on time (stage C) stop with a message (check_gravity).
+# Stages A1 and A2: a static lapse, in the ideal step (the force, the velocity) and in the
+# viscous step (each particle's term of K carries N_a, viscous.jl).  The shift (stage B),
+# the volume factor (stage D) and fields that depend on time (stage C) stop with a message
+# (check_gravity).
 
 using StaticArrays
 using LinearAlgebra
@@ -152,7 +154,7 @@ end
 bond_length(::AbstractGravity, r_mag::Float64) = r_mag
 
 # ── Checks ──────────────────────────────────────────────────────────────────
-# What is implemented: stage A1, a static lapse in the ideal step.
+# What is implemented: stages A1 and A2, a static lapse in both steps.
 check_gravity(::NoGravity) = nothing
 function check_gravity(g::NewtonianGravity)
     is_on(g.chi) && error("gravity: the shift is stage B, not implemented")

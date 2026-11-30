@@ -65,33 +65,38 @@ end
 # the factor of the residual of bond r in the metric ℓ, (r̂·ℓ r̂)² (commonkernel.tex, eq. fab)
 resid_factor(params::SimParams, ℓ, r) = (dot(r, ℓ * r) / dot(r, r))^2
 
-# The force F = −∂K/∂b into dotm.  Optional bv: the b-field (default b = v/T; the tests
-# pass their own).
+# The force F = −∂K/∂b into dotm, with the fields at time t.  Optional bv: the b-field
+# (default b = v/T; the tests pass their own).
 #
 # bond_dissipation(...) returns K itself (same arguments).  Kvec, if given, receives each
 # particle's share of K (its bonds plus its bulk term).
 function bond_dissipative_force!(dotm::Vector{SVector{2,Float64}},
                                  particles::Vector{Particle},
                                  params::SimParams, cl::CellList2D,
-                                 eos::AbstractEOS,
+                                 eos::AbstractEOS, t::Float64,
                                  bv::AbstractVector=[pa.v / pa.T for pa in particles])
-    return _bond_dissipation!(dotm, particles, params, cl, eos, bv, nothing)
+    return _bond_dissipation!(dotm, particles, params, cl, eos, t, bv, nothing)
 end
 
 function bond_dissipation(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
-                          eos::AbstractEOS,
+                          eos::AbstractEOS, t::Float64,
                           bv::AbstractVector=[pa.v / pa.T for pa in particles];
                           Kvec=nothing)
-    return _bond_dissipation!(nothing, particles, params, cl, eos, bv, Kvec)
+    return _bond_dissipation!(nothing, particles, params, cl, eos, t, bv, Kvec)
 end
 
 # Shared kernel: returns K; if dotm !== nothing also writes F = −∂K/∂b into it.
 #
 # One loop over particles a; each builds its star, weights and fit, and adds its
 # contributions to g = ∂K/∂b over the star (bond_dissipation.tex, Sect. "Implementation").
+#
+# In a background each particle's term carries its lapse N_a, because the step advances
+# by the proper time (gravity.tex, Eq. Kpart; stage A2).  All of K_a, its residual
+# tractions and its resolved stress scale with V_a T_a, so T_a is replaced by N_a T_a
+# (N_a = 1 exactly in flat space).  t is the time of the fields.
 function _bond_dissipation!(dotm, particles::Vector{Particle},
                             params::SimParams, cl::CellList2D,
-                            eos::AbstractEOS, bv::AbstractVector, Kvec)
+                            eos::AbstractEOS, t::Float64, bv::AbstractVector, Kvec)
     N = length(particles)
     ncx = cl.ncx
     ncy = cl.ncy
@@ -122,7 +127,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
 
         # local data
         Va = pa.V
-        Ta = target_trel(pa, eos)
+        Ta = lapse(params.gravity, pa.x, t) * target_trel(pa, eos)     # N_a T_a
         sr = srel(eos, pa.e)
         η = eta_by_s(eos) * sr
         ζ = zeta_by_s(eos) * sr
@@ -150,7 +155,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         #   K_a = V_a T_a [η tr(ℓYℓY) + ½ ζ_eff θ² + η Σ_b w_ab δ_ab·ℓ δ_ab],
         #   Y = sym G − θ P.
         #
-        # The residual (inverse_moment.tex, eq. Kresid): tractions t_ab = −c_ab ℓ δ_ab, with
+        # The residual (inverse_moment.tex, eq. Kresid): tractions p_ab = −c_ab ℓ δ_ab, with
         # f_ab = (r̂·ℓ r̂)² in c_ab, and δ_ab = Δb_ab − X_a r_ab with the least-squares fit
         #   X_a = Σ_b c_ab Δb rᵀ R_a⁻¹,   R_a = Σ_b c_ab r rᵀ,
         # whose derivative through X_a vanishes.
@@ -182,10 +187,10 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             ψ == 0 && continue
             c = cbond * (particles[b].V) * ψ * resid_factor(params, ℓ, r)
             δ = (bv[b] - bv[a]) - X * r
-            t = -c * (ℓ * δ)
-            Ka -= 0.5 * dot(δ, t)
-            g[b] -= t
-            g[a] += t
+            pab = -c * (ℓ * δ)
+            Ka -= 0.5 * dot(δ, pab)
+            g[b] -= pab
+            g[a] += pab
         end
 
         # the resolved stress E_a
@@ -218,12 +223,12 @@ end
 #
 # compute_dt bounds the damping rate of the shortest modes (viscous_rate_bound), so that
 # each viscous half step of generic_step!, of length Δt/2, decays every mode monotonically.
+#
+# t is the time of the fields (the step is at fixed positions and time).
 function viscous_step!(particles::Vector{Particle}, params::SimParams,
-                       cl::CellList2D, dt::Float64, eos::AbstractEOS)
+                       cl::CellList2D, dt::Float64, t::Float64, eos::AbstractEOS)
     eta_by_s(eos) == 0.0 && zeta_by_s(eos) == 0.0 && return
-    params.gravity isa NoGravity ||
-        error("gravity: the viscous step in a background is stage A2, not implemented")
-    viscous_step_energy!(particles, params, cl, dt, eos)
+    viscous_step_energy!(particles, params, cl, dt, t, eos)
     return
 end
 
@@ -233,9 +238,13 @@ end
 #   Δm_a = −Δt ∂K/∂β_a ,   Δs_a = −β_a·Δm_a ,
 # so ΔH = 0 to first order in Δt and ΣΔs_a = 2K Δt ≥ 0.
 #
+# In a static lapse the same (gravity.tex, Eq. disseom with K_ij = 0): β_a is the fiducial
+# v_a/T_a, the fiducial energy E_a of each particle is kept, and so is N_a E_a.
+#
 # Returns (K, ΣΔs).
 function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
-                              cl::CellList2D, dt::Float64, eos::AbstractEOS)
+                              cl::CellList2D, dt::Float64, t::Float64,
+                              eos::AbstractEOS)
     N = length(particles)
     dotm = zeros(SVector{2,Float64}, N)
 
@@ -243,8 +252,8 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
     update_thermodynamics!(particles, eos)
 
     β = [pa.v / pa.T for pa in particles]
-    K = bond_dissipation(particles, params, cl, eos, β)
-    bond_dissipative_force!(dotm, particles, params, cl, eos, β)
+    K = bond_dissipation(particles, params, cl, eos, t, β)
+    bond_dissipative_force!(dotm, particles, params, cl, eos, t, β)
 
     ΣΔs = 0.0
     for a in 1:N
@@ -261,7 +270,7 @@ end
 function generic_step!(particles::Vector{Particle}, params::SimParams,
                        cl::CellList2D, dt::Float64, t::Float64, eos::AbstractEOS,
                        dotm::Vector{SVector{2,Float64}})
-    viscous_step!(particles, params, cl, dt/2, eos)
+    viscous_step!(particles, params, cl, dt/2, t, eos)
     leapfrog_step!(particles, params, cl, dt, t, eos, dotm)
-    viscous_step!(particles, params, cl, dt/2, eos)
+    viscous_step!(particles, params, cl, dt/2, t + dt, eos)
 end
