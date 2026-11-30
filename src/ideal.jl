@@ -14,8 +14,15 @@
 #
 # The momentum density is the particle's own, M = m_a / V_a, so solve_eos! returns, unchanged,
 # the particle's own T_a, v_a, p_a and e_a/s_a.
+#
+# In a background with Ψ (stage D): particle_volumes_psi!.  t is the time of Ψ; it may be
+# left out in flat space and for a static Ψ.
 function particle_volumes!(particles::Vector{Particle}, params::SimParams,
-                           cl::CellList2D)
+                           cl::CellList2D; t=nothing)
+    if has_psi(params.gravity)
+        return particle_volumes_psi!(particles, params, cl, psi_time(params.gravity, t))
+    end
+
     nl = neighbor_list!(cl, particles, params.h)
     Threads.@threads for a in eachindex(particles)
         S_acc = 0.0
@@ -36,6 +43,30 @@ function particle_volumes!(particles::Vector{Particle}, params::SimParams,
         particles[a].S = S_acc
         particles[a].M = particles[a].m * (S_acc / particles[a].s)
         particles[a].V = particles[a].s / S_acc   # s_a/S_a, not 1/n_a: bit-identical
+    end
+end
+
+# The volumes with Ψ (gravity.tex, Eq. proper): n_a = Σ_b W(ℓ_ab), with the proper length
+# ℓ_ab of the bond (gravity.jl, proper_length), and the momentum density in the orthonormal
+# frame at a, M = (m_a/√(1 + 2Ψ_a)) n_a: the EOS solve sees |p| = √(g^ij p_i p_j) and
+# returns the velocity v̂ in that frame (pa.v).  The tree level (deterministic runs).
+function particle_volumes_psi!(particles::Vector{Particle}, params::SimParams,
+                               cl::CellList2D, t::Float64)
+    g = params.gravity
+    nl = neighbor_list!(cl, particles, params.h * cutoff_scale(g))
+    Threads.@threads for a in eachindex(particles)
+        pa = particles[a]
+        n_a = 0.0
+        for b in neighbors(nl, a)
+            d = minimum_image(pa.x - particles[b].x, params.L)
+            dmag = sqrt(d[1]^2 + d[2]^2)
+            ℓ = dmag > 0 ? proper_length(g, pa.x, d, dmag, t) : 0.0
+            n_a += kernel_W(ℓ, params.h, params.kernel)
+        end
+        scale = metric_scale(g, pa.x, t)
+        pa.S = pa.s * n_a
+        pa.M = (pa.m / scale) * n_a
+        pa.V = 1 / n_a
     end
 end
 
@@ -60,6 +91,8 @@ function hamiltonian_force!(dotm::Vector{SVector{2,Float64}},
                             particles::Vector{Particle},
                             params::SimParams, cl::CellList2D, t::Float64)
     g = params.gravity
+    has_psi(g) && return hamiltonian_force_psi!(dotm, particles, params, cl, t)
+
     nl = neighbor_list!(cl, particles, params.h)
     Threads.@threads for a in eachindex(particles)
         pSa = lapse(g, particles[a].x, t) * particles[a].p * particles[a].V^2
@@ -75,6 +108,37 @@ function hamiltonian_force!(dotm::Vector{SVector{2,Float64}},
             acc -= (pSa + pSb) * grad
         end
         dotm[a] = gravity_force(acc, g, particles[a], t)
+    end
+end
+
+# The force with Ψ (stage D): the kernel at the proper length ℓ_ab, so that the gradient
+# of W_ab with respect to x_a is W′(ℓ_ab) ∂ℓ_ab/∂x_a (gravity.jl, proper_length_gradient),
+# which carries the gradient of Ψ at the midpoint; and gravity_force, with the kinetic
+# term of Ψ.
+function hamiltonian_force_psi!(dotm::Vector{SVector{2,Float64}},
+                                particles::Vector{Particle},
+                                params::SimParams, cl::CellList2D, t::Float64)
+    g = params.gravity
+    h = params.h
+    nl = neighbor_list!(cl, particles, h * cutoff_scale(g))
+    Threads.@threads for a in eachindex(particles)
+        pa = particles[a]
+        pSa = lapse(g, pa.x, t) * pa.p * pa.V^2
+        acc = zero(SVector{2,Float64})
+        for b in neighbors(nl, a)
+            b == a && continue
+            d = minimum_image(pa.x - particles[b].x, params.L)
+            dmag = sqrt(d[1]^2 + d[2]^2)
+            ℓ = proper_length(g, pa.x, d, dmag, t)
+            ℓ >= 2h && continue
+
+            dW = kernel_gradW(SVector(ℓ, 0.0), ℓ, h, params.kernel)[1]    # W′(ℓ)
+            grad = dW * proper_length_gradient(g, pa.x, d, dmag, t)
+            pb = particles[b]
+            pSb = lapse(g, pb.x, t) * pb.p * pb.V^2
+            acc -= (pSa + pSb) * grad
+        end
+        dotm[a] = gravity_force(acc, g, pa, t)
     end
 end
 

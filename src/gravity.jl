@@ -54,6 +54,7 @@ struct NewtonianGravity <: AbstractGravity
 end
 
 function NewtonianGravity(; phi=FieldMode(), psi=FieldMode(), chi=FieldMode())
+    abs(psi.amp) < 0.5 || error("gravity: |Ψ0| = $(abs(psi.amp)) ≥ 1/2, the metric would vanish")
     return NewtonianGravity(phi, psi, chi, abs(psi.amp))
 end
 
@@ -201,7 +202,54 @@ gravity_force(acc, ::NoGravity, pa, t::Float64) = acc
 function gravity_force(acc, g::NewtonianGravity, pa, t::Float64)
     on_energy = -pa.H * lapse_gradient(g, pa.x, t)
     on_momentum = shift_gradient(g, pa.x, t) * pa.m
-    return acc + on_energy + on_momentum
+    has_psi(g) || return acc + on_energy + on_momentum
+
+    # Ψ in |p| = |m|/√(1 + 2Ψ): −N ∂E/∂x = N |v̂| |p̂| ∇Ψ/(1 + 2Ψ) = N (v̂·m) ∇Ψ/s³, with
+    # pa.v = v̂ the velocity in the orthonormal frame and s = √(1 + 2Ψ) (gravity.tex,
+    # Eq. pdot, the kinetic term)
+    s = metric_scale(g, pa.x, t)
+    kinetic = lapse(g, pa.x, t) * dot(pa.v, pa.m) / s^3 * psi_gradient(g, pa.x, t)
+    return acc + on_energy + on_momentum + kinetic
+end
+
+# ── The volume factor Ψ (stage D) ────────────────────────────────────────────
+# g_ij = (1 + 2Ψ) δ_ij.  A length dx is √(1 + 2Ψ) |dx| proper: the scale of the metric.
+has_psi(::NoGravity) = false
+has_psi(g::NewtonianGravity) = is_on(g.psi)
+
+psi(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64) = mode_value(g.psi, x, t)
+function psi_gradient(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
+    return mode_gradient(g.psi, x, t)
+end
+metric_scale(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64) = sqrt(1 + 2 * psi(g, x, t))
+
+# The time of the volumes: Ψ that depends on time needs it (no hidden clock); a static Ψ
+# does not.
+function psi_time(g::NewtonianGravity, t)
+    t === nothing || return Float64(t)
+    is_static(g.psi) && return 0.0
+    error("gravity: the volumes in a Ψ that depends on time need the time (t = …)")
+end
+
+# The coordinate cutoff of the neighbour search, over 2h: a bond of proper length 2h is at
+# most 2h/√(1 − 2|Ψ|max) long in the coordinates (gravity.tex, rule "Smooth fields").
+cutoff_scale(::NoGravity) = 1.0
+cutoff_scale(g::NewtonianGravity) = has_psi(g) ? 1 / sqrt(1 - 2 * g.psimax) : 1.0
+
+# The proper length of the bond d = x_a − x_b (gravity.tex, Eq. proper), with the metric at
+# its midpoint x_a − d/2, so that ℓ_ab = ℓ_ba exactly:
+#   ℓ_ab = √(1 + 2Ψ_mid) |d| ,
+# the exact proper length when Ψ is uniform (Eq. proper has its first order,
+# (1 + Ψ_mid)|d|).  And its gradient with respect to x_a:
+#   ∂ℓ_ab/∂x_a = √(1 + 2Ψ_mid) d/|d| + |d| ∇Ψ_mid / (2 √(1 + 2Ψ_mid)) .
+function proper_length(g::NewtonianGravity, xa, d, dmag, t::Float64)
+    return metric_scale(g, xa - d / 2, t) * dmag
+end
+
+function proper_length_gradient(g::NewtonianGravity, xa, d, dmag, t::Float64)
+    mid = xa - d / 2
+    scale = metric_scale(g, mid, t)
+    return scale * d / dmag + dmag * psi_gradient(g, mid, t) / (2 * scale)
 end
 
 # ── 3. The geometry of a bond ───────────────────────────────────────────────
@@ -236,7 +284,8 @@ bond_length(::AbstractGravity, r_mag::Float64) = r_mag
 # steps.
 check_gravity(::NoGravity) = nothing
 function check_gravity(g::NewtonianGravity)
-    is_on(g.psi) && error("gravity: the volume factor Ψ is stage D, not implemented")
+    is_on(g.psi) && DETERMINISTIC === false &&
+        error("gravity: Ψ is for deterministic runs (the tree level); stage E")
     abs(g.phi.amp) < 1 ||
         error("gravity: |Φ0| = $(abs(g.phi.amp)) ≥ 1, the lapse would vanish")
     return nothing

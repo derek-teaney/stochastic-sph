@@ -88,7 +88,7 @@ end
 
 # −∂H/∂x (into F) and ∂H/∂m of the present (x, m), fixed s, with the fields at time t.
 function hmc_force!(F, ps, params, cl, eos, t::Float64)
-    particle_volumes!(ps, params, cl)
+    particle_volumes!(ps, params, cl; t)
     update_thermodynamics!(ps, eos)
     hamiltonian_force!(F, ps, params, cl, t)
     return F
@@ -97,7 +97,7 @@ end
 # ∂H/∂m_a, the coordinate velocity: v_a in flat space, N_a v_a − N^i_a in a background
 # (gravity.tex, Eq. xdot).  pa.v stays the fiducial velocity.
 function hmc_velocity!(v, ps, params, cl, eos, t::Float64)
-    particle_volumes!(ps, params, cl)
+    particle_volumes!(ps, params, cl; t)
     update_thermodynamics!(ps, eos)
     coordinate_velocities!(v, ps, params.gravity, t)
     return v
@@ -110,9 +110,12 @@ function coordinate_velocities!(v, ps, ::NoGravity, t::Float64)
     return v
 end
 
+# With Ψ, pa.v is the velocity in the orthonormal frame, v̂; its coordinate components are
+# v̂/√(1 + 2Ψ).
 function coordinate_velocities!(v, ps, g::NewtonianGravity, t::Float64)
     for (a, q) in enumerate(ps)
-        v[a] = lapse(g, q.x, t) * q.v - shift(g, q.x, t)
+        fiducial = has_psi(g) ? q.v / metric_scale(g, q.x, t) : q.v
+        v[a] = lapse(g, q.x, t) * fiducial - shift(g, q.x, t)
     end
     return v
 end
@@ -369,7 +372,7 @@ function generalized_step!(ps, params, cl, dt, t, eos, dotm)
 
         setm!(ps, m0)
         setx!(ps, params, cl, x0)
-        particle_volumes!(ps, params, cl)
+        particle_volumes!(ps, params, cl; t)
         update_thermodynamics!(ps, eos)
 
         if r == -1
@@ -380,7 +383,7 @@ function generalized_step!(ps, params, cl, dt, t, eos, dotm)
         throw(LeapfrogFailure(reason, dt, x0, m0, [q.s for q in ps], bad))
     end
 
-    particle_volumes!(ps, params, cl)
+    particle_volumes!(ps, params, cl; t=t + dt)
     update_thermodynamics!(ps, eos)
     return nothing
 end

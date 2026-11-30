@@ -29,6 +29,11 @@
 #  15. energy_rate, ∂H/∂t at a fixed state, against central differences of H in t;
 #  16. the energy balance of the ideal step, H(T) − H(0) = ∫ ∂H/∂t dt (the trapezoid rule
 #      on the states of the steps), to O(Δt²).
+# The volume factor Ψ (stage D1, the ideal step):
+#  17. with a static Ψ, the lapse and the shift: the force and the velocity against
+#      differences of H (the proper lengths in the volumes, |p| with g^ij, the kinetic term);
+#  18. a uniform Ψ0 is a flat run in the box scaled by s = √(1 + 2Ψ0): positions s x,
+#      momenta m/s, the same labels, to round-off after 20 steps.
 ENV["SPH_MODE"] = "deterministic"
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
@@ -425,6 +430,86 @@ b2 = balance(0.5, 0.2)
         b1.ΔH / total_energy(go, fluid(go)[2], 0.0), b1.miss, b2.miss, b1.miss / b2.miss)
 check(abs(b1.miss) < 1e-2, "H(T) − H(0) = ∫ ∂H/∂t dt to 1% of the work at the default Δt")
 check(3 < b1.miss / b2.miss < 5, "the error of the balance falls as Δt²")
+
+println("17. the ideal step with a static Ψ")
+function with_psi(Lbox)
+    kφ = SVector(2π / Lbox[1], 0.0)
+    kχ = SVector(2π / Lbox[1], 2π / Lbox[2])
+    kψ = SVector(0.0, 2π / Lbox[2])
+    phi = FieldMode(Φ0, kφ)
+    chi = FieldMode(0.05 / norm(kχ), kχ; phase=0.3)
+    psi = FieldMode(0.05, kψ; phase=0.7)
+    return NewtonianGravity(; phi, chi, psi)
+end
+gp = with_psi(Lb)
+pp, psp, clp = fluid(gp)
+Fp = zeros(SVector{2,Float64}, pp.N)
+vp = similar(Fp)
+energy(psp, pp, clp)
+StochSPH.hamiltonian_force!(Fp, psp, pp, clp, 0.0)
+StochSPH.hmc_velocity!(vp, psp, pp, clp, eos, 0.0)
+δx = 1e-3 * pp.a
+δp = 1e-2 * maximum(norm(q.m) for q in psp)
+errFp = 0.0
+errvp = 0.0
+for a in 1:7:pp.N, i in 1:2
+    e = SVector(i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0)
+    x = psp[a].x
+    psp[a].x = x + δx * e
+    Hp = energy(psp, pp, clp)
+    psp[a].x = x - δx * e
+    Hm = energy(psp, pp, clp)
+    psp[a].x = x
+    global errFp = max(errFp, abs(-(Hp - Hm) / 2δx - Fp[a][i]))
+    m = psp[a].m
+    psp[a].m = m + δp * e
+    Hp = energy(psp, pp, clp)
+    psp[a].m = m - δp * e
+    Hm = energy(psp, pp, clp)
+    psp[a].m = m
+    global errvp = max(errvp, abs((Hp - Hm) / 2δp - vp[a][i]))
+end
+energy(psp, pp, clp)
+# the size of the terms of Ψ: the force without Ψ, and the velocity without the scale
+gnp = NewtonianGravity(; phi=gp.phi, chi=gp.chi)
+pq, psq, clq = fluid(gnp)
+Fq = zeros(SVector{2,Float64}, pq.N)
+StochSPH.hamiltonian_force!(Fq, psq, pq, clq, 0.0)
+dF = maximum(norm(Fp[a] - Fq[a]) for a in 1:pp.N)
+@printf("    force: largest difference %.2e (max |F| %.2e; Ψ changes F by %.2e)\n", errFp,
+        maximum(norm, Fp), dF)
+@printf("    velocity: largest difference %.2e (max |v| %.2e)\n", errvp, maximum(norm, vp))
+check(errFp < 1e-5 * maximum(norm, Fp) && dF > 1e3 * errFp,
+      "the force −∂H/∂x_a with Ψ, the terms of Ψ resolved")
+check(errvp < 1e-5 * maximum(norm, vp), "the velocity ∂H/∂m_a with Ψ")
+
+println("18. a uniform Ψ0 is a rescaled box")
+Ψ0 = 0.04
+s0 = sqrt(1 + 2Ψ0)
+gu = NewtonianGravity(; psi=FieldMode(Ψ0, SVector(0.0, 0.0)))
+pu, psu, clu = fluid(gu; jitter=0.3)
+# the flat box s0 L with the lattice spacing s0 a (h/a scaled by 1/s0): the same lattice
+pf, psf, clf, _ = quiet(() -> setup_ic(0.06, 2.0 / s0, eos, (x, y) -> 1.0,
+                                       (x, y) -> SVector(0.0, 0.0); L=s0 * L))
+check(pf.N == pu.N && isapprox(pf.L, s0 * pu.L; rtol=1e-14), "the two lattices match")
+for a in 1:pu.N
+    psf[a].x = s0 * psu[a].x
+    psf[a].m = psu[a].m / s0
+    psf[a].s = psu[a].s
+end
+rebuild_cell_list!(clf, psf)
+StochSPH.update_state!(psf, pf, clf, eos)
+StochSPH.update_state!(psu, pu, clu, eos)
+dtu = compute_dt(psu, pu, eos; mode=:ideal)
+for i in 1:20
+    leapfrog_step!(psu, pu, clu, dtu, (i - 1) * dtu, eos, dotm)
+    leapfrog_step!(psf, pf, clf, dtu, (i - 1) * dtu, eos, dotm)
+end
+dxu = maximum(norm(minimum_image(psf[a].x - s0 * psu[a].x, pf.L)) for a in 1:pu.N)
+dmu = maximum(norm(psf[a].m - psu[a].m / s0) for a in 1:pu.N) /
+      maximum(norm(q.m) for q in psf)
+@printf("    after 20 steps: |Δx|/a = %.2e, |Δm|/max|m| = %.2e\n", dxu / pf.a, dmu)
+check(dxu < 1e-9 * pf.a && dmu < 1e-9, "the run in Ψ0 is the flat run in the box s0 L")
 
 println(ok ? "testgravity.jl: all passed" : "testgravity.jl: FAILED")
 ok || exit(1)
