@@ -1582,6 +1582,18 @@ prediction, the shear waves do not.}
 \caption{The measured frequency over the ideal $\omega_0$ of \Eq{mv:quadratic}.}
 \label{fig:movingfreq}
 \end{figure}
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.85\textwidth]{figs/gravity_moving_fits.png}\end{center}
+\caption{What is fitted, at $kh=0.35$: the Fourier mode $c(t)$ of \nolinkurl{sound.jl}, $\log|c|$ (left) and its unwrapped phase (right),
+with the least-squares lines (orange) and hydrodynamics (dashed), for the shear wave along and across the flow and the sound wave with the
+flow, at $v=0$ and $0.8$.}
+\label{fig:movingfits}
+\end{figure}
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.85\textwidth]{figs/gravity_moving_long.png}\end{center}
+\caption{The two shear waves at $v=0.8$, $kh=0.35$, over three e-folds.}
+\label{fig:movinglong}
+\end{figure}
 \paragraph{What holds.}  The ideal frequency $\omega_0$ of every wave that can be measured is right to 1--3\% at all $v$ up to $0.8$, faster than sound,
 and the advection of the shear wave, $vk_x$, to $10^{-4}$.  The total momentum is conserved to $10^{-14}$ and $H$ to $10^{-9}$.  The damping
 of sound across the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.
@@ -1590,14 +1602,18 @@ The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether thi
 
 \paragraph{What does not.}
 \begin{itemize}
-\item \emph{The shear waves damp faster than \Eq{mv:damp}, by an amount that does not fall with $kh$}: along the flow 1.5--3\% at $v=0.6$ and
-  15--18\% at $v=0.8$; across the flow 6--9\% at $v=0.6$ and $0.8$, slightly more at the smaller $kh$.  An error that does not converge is
-  of the continuum: either the viscous step at a finite velocity (the comoving construction, the open point of \Sect{sec:dissipative}) is not the
-  boosted shear viscosity, or the first-order prediction misses a term of the equations of the density frame around the moving state.
+\item \emph{The damping of the shear waves is not a single exponential at $v\neq0$} (\Fig{fig:movingfits}, \Fig{fig:movinglong}).
+  The fitted slopes of the table and of \Fig{fig:movingdamp}, which do not fall with $kh$, are slopes of curves that are not
+  exponentials.  At rest the decay is one exponential.  At $v=0.8$, across the flow, the decay oscillates about the prediction, and a fit over
+  three e-folds gives $\Gamma/\Gamma_{\rm hyd}=0.96$ (one e-fold: 1.14).  Along the flow $|c(t)|$ follows the prediction for about one
+  e-fold, then passes through zero at $t\Gamma\approx1.9$, where its phase jumps by $\pi$, and grows again: $c(t)$ is the sum of the shear
+  wave and a second, slowly decaying component of nearly the same frequency, which is left by the start or seeded by it.  So the
+  discrepancy is not (or not yet shown to be) a wrong shear viscosity at finite $v$; the start and the second component come first.
   \textbf{For the owner.}
 \item \emph{The sound wave along the flow damps too fast}, by 30\% and 68\% at $kh=0.5$ ($v=0.6$, $0.8$), falling to 10\% and 23\% at
   $kh=0.25$.  The prediction is small here ($1/18$ of the damping at rest at $v=0.8$), so a numerical damping of about 4\% of the
-  rest-frame value, which the boost does not reduce, is a large fraction of it.  It converges, slowly.
+  rest-frame value, which the boost does not reduce, is a large fraction of it.  It converges, slowly.  The mode decays by only 6\% over the
+  run (\Fig{fig:movingfits}), so a small second component, as in the shear waves, also moves the fitted slope.
 \item \emph{The wave against the flow at $v=0.6$ and $0.8$ is not measured}: at $\eta/s=0.02$ it damps nearly as fast as it turns
   ($\Gamma/|\omega_0|=0.8$--$0.9$), the start, an eigenmode only to first order, leaves some of the wave with the flow, and the fit
   follows that.  It needs $\eta/s$ about ten times smaller.

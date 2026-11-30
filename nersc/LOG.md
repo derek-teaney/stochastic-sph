@@ -1433,3 +1433,7 @@ note in `docs/` with the tables and figures.
 - Gate (all -r origin/gravity at 58811d7, SR_TESTPROJECT=~/gGrav; $SCRATCH/sph/tests/grav/gateM): unit, physics (11; moving 63 s, dim3
   38 s instead of 239 s, driven 274 s with the Psi case), load (91) pass; the regression bit-identical, no output difference.
 - Node-hours: 62305200 1.5, 62311127 00:24:06 (released).  **Running total: about 6.5 of 100.**
+- Figures (2026-11-30): $SCRATCH/sph/gravity/moving/figs.py (the scan) and reruns with the driver's fit figures,
+  $SCRATCH/sph/gravity/moving/plots2 (kh = 0.35, v = 0 and 0.8; two shear waves over 3 e-folds).  The shear "excess" is not a damping
+  rate: at v = 0.8 the mode is not one exponential (along the flow |c| passes through zero at t Gamma = 1.9).  Two short allocations,
+  62314883 and 62314984, about 0.2 node-hours.  **Running total: about 6.6 of 100.**
