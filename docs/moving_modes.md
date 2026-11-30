@@ -46,6 +46,44 @@ Checked in the script: at v = 0 it gives sqrt(c_s^2 k^2 - Gamma^2) and the shear
 small k it reproduces eq. `mv:damp` for all three modes, along, across and oblique, with
 zeta != 0 and d = 3.  It has not been compared with any run.
 
+## Design (owner, 2026-11-30, later)
+
+The eigen finder is a helper of the library, not part of `sound.jl`: a small file
+`src/linear_modes.jl`, loaded by `src/load.jl`, with no particles in it, so that `sound.jl`,
+`boost_analysis.jl` (whose `Kmat` and `predict` it replaces), the fits and the tests all call
+the same thing.  A sketch, to be adjusted:
+
+    struct LinearModes            # one k, one background state
+        omega::SVector{3,ComplexF64}    # exact, Im <= 0
+        omega1::SVector{3,ComplexF64}   # ideal frequency - i * first-order damping
+        beta::SMatrix{3,3,ComplexF64}   # exact right eigenvectors dbeta_mu, columns
+        beta0::SMatrix{3,3,Float64}     # ideal eigenvectors
+        chi0::SMatrix{3,3,Float64}      # the susceptibility, the weight
+        kind::SVector{3,Symbol}         # :shear, :sound_plus, :sound_minus (by the ideal limit)
+    end
+    linear_modes(eos, T0, v::SVector{2}, k::SVector{2}; d) -> LinearModes
+    mode_densities(m, n; exact=true)     # dU = chi0 * dbeta_n
+    mode_amplitude(m, n, dU; exact=true) # dbeta_n^T dU / (dbeta_n^T chi0 dbeta_n)
+
+The first-order damping is dbeta0_n^T D dbeta0_n / (dbeta0_n^T chi0 dbeta0_n); it must equal
+eq. `mv:damp`, which makes a unit test.  Take v as a vector even if the drivers only use x.
+
+Two levels, both in the record and the figures of `sound.jl`:
+
+- *Minimal*: the ideal eigenvector for the start and for the projection, compared with
+  omega1.  The other modes enter c_n(t) at second order only (checked: 2% for the shear and
+  sound waves transverse to the flow at v = 0.8, eta/s = 0.02; 0.1% along the flow, both
+  branches), and the second-order term of omega is real, so the damping is good to second
+  order and the frequency is off at second order (3% for the transverse sound wave there).
+- *Exact*: the exact eigenvector for the start and the projection, compared with the exact
+  omega and with omega1.
+
+Drop the present sound start at v != 0 (the rest-frame mode at complex omega', k' with the
+ideal relations for S and M).  It carries the rest-frame part of the first-order correction
+without the change of frame (Pi^{0x} = gamma^2 v Pi'^{xx}), which is worse than the ideal
+start: against the flow at v = 0.8 it puts 58% of the start in the wave with the flow.  That
+is why that wave could not be measured.  The fault is in the section the desktop session wrote.
+
 ## What to do
 
 1. `examples/sound.jl`: port `matrices` and `modes` (a 3x3 `eigen(chi0 \ (A - im*D))`, or
