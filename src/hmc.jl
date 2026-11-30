@@ -94,8 +94,8 @@ function hmc_force!(F, ps, params, cl, eos, t::Float64)
     return F
 end
 
-# ∂H/∂m_a, the coordinate velocity: v_a in flat space, N_a v_a with a lapse (gravity.tex,
-# Eq. xdot).  pa.v stays the fiducial velocity.
+# ∂H/∂m_a, the coordinate velocity: v_a in flat space, N_a v_a − N^i_a in a background
+# (gravity.tex, Eq. xdot).  pa.v stays the fiducial velocity.
 function hmc_velocity!(v, ps, params, cl, eos, t::Float64)
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
@@ -112,7 +112,7 @@ end
 
 function coordinate_velocities!(v, ps, g::NewtonianGravity, t::Float64)
     for (a, q) in enumerate(ps)
-        v[a] = lapse(g, q.x, t) * q.v
+        v[a] = lapse(g, q.x, t) * q.v - shift(g, q.x, t)
     end
     return v
 end

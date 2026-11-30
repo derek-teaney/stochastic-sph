@@ -13,6 +13,14 @@
 #   7. K = Σ_a N_a K_a, with K_a each particle's term in flat space;
 #   8. the viscous force −∂K/∂β against central differences of K;
 #   9. a constant lapse with the viscosity: the full step of Δt/N0 is the flat step of Δt.
+# A static shift with the lapse (stage B), χ = χ0 cos(k·x):
+#  10. the force and the velocity N_a v_a − N^i_a of the ideal step against differences of
+#      H = Σ_a (N_a E_a − N^i_a m_a,i);
+#  11. the viscous step: ∂K/∂β⃗ and ∂K/∂β^τ against differences of K (the covariant bond
+#      difference), and Σ_a (β^τ_a ∂K/∂β^τ_a + β⃗_a·∂K/∂β⃗_a) = 2K;
+#  12. the viscous step keeps the Killing energy H to O(Δt²), and ΣΔs = 2KΔt;
+#  13. the equilibrium at coordinate rest, β^μ = (∂_t)^μ/T0 (β^τ = N/T0, β⃗ = N^i/T0): its
+#      K, over that of the same flow in flat space, falls as (kh)².
 ENV["SPH_MODE"] = "deterministic"
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
@@ -26,7 +34,11 @@ end
 
 eos = conformal_eos(2)
 L = 0.5
-kv = SVector(2π / L, 0.0)
+# The box after the lattice snaps it: the fields take their wave vectors from it, so that
+# they are periodic on the box of the run.
+snapped(h, ha) = quiet(() -> SimParams(L, L, h, ha)).L
+Lb = snapped(0.06, 2.0)                    # the box of fluid() at its defaults
+kv = SVector(2π / Lb[1], 0.0)
 Φ0 = 0.05
 
 # A fluid on a jittered lattice with a wave in s and in m, in the background g.
@@ -135,6 +147,7 @@ println("5. the state of Tolman")
 # The fluid at rest with T_rel = T0/N on the lattice: the residual force, relative to the
 # force of the lapse on the energy alone, falls with h.
 function tolman_residual(h)
+    g = static_lapse(Φ0, SVector(2π / snapped(h, 2.0)[1], 0.0))
     S = hydrostatic_entropy(g, eos, 1.0)
     M(x, y) = SVector(0.0, 0.0)
     params, ps, cl, _ = quiet(() -> setup_ic(h, 2.0, eos, S, M; L, gravity=g))
@@ -217,6 +230,128 @@ check(dx < 1e-9 * pf.a && dm < 1e-9 && ds < 1e-12,
 dtf = compute_dt(psf, pf, eosv; mode=:viscous)
 dtc = compute_dt(psc, pc, eosv; mode=:viscous)
 check(isapprox(dtc, dtf / N0; rtol=1e-12), "compute_dt divides the viscous step by N0")
+
+println("10. the ideal step with a shift")
+# a lapse along x and a shift along the diagonal, |N^i| ≤ 0.05
+function lapse_and_shift(Lbox)
+    kφ = SVector(2π / Lbox[1], 0.0)
+    kχ = SVector(2π / Lbox[1], 2π / Lbox[2])
+    χ0 = 0.05 / norm(kχ)
+    return NewtonianGravity(; phi=FieldMode(Φ0, kφ), chi=FieldMode(χ0, kχ; phase=0.3))
+end
+gs = lapse_and_shift(Lb)
+ps_, pss, cls = fluid(gs)
+Fs = zeros(SVector{2,Float64}, ps_.N)
+vs = similar(Fs)
+energy(pss, ps_, cls)
+StochSPH.hamiltonian_force!(Fs, pss, ps_, cls, 0.0)
+StochSPH.hmc_velocity!(vs, pss, ps_, cls, eos, 0.0)
+δx = 1e-3 * ps_.a
+δp = 1e-2 * maximum(norm(q.m) for q in pss)
+errFs = 0.0
+errvs = 0.0
+for a in 1:7:ps_.N, i in 1:2
+    e = SVector(i == 1 ? 1.0 : 0.0, i == 2 ? 1.0 : 0.0)
+    x = pss[a].x
+    pss[a].x = x + δx * e
+    Hp = energy(pss, ps_, cls)
+    pss[a].x = x - δx * e
+    Hm = energy(pss, ps_, cls)
+    pss[a].x = x
+    global errFs = max(errFs, abs(-(Hp - Hm) / 2δx - Fs[a][i]))
+    m = pss[a].m
+    pss[a].m = m + δp * e
+    Hp = energy(pss, ps_, cls)
+    pss[a].m = m - δp * e
+    Hm = energy(pss, ps_, cls)
+    pss[a].m = m
+    global errvs = max(errvs, abs((Hp - Hm) / 2δp - vs[a][i]))
+end
+energy(pss, ps_, cls)
+shift_force = maximum(norm(StochSPH.shift_gradient(gs, q.x, 0.0) * q.m) for q in pss)
+@printf("    force: largest difference %.2e (max |F| %.2e, shift term %.2e)\n", errFs,
+        maximum(norm, Fs), shift_force)
+@printf("    velocity: largest difference %.2e (max |v| %.2e, shift 0.05)\n", errvs,
+        maximum(norm, vs))
+check(errFs < 1e-5 * maximum(norm, Fs) && shift_force > 1e3 * errFs,
+      "the force −∂H/∂x_a with the shift term m_j ∂N^j, resolved")
+check(errvs < 1e-5 * maximum(norm, vs), "the velocity ∂H/∂m_a = N_a v_a − N^i_a")
+
+println("11. the viscous step with a shift: derivatives of K")
+pv, psv, clv = fluid(gs; eos=eosv)
+βv = [q.v / q.T for q in psv]
+τv = [1 / q.T for q in psv]
+Fk = zeros(SVector{2,Float64}, pv.N)
+dKdτ = zeros(pv.N)
+K0 = StochSPH.bond_dissipation(psv, pv, clv, eosv, 0.0, βv, τv)
+StochSPH.bond_dissipative_force!(Fk, psv, pv, clv, eosv, 0.0, βv, τv; dKdτ)
+δβ = 1e-4 * maximum(norm, βv)
+δτ = 1e-4 * maximum(τv)
+errβ = 0.0
+errτ = 0.0
+for a in 1:7:pv.N
+    for i in 1:2
+        e = SVector(i == 1 ? δβ : 0.0, i == 2 ? δβ : 0.0)
+        βp = copy(βv)
+        βm = copy(βv)
+        βp[a] += e
+        βm[a] -= e
+        Kp = StochSPH.bond_dissipation(psv, pv, clv, eosv, 0.0, βp, τv)
+        Km = StochSPH.bond_dissipation(psv, pv, clv, eosv, 0.0, βm, τv)
+        global errβ = max(errβ, abs(-(Kp - Km) / 2δβ - Fk[a][i]))
+    end
+    τp = copy(τv)
+    τm = copy(τv)
+    τp[a] += δτ
+    τm[a] -= δτ
+    Kp = StochSPH.bond_dissipation(psv, pv, clv, eosv, 0.0, βv, τp)
+    Km = StochSPH.bond_dissipation(psv, pv, clv, eosv, 0.0, βv, τm)
+    global errτ = max(errτ, abs((Kp - Km) / 2δτ - dKdτ[a]))
+end
+euler = sum(τv .* dKdτ) - sum(dot(βv[a], Fk[a]) for a in 1:pv.N)
+@printf("    ∂K/∂β⃗: largest difference %.2e (max %.2e); ∂K/∂β^τ: %.2e (max %.2e)\n",
+        errβ, maximum(norm, Fk), errτ, maximum(abs, dKdτ))
+@printf("    Σ (β^τ ∂K/∂β^τ + β⃗·∂K/∂β⃗) / 2K = %.15f\n", euler / (2K0))
+check(errβ < 1e-7 * maximum(norm, Fk), "∂K/∂β⃗ = −F with the covariant difference")
+check(errτ < 1e-7 * maximum(abs, dKdτ) && maximum(abs, dKdτ) > 0,
+      "∂K/∂β^τ = the energies delivered by the tractions")
+check(abs(euler / (2K0) - 1) < 1e-12, "Euler: Σ (β^τ ∂K/∂β^τ + β⃗·∂K/∂β⃗) = 2K")
+
+println("12. the viscous step keeps the Killing energy")
+function killing_change(dt)
+    pv, psv, clv = fluid(gs; eos=eosv)
+    H0 = total_energy(gs, psv, 0.0)
+    K, ΣΔs = StochSPH.viscous_step_energy!(psv, pv, clv, dt, 0.0, eosv)
+    StochSPH.update_state!(psv, pv, clv, eosv)
+    H1 = total_energy(gs, psv, 0.0)
+    return (dH=(H1 - H0) / H0, K=K, ΣΔs=ΣΔs)
+end
+dt1 = compute_dt(psv, pv, eosv; mode=:viscous)
+k1 = killing_change(dt1)
+k2 = killing_change(dt1 / 2)
+@printf("    ΔH/H = %.3e (Δt), %.3e (Δt/2): ratio %.2f; ΣΔs/(2KΔt) = %.12f\n", k1.dH,
+        k2.dH, k1.dH / k2.dH, k1.ΣΔs / (2 * k1.K * dt1))
+check(abs(k1.dH / k2.dH) > 3, "the Killing energy changes at O(Δt²)")
+check(abs(k1.ΣΔs / (2 * k1.K * dt1) - 1) < 1e-12, "the entropy produced is 2KΔt")
+
+println("13. the equilibrium at coordinate rest")
+# the Killing vector at T0 = 1, β^τ = N, β⃗ = N^i, against the same flow in flat space
+function equilibrium_ratio(h)
+    gs = lapse_and_shift(snapped(h, 2.0))
+    pf, psf, clf = fluid(NoGravity(); eos=eosv, h, jitter=0.0)
+    pg, psg, clg = fluid(gs; eos=eosv, h, jitter=0.0)
+    flow = [StochSPH.shift(gs, q.x, 0.0) for q in psg]
+    τN = [lapse(gs, q.x, 0.0) for q in psg]
+    Kg = StochSPH.bond_dissipation(psg, pg, clg, eosv, 0.0, flow, τN)
+    Kf = StochSPH.bond_dissipation(psf, pf, clf, eosv, 0.0, flow, ones(pf.N))
+    return Kg / Kf
+end
+q1 = equilibrium_ratio(0.03)               # kh = 0.53
+q2 = equilibrium_ratio(0.015)              # kh = 0.27
+@printf("    K(equilibrium)/K(flat flow) = %.3e (h = 0.03), %.3e (h = 0.015): ratio %.2f\n",
+        q1, q2, q1 / q2)
+check(q1 < 0.1, "the equilibrium dissipates much less than the flow in flat space")
+check(q1 / q2 > 3, "and its dissipation falls as (kh)²")
 
 println(ok ? "testgravity.jl: all passed" : "testgravity.jl: FAILED")
 ok || exit(1)

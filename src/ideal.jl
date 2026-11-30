@@ -79,8 +79,8 @@ function hamiltonian_force!(dotm::Vector{SVector{2,Float64}},
 end
 
 # ── Timestep ─────────────────────────────────────────────────────────────────
-# mode=:ideal  → acoustic CFL only: dt = CFL * h / (N_max cs), N_max the largest lapse
-#   (the largest coordinate speed is N c_s; gravity.jl)
+# mode=:ideal  → acoustic CFL only: dt = CFL * h / (N_max cs + |N^i|_max), the largest
+#   lapse and shift (the largest coordinate speed is N c_s + |N^i|; gravity.jl)
 # mode=:viscous → min(acoustic, diffusive) where diffusive uses minimum T_rel
 #   T0=nothing  : scan particles (ignoring those with s < s_thresh * s_mean)
 #   T0=<value>  : use a fixed rest-frame temperature T_rel (uniform background, tests)
@@ -91,7 +91,8 @@ function compute_dt(particles, params, eos;
                     T0=nothing,
                     s_thresh=1e-4)
     cs = sqrt(cs2(eos))
-    dt_acoustic = CFL * params.h / (cs * max_lapse(params.gravity))
+    g = params.gravity
+    dt_acoustic = CFL * params.h / (cs * max_lapse(g) + max_shift(g))
 
     mode == :ideal && return dt_acoustic
 

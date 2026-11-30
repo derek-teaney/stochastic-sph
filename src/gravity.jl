@@ -17,10 +17,10 @@
 # NoGravity() is flat space: every function returns its flat value, with no arithmetic,
 # so that the code without a field is the code before.
 #
-# Stages A1 and A2: a static lapse, in the ideal step (the force, the velocity) and in the
-# viscous step (each particle's term of K carries N_a, viscous.jl).  The shift (stage B),
-# the volume factor (stage D) and fields that depend on time (stage C) stop with a message
-# (check_gravity).
+# Stages A1, A2 and B: a static lapse and a static shift, in the ideal step (the force, the
+# velocity) and in the viscous step (each particle's term of K carries N_a; the covariant
+# bond difference and the energy increments of the shift, viscous.jl).  The volume factor
+# (stage D) and fields that depend on time (stage C) stop with a message (check_gravity).
 
 using StaticArrays
 using LinearAlgebra
@@ -59,6 +59,10 @@ end
 
 # A static lapse alone: N = 1 + Φ0 cos(k·x + phase).
 static_lapse(Φ0, k; phase=0.0) = NewtonianGravity(; phi=FieldMode(Φ0, k; phase))
+
+# A static shift alone, N^i = ε^{ij} ∂_j χ with χ = χ0 cos(k·x + phase).  For k along y and
+# phase = π this is N^x = A sin(k y) with A = χ0 k_y (gravity.tex, Eq. shear).
+static_shift(χ0, k; phase=0.0) = NewtonianGravity(; chi=FieldMode(χ0, k; phase))
 
 is_static(f::FieldMode) = f.amp == 0 || f.omega == 0
 is_on(f::FieldMode) = f.amp != 0
@@ -125,42 +129,89 @@ function lapse_gradient(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
     return mode_gradient(g.phi, x, t)
 end
 
-# The largest lapse anywhere at any time (compute_dt: the largest coordinate speed is
-# N c_s).
+# The shift N^i = ε^{ij} ∂_j χ and its gradient, row i: ∂_i N^j.
+shift(::NoGravity, x::SVector{2,Float64}, t::Float64) = SVector(0.0, 0.0)
+function shift(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
+    dχ = mode_gradient(g.chi, x, t)
+    return SVector(dχ[2], -dχ[1])                     # ε^{12} = +1
+end
+
+function shift_gradient(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
+    # χ = A cos θ cos ωt:  ∂_i ∂_j χ = −χ k_i k_j
+    χ = mode_value(g.chi, x, t)
+    ddχ = -χ * g.chi.k * g.chi.k'
+    return SMatrix{2,2,Float64,4}(ddχ[1, 2], ddχ[2, 2], -ddχ[1, 1], -ddχ[2, 1])
+end
+
+# The extrinsic curvature of the slices (gravity.tex, Eq. Kshift; static fields, Ψ = 0):
+#   K_ij = (∂_i N_j + ∂_j N_i) / 2N .
+function extrinsic_curvature(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
+    dN = shift_gradient(g, x, t)
+    return (dN + dN') / (2 * lapse(g, x, t))
+end
+
+# The largest lapse and the largest shift anywhere at any time (compute_dt: the largest
+# coordinate speed is N c_s + |N^i|).
 max_lapse(::NoGravity) = 1.0
 max_lapse(g::NewtonianGravity) = 1 + abs(g.phi.amp)
+
+max_shift(::NoGravity) = 0.0
+max_shift(g::NewtonianGravity) = abs(g.chi.amp) * norm(g.chi.k)
 
 # The Killing energy of a particle, N_a E_a − N^i_a p_a,i: its term of H (gravity.tex,
 # Eq. Hfull).  E_a is pa.H, the flat function of its label, momentum and volume.
 killing_energy(::NoGravity, pa, t::Float64) = pa.H
-killing_energy(g::NewtonianGravity, pa, t::Float64) = lapse(g, pa.x, t) * pa.H
+function killing_energy(g::NewtonianGravity, pa, t::Float64)
+    return lapse(g, pa.x, t) * pa.H - dot(shift(g, pa.x, t), pa.m)
+end
 
 # H = Σ_a N_a E_a, the conserved energy of a static background
 function total_energy(g::AbstractGravity, ps, t::Float64)
     return sum(killing_energy(g, pa, t) for pa in ps)
 end
 
-# The gravitational part of the force on particle a, −E_a ∂_i N (gravity.tex, Eq. pdot):
-# gravity acting on the energy.  The lapse on the pressure is in the pair loop.
+# The gravitational part of the force on particle a (gravity.tex, Eq. pdot):
+#   −E_a ∂_i N + p_a,j ∂_i N^j ,
+# gravity acting on the energy and the shift.  The lapse on the pressure is in the pair
+# loop.
 #
 # acc is returned unchanged in flat space.
 gravity_force(acc, ::NoGravity, pa, t::Float64) = acc
 function gravity_force(acc, g::NewtonianGravity, pa, t::Float64)
-    return acc - pa.H * lapse_gradient(g, pa.x, t)
+    on_energy = -pa.H * lapse_gradient(g, pa.x, t)
+    on_momentum = shift_gradient(g, pa.x, t) * pa.m
+    return acc + on_energy + on_momentum
 end
 
 # ── 3. The geometry of a bond ───────────────────────────────────────────────
+# Whether the slices have an extrinsic curvature (a shift): the viscous step then uses the
+# covariant bond difference and delivers energies (viscous.jl).
+has_shift(::NoGravity) = false
+has_shift(g::NewtonianGravity) = is_on(g.chi)
+
+# The covariant bond difference of b seen from a (gravity.tex, Eq. covdiffB), with
+# ³Γ = 0 (Ψ = 0):
+#   D_ab β = β⃗_b − β⃗_a − β^τ_b K_ab r_ab ,
+# K_ab the extrinsic curvature at the midpoint.  Δβ = β⃗_b − β⃗_a and βτb = β^τ_b.
+#
+# Returns (D_ab β, K_ab r_ab); K_ab r_ab is the direction along which the traction of the
+# bond delivers energy to b (Eq. incrB).
+function covariant_difference(g::NewtonianGravity, Δβ, βτb, xa, r, t::Float64)
+    Kr = extrinsic_curvature(g, xa + r / 2, t) * r
+    return Δβ - βτb * Kr, Kr
+end
 # The proper length of the bond r (gravity.tex, Eq. proper): |r| until stage D.
 bond_length(::AbstractGravity, r_mag::Float64) = r_mag
 
 # ── Checks ──────────────────────────────────────────────────────────────────
-# What is implemented: stages A1 and A2, a static lapse in both steps.
+# What is implemented: stages A1, A2 and B, a static lapse and a static shift in both steps.
 check_gravity(::NoGravity) = nothing
 function check_gravity(g::NewtonianGravity)
-    is_on(g.chi) && error("gravity: the shift is stage B, not implemented")
     is_on(g.psi) && error("gravity: the volume factor Ψ is stage D, not implemented")
     is_static(g.phi) ||
         error("gravity: a lapse that depends on time is stage C, not implemented")
+    is_static(g.chi) ||
+        error("gravity: a shift that depends on time is stage C, not implemented")
     abs(g.phi.amp) < 1 ||
         error("gravity: |Φ0| = $(abs(g.phi.amp)) ≥ 1, the lapse would vanish")
     return nothing
@@ -168,7 +219,12 @@ end
 
 # The record of the run: the fields, in words.
 function describe(g::NewtonianGravity)
-    f = g.phi
-    return "N = 1 + $(f.amp) cos(k·x + $(f.phase)) cos($(f.omega) t), k = $(Tuple(f.k))"
+    parts = String[]
+    for (name, f) in (("Φ", g.phi), ("χ", g.chi), ("Ψ", g.psi))
+        is_on(f) || continue
+        push!(parts, "$name = $(f.amp) cos(k·x + $(f.phase)) cos($(f.omega) t), " *
+                     "k = $(Tuple(f.k))")
+    end
+    return isempty(parts) ? "no field" : join(parts, "; ")
 end
 describe(::NoGravity) = "flat"
