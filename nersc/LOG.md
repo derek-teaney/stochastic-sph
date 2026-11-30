@@ -1421,3 +1421,15 @@ note in `docs/` with the tables and figures.
 - Gate (all -r origin/gravity at 22f5639, SR_TESTPROJECT=~/gGrav; $SCRATCH/sph/tests/grav/gateDef, 20 min): unit, physics (10), load
   (90) pass; the regression bit-identical; the only unit-output difference testgravity (checks 11-13).  Merged into gravity.
 - Node-hours: interactive 62298706, 22 min, about 0.4 (released).  **Running total: about 4.5 of 100.**
+
+## gravity: the moving fluid (2026-11-30, branch gravity-moving)
+- Owner's plan (docs/gravity.tex, "The moving fluid"): examples/sound.jl --v --branch (ArgParse; at v = 0 the records are the old ones
+  bit for bit).  Scan on interactive 62305200 (1.5 h, timed out with 2 of 69 runs unfinished, both unmeasurable counter-flow waves):
+  $SCRATCH/sph/gravity/moving/scan, table.py.  Results: docs/gravity.tex, "Results of the scan" (the shear damping off by up to 18% at
+  v = 0.8, not converging in kh: open, for the owner).
+- Tests (owner: a short gate, d = 2 is the core): test/physics/moving.jl new (kh = 0.5); driven.jl gains a Psi(t) case at d = 2,
+  zeta-hat = 0.1 (driven_sound.jl --nobalance; kappa_Psi = 2 zeta_eff, so d = 3 is not needed for it); dim3.jl down to one sound wave at
+  kh = 0.7.  Calibration and the gate on interactive 62311127.
+- Gate (all -r origin/gravity at 58811d7, SR_TESTPROJECT=~/gGrav; $SCRATCH/sph/tests/grav/gateM): unit, physics (11; moving 63 s, dim3
+  38 s instead of 239 s, driven 274 s with the Psi case), load (91) pass; the regression bit-identical, no output difference.
+- Node-hours: 62305200 1.5, 62311127 00:24:06 (released).  **Running total: about 6.5 of 100.**

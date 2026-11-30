@@ -1540,6 +1540,57 @@ When the numbers are settled the runs become a physics test.
 
 With this in hand the near-rest choices of \Sect{sec:weakchoices} are revisited, and the stages with a field are repeated on the moving fluid.
 
+\subsection{Results of the scan}
+\label{sec:movingres}
+(2026-11-30, branch \texttt{gravity-moving}; runs in \nolinkurl{$SCRATCH/sph/gravity/moving}.)  The driver as planned; at $v=0$ its records are
+those of before, bit for bit.  The prediction reproduces the closed forms of \Tab{tab:moving} to $3\times10^{-15}$.  The scan: $d=2$,
+$\eta/s=0.02$, $h/a=3$, $kh=0.5$, $0.35$, $0.25$, $v=0$, $0.3$, $0.6$, $0.8$, the five waves and the oblique $\bm k=2\pi(1,1)$.  The damping is
+quoted as $\Gamma/\Gamma_{\rm hyd}$ over the same ratio at $v=0$, so that the error of SPH at rest drops out (\Tab{tab:movingres}).
+\begin{table}[h]
+\caption{The moving fluid: the measured damping over \Eq{mv:damp}, divided by the same ratio at rest, at $kh=0.5$ / $0.25$.}
+\label{tab:movingres}
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+wave & $v=0.3$ & $v=0.6$ & $v=0.8$ \\
+\midrule
+sound, $\bm k\parallel\bm v$, with the flow & 0.980 / 0.988 & 1.30 / 1.10 & 1.68 / 1.23 \\
+sound, $\bm k\parallel\bm v$, against & 1.012 / 1.008 & --- & --- \\
+sound, $\bm k\perp\bm v$ & 1.004 / 1.008 & 0.999 / 1.010 & 0.988 / 0.998 \\
+sound, oblique & 1.002 / 1.001 & 1.012 / 1.030 & 1.011 / 0.937 \\
+shear, $\bm k\parallel\bm v$ & 0.999 / 1.004 & 1.015 / 1.033 & 1.151 / 1.183 \\
+shear, $\bm k\perp\bm v$ & 1.024 / 1.032 & 1.059 / 1.083 & 1.055 / 1.089 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{What holds.}  The ideal frequency $\omega_0$ of every wave that can be measured is right to 1--3\% at all $v$ up to $0.8$, faster than sound,
+and the advection of the shear wave, $vk_x$, to $10^{-4}$.  The total momentum is conserved to $10^{-14}$ and $H$ to $10^{-9}$.  The damping
+of sound across the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.
+The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether this is the second order in the viscosity
+($(\Gamma/\omega_0)^2/2=0.013$) is not separated yet.
+
+\paragraph{What does not.}
+\begin{itemize}
+\item \emph{The shear waves damp faster than \Eq{mv:damp}, by an amount that does not fall with $kh$}: along the flow 1.5--3\% at $v=0.6$ and
+  15--18\% at $v=0.8$; across the flow 6--9\% at $v=0.6$ and $0.8$, slightly more at the smaller $kh$.  An error that does not converge is
+  of the continuum: either the viscous step at a finite velocity (the comoving construction, the open point of \Sect{sec:dissipative}) is not the
+  boosted shear viscosity, or the first-order prediction misses a term of the equations of the density frame around the moving state.
+  \textbf{For the owner.}
+\item \emph{The sound wave along the flow damps too fast}, by 30\% and 68\% at $kh=0.5$ ($v=0.6$, $0.8$), falling to 10\% and 23\% at
+  $kh=0.25$.  The prediction is small here ($1/18$ of the damping at rest at $v=0.8$), so a numerical damping of about 4\% of the
+  rest-frame value, which the boost does not reduce, is a large fraction of it.  It converges, slowly.
+\item \emph{The wave against the flow at $v=0.6$ and $0.8$ is not measured}: at $\eta/s=0.02$ it damps nearly as fast as it turns
+  ($\Gamma/|\omega_0|=0.8$--$0.9$), the start, an eigenmode only to first order, leaves some of the wave with the flow, and the fit
+  follows that.  It needs $\eta/s$ about ten times smaller.
+\end{itemize}
+
+\paragraph{The physics test.}  \nolinkurl{test/physics/moving.jl}, at $d=2$ and $kh=0.5$: the prediction against \Tab{tab:moving}; the
+waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are $\omega_0$ of every wave (3\%), the damping across
+the flow and oblique (3\%), the momentum and $H$.  The damping of the shear waves and of sound along the flow is printed and not checked
+until the first point above is understood.
+
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
