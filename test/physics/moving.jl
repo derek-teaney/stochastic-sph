@@ -10,14 +10,14 @@
 #   the total momentum and H.
 # Also the prediction itself against the closed forms of Tab. tab:moving (arithmetic).
 #
-# Checked: ω0 of every wave; the damping of the sound waves across the flow and oblique.
+# Checked: ω0 of every wave; the damping of the sound waves transverse to the flow and oblique.
 # Printed, not checked (open, gravity.tex, The moving fluid, results): the damping of the
 # shear waves and of sound along the flow, which at v = 0.6 is 1.5-6% (shear) and 30%
 # (sound along the flow) off Eq. mv:damp, the shear without converging in kh.
 #
 # Tolerances from the scan of 2026-11-30 (kh = 0.5, 0.35, 0.25; $SCRATCH/sph/gravity/moving)
 # with a margin: at kh = 0.5, v = 0.6, ω/ω0 0.978-1.000, the checked damping ratios 0.999
-# (across) and 1.012 (oblique).
+# (transverse) and 1.012 (oblique).
 
 include(joinpath(@__DIR__, "lib", "waves.jl"))
 using StaticArrays, LinearAlgebra
@@ -85,7 +85,7 @@ mv = [x for x in rows if x.r.v != 0]
 eω = maximum(abs(x.ωr - 1) for x in mv if isfinite(x.ωr))
 check(eω < 3e-2, "the ideal frequency ω0 of every wave to 3% ($(round(eω, sigdigits=2)))")
 eΓ = maximum(abs(x.rel - 1) for x in mv if x.checked)
-check(eΓ < 3e-2, "the damping across the flow and oblique, over v = 0, to 3% " *
+check(eΓ < 3e-2, "the damping transverse to the flow and oblique, over v = 0, to 3% " *
                  "($(round(eΓ, sigdigits=2)))")
 eP = maximum(x.r.dP for x in mv)
 check(eP < 1e-12, "the total momentum conserved ($(round(eP, sigdigits=2)))")

@@ -1589,7 +1589,7 @@ prediction, the shear waves do not.}
 \begin{figure}[p]
 \begin{center}\includegraphics[height=0.85\textheight]{figs/gravity_moving_fits.png}\end{center}
 \caption{What is fitted, at $kh=0.35$: the Fourier mode $c(t)$ of \nolinkurl{sound.jl}, $\log|c|$ (left) and its unwrapped phase (right),
-with the least-squares lines (orange) and hydrodynamics (dashed), for the shear wave along and across the flow and the sound wave with the
+with the least-squares lines (orange) and hydrodynamics (dashed), for the shear wave along and transverse to the flow and the sound wave with the
 flow, at $v=0$ and $0.8$.}
 \label{fig:movingfits}
 \end{figure}
@@ -1612,14 +1612,22 @@ $kh=0.35$.  Top: the shear wave $\bm k=2\pi(1,0)$ at rest.  Bottom: the sound wa
 \end{figure}
 \begin{figure}[p]
 \begin{center}\includegraphics[width=0.75\textwidth]{figs/gravity_moving_fields_sheary.png}\end{center}
-\caption{The shear wave across the flow, $\bm k=2\pi(0,1)$, $v=0.8$, over three e-folds.}
+\caption{The shear wave transverse to the flow, $\bm k=2\pi(0,1)$, $v=0.8$, over three e-folds.}
 \label{fig:fieldsy}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=0.75\textwidth]{figs/gravity_moving_fields_soundtrans.png}\end{center}
+\caption{The sound wave transverse to the flow, $\bm k=2\pi(0,1)$, $v=0.8$, $kh=0.35$, C2, $h/a=3$: the measured modes of $E$, $M_x$,
+$M_y$.}
+\label{fig:fieldssoundtrans}
 \end{figure}
 \paragraph{What holds.}  The ideal frequency $\omega_0$ of every wave that can be measured is right to 1--3\% at all $v$ up to $0.8$, faster than sound,
 and the advection of the shear wave, $vk_x$, to $10^{-4}$.  The total momentum is conserved to $10^{-14}$ and $H$ to $10^{-9}$.  The damping
-of sound across the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.
-The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether this is the second order in the viscosity
-($(\Gamma/\omega_0)^2/2=0.013$) is not separated yet.
+of sound transverse to the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.
+The sound wave transverse to the flow at $v=0.8$ is 3\% slow at every $kh$; whether this is the second order in the viscosity
+($(\Gamma/\omega_0)^2/2=0.013$) is not separated yet.  The measured modes (C2, $h/a=3$, $kh=0.35$): along the flow, $E$ and $M_x$ lie on hydrodynamics
+(\Fig{fig:fieldsrest}, bottom); transverse to the flow (\Fig{fig:fieldssoundtrans}) the three modes carry the predicted amplitudes and
+damping ($\Gamma=0.521$ against $0.515$) and fall behind in phase, $\omega=3.13$ against $3.24$.
 
 \paragraph{What does not.}
 \begin{itemize}
@@ -1630,7 +1638,7 @@ The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether thi
   faster, passes through zero at $t\Gamma\approx1.9$, comes back with the opposite phase and is still growing at $t\Gamma=3$; $E$ and $M_x$
   stay at $10^{-12}$ of the wave, so no sound is excited.  The second component is carried with the flow at the frequency of the shear wave
   and lives only in $M_y$: it is not a mode of hydrodynamics, and is most likely a mode of the particle positions advected by the flow.
-  Whether it keeps growing (an instability of the moving lattice) is the next question.  Across the flow the shear wave carries $E$ and
+  Whether it keeps growing (an instability of the moving lattice) is the next question.  Transverse to the flow the shear wave carries $E$ and
   $M_x$ in the lab ($\delta E=-2\gamma^2v\,w_0\epsilon$, measured at $t=0$ as predicted); both follow the prediction with a slow
   modulation.  Both are understood now: \Sect{sec:movingshear}.
 \item \emph{The sound wave along the flow damps too fast}, by 30\% and 68\% at $kh=0.5$ ($v=0.6$, $0.8$), falling to 10\% and 23\% at
@@ -1661,14 +1669,14 @@ $\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gam
   $\delta M_y$ moves from $t\Gamma\approx1.9$ ($\eta/s=0.02$) to $4.1$ ($0.08$) and $5.8$ ($0.2$), and what remains after it is $0.14$,
   $0.015$ and $5\times10^{-4}$ of the start.  The second component is thus a mode that the viscosity hardly damps, carried with the flow,
   whose share of the wave falls as the viscosity rises: against a wave that decays faster, it shows later and smaller.
-\item \emph{Across the flow, the modulation is the start} (\Fig{fig:kernelacross}).  It is the same for C2 and C4 at $h/a=3$ and $4$, so it
-  is not SPH.  Its period, $t\Gamma\approx0.95$, is that of the sound wave across the flow ($\omega_0=3.24$, period $1.94$).  The start is the
+\item \emph{Transverse to the flow, the modulation is the start} (\Fig{fig:kerneltrans}).  It is the same for C2 and C4 at $h/a=3$ and $4$, so it
+  is not SPH.  Its period, $t\Gamma\approx0.95$, is that of the sound wave transverse to the flow ($\omega_0=3.24$, period $1.94$).  The start is the
   ideal eigenmode, without its terms of first order in the viscosity; in the lab the viscous stress $\pi^{\mu\nu}$ of the rest frame has a part
   in $M$, which the start lacks, so the start excites a small sound wave which beats with the shear wave.  A defect of the start, not of the
   scheme (a near-rest choice, \Sect{sec:weakchoices}).
-\item \emph{Over six e-folds the second component does not decay} (\Fig{fig:epsalong}, \Fig{fig:epsacross}, the lattice, C2).  Along
+\item \emph{Over six e-folds the second component does not decay} (\Fig{fig:epsalong}, \Fig{fig:epstrans}, the lattice, C2).  Along
   the flow at $\eta/s=0.02$, after the zero, $|\delta M_y|$ settles at $0.08$ ($\epsilon=10^{-2}$) of the start and stays there to
-  $t\Gamma=6$; at $\eta/s=0.08$ the curves for $\epsilon=10^{-3}$ and $10^{-2}$ nearly coincide.  Across the flow the curves for
+  $t\Gamma=6$; at $\eta/s=0.08$ the curves for $\epsilon=10^{-3}$ and $10^{-2}$ nearly coincide.  Transverse to the flow the curves for
   $\epsilon=10^{-3}$ and $10^{-2}$ coincide: the beat of the start is linear, not noise; and after $t\Gamma\approx3$ the wave too
   leaves hydrodynamics for a plateau at $0.02$ of the start.  Both are a mode which the viscous step does not damp.
 \item \emph{The same failure is seen in the stochastic runs} (owner), with the default kernel C2.  They should be repeated with C4.
@@ -1686,9 +1694,9 @@ modulus of $\delta M_y(\bm k)$; right: its real part with the ideal frequency ta
 \end{figure}
 \begin{figure}[p]
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_kernel_across.png}\end{center}
-\caption{The shear wave across the flow, $\bm k=2\pi(0,1)$, $v=0.8$: $\delta M_x(\bm k)$ with C2 and C4 at $h/a=3$, $4$.  The modulation
+\caption{The shear wave transverse to the flow, $\bm k=2\pi(0,1)$, $v=0.8$: $\delta M_x(\bm k)$ with C2 and C4 at $h/a=3$, $4$.  The modulation
 is the sound wave excited by the start.}
-\label{fig:kernelacross}
+\label{fig:kerneltrans}
 \vspace{1em}
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_viscosity_along.png}\end{center}
 \caption{The shear wave along the flow with C2 at $\eta/s=0.02$, $0.08$, $0.2$ ($h/a=3$, $\epsilon=10^{-3}$).  Left: against $t\Gamma_{\rm
@@ -1701,14 +1709,14 @@ hyd}$; right: against $t$.}
 \label{fig:epsalong}
 \vspace{1em}
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_eps_across.png}\end{center}
-\caption{The shear wave across the flow with C2, $\eta/s=0.02$: $\delta M_x(\bm k)$ at $\epsilon=10^{-3}$ (three e-folds, under the
+\caption{The shear wave transverse to the flow with C2, $\eta/s=0.02$: $\delta M_x(\bm k)$ at $\epsilon=10^{-3}$ (three e-folds, under the
 other curve) and $10^{-2}$ (six).}
-\label{fig:epsacross}
+\label{fig:epstrans}
 \end{figure}
 
 \paragraph{The physics test.}  \nolinkurl{test/physics/moving.jl}, at $d=2$ and $kh=0.5$: the prediction against \Tab{tab:moving}; the
-waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are $\omega_0$ of every wave (3\%), the damping across
-the flow and oblique (3\%), the momentum and $H$.  The damping of the shear waves and of sound along the flow is printed and not checked
+waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are $\omega_0$ of every wave (3\%), the damping transverse
+to the flow and oblique (3\%), the momentum and $H$.  The damping of the shear waves and of sound along the flow is printed and not checked
 until the first point above is understood.
 \clearpage
 

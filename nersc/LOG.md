@@ -1444,4 +1444,5 @@ note in `docs/` with the tables and figures.
   $SCRATCH/sph/gravity/moving/cmp/cmp.py.  The failure along the flow is Wendland C2 on the ordered lattice: C4 follows hydrodynamics,
   jitter removes it, it is linear in epsilon below 1e-3; across the flow the modulation is the sound excited by the ideal start.
   epsilon = 1e-2 over six e-folds (plots7, 62319419, 21 min): the second component does not decay; the beat across the flow
-  is linear in epsilon.  Node-hours: about 1.7.  **Running total: about 8.5 of 100** (plots8 queued).
+  is linear in epsilon.  The sound wave transverse to the flow (plots9, 62323434, 5 min).  Node-hours: about 1.8.
+  **Running total: about 8.6 of 100** (plots8 queued).
