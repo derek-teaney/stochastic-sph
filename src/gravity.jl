@@ -55,7 +55,8 @@ struct NewtonianGravity <: AbstractGravity
 end
 
 function NewtonianGravity(; phi=FieldMode(), psi=FieldMode(), chi=FieldMode())
-    abs(psi.amp) < 0.5 || error("gravity: |Ψ0| = $(abs(psi.amp)) ≥ 1/2, the metric would vanish")
+    abs(psi.amp) < 0.5 ||
+        error("gravity: |Ψ0| = $(abs(psi.amp)) ≥ 1/2, the metric would vanish")
     return NewtonianGravity(phi, psi, chi, abs(psi.amp))
 end
 
@@ -244,7 +245,9 @@ psi(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64) = mode_value(g.psi, 
 function psi_gradient(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
     return mode_gradient(g.psi, x, t)
 end
-metric_scale(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64) = sqrt(1 + 2 * psi(g, x, t))
+function metric_scale(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
+    return sqrt(1 + 2 * psi(g, x, t))
+end
 
 # The time of the volumes: Ψ that depends on time needs it (no hidden clock); a static Ψ
 # does not.

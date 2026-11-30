@@ -167,8 +167,8 @@ function setup(a)
         response = δe(κΨ) + 2 * e0 * a[:amp]
         response_noK = δe(0.0) + 2 * e0 * a[:amp]    # without the curvature in the strain
     end
-    return (; params, ps, cl, eos, g, kv, k, cs2=cs2v, s0, w, d, etas, zetas, Γ, ω, response,
-            response_noK)
+    return (; params, ps, cl, eos, g, kv, k, cs2=cs2v, s0, w, d, etas, zetas, Γ, ω,
+            response, response_noK)
 end
 
 # the amplitude of cos kx in the energy density
@@ -190,8 +190,11 @@ end
 a = ARGS_
 f = setup(a)
 (; params, ps, cl, eos, g) = f
-tag = isempty(a[:tag]) ? @sprintf("%s_kh%g_w%g_A%g", a[:field], a[:kh], a[:omega], a[:amp]) :
-      a[:tag]
+if isempty(a[:tag])
+    tag = @sprintf("%s_kh%g_w%g_A%g", a[:field], a[:kh], a[:omega], a[:amp])
+else
+    tag = a[:tag]
+end
 outdir = abspath(setting("SR_OUTDIR", pwd()))
 mkpath(outdir)
 base = joinpath(outdir, "driven_sound_" * tag)
