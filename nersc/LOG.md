@@ -1359,3 +1359,15 @@ note in `docs/` with the tables and figures.
 - Lessons: the Julia environment of test/run.sh (SR_TESTPROJECT, default ~/stochastic-sph in gate.sh) must have ArgParse for
   the load check of the new drivers; node-local /tmp is not visible from srun steps (scripts go on $SCRATCH).
 - Node-hours: this stage 0.5 (62269400, 30 min).  **Running total for stages A-C: 0.5 of 100.**
+
+## gravity A2: the lapse in the viscous step (2026-11-30)
+- Branch `gravity-A2` (from `gravity` after the merge of A1, 14905c7; worktree ~/gA2): edfc602 (K = sum N_a K_a: T_a -> N_a T_a
+  in viscous.jl; the time an argument of the viscous step; compute_dt; hydrostatic.jl with --etahat, --zetahat; tests), 495ba47
+  (the format pass).  Results: docs/gravity.tex, "Results of the stages", Stage A2.
+- Interactive 62270886 (nid200002, 36 min): the tests, the runs ($SCRATCH/sph/gravity/a2/{try,scan}: the viscous release and the
+  Tolman state at kh = 1, 0.5, 0.25, and examples/sound.jl in flat space at the same kh and eta/s), the gate.
+- Gate (all -r origin/gravity, SR_TESTPROJECT=~/gA2; $SCRATCH/sph/tests/grav/gateA2, 16 min): unit, physics (8; hydrostatic now 6
+  min), load (86) pass; the regression bit-identical, the only unit-output difference the new checks 7-9 of testgravity.
+- Lesson: in _bond_dissipation! the loop names a traction t, which would overwrite a time argument named t (the time is
+  t_fields there).
+- Node-hours: this stage 0.6 (62270886).  **Running total for stages A-C: 1.1 of 100.**
