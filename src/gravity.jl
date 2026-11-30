@@ -12,15 +12,16 @@
 # Three layers:
 #   1. the fields at a point and a time (gravity_fields: N, ∂N, N^i, ∂_i N^j, Ψ, ∂Ψ, ∂_tΨ);
 #   2. the geometry at a point (lapse, the Killing energy of a particle);
-#   3. the geometry of a bond (bond_length: flat until stage D).
+#   3. the geometry of a bond (the proper length, the covariant difference).
 #
 # NoGravity() is flat space: every function returns its flat value, with no arithmetic,
 # so that the code without a field is the code before.
 #
-# Stages A1 to C: a lapse and a shift, static or oscillating, in the ideal step (the force,
-# the velocity) and in the viscous step (each particle's term of K carries N_a; the covariant
-# bond difference and the energy increments of the shift, viscous.jl).  The volume factor
-# (stage D) stops with a message (check_gravity).
+# Stages A1 to D: a lapse, a shift and the volume factor Ψ, static or oscillating, in the
+# ideal step (the force, the velocity, the proper volumes) and in the viscous step (each
+# particle's term of K carries N_a; the covariant bond difference with the extrinsic
+# curvature and its energy increments, viscous.jl).  Not in the viscous step: the connection
+# of a static Ψ (second order around rest; gravity.tex, Stage D).
 
 using StaticArrays
 using LinearAlgebra
@@ -293,12 +294,35 @@ has_shift(g::NewtonianGravity) = is_on(g.chi) || (is_on(g.psi) && !is_static(g.p
 # w_a p_ab·K_ab r_ab to a and w_b p_ab·K_ab r_ab to b (∂K/∂β^τ, Eq. incrB).
 const BETA_TAU_WEIGHTS = (0.0, 1.0)
 
-#
+# An experiment, off (gravity.tex, Stage C): the discrete K r of a shift,
+#   (K r)_ab = (N_b − N_a − Ω_a r_ab) / (w_a N_a + w_b N_b),
+# Ω_a the antisymmetric part of ∇N^i at x_a.  It equals K_ab r_ab up to the change of the
+# rotation across the bond, and it makes the step keep H exactly (each traction changes it
+# by −p_ab·Ω_a r_ab, which the symmetric stress sums to zero) and the equilibrium at
+# coordinate rest exactly free of dissipation.  Not with Ψ.
+const DISCRETE_SHIFT_KR = Ref(false)
+
+function discrete_shift_Kr(g::NewtonianGravity, xa, r, t::Float64)
+    xb = xa + r
+    J = shift_gradient(g, xa, t)'                    # J r = (r·∇) N
+    Ω = (J - J') / 2
+    ΔN = shift(g, xb, t) - shift(g, xa, t)
+    wa, wb = BETA_TAU_WEIGHTS
+    Nw = wa * lapse(g, xa, t) + wb * lapse(g, xb, t)
+    return (ΔN - Ω * r) / Nw
+end
+
 # With Ψ the index of K_ij r^j is raised with g^ij = δ^ij/(1 + 2Ψ).  The connection of a
 # static Ψ (the tangents, the transport of β_b; gravity.tex, Eqs. tangentframe and covdiff)
 # is not included: around a fluid at rest it is of second order (a gradient of Ψ times a
 # gradient of β), and the code is first order there (stage D).
 function covariant_difference(g::NewtonianGravity, Δβ, βτa, βτb, xa, r, t::Float64)
+    if DISCRETE_SHIFT_KR[] && !is_on(g.psi)
+        Kr = discrete_shift_Kr(g, xa, r, t)
+        wa, wb = BETA_TAU_WEIGHTS
+        return Δβ - (wa * βτa + wb * βτb) * Kr, Kr, wa, wb
+    end
+
     mid = xa + r / 2
     Kmid = extrinsic_curvature(g, mid, t)
     has_psi(g) && (Kmid = Kmid / (1 + 2 * psi(g, mid, t)))
@@ -307,12 +331,10 @@ function covariant_difference(g::NewtonianGravity, Δβ, βτa, βτb, xa, r, t:
     βτ = wa * βτa + wb * βτb
     return Δβ - βτ * Kr, Kr, wa, wb
 end
-# The proper length of the bond r (gravity.tex, Eq. proper): |r| until stage D.
-bond_length(::AbstractGravity, r_mag::Float64) = r_mag
 
 # ── Checks ──────────────────────────────────────────────────────────────────
-# What is implemented: stages A1 to C, a lapse and a shift, static or oscillating, in both
-# steps.
+# What is implemented: stages A1 to D, the three fields, static or oscillating; Ψ in the
+# deterministic (tree-level) runs.
 check_gravity(::NoGravity) = nothing
 function check_gravity(g::NewtonianGravity)
     is_on(g.psi) && DETERMINISTIC === false &&
