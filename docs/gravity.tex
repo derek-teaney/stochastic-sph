@@ -865,6 +865,66 @@ stages A to C should be well inside the budget.
 To be filled by the session, stage by stage.  For each stage give the commits, the tests with their numbers, the node-hours used, and what
 was learned.
 
+\paragraph{Stage A1: a static lapse in the ideal step (2026-11-30, branch \texttt{gravity-A1}).}  Commits \texttt{be252fd} (the code),
+\texttt{6435ee5} (the driver and the tests), \texttt{07459b2} (the format pass).  \nolinkurl{src/gravity.jl} holds the fields and their
+geometry; \texttt{SimParams} carries the background, \texttt{NoGravity()} by default.  The force of \Eq{pdot} with $N^i=0$, $\Psi=0$ is
+\st
+\dot{\bm m}_a=-E_a\,\nabla N(\bm x_a)-\sum_b\big(N_aP_aV_a^2+N_bP_bV_b^2\big)\,\nabla_aW_{ab} ,
+\stp
+and the velocity of \Eq{xdot} is $N_a\bm v_a$.  The time of the fields is an argument of the force, the velocity, the generalized leapfrog and
+the steps; the leapfrog from $t$ to $t+\Delta t$ evaluates the fields at $t$ in its first half and at $t+\Delta t$ in its second, so that the
+step run backwards is the same step (to be checked with fields that depend on time, stage C).
+
+The unit tests (\nolinkurl{test/testgravity.jl}), on a jittered lattice with $\Phi_0=0.05$:
+\begin{itemize}
+\item a lapse of zero amplitude gives the force of \texttt{NoGravity} bit for bit;
+\item the force and the velocity agree with central differences of $H=\sum_aN_aE_a$ to $3\times10^{-7}$ and $1\times10^{-7}$ of their largest
+  values, the same agreement as in flat space, while the terms of the lapse are $10^6$ times larger than the difference;
+\item the ideal step keeps the labels exactly and $H$ to second order in $\Delta t$ ($\Delta H/H=3\times10^{-5}$ and $9\times10^{-6}$ at
+  $\Delta t$ and $\Delta t/2$ over $t=0.1$);
+\item a constant lapse $N_0=1.05$ with the step $\Delta t/N_0$ reproduces the flat run with $\Delta t$ to $3\times10^{-14}$.  This replaces
+  the constant lapse in \nolinkurl{sound.jl}: since $H=N_0H_{\rm flat}$, every frequency is $N_0$ times its flat value exactly.
+\end{itemize}
+
+The driver \nolinkurl{examples/hydrostatic.jl} (ArgParse) runs both experiments of \Eq{release} with the ideal step, $\Phi_0=0.01$,
+$c_s^2=1/2$, $h/a=3$, two periods of sound; \nolinkurl{test/physics/hydrostatic.jl} runs it at $kh=1$, $0.5$, $0.25$.  For the release,
+\Fig{fig:A1release} and \Tab{tab:A1}.  The initial acceleration of $M_x$ is the geodesic one, $w\Phi_0k$, up to an error of the smoothing
+of $\nabla N$ that falls as $(kh)^2$ (\Fig{fig:A1kh}); the frequency is that of SPH sound (the dispersion of \nolinkurl{sound.jl}), and the
+amplitude at that frequency is $w\Phi_0k/\omega$.  The response is linear: $\Phi_0=0.02$ gives the same ratios to $10^{-3}$.  The state of
+Tolman stays at rest up to a residual motion that also falls as $(kh)^2$, and its initial $\delta\er$ is $-w\Phi_0/c_s^2$ to $3\times10^{-4}$
+(the second order in $\Phi_0$).  $H$ is conserved to $2\times10^{-7}$ at $kh=1$ and better at smaller $kh$.
+\begin{table}[h]
+\caption{Stage A1, the release from uniform rest and the state of Tolman ($\Phi_0=0.01$, $h/a=3$).  The acceleration is the initial
+$\dot M_x$ over $w\Phi_0k$; $\omega$ and $B$ are from a fit $M_x=B\sin\omega t$; the residual is the largest $|M_x|$ of the Tolman start over
+the peak of the release, $w\Phi_0/c_s$.}
+\label{tab:A1}
+\begin{center}\small
+\begin{tabular}{rrcccc}
+\toprule
+$kh$ & $N$ & acceleration & $\omega/c_sk$ & $B\,\omega/w\Phi_0k$ & Tolman residual \\
+\midrule
+0.99 & 418 & 0.9488 & 0.9560 & 0.9540 & $8.9\times10^{-2}$ \\
+0.50 & 1672 & 0.9864 & 0.9903 & 0.9875 & $2.3\times10^{-2}$ \\
+0.25 & 6600 & 0.9965 & 0.9986 & 0.9964 & $5.9\times10^{-3}$ \\
+0.125 & 26274 & 0.9991 & 1.0007 & 0.9987 & $1.6\times10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/gravity_A1_release.png}\end{center}
+\caption{Stage A1: the release at $kh=0.5$.  The modes of $M_x$ ($\sin kx$) and of $\delta\er$ ($\cos kx$) against linearized hydrodynamics
+without viscosity.  The SPH wave is slower by the dispersion of SPH sound (1\% at this $kh$).}
+\label{fig:A1release}
+\end{figure}
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/gravity_A1_kh.png}\end{center}
+\caption{Stage A1: the errors of \Tab{tab:A1} against $kh$.}
+\label{fig:A1kh}
+\end{figure}
+
+The gate (\nolinkurl{test/run.sh all -r gravity}): see \nolinkurl{nersc/LOG.md}.  Node-hours: see the running total there.
+
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
