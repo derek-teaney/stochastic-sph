@@ -6,6 +6,11 @@ the `.tex`).  Owner: D. Teaney.
 
 ## Where things are
 
+- **Current work: weak gravity** (since 2026-11-30, integration branch `gravity`, from `units`): the particle model in a weak
+  background in the Newtonian gauge (N = 1 + Φ, a transverse shift, g_ij = (1 + 2Ψ) δ_ij), the deterministic pathway first.
+  `docs/gravity.tex`: the theory (Sects. "The equations of motion in the Newtonian gauge", "The dissipative step", "What each field
+  drives") and the plan (Sect. "Implementation: stages, code and drivers": the rules, the stages A1–E, the drivers, the budget, the
+  points marked **Ask**).  Read those sections first.  New drivers take their arguments with ArgParse.
 - **The code has one scheme** (since 2026-11-27, branch `focus`; `docs/focus_plan.tex`, its Results section, and
   `docs/code_review_notes.md`): the n-scheme (H = Σ_a e_a, V_a = 1/n_a; `docs/volume_n.tex`), the generalized leapfrog
   (`src/hmc.jl`), the inverse-moment viscous step with the Hastings correction (`docs/inverse_moment.tex`), the Liouville measure

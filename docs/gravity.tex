@@ -14,6 +14,7 @@
 \newcommand{\one}{\mathds{1}}
 \newcommand{\avg}[1]{\langle #1\rangle}
 \newcommand{\klab}{\mathcal B}
+\newcommand{\pf}{\bm{\mathsf p}}   % the traction (bond_dissipation.tex)
 % notation of the Density Frame paper (theory.tex)
 \def\edense{{\mathcal{E}}}
 \def\pdense{M}
@@ -38,6 +39,8 @@
 \def\Sect#1{Sect.~\ref{#1}}
 \def\App#1{Appendix~\ref{#1}}
 \def\Fig#1{Fig.~\ref{#1}}
+\def\Tab#1{Table~\ref{#1}}
+\def\tr{\operatorname{tr}}
 \let\oldparagraph\paragraph
 \renewcommand{\paragraph}{\par\bigskip\oldparagraph}
 
@@ -54,7 +57,9 @@ The energy density and the pressure of the particle model are defined, without a
 metric: the energy density to the lapse, the stress to the spatial metric.  For the particle model the responses are exact microscopic expressions, the energy of
 the particles and their kinetic plus virial stress, the quantities the code measures.  With them the equation of state of the model can be measured in canonical
 runs and compared with the target, with the tree-level Hamiltonian and with the renormalized one.  A lapse that varies in space spans a range of temperatures in one
-run.  Driving the system out of equilibrium is outlined at the end.
+run.  The second part of the note sets up the dynamics in a weak background in the Newtonian gauge: the Hamiltonian and the ideal step with a
+lapse, a shift and a volume factor, and the dissipative step from a dissipative function with covariant bond differences, in which the transport of
+the tractions between particles produces the terms with the extrinsic curvature.  It ends with the plan for the code, in stages, and the drivers.
 \end{abstract}
 
 \maketitle
@@ -338,8 +343,485 @@ correction of the positions ($\propto1/\bar nh^2$) from the single-particle term
 $1/\delta\klab$ (\nolinkurl{partition_v2.tex}, ``The positions back in the thermodynamics'').
 
 %=============================================================================
-\section{Implementation plan: a static lapse in the code}
+\section{The equations of motion in the Newtonian gauge}
+\label{sec:eom}
+
+The sections above use a static lapse to define and measure the equation of state.  From here on the note sets up the dynamics of the particle
+model in a weak background with all three fields of the Newtonian gauge (\App{app:newtonian}).  This section and the next are the theoretical
+setup, without regard to numerics.  \Sect{sec:drives} lists what each field drives, and \Sect{sec:implementation} is the plan for the code.
+(Added 2026-11-30.)
+
+\paragraph{The fields.}  We work in the Newtonian gauge.  The three fields are the potential $\Phi$, the volume factor $\Psi$ and the stream
+function $\chi$ of the transverse shift,
+\begin{keyeq}
+\st
+N=1+\Phi,\qquad N^i=\epsilon^{ij}\partial_j\chi,\qquad g_{ij}=(1+2\Psi)\,\delta_{ij} .
+\label{fields}
+\stp
+\end{keyeq}
+In two dimensions this is the general weak field, because the spatial metric has no transverse-traceless part.  The fields are weak and they are
+smooth on the scale of the box $L$, which is long compared with the kernel size $h$.  Each of them may depend on time.  The lapse of the earlier
+sections is $N=e^\sigma$, so that $\Phi=\sigma$ to first order.
+
+\paragraph{The canonical pair and the indices.}  The index positions matter once the metric is not flat, so we fix them here.  The coordinates
+are $x^i$ and the canonical momenta are $p_i$, with the index down.  They are the covariant spatial components of the four-momentum of the
+particle,
+\st
+P^\mu=E\,n^\mu+p^i\,\ve{i}{\mu},\qquad p_i=g_{ij}\,p^j=P_i ,
+\stp
+with $E$ and $p^i$ the energy and the momentum that the fiducial observer measures.  Because $(x^i,p_i)$ is a canonical pair, the Liouville
+measure $\prod_a\dd^dx_a\,\dd^dp_a$ does not depend on the fields.  In the code $p_i$ is \texttt{pa.m}.
+
+\paragraph{The energy of a particle from its entropy.}  We need the energy of a particle as a function of its label, and we obtain it from the
+entropy, as in flat space.  The fields vary slowly over a particle, so the fiducial observer at the particle sees the flat-space fluid.  The
+entropy of the particle is therefore the flat-space function of three fiducial quantities, its energy, the magnitude of its momentum and its
+proper volume,
+\st
+s=S\big(E,|p|,V\big),\qquad |p|^2=g^{ij}p_ip_j,\qquad \dd S=\beta^\tau\,\dd E-\vec\beta^{\,i}\,\dd p_i+\frac{P}{T}\,\dd V .
+\label{entropy}
+\stp
+At tree level $S$ is the Legendre transform of the partition function of the cell, which is the saddle point of the integral over $E$ and $p_i$,
+and with the renormalization it is the count of \nolinkurl{renorm3.tex}.  In both cases $\partial S/\partial E=\beta^\tau>0$, so the relation can
+be solved for the energy at fixed $|p|$ and $V$.  The result $E(s,|p|,V)$ has the derivatives
+\st
+\frac{\partial E}{\partial s}=T,\qquad v^i\equiv\frac{\partial E}{\partial p_i}=\frac{\dd E}{\dd|p|}\,\frac{g^{ij}p_j}{|p|},\qquad \frac{\partial E}{\partial V}=-P .
+\stp
+The fiducial velocity $v^i$ carries its index up because it is a derivative with respect to a lower one.  The fiducial temperature is
+$T=1/\beta^\tau$, and $\vec\beta^{\,i}=\beta^\tau v^i$.
+
+\paragraph{The Hamiltonian.}  The conserved energy of a static background is the one conjugate to the coordinate time.  The generator of time
+translations is the vector $\partial_t$, which the fiducial observer decomposes as
+\st
+(\partial_t)^\mu=N\,n^\mu+N^i\,\ve{i}{\mu} .
+\stp
+The conserved component of the four-momentum of a particle is $-P_\mu(\partial_t)^\mu$, and the sum over the particles is the Hamiltonian,
+\begin{keyeq}
+\st
+H=\sum_a\Big[N(\bm x_a)\,E\big(s_a,|p_a|,V_a\big)-N^i(\bm x_a)\,p_{a,i}\Big] .
+\label{Hfull}
+\stp
+\end{keyeq}
+The volume is the proper volume, from the kernel density at proper distances,
+\st
+V_a=\frac1{n_a},\qquad n_a=\sum_bW(\ell_{ab}),\qquad \ell_{ab}=(1+\Psi_{ab})\,|\bm r_{ab}| ,
+\label{proper}
+\stp
+where $\Psi_{ab}$ is the value at the midpoint of the bond.  The three fields thus enter in three places.  The lapse multiplies the energy, the
+shift contracts with $p_i$, and $\Psi$ sits inside $|p|$ and inside the distances.  We keep this functional form as it stands and do not expand
+it in the fields, so that the equations below are Hamilton's equations of an exact Hamiltonian at any amplitude.  To first order \Eq{Hfull} is
+the flat Hamiltonian with the fields as sources of the components of the stress tensor,
+\st
+H=H_0+\sum_a\Big[\Phi_a\,E_a-N^i_a\,p_{a,i}-\Psi_a\,V_a\,\Sstress_a^{\,jj}\Big] ,
+\stp
+where $V_a\Sstress_a^{\,jj}$ is the trace of the kinetic and virial stress of particle $a$.
+
+\paragraph{The ideal step.}  Hamilton's equations of \Eq{Hfull} are
+\begin{keyeq}
+\st
+\dot x^i_a=\frac{\partial H}{\partial p_{a,i}}=N_a\,v^i_a-N^i_a ,
+\label{xdot}
+\stp
+\st
+\begin{aligned}
+\dot p_{a,i}=-\frac{\partial H}{\partial x^i_a}
+=&-E_a\,\partial_iN+p_{a,j}\,\partial_iN^j+\tfrac12\,N_a\,v_a^{\,j}p_a^{\,k}\,\partial_ig_{jk}\\
+&-\sum_bN_b\,P_b\,V_b^2\,\frac{\partial n_b}{\partial x^i_a} .
+\end{aligned}
+\label{pdot}
+\stp
+\end{keyeq}
+The derivative with respect to $p_i$ is the coordinate velocity, which differs from the fiducial velocity by the lapse and the shift.  The four
+terms of the force are gravity acting on the energy, the shift, the kinetic stress against the gradient of the spatial metric, and the pressure
+force with the lapse on each particle.  In the Newtonian gauge the third term is $N_a\,v_a^{\,j}p_{a,j}\,\partial_i\Psi$.  The dependence of
+$n_b$ on $\Psi$ through \Eq{proper} supplies the virial part of the stress in the same way.  The fields and their gradients are evaluated at
+$\bm x_a$ and at the time of the step.
+
+The label has no conjugate variable in $H$, so it is conserved along the world line of a particle for any fields, static or not,
+\st
+\dot s_a=0 .
+\stp
+When the fields are static $H$ is conserved.  When they depend on time the energy changes at the rate $\dd H/\dd t=\partial H/\partial t$, which
+is $\sum_a[\partial_tN\,E_a-\partial_tN^i\,p_{a,i}]$ for the lapse and the shift.
+
+\paragraph{Equilibrium.}  In static fields the weight is $\exp[\sum_as_a-H/T_0]$.  For one particle the exponent is
+$s-(N E-N^ip_i)/T_0$, which is the flat-space exponent $s-\beta^\tau E+\vec\beta^{\,i}p_i$ with $\beta^\tau=N/T_0$ and $\vec\beta^{\,i}=N^i/T_0$.
+Its stationary point gives the temperature of Tolman, $T=T_0/N$, and $N v^i=N^i$, so that the fluid is at rest in the coordinates.  The thermal
+vector of the equilibrium is the Killing vector, $\beta^\mu=(\partial_t)^\mu/T_0$.
+
+%=============================================================================
+\section{The dissipative step}
+\label{sec:dissipative}
+
+The viscous step in flat space is derived from a dissipative function $K[\beta]$ of the particles (\nolinkurl{bond_dissipation.tex}).  We keep
+that logic.  We write the dissipative function in the background, differentiate it with respect to $\beta$, and read off the equations of motion.
+The one new ingredient is that a difference of $\beta$ along a bond is a covariant difference.  We will see that the transport of the tractions,
+which is its consequence, produces the terms with the extrinsic curvature that the Density Frame requires.
+
+\paragraph{The flat step.}  We recall the flat construction.  The dissipative function is quadratic in $\beta_a=\bm v_a/T_a$, the step moves the
+momenta at fixed positions, and the label changes so that the energy of each particle is fixed,
+\st
+\dot{\bm m}_a=-\frac{\partial K}{\partial\beta_a},\qquad \dot s_a=-\beta_a\cdot\dot{\bm m}_a,\qquad \dot S_{\rm tot}=2K\ge0 .
+\stp
+
+\paragraph{The thermal vector and its conjugates.}  In the background the thermal velocity of a particle is a four-vector, which the fiducial
+observer decomposes as
+\st
+\beta_a^\mu=\beta^\tau_a\,n^\mu+\vec\beta_a^{\,i}\,\ve{i}{\mu} .
+\stp
+By \Eq{entropy} its two parts are the conjugates of the energy and of the momentum of the particle.  The dissipative function is a quadratic form
+in the pair $(\beta^\tau,\vec\beta^{\,i})$.
+
+\paragraph{The continuum target.}  The dissipative function of the fluid is the flat one with the covariant strain in place of the gradient of
+$\beta$, and with the proper time and the proper volume,
+\begin{keyeq}
+\st
+K=\frac12\int\dd^dx\,\sqrt g\,N\;T_{\rm rel}\Big[2\eta\,\mathring\sigma^{ij}\mathring\sigma_{ij}+\zeta\,\big(\sigma^i{}_i\big)^2\Big],\qquad
+\sigma_{ij}=D_{(i}\vec\beta_{j)}-\beta^\tau K_{ij} ,
+\label{Kcont}
+\stp
+\end{keyeq}
+where $\mathring\sigma$ is the traceless part.  The strain is the spatial part of half the Lie derivative of the metric along $\beta^\mu$, so it
+vanishes when $\beta^\mu$ is a Killing vector, and the equilibrium of \Sect{sec:eom} does not dissipate.
+
+\paragraph{The equations of motion.}  We differentiate with respect to both conjugates,
+\begin{keyeq}
+\st
+\dot p_{a,i}=-\frac{\partial K}{\partial\vec\beta^{\,i}_a},\qquad \dot E_a=+\frac{\partial K}{\partial\beta^\tau_a},\qquad
+\dot s_a=\beta^\tau_a\,\dot E_a-\vec\beta^{\,i}_a\,\dot p_{a,i} .
+\label{disseom}
+\stp
+\end{keyeq}
+The entropy production is $\sum_a\dot s_a=2K$, by Euler's theorem for a quadratic form.  In flat space $K$ does not depend on $\beta^\tau$, and
+the second equation is the statement that the energies are fixed.  With an extrinsic curvature $K$ depends on $\beta^\tau$ through the strain,
+and the second equation gives the heating
+\st
+\dot E_a=N_a\,V_a\,K_{ij}\,\Pi_a^{\,ij} ,
+\label{heating}
+\stp
+with $\Pi_a$ the viscous stress of the particle.  This is the energy equation of the viscous step in the Density Frame paper,
+$\partial_t(\sqrt g\,\edense)=N\sqrt g\,K_{ij}\,\mathcal T^{ij}$.  The energy increments therefore do not have to be designed.  They are the
+derivative of $K$ with respect to $\beta^\tau$.
+
+\paragraph{The bond as a geodesic.}  A bond is used in three ways, and one definition must serve all of them.  We take the bond from $a$ to $b$
+to be the geodesic of the spatial metric, to the order at which the midpoint rule is exact.  Its length is the proper distance of \Eq{proper}.
+Its path is the one along which a vector is transported from one particle to the other, with the connection at the midpoint.  Its direction, in
+the tangent space at $\bm x_a$, is the initial tangent of the geodesic,
+\st
+\hat r^{\,i}_{ab}=r^i_{ab}+\tfrac12\,{}^{(3)}\Gamma^i_{jk}(\bm x_a)\,r^j_{ab}r^k_{ab}
+=\big(1+\bm r_{ab}\!\cdot\!\nabla\Psi\big)\,r^i_{ab}-\tfrac12\,|\bm r_{ab}|^2\,\partial^i\Psi ,
+\label{tangent}
+\stp
+whose length in the metric at $\bm x_a$ is $\ell_{ab}$.  This vector replaces $\bm r_{ab}$ in the fit of the gradient, in the bond moment and in
+the faces.  With a lapse and a shift alone the slices are flat and $\hat{\bm r}_{ab}=\bm r_{ab}$.
+
+\paragraph{The covariant bond difference.}  To compare $\beta$ at two particles we transport $\beta_b$ along the bond to $\bm x_a$ and subtract.
+The two rules of the Density Frame paper are $p^\mu{}_{;\nu}\ve{i}{\nu}=\ve{j}{\mu}\,p^j{}_{|i}-n^\mu\,p^jK_{ji}$ for a spatial vector and
+$n^\mu{}_{;\nu}\ve{i}{\nu}=-K_i{}^j\,\ve{j}{\mu}$ for the normal.  With them the spatial part of the difference is
+\begin{keyeq}
+\st
+\mathcal D_{ab}\beta^{\,i}=\Delta\vec\beta^{\,i}_{ab}+{}^{(3)}\Gamma^i_{jk}\,r^j_{ab}\,\vec\beta^{\,k}-\beta^\tau K^i{}_j\,r^j_{ab} ,
+\qquad \Delta\vec\beta_{ab}=\vec\beta_b-\vec\beta_a ,
+\label{covdiff}
+\stp
+\end{keyeq}
+with the connection and the extrinsic curvature at the midpoint.  For a smooth field this is $r^j\beta^i{}_{;j}$, and the symmetric part of
+$\beta_{i;j}$ is the strain of \Eq{Kcont}.
+
+\paragraph{The dissipative function of the particles.}  We build $K$ from the covariant bond differences exactly as
+\nolinkurl{bond_dissipation.tex} builds it from the flat ones.  The gradient is fitted, the rotation and the dilation of the fit are subtracted
+from each bond, and the result is squared.  Each particle's term carries its lapse, because the step advances by the proper time.  The terms that
+\Eq{covdiff} adds to a bond difference are linear in the bond vector, and the fit reproduces a linear field exactly.  The fit therefore absorbs
+them, and the residual of each bond is unchanged.  Since $K_{ij}$ is symmetric it enters the fitted strain and the dilation and not the rotation,
+\st
+\mathring S_a\;\to\;\mathring S_a-\beta^\tau_a\,\mathring K_a,\qquad \theta_a\;\to\;\theta_a-\beta^\tau_a\,\tr K_a ,
+\stp
+where $K_a$ is the extrinsic curvature at $\bm x_a$.  The extrinsic curvature thus lives only in the resolved part of the dissipative function,
+\st
+K=\frac12\sum_aN_aV_a\Big[(2T_{\rm rel}\eta)_a\,\big|\mathring S_a-\beta^\tau_a\mathring K_a\big|^2+(T_{\rm rel}\zeta)_a\,\big(\theta_a-\beta^\tau_a\tr K_a\big)^2\Big]
++\sum_aN_a\,(T_{\rm rel}\eta)_a\sum_{b\ne a}V_aw_{ab}\,|\delta_{ab}\beta|^2 ,
+\label{Kpart}
+\stp
+and the viscous stress of a particle is
+\st
+\Pi_a=-(2T_{\rm rel}\eta)_a\big(\mathring S_a-\beta^\tau_a\mathring K_a\big)-(T_{\rm rel}\zeta)_a\big(\theta_a-\beta^\tau_a\tr K_a\big)\,\one .
+\stp
+
+\paragraph{Tractions and their transport.}  The traction $\pf_{ab}=-\partial K_a/\partial\Delta\beta_{ab}$ is the momentum that $a$ gives to $b$
+along the bond.  It is a covector in the tangent space at $\bm x_a$.  Particle $a$ gives it up as it is.  Particle $b$ receives it after parallel
+transport along the whole bond from $a$ to $b$.  The transport changes its spatial components through the connection of the slice, and it gives
+it a component along the normal through the extrinsic curvature, which is an energy.  To first order in the bond the increments from one traction
+are
+\begin{keyeq}
+\st
+\delta p_{a,i}=-\pf_{ab,i},\qquad \delta E_a=0,\qquad
+\delta p_{b,i}=\pf_{ab,i}+{}^{(3)}\Gamma^k_{ji}\,r^j_{ab}\,\pf_{ab,k},\qquad
+\delta E_b=K^i{}_j\,\pf_{ab,i}\,r^j_{ab} .
+\label{transport}
+\stp
+\end{keyeq}
+The traction $\pf_{ba}$ of particle $b$ is treated in the same way in the other direction.  These increments are the derivative of $K$.  The
+covariant difference seen from $a$ contains $\beta_b$ transported back to $a$, so the derivative of $K_a$ with respect to $\beta_b$ is the
+traction acted on by the adjoint of that transport, which is the transport from $a$ to $b$.  The entropy produced by one traction confirms it,
+\st
+\beta^\tau_b\,\delta E_b-\vec\beta^{\,i}_b\,\delta p_{b,i}-\vec\beta^{\,i}_a\,\delta p_{a,i}=-\pf_{ab,i}\;\mathcal D_{ab}\beta^{\,i} ,
+\stp
+which is the traction times the covariant bond difference, bond by bond, as in flat space.
+
+\paragraph{The extrinsic curvature from the transport.}  The energies that the tractions of $a$ deliver to its neighbours add up, with the
+virial definition of the stress $V_a\Pi_a=\sum_b\pf_{ab}\,\bm r_{ab}^T$, to
+\st
+\sum_{b\ne a}\delta E_b=K_{ij}\sum_{b\ne a}\pf_{ab}^{\,i}\,r_{ab}^{\,j}=V_a\,K_{ij}\,\Pi_a^{\,ij} .
+\stp
+With the proper time this is \Eq{heating}.  In the same way the correction to the spatial components in \Eq{transport} turns the sum of the
+tractions into the covariant divergence $D_j(N\mathcal T^{ij})$ of the momentum equation.  So the two places where the Density Frame equations
+contain the geometry of the slices, $K_{ij}\mathcal T^{ij}$ in the energy and ${}^{(3)}\Gamma$ in the momentum, both follow from one rule, that a
+traction is transported from the particle that gives it to the particle that receives it.  The Density Frame paper does the same at a cell wall,
+where each of the two cells receives half of the transport.  Here the weights and the traction belong to particle $a$, so its neighbours receive
+all of it.
+
+\paragraph{What each field contributes.}  \Tab{tab:fields} lists the connection and the extrinsic curvature of each field to first order.
+\begin{table}[h]
+\caption{The geometry that each field of \Eq{fields} adds to the dissipative step.}
+\label{tab:fields}
+\begin{center}\small
+\begin{tabular}{lllp{0.27\textwidth}}
+\toprule
+field & ${}^{(3)}\Gamma^i_{jk}$ & $K_{ij}$ & what changes in the step \\
+\midrule
+static $\Phi$ & $0$ & $0$ & the proper time $N_a\Delta t$ only \\
+shift $N^i$ & $0$ & $\tfrac12(\partial_iN_j+\partial_jN_i)$ & the strain and the energy increments \\
+static $\Psi$ & $\delta_{ij}\partial_k\Psi+\delta_{ik}\partial_j\Psi-\delta_{jk}\partial_i\Psi$ & $0$ & the transport of the tractions and the tangents \Eq{tangent} \\
+$\Psi(t)$ & as for static $\Psi$ & $-\partial_t\Psi\,\delta_{ij}$ & the dilation and the energy increments \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+For a static lapse alone the fluid at rest has $\vec\beta^{\,i}=0$ whatever the profile of the temperature, so the Tolman state produces no
+stress.  The Density Frame has no term in the gradient of the temperature.
+
+\paragraph{Conservation.}  Four-momentum is exchanged at the bond, equal and opposite before the transport.  The charge of a Killing vector
+$\xi$ then changes by $\pf^\mu r^\nu\nabla_{[\nu}\xi_{\mu]}$ for each traction.  This is a torque, and it sums to zero over the star of a
+particle because the faces carry no net torque, which is the symmetry of $\Pi_a$ that the variational rotation guarantees.  The Killing energy
+of a stationary background is therefore conserved by the step through the same property that conserves angular momentum in flat space, to the
+order of the midpoint rule.
+
+\paragraph{The discrete step.}  Over a time $\Delta t$ at fixed positions, with the coefficients of $K$ evaluated at the start,
+\st
+\Delta p_{a,i}=-\Delta t\,\frac{\partial K}{\partial\vec\beta^{\,i}_a},\qquad \Delta E_a=\Delta t\,\frac{\partial K}{\partial\beta^\tau_a},\qquad
+\Delta s_a=\beta^\tau_a\,\Delta E_a-\vec\beta^{\,i}_a\,\Delta p_{a,i} .
+\stp
+The lapse is inside $K$, so no separate factor multiplies $\Delta t$.
+
+\paragraph{Open points of the setup.}  Two things remain to be worked out when the stages reach them.  The first is how the covariant
+difference \Eq{covdiff} combines with the comoving distance of the moving-fluid construction (\nolinkurl{bond_dissipation.tex}, ``A moving
+fluid in two dimensions'').  The second is the statement that the fit with the tangents \Eq{tangent} reproduces a field of constant covariant
+gradient exactly, which should be verified numerically.
+
+%=============================================================================
+\section{What each field drives}
+\label{sec:drives}
+
+Each field has a test in linearized hydrodynamics, and the tests are the measurements of the stages of \Sect{sec:implementation}.  All of them
+are at a finite wave vector.  The fluid is at rest at $T_{\rm rel}=T_0$, with $w=\er+\pr$, and the damping rates are those of
+\nolinkurl{examples/sound.jl}, $\Gamma=\Gamma_sk^2/2$ with $\Gamma_s=[2(1-1/d)\,\eta+\zeta]/w$ for sound and $\Gamma_\eta=\eta k^2/w$ for shear.
+
+\paragraph{Why a finite wave vector.}  The viscous step acts by transfers between neighbours.  A uniform viscous stress moves no momentum,
+because the transfers into and out of each particle cancel.  The response to a uniform strain then exists only as a flux carried by the
+transfers, which the code does not record, and it leaves only the heating in the state of the particles, at second order in the field.  A uniform
+$\Psi(t)$ in addition changes $h/a$ during the run, and a uniform $\Phi(t)$ or shift does nothing.  At a finite wave vector the gradient of the
+stress is a force, and the Fourier mode of the momenta, which the driver already records, carries the response.
+
+\paragraph{A constant lapse.}  With $\Phi=\Phi_0$ uniform and static the Hamiltonian is rescaled, and every frequency and every rate becomes
+$(1+\Phi_0)$ times its flat value.  The free sound wave of \nolinkurl{sound.jl} tests the lapse with no new prediction.
+
+\paragraph{A static potential switched on.}  The fluid starts uniform and at rest, and $\Phi=\Phi_0\cos kx$ is switched on at $t=0$.  The
+linearized equations are $\partial_t\delta\er+\partial_xM_x=0$ and $\partial_tM_x+c_s^2\,\partial_x\delta\er+w\,\partial_x\Phi=\Gamma_s\,\partial_x^2M_x$.
+Their solution is a standing wave that damps into the hydrostatic state,
+\begin{keyeq}
+\st
+M_x=\frac{w\,\Phi_0\,k}{\omega_R}\,e^{-\Gamma t}\,\sin(\omega_Rt)\,\sin kx,\qquad
+\delta\er\;\to\;-\frac{w\,\Phi_0}{c_s^2}\,\cos kx,\qquad \omega_R=\sqrt{c_s^2k^2-\Gamma^2} .
+\label{release}
+\stp
+\end{keyeq}
+At early times $\dot v_x=-\partial_x\Phi$, the geodesic acceleration.  This holds only if both terms of the force are right, since gravity on the
+energy supplies $-E\,\partial\Phi$ and the lapse on the pressure supplies the remaining $-PV\,\partial\Phi$.  The amplitude has no free
+parameter.  With the ideal step alone $\Gamma=0$ and the wave does not damp.
+
+\paragraph{The hydrostatic start.}  The fluid starts in the state of Tolman, $T_{\rm rel}(\bm x)=T_0/N(\bm x)$, with the particles on the lattice
+and the entropies $s_a=s\big(T_{\rm rel}(\bm x_a)\big)V_a$.  It should stay at rest, with the viscosity on as well.  The residual motion measures the
+error of the discrete pressure gradient and should scale as $(kh)^2$.
+
+\paragraph{A static shift switched on.}  The shift is $N^x=A\sin ky$, and the fluid starts at fiducial rest, $p_i=0$.  The ideal step alone
+does nothing to the momenta, and the particles drift with $\dot x=-N^x$.  With the viscosity the strain is $\tfrac1{2T}\partial_y(v_x-N_x)$, and
+the fluid is dragged to rest in the coordinates,
+\begin{keyeq}
+\st
+w\,\partial_tv_x=\eta\,\partial_y^2\big(v_x-N_x\big),\qquad v_x=A\,\big(1-e^{-\Gamma_\eta t}\big)\sin ky .
+\label{shear}
+\stp
+\end{keyeq}
+This is the first test that needs the extrinsic curvature in the dissipative step.  If that term is missing, nothing happens.  To first order
+the run is the free shear wave seen in other coordinates, so it checks the code and measures nothing new about the fluid.
+
+\paragraph{Fields that oscillate.}  With $\Phi=\Phi_0\cos kx\cos\omega t$ and with $N^x=A_0\sin ky\cos\omega t$ the steady responses are
+\st
+\delta\er=-w\,k^2\Phi_0\;\mathrm{Re}\,\frac{e^{-i\omega t}}{c_s^2k^2-\omega^2-2i\omega\Gamma}\,\cos kx,\qquad
+v_x=A_0\;\mathrm{Re}\,\frac{\Gamma_\eta\,e^{-i\omega t}}{\Gamma_\eta-i\omega}\,\sin ky .
+\label{driven}
+\stp
+These are the responses at finite frequency, which the stochastic work will later compare with the correlators.  A shift that oscillates is
+also the way to state a strain $h_{xy}(t)\cos kx$ of the spatial metric, which is the same perturbation in another gauge,
+$N_y=-(\dot h_{xy}/k)\sin kx$.  A uniform $h_{xy}(t)$ changes the shape of the torus and is not used.
+
+\paragraph{The volume factor.}  A uniform static $\Psi$ is a flat run in a box of side $L(1+\Psi)$, which is an exact check of the proper
+distances.  A $\Psi(t)\cos kx$ compresses the fluid locally and drives the longitudinal channel, as $\Phi$ does.  The two responses are tied to
+each other by the conservation laws, so the second is a check of the code and not a new measurement.  The shear viscosity comes from the shift
+alone, and the bulk viscosity from the damping of sound together with it.
+
+%=============================================================================
+\section{Implementation: stages, code and drivers}
 \label{sec:implementation}
+
+This section is the plan for the code.  It is written for a Claude session at NERSC, which should read \nolinkurl{CLAUDE.md} and
+\nolinkurl{nersc/LOG.md} first, then \Sect{sec:eom} to \Sect{sec:drives} of this note.  The work is done in stages.  Each stage adds one
+piece of the theory, has its own tests, and is recorded in \Sect{sec:stages} when it is complete.  The present goal is stage C.
+
+\subsection{Rules for the session}
+
+\begin{enumerate}
+\item \textbf{The deterministic pathway first.}  All stages A to D run with \texttt{SPH\_MODE=deterministic}, the tree-level Hamiltonian with
+  the ideal step and the deterministic viscous step.  The stochastic step, hybrid Monte Carlo and the renormalized schemes are stage E and are
+  not part of the present goal.
+\item \textbf{Branches.}  The integration branch is \texttt{gravity}, made from \texttt{units}.  Each stage is a feature branch
+  (\texttt{gravity-A1}, \texttt{gravity-A2}, \ldots) that is merged into \texttt{gravity} when its tests pass.  Commit on the feature branch as the work
+  proceeds, and push the branches of this plan when a stage is complete, so that the owner can follow.
+\item \textbf{Nothing changes when the fields are off.}  With a flat background the regression of \nolinkurl{test/run.sh} must be bit-identical
+  at every merge.
+\item \textbf{The full functional form.}  The code carries general fields $N$, $N^i$, $\Psi$ in the exact Hamiltonian \Eq{Hfull}.  It does not
+  expand in the fields.  Weak fields are small values of them.
+\item \textbf{Smooth fields.}  The fields vary on the scale $L$.  The metric on a bond is taken at its midpoint, and the kernel keeps its
+  flat normalization.  The cell lists stay in coordinates, with cells of size $2h\,(1+\Psi_{\max})$, where $\Psi_{\max}$ is the largest $|\Psi|$
+  of the run, and the pair loop rejects on the proper distance.
+\item \textbf{New drivers use ArgParse.}  A new driver takes its arguments through \texttt{ArgParse}, which gives the help text and the
+  defaults in one place.  Add the package to \nolinkurl{Project.toml} and to \nolinkurl{nersc/Project.toml}.  The settings of the library
+  (\texttt{SPH\_*}, \texttt{SR\_*} of \nolinkurl{src/settings.jl}) stay as they are, and the run record lists the parsed arguments.  Existing
+  drivers are not converted.
+\item \textbf{Readability and the formatter.}  The code style of \nolinkurl{CLAUDE.md} holds for all new code.  After new code, run the
+  formatter of \nolinkurl{dev/Project.toml} on the files touched, then the readability pass by hand, and check with
+  \nolinkurl{test/regress/astcmp.jl} that the pass changed nothing.  The outputs policy of \nolinkurl{CLAUDE.md} holds for the new drivers.
+\item \textbf{Budget.}  The owner allows up to 100 node-hours in total for stages A to C.  Report the estimate before each submission and keep
+  a running total in \nolinkurl{nersc/LOG.md}.  \textbf{Ask} before going beyond the total.  Most of the tests below are small enough for a
+  debug or interactive job.
+\item \textbf{Check-ins.}  Stop and show the owner the result at each point marked \textbf{Ask}.
+\end{enumerate}
+
+\subsection{The pieces of the design}
+
+Five pieces carry all the stages.  Each is independent of which fields are on.
+\begin{itemize}
+\item \emph{The background.}  A new file \nolinkurl{src/background.jl} with one object that returns $N$, $N^i$, $\Psi$, their gradients and
+  their time derivatives at a point and a time.  One instance is the flat background, for which the present code must result.  The other is the
+  Newtonian gauge.  For each of $\Phi$, $\Psi$, $\chi$ it holds an amplitude, a wave vector $(n_x,n_y)$ of the box and a time profile, which is
+  constant, switched on at $t=0$, or $\cos\omega t$.  The background is a field of \texttt{SimParams}, typed so that the flat case costs
+  nothing.
+\item \emph{The geometry of a bond.}  One helper that, given two positions, returns the proper length $\ell_{ab}$, the tangent
+  $\hat{\bm r}_{ab}$ of \Eq{tangent} and the midpoint values of the fields.  The force loop, the volumes and the viscous step call nothing else
+  for the metric.  It is trivial until stage D.
+\item \emph{The ideal step.}  \Eq{xdot} and \Eq{pdot}, in \nolinkurl{src/ideal.jl} (\texttt{hamiltonian\_force!}) and
+  \nolinkurl{src/hmc.jl} (\texttt{hmc\_velocity!}, which the generalized leapfrog reads).  The meaning of the stored fields is fixed:
+  \texttt{pa.m} is $p_i$, \texttt{pa.v} is the fiducial velocity $v^i$, and the coordinate velocity $Nv^i-N^i$ exists only where the leapfrog
+  uses it.
+\item \emph{The dissipative step.}  \Eq{Kpart} and \Eq{transport}, in \nolinkurl{src/viscous.jl} (\texttt{\_bond\_dissipation!} and
+  \texttt{viscous\_step\_energy!}).  The update of the label becomes that of \Eq{disseom}.
+\item \emph{The diagnostics and the driver.}  The Killing energy and its balance when the fields depend on time, the Fourier modes of $p_i$
+  and of the energy density, and the predictions of \Sect{sec:drives}.
+\end{itemize}
+
+\subsection{The stages}
+
+\Tab{tab:stages} lists the stages.  The paragraphs after it say what each one changes in the code.
+\begin{table}[h]
+\caption{The stages.  Each is tested by the drivers of \Sect{sec:drivers}, and the earlier tests are rerun at each later stage.}
+\label{tab:stages}
+\begin{center}\small
+\begin{tabular}{lllp{0.5\textwidth}}
+\toprule
+stage & fields & steps (ideal, or both) & tests \\
+\midrule
+A1 & static $\Phi$ & ideal & Hamilton's equations; conservation; a constant lapse; \Eq{release} with $\Gamma=0$; the hydrostatic start \\
+A2 & static $\Phi$ & both & \Eq{release} with its damping; the hydrostatic start with the viscosity \\
+B & static shift & both & \Eq{shear}; the equilibrium at coordinate rest; the Killing energy \\
+C & $\Phi(t)$, shift$(t)$ & both & \Eq{driven}; the energy balance \\
+D1 & static $\Psi$ & ideal & a uniform $\Psi$ against a rescaled box; Hamilton's equations \\
+D2 & $\Psi(t)$ & both & the longitudinal response; consistency with stage C \\
+E & all & stochastic & later: the heat bath, the votes with $\delta E$, the renormalized schemes \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{Stage A1: a static lapse in the ideal step.}  The background object and the settings.  In \texttt{hamiltonian\_force!} the pressure
+factors $P_aV_a^2$ carry the lapse of their particle, and each particle feels $-E_a\,\partial_iN$.  In \texttt{hmc\_velocity!} the velocity is
+$N_av^i_a$.  The energy of the diagnostics is $\sum_aN_aE_a$.  \texttt{compute\_dt} uses the largest coordinate speed.  A helper for the
+hydrostatic start.  \textbf{Ask}: show the owner the tests of A1 before A2.
+
+\paragraph{Stage A2: the proper time in the viscous step.}  Each particle's term of the dissipative function carries $N_a$.  The step already
+uses the fiducial $\beta=\bm v_a/T_a$, which is the correct one.  Nothing else changes, since $K_{ij}=0$ and the slices are flat.
+
+\paragraph{Stage B: the shift.}  In the ideal step the Hamiltonian gains $-N^i_ap_{a,i}$, so the velocity loses $N^i_a$ and the force gains
+$p_{a,j}\,\partial_iN^j$.  In the viscous step the fitted strain and dilation are shifted by the extrinsic curvature, the tractions deliver the
+energies $\delta E_b$ of \Eq{transport}, and the label is updated by \Eq{disseom}.  Before coding, settle the first open point of
+\Sect{sec:dissipative}, the combination with the comoving distance.  \textbf{Ask}: show the owner the derivation and the plan for the energy
+increments before coding stage B.
+
+\paragraph{Stage C: fields that depend on time.}  The background is evaluated at the time of each substep.  State in the code at which times
+the generalized leapfrog evaluates the fields, and check that the scheme stays time reversible.  The conservation test is replaced by the
+energy balance, $\dd H/\dd t=\partial H/\partial t$.
+
+\paragraph{Stage D: the volume factor.}  The bond helper becomes active.  The volumes, the kernel gradients in the force and the cell size use
+the proper distance.  The magnitude $|p|$ in the solve of the equation of state uses $g^{ij}$.  The force gains the kinetic term of \Eq{pdot}.
+The viscous step uses the tangents \Eq{tangent} and the transport of the spatial components in \Eq{transport}, and for $\Psi(t)$ the trace of
+the extrinsic curvature.
+
+\subsection{The drivers}
+\label{sec:drivers}
+
+Two drivers carry the tests.  Both are run again at every stage, the first to show that nothing has changed and the second with one more field.
+\begin{itemize}
+\item \nolinkurl{examples/sound.jl}, the existing plane wave.  It is rerun unchanged at every stage with the fields off, through the physics
+  tests.  At stage A1 it is also run with a constant lapse.
+\item \nolinkurl{examples/gravity.jl}, a new driver with ArgParse.  It takes the field ($\Phi$, the shift, or $\Psi$), its amplitude, its wave
+  vector $(n_x,n_y)$, its time profile and frequency, the start (uniform and at rest, or the equilibrium of the field), the box, $h/a$, $kh$,
+  the viscosities, $c_s^2$ and the length of the run.  It records the Fourier modes of $p_i$ and of the energy density at the wave vector of
+  the field and the Killing energy at every step, fits them to the prediction of \Sect{sec:drives} for its case, and writes a run record and
+  figures as \nolinkurl{sound.jl} does.  The predictions are functions beside \texttt{wave\_hydro}.
+\end{itemize}
+The unit tests are in a new \nolinkurl{test/testgravity.jl}.  They check the force and the velocity against finite differences of $H$ on a
+jittered lattice, the conservation of $H$ and of the labels in static fields, the Jacobian of one ideal step, and that the flat background
+gives the present results.  The physics tests are new files in \nolinkurl{test/physics}, which run \nolinkurl{examples/gravity.jl} and compare
+its record with tolerances, as the wave tests do.
+
+\subsection{The runs}
+
+Each test is run at several $kh$, to separate the physics from the error of the discretization, and at two amplitudes of the field, to check
+that the response is linear.  The amplitudes are a few percent.  The boxes are those of the wave tests.  For the oscillating fields of stage C
+the frequency is scanned across the resonance of sound and across $\Gamma_\eta$ for shear.  None of this needs long runs, and the total for
+stages A to C should be well inside the budget.
+
+\subsection{Results of the stages}
+\label{sec:stages}
+
+To be filled by the session, stage by stage.  For each stage give the commits, the tests with their numbers, the node-hours used, and what
+was learned.
+
+%=============================================================================
+\section{A static lapse in the stochastic code: the earlier plan}
+\label{sec:lapse_stochastic}
+
+This section was written on 2026-11-22, before the plan of \Sect{sec:implementation}, for the stochastic code of that date.  It is kept because
+its measurements, the equilibrium in a lapse by hybrid Monte Carlo and the relaxation to the profile of Tolman, are the content of stage E for the
+lapse.  The names of the functions are those of that date, and the equations are \Eq{xdot} and \Eq{pdot} with a lapse alone.
 
 The point: the flat-space runs test the equation of state in uniform equilibrium.  A static lapse tests the dynamics and the inhomogeneous equilibrium: whether
 the ideal and stochastic steps relax to Tolman's profile, how the particles distribute themselves, and the gradient corrections that no counterterm in $F_1$ can
@@ -638,14 +1120,10 @@ order $(kh)^2$.  The dissipative coefficients do not appear in $W$.
 \section{Out of equilibrium: an outline}
 \label{sec:outofeq}
 
-A metric that changes in time drives the system out of equilibrium.
-\begin{itemize}
-\item \emph{A lapse switched on or oscillating}, $\sigma=\Phi_0\cos(kx)\cos\omega t$, drives longitudinal motion through the force $-\edense\nabla N$: sound waves, whose damping
-  measures $\zeta+2(d-1)\eta/d$ ($\zeta+\eta$ in $d=2$) and whose speed is the model's along the curve of fixed entropy per particle.
-\item \emph{A spatial metric oscillating in time}, $g_{ij}=\delta_{ij}+h_{ij}(t)$, strains the fluid directly.  A traceless uniform $h_{xy}(t)$ is a shear strain, whose response
-  is $\Sstress^{xy}=-\pr\,h_{xy}-\eta\,\dot h_{xy}$ at low frequency: the Kubo formula for the shear viscosity, with \Eq{Sop} as the operator.  The trace part measures $\zeta$.
-\end{itemize}
-These are the subject of the next part.
+A metric that changes in time drives the system out of equilibrium.  The fields, their responses in linearized hydrodynamics and the
+order in which they are implemented are in \Sect{sec:drives} and \Sect{sec:implementation}.  All of the drives are at a finite wave vector.  A
+uniform strain $h_{xy}(t)$, whose response $\Sstress^{xy}=-\pr\,h_{xy}-\eta\,\dot h_{xy}$ is the Kubo formula with \Eq{Sop} as the operator, is not used,
+because a uniform stress moves no momentum between the particles and because it changes the shape of the torus.
 
 %=============================================================================
 \appendix
