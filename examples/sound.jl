@@ -30,7 +30,9 @@
 #                             hydrodynamics, the conservation of H
 #   <tag>_ic.png              the particles at the start, colored by M_x and M_y
 #   <tag>_evolution.png       M·e along x at y = L/2 at several times, with hydrodynamics
-#   <tag>_decay.png           |c(t)|/|c(0)| of the Fourier mode against e^{−Γt}
+#   <tag>_decay.png           the Fourier mode c(t): log|c| and its unwrapped phase, with
+#                             the fitted lines and hydrodynamics
+#   <tag>_mode.csv            c(t): t, |c|, the unwrapped phase
 #   <tag>_final.png           M·e along x at the end, with hydrodynamics
 #   <tag>_final_particles.png the particles at the end
 # The figures need PyPlot (the full project); SR_PLOT=0 turns them off.
@@ -353,9 +355,13 @@ function wave_fit(t, c)
     end
 
     X = hcat(ones(length(t)), t)
-    Γ = -(X \ log.(abs.(c)))[2]
-    ω = -(X \ φ)[2]
-    return (omega=ω, Gamma=Γ)
+    amp_line = X \ log.(abs.(c))
+    phase_line = X \ φ
+    Γ = -amp_line[2]
+    ω = -phase_line[2]
+
+    # the lines themselves, for the figure: log|c| = a0 − Γt, φ = φ0 − ωt
+    return (omega=ω, Gamma=Γ, logc0=amp_line[1], phi0=phase_line[1], phase=φ)
 end
 
 # ── The inputs ───────────────────────────────────────────────────────────────
@@ -510,6 +516,14 @@ write_record(base;
                            w.moving ? (dP=ev.dP,) : (;)))
 println("wrote $base.toml")
 
+# the Fourier mode c(t), so that a run can be plotted again: t, |c|, the unwrapped phase
+open(base * "_mode.csv", "w") do io
+    println(io, "t,abs_c,phase")
+    for (ti, ci, φi) in zip(ev.t, ev.c, fit.phase)
+        println(io, ti, ",", abs(ci), ",", φi)
+    end
+end
+
 # ── The figures ──────────────────────────────────────────────────────────────
 if CFG.output.plot
     # the evolution: SPH (colors, early to late) and hydrodynamics (dotted)
@@ -527,14 +541,32 @@ if CFG.output.plot
     tight_layout()
     savefig(base * "_evolution.png"; dpi=150)
 
-    # the decay of the Fourier mode
-    _, ax = subplots(1, 1; figsize=(7, 4.5))
-    ax.semilogy(ev.t ./ tunit, abs.(ev.c) ./ abs(ev.c[1]); label="SPH")
-    ax.semilogy(ev.t ./ tunit, exp.(-hyd.Gamma .* ev.t), "k--"; label="hydrodynamics")
-    ax.set_xlabel(tname)
-    ax.set_ylabel("|c(t)| / |c(0)|")
-    ax.set_title(title)
-    ax.legend()
+    # the Fourier mode and the fits: log|c| (the damping) and the unwrapped phase (the
+    # frequency), each with the least-squares line of wave_fit and hydrodynamics
+    c0 = abs(ev.c[1])
+    tt = ev.t ./ tunit
+    fig, (ax1, ax2) = subplots(1, 2; figsize=(12, 4.5))
+    fig.suptitle(title)
+
+    ax1.semilogy(tt, abs.(ev.c) ./ c0; lw=2, label="SPH")
+    ax1.semilogy(tt, exp.(fit.logc0 .- fit.Gamma .* ev.t) ./ c0, "-"; color="C1", lw=1,
+                 label=@sprintf("fit, Γ = %.4g", fit.Gamma))
+    ax1.semilogy(tt, exp.(-hyd.Gamma .* ev.t), "k--"; lw=1,
+                 label=@sprintf("hydrodynamics, Γ = %.4g", hyd.Gamma))
+    ax1.set_xlabel(tname)
+    ax1.set_ylabel("|c(t)| / |c(0)|")
+    ax1.set_title(@sprintf("damping: fit/hydrodynamics = %.4f", Γr))
+    ax1.legend(; fontsize=8)
+
+    φh = fit.phase[1] .- hyd.omega .* ev.t
+    ax2.plot(tt, fit.phase; lw=2, label="SPH")
+    ax2.plot(tt, fit.phi0 .- fit.omega .* ev.t, "-"; color="C1", lw=1,
+             label=@sprintf("fit, ω = %.5g", fit.omega))
+    ax2.plot(tt, φh, "k--"; lw=1, label=@sprintf("hydrodynamics, ω0 = %.5g", hyd.omega))
+    ax2.set_xlabel(tname)
+    ax2.set_ylabel("phase of c(t) (unwrapped)")
+    ax2.set_title(@sprintf("frequency: fit/hydrodynamics = %.5f", ωr))
+    ax2.legend(; fontsize=8)
     tight_layout()
     savefig(base * "_decay.png"; dpi=150)
 
