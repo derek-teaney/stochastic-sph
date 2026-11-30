@@ -693,8 +693,8 @@ piece of the theory, has its own tests, and is recorded in \Sect{sec:stages} whe
 \item \textbf{The deterministic pathway first.}  All stages A to D run with \texttt{SPH\_MODE=deterministic}, the tree-level Hamiltonian with
   the ideal step and the deterministic viscous step.  The stochastic step, hybrid Monte Carlo and the renormalized schemes are stage E and are
   not part of the present goal.
-\item \textbf{Branches.}  The integration branch is \texttt{gravity}, made from \texttt{units}.  \texttt{units} is about to be merged
-  into \texttt{main}.  Before stage A1, bring \texttt{gravity} up to \texttt{main} as it then stands.  Each stage is a feature branch
+\item \textbf{Branches.}  The integration branch is \texttt{gravity}, made from \texttt{main} after the merge of the module work
+  (\texttt{4423ea6}, 2026-11-30).  Each stage is a feature branch
   (\texttt{gravity-A1}, \texttt{gravity-A2}, \ldots) that is merged into \texttt{gravity} when its tests pass.  Commit on the feature branch as the work
   proceeds, and push the branches of this plan when a stage is complete, so that the owner can follow.
 \item \textbf{Nothing changes when the fields are off.}  With a flat background the regression of \nolinkurl{test/run.sh} must be bit-identical

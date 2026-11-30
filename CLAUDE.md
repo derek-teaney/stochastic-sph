@@ -6,7 +6,7 @@ the `.tex`).  Owner: D. Teaney.
 
 ## Where things are
 
-- **Current work: weak gravity** (since 2026-11-30, integration branch `gravity`, from `units`): the particle model in a weak
+- **Current work: weak gravity** (since 2026-11-30, integration branch `gravity`, from `main`): the particle model in a weak
   background in the Newtonian gauge (N = 1 + Φ, a transverse shift, g_ij = (1 + 2Ψ) δ_ij), the deterministic pathway first.
   `docs/gravity.tex`: the theory (Sects. "The equations of motion in the Newtonian gauge", "The dissipative step", "What each field
   drives") and the plan (Sect. "Implementation: stages, code and drivers": the rules, the stages A1–E, the drivers, the budget, the
