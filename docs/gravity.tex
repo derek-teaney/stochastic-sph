@@ -502,17 +502,35 @@ with $\Pi_a$ the viscous stress of the particle.  This is the energy equation of
 $\partial_t(\sqrt g\,\edense)=N\sqrt g\,K_{ij}\,\mathcal T^{ij}$.  The energy increments therefore do not have to be designed.  They are the
 derivative of $K$ with respect to $\beta^\tau$.
 
-\paragraph{The bond as a geodesic.}  A bond is used in three ways, and one definition must serve all of them.  We take the bond from $a$ to $b$
-to be the geodesic of the spatial metric, to the order at which the midpoint rule is exact.  Its length is the proper distance of \Eq{proper}.
-Its path is the one along which a vector is transported from one particle to the other, with the connection at the midpoint.  Its direction, in
-the tangent space at $\bm x_a$, is the initial tangent of the geodesic,
+\paragraph{The bond as a geodesic.}  A bond is used in three ways, for its length, for its direction and for its path, and one definition must
+serve all of them.  We take the bond from $a$ to $b$ to be the geodesic of the spatial metric.  For two particles that are closer than the scale
+on which the fields vary there is exactly one short geodesic between them.  It is found by shooting, that is, by looking for the initial tangent
+at $\bm x_a$ such that the geodesic launched with it arrives at $\bm x_b$.  With smooth fields the shooting equation is solved in closed form to
+the order we keep, so no numerical shooting is needed.
+
+The length of the bond, which the kernel uses, is the proper distance of \Eq{proper}, with the metric at the midpoint.  The midpoint is needed
+there because the Hamiltonian requires $\ell_{ab}=\ell_{ba}$ exactly, so that the pressure forces are equal and opposite.
+
+The direction of the bond, in the tangent space at $\bm x_a$, is the initial tangent of the geodesic.  A geodesic launched from $\bm x_a$ with
+the tangent $\hat{\bm r}$ arrives at $x^i_a+\hat r^{\,i}-\tfrac12{}^{(3)}\Gamma^i_{jk}\hat r^{\,j}\hat r^{\,k}$, and inverting this gives
 \st
 \hat r^{\,i}_{ab}=r^i_{ab}+\tfrac12\,{}^{(3)}\Gamma^i_{jk}(\bm x_a)\,r^j_{ab}r^k_{ab}
 =\big(1+\bm r_{ab}\!\cdot\!\nabla\Psi\big)\,r^i_{ab}-\tfrac12\,|\bm r_{ab}|^2\,\partial^i\Psi ,
 \label{tangent}
 \stp
-whose length in the metric at $\bm x_a$ is $\ell_{ab}$.  This vector replaces $\bm r_{ab}$ in the fit of the gradient, in the bond moment and in
-the faces.  With a lapse and a shift alone the slices are flat and $\hat{\bm r}_{ab}=\bm r_{ab}$.
+with the connection at the star centre and an error of relative order $\Psi\,(h/L)^2$.  The result is easier to read in the orthonormal frame at
+$\bm x_a$, where the components are $\tilde r^{\,i}=(1+\Psi_a)\,\hat r^{\,i}$ and the metric is $\delta_{ij}$.  There the tangent is the
+coordinate bond with its proper length, turned by a small angle,
+\st
+\tilde{\bm r}_{ab}=\ell_{ab}\,\mathcal R(\varphi_{ab})\,\frac{\bm r_{ab}}{|\bm r_{ab}|},\qquad
+\varphi_{ab}=\tfrac12\,\big(\nabla\Psi\times\bm r_{ab}\big)_z ,
+\label{tangentframe}
+\stp
+with $\mathcal R(\varphi)$ the rotation by the angle $\varphi$.  The geodesic thus changes the bond in two ways.  Its length becomes the proper
+one, and its direction at $a$ turns by half the gradient of $\Psi$ across it.  This vector replaces $\bm r_{ab}$ in the fit of the gradient, in
+the bond moment and in the faces.  With a lapse and a shift alone the slices are flat and $\tilde{\bm r}_{ab}=\bm r_{ab}$.
+
+The path of the bond is the one along which a traction is carried from the star centre to the neighbour, which is described below.
 
 \paragraph{The covariant bond difference.}  To compare $\beta$ at two particles we transport $\beta_b$ along the bond to $\bm x_a$ and subtract.
 The two rules of the Density Frame paper are $p^\mu{}_{;\nu}\ve{i}{\nu}=\ve{j}{\mu}\,p^j{}_{|i}-n^\mu\,p^jK_{ji}$ for a spatial vector and
@@ -524,8 +542,31 @@ $n^\mu{}_{;\nu}\ve{i}{\nu}=-K_i{}^j\,\ve{j}{\mu}$ for the normal.  With them the
 \label{covdiff}
 \stp
 \end{keyeq}
-with the connection and the extrinsic curvature at the midpoint.  For a smooth field this is $r^j\beta^i{}_{;j}$, and the symmetric part of
+with the connection and the extrinsic curvature at the star centre $\bm x_a$.  For a smooth field this is $r^j\beta^i{}_{;j}$, and the symmetric part of
 $\beta_{i;j}$ is the strain of \Eq{Kcont}.
+
+\paragraph{The geometry of the star centre.}  The stress of a particle is proposed at the centre of its star and transported along its limbs.
+The geometry that goes with it is therefore that of the centre.  The connection and the extrinsic curvature in \Eq{covdiff}, and in the
+transport of the tractions below, are taken at $\bm x_a$ for every bond of the star of $a$.  Each bond is visited twice, once from each end,
+with the geometry of that end.  Each visit is one-sided, and the two together are symmetric, as in the trapezoidal rule, so the pair is second
+order in the bond.  A construction that is symmetric from the start would define everything at the midpoint of the bond and carry it half-way
+to each end, as in Schild's ladder, and as the Density Frame paper does at a cell wall.  We try the star centre first (owner, 2026-11-30),
+because the weights, the fit and the stress already belong to the centre.
+
+\paragraph{The fit with the tangents.}  The fitted gradient is the linear map that best reproduces the covariant differences from the tangents.
+In the orthonormal frame at $\bm x_a$, with $\tilde{\mathcal D}_{ab}\beta$ the covariant difference in that frame,
+\st
+(\nabla\beta)_a=\Big[\sum_{b\ne a}V_b\,\psi_{ab}\;\tilde{\mathcal D}_{ab}\beta\;\tilde{\bm r}_{ab}^{\,T}\Big]\,M_a^{-1},\qquad
+M_a=\sum_{b\ne a}V_b\,\psi_{ab}\;\tilde{\bm r}_{ab}\,\tilde{\bm r}_{ab}^{\,T},\qquad \psi_{ab}=\psi(\ell_{ab}) .
+\label{fit}
+\stp
+In this frame the strain, the rotation and the dilation are the flat expressions, and the residual of a bond is
+$\delta_{ab}\beta=\tilde{\mathcal D}_{ab}\beta-(\nabla\beta)_a\,\tilde{\bm r}_{ab}$.  For a field whose covariant gradient is constant near $a$
+the covariant difference is $(\nabla\beta)\,\tilde{\bm r}_{ab}$ up to third order in the bond.  The fit then returns the gradient and every
+residual vanishes, on any arrangement of the neighbours, which is the property the flat construction rests on.  With the coordinate bond in place
+of the tangent the fitted gradient would change only through the third moments of the star, which vanish on a star that is symmetric under
+inversion.  The residuals of a linear field would however no longer vanish.  The correction is of relative order $\Psi\,h/L$, and it is present
+only with $\Psi$.
 
 \paragraph{The dissipative function of the particles.}  We build $K$ from the covariant bond differences exactly as
 \nolinkurl{bond_dissipation.tex} builds it from the flat ones.  The gradient is fitted, the rotation and the dilation of the fit are subtracted
@@ -548,7 +589,7 @@ and the viscous stress of a particle is
 
 \paragraph{Tractions and their transport.}  The traction $\pf_{ab}=-\partial K_a/\partial\Delta\beta_{ab}$ is the momentum that $a$ gives to $b$
 along the bond.  It is a covector in the tangent space at $\bm x_a$.  Particle $a$ gives it up as it is.  Particle $b$ receives it after parallel
-transport along the whole bond from $a$ to $b$.  The transport changes its spatial components through the connection of the slice, and it gives
+transport along the whole bond from $a$ to $b$, with the geometry of the star centre.  The transport changes its spatial components through the connection of the slice, and it gives
 it a component along the normal through the extrinsic curvature, which is an energy.  To first order in the bond the increments from one traction
 are
 \begin{keyeq}
@@ -577,7 +618,32 @@ tractions into the covariant divergence $D_j(N\mathcal T^{ij})$ of the momentum 
 contain the geometry of the slices, $K_{ij}\mathcal T^{ij}$ in the energy and ${}^{(3)}\Gamma$ in the momentum, both follow from one rule, that a
 traction is transported from the particle that gives it to the particle that receives it.  The Density Frame paper does the same at a cell wall,
 where each of the two cells receives half of the transport.  Here the weights and the traction belong to particle $a$, so its neighbours receive
-all of it.
+all of it.  The traction of $b$ along the same bond deposits its energy at $a$ in turn, which is the trapezoidal pairing.
+
+\paragraph{The force as a procedure.}  We collect the construction as the steps that the code takes for one particle $a$.  The inputs are the
+fiducial $\vec\beta^{\,i}_b=v^i_b/T_b$ and $\beta^\tau_b=1/T_b$ of every particle, the volumes, the fields and the time.
+\begin{enumerate}
+\item \emph{The star and its weights.}  For each neighbour $b$ the tangent $\tilde{\bm r}_{ab}$ of \Eq{tangentframe}, the length $\ell_{ab}$ and
+  the weight $\psi_{ab}$.
+\item \emph{The covariant bond differences} of \Eq{covdiff}, with the geometry of $\bm x_a$.
+\item \emph{The fit} \Eq{fit}, split into the traceless strain $\mathring S_a$, the rotation and the dilation $\theta_a$.  It is the flat fit
+  shifted by $-\beta^\tau_aK_a$.
+\item \emph{The residuals} $\delta_{ab}\beta$, which are those of flat space.
+\item \emph{The stress} $\Pi_a=-(2T_{\rm rel}\eta)_a\,\mathring S_a-(T_{\rm rel}\zeta)_a\,\theta_a\,\one$, with the shifted strain and dilation.
+\item \emph{The tractions}, the stress through the faces plus the residual, with the lapse of $a$ for the proper time,
+  \st
+  \pf_{ab}=N_a\Big[\Pi_a\,\bm A_{ab}-(2T_{\rm rel}\eta)_a\,V_aw_{ab}\,\delta_{ab}\beta\Big],\qquad \bm A_{ab}=V_aw_{ab}\,\tilde{\bm r}_{ab} .
+  \stp
+\item \emph{The delivery} \Eq{transport}.  Particle $a$ gives each traction up as it is, and $b$ receives it transported, with its energy.
+\end{enumerate}
+After the loop over the particles the momenta, the energies and the labels are updated as in the discrete step below.  Two identities check the
+result.  The entropy produced, $\sum_a\Delta s_a$, equals $2K\,\Delta t$.  In a static field the Killing energy
+$\sum_a(N_aE_a-N^i_ap_{a,i})$ does not change in the step.
+
+\paragraph{The step is a gradient step of the discrete $K$.}  The entropy production, the equal and opposite exchange along each limb, and the
+conservation laws that follow from the symmetry of the stress hold for the discrete rule as it stands.  They do not depend on the tangent and the
+transport being those of the exact geodesic.  The geodesic only decides how closely the discrete $K$ approximates \Eq{Kcont}, and with smooth
+fields the closed forms above are sufficient.
 
 \paragraph{What each field contributes.}  \Tab{tab:fields} lists the connection and the extrinsic curvature of each field to first order.
 \begin{table}[h]
@@ -612,10 +678,12 @@ order of the midpoint rule.
 \stp
 The lapse is inside $K$, so no separate factor multiplies $\Delta t$.
 
-\paragraph{Open points of the setup.}  Two things remain to be worked out when the stages reach them.  The first is how the covariant
-difference \Eq{covdiff} combines with the comoving distance of the moving-fluid construction (\nolinkurl{bond_dissipation.tex}, ``A moving
-fluid in two dimensions'').  The second is the statement that the fit with the tangents \Eq{tangent} reproduces a field of constant covariant
-gradient exactly, which should be verified numerically.
+\paragraph{Open points of the setup.}  Motion is left out for now (owner, 2026-11-30).  Every test through stage C is a linear perturbation of a
+fluid at rest, so the comoving metric $\ell^{ij}=\delta^{ij}-v^iv^j$, which differs from the identity at second order in the velocity, plays no
+role in them.  The code keeps its comoving construction, and the fitted gradient is shifted by the extrinsic curvature before that construction
+acts on it.  Whether this is the correct covariant rule for a fast fluid is open, and it needs a stage of its own with a moving fluid, for
+instance a static potential with the fluid flowing through it, whose linear response has not been worked out.  The second open point is the
+statement that the fit \Eq{fit} reproduces a field of constant covariant gradient exactly, which should be verified numerically at stage D.
 
 %=============================================================================
 \section{What each field drives}
@@ -701,8 +769,8 @@ piece of the theory, has its own tests, and is recorded in \Sect{sec:stages} whe
   at every merge.
 \item \textbf{The full functional form.}  The code carries general fields $N$, $N^i$, $\Psi$ in the exact Hamiltonian \Eq{Hfull}.  It does not
   expand in the fields.  Weak fields are small values of them.
-\item \textbf{Smooth fields.}  The fields vary on the scale $L$.  The metric on a bond is taken at its midpoint, and the kernel keeps its
-  flat normalization.  The cell lists stay in coordinates, with cells of size $2h\,(1+\Psi_{\max})$, where $\Psi_{\max}$ is the largest $|\Psi|$
+\item \textbf{Smooth fields.}  The fields vary on the scale $L$.  The proper length of a bond is taken with the metric at its midpoint, the geometry of the
+  dissipative step is that of the star centre, and the kernel keeps its flat normalization.  The cell lists stay in coordinates, with cells of size $2h\,(1+\Psi_{\max})$, where $\Psi_{\max}$ is the largest $|\Psi|$
   of the run, and the pair loop rejects on the proper distance.
 \item \textbf{New drivers use ArgParse.}  A new driver takes its arguments through \texttt{ArgParse}, which gives the help text and the
   defaults in one place.  Add the package to \nolinkurl{Project.toml} and to \nolinkurl{nersc/Project.toml}.  The settings of the library
@@ -798,14 +866,22 @@ factors $P_aV_a^2$ carry the lapse of their particle, and each particle feels $-
 $N_av^i_a$.  The energy of the diagnostics is $\sum_aN_aE_a$.  \texttt{compute\_dt} uses the largest coordinate speed.  A helper for the
 hydrostatic start.  \textbf{Ask}: show the owner the tests of A1 before A2.
 
-\paragraph{Stage A2: the proper time in the viscous step.}  Each particle's term of the dissipative function carries $N_a$.  The step already
-uses the fiducial $\beta=\bm v_a/T_a$, which is the correct one.  Nothing else changes, since $K_{ij}=0$ and the slices are flat.
+\paragraph{Stage A2: the proper time in the viscous step.}  Each particle's term of the dissipative function carries $N_a$.  In
+\texttt{\_bond\_dissipation!} the volume and the temperature enter only as the product \texttt{Va * Ta}, in \texttt{Ka}, in \texttt{E} and in
+\texttt{cbond}, and multiplying that product by $N_a$ is the whole change.  The step already uses the fiducial $\beta=\bm v_a/T_a$, which is the
+correct one.  The header of \nolinkurl{src/viscous.jl} says $b_a=\dot x_a/T_a$; correct it to the fiducial velocity, so that it is not later
+changed to the coordinate velocity.  Nothing else changes, since $K_{ij}=0$ and the slices are flat.
 
 \paragraph{Stage B: the shift.}  In the ideal step the Hamiltonian gains $-N^i_ap_{a,i}$, so the velocity loses $N^i_a$ and the force gains
-$p_{a,j}\,\partial_iN^j$.  In the viscous step the fitted strain and dilation are shifted by the extrinsic curvature, the tractions deliver the
-energies $\delta E_b$ of \Eq{transport}, and the label is updated by \Eq{disseom}.  Before coding, settle the first open point of
-\Sect{sec:dissipative}, the combination with the comoving distance.  \textbf{Ask}: show the owner the derivation and the plan for the energy
-increments before coding stage B.
+$p_{a,j}\,\partial_iN^j$.  The viscous step follows the procedure of \Sect{sec:dissipative}, and \texttt{\_bond\_dissipation!} is already
+organized in that way.  Three places change.  After the fit, one line shifts the fitted gradient, \texttt{G -= K\_a / Ta} (since $\beta^\tau_a=1/T_a$), with $K_a$ the
+extrinsic curvature at $\bm x_a$.  The residual fit absorbs the same linear term, so the residual loop is not changed.  At the two places where
+a traction is handed to a neighbour, the resolved \texttt{q} and the residual \texttt{t}, an accumulator receives the energy
+$K_a{}^i{}_j\,\pf_{ab,i}\,r^j_{ab}$.  In \texttt{viscous\_step\_energy!} the update of the label becomes that of \Eq{disseom}.  The shift of
+\texttt{G} is applied before the comoving construction of the code, which is the rule for a fluid at rest (see the open points of
+\Sect{sec:dissipative}).  Extend \nolinkurl{test/testdissipative.jl} with a finite-difference check of
+$\dot E_a=\partial K/\partial\beta^\tau_a$, with $\sum_a\Delta s_a=2K\,\Delta t$, and with the conservation of the Killing energy in the step.
+\textbf{Ask}: show the owner these tests and the result of the driver before stage C.
 
 \paragraph{Stage C: fields that depend on time.}  The fields are evaluated at the time of each substep, through the time argument that the calls carry since stage A1.  State in the code at which times
 the generalized leapfrog evaluates the fields, and check that the scheme stays time reversible.  The conservation test is replaced by the
