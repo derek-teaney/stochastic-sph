@@ -816,6 +816,110 @@ the proper distance.  The magnitude $|p|$ in the solve of the equation of state 
 The viscous step uses the tangents \Eq{tangent} and the transport of the spatial components in \Eq{transport}, and for $\Psi(t)$ the trace of
 the extrinsic curvature.
 
+\subsection{Stage B: the derivation and the plan}
+\label{sec:Bderiv}
+
+This subsection settles the first open point of \Sect{sec:dissipative} and gives the plan for the energy increments, for the owner to check
+before stage B is coded (2026-11-30).  The fields are a static shift and, optionally, a static lapse; $\Psi=0$, so the slices are flat and
+${}^{(3)}\Gamma=0$.  The extrinsic curvature of a static shift is
+\st
+K_{ij}=\frac1{2N}\big(\partial_iN_j+\partial_jN_i\big) ,
+\label{Kshift}
+\stp
+the value for which the strain $\sigma_{ij}$ of \Eq{Kcont} vanishes on the Killing vector $\beta^\mu=(\partial_t)^\mu/T_0$.
+
+\paragraph{The comoving distance (the first open point).}  A bond joins two particles at the same coordinate time, so its separation
+$(0,\bm r_{ab})$ lies in the slice and is orthogonal to $n^\mu$.  Its length in the rest frame of $a$ is that of its projection orthogonal to
+$u_a^\mu$, which the fiducial observer at $a$ writes with the fiducial velocity,
+\st
+\rho_{ab}^2=\bm r_{ab}^T\,\ell_a^{-1}\,\bm r_{ab},\qquad \ell_a=\one-\bm v_a\bm v_a^T ,
+\stp
+as in flat space (\nolinkurl{bond_dissipation.tex}, Eq.~(comovingdist)).  The same holds for the scalar projector $P_a$.  Here $\bm v_a$ is the
+fiducial velocity $\partial E/\partial p_i$, which is what \texttt{pa.v} stores; the coordinate velocity $N_a\bm v_a-\bm N_a$ is used only by the
+leapfrog (stage A1).  So the comoving construction does not change with the shift.  The shift enters the dissipative step only through the
+covariant difference.
+
+\paragraph{The covariant bond difference.}  With ${}^{(3)}\Gamma=0$, \Eq{covdiff} is
+\begin{keyeq}
+\st
+\mathcal D_{ab}\beta=\vec\beta_b-\vec\beta_a-\beta^\tau_b\,K_{ab}\,\bm r_{ab} ,
+\label{covdiffB}
+\stp
+\end{keyeq}
+with $K_{ab}$ the extrinsic curvature at the midpoint of the bond.  The temperature is that of $b$, because $\mathcal D_{ab}\beta$ compares
+$\beta_b$, transported along the bond to $a$, with $\beta_a$: the transport of the normal part $\beta^\tau_bn^\mu$ produces the spatial term.
+The flat construction is then applied to $\mathcal D_{ab}\beta$ in place of $\Delta\beta_{ab}$: the fit $(\nabla\beta)_a$, its rotation
+and comoving dilation, the residual $\delta_{ab}\beta=\mathcal D_{ab}\beta-X_a\bm r_{ab}$ and \Eq{Kpart}.  To leading order the fit absorbs the
+term in $K$, so $\mathring S_a\to\mathring S_a-\beta^\tau_a\mathring K_a$ and $\theta_a\to\theta_a-\beta^\tau_a\tr K_a$ as in \Sect{sec:dissipative},
+and the residual is unchanged.  In flat space $\mathcal D_{ab}\beta=\Delta\beta_{ab}$ exactly.
+
+\paragraph{The increments.}  Write $K=\sum_aK_a$, with $K_a$ a function of the differences $\mathcal D_{ab}\beta$ of its bonds, and define the
+total traction of a bond, resolved and residual, as
+\st
+\pf_{ab}=-\frac{\partial K_a}{\partial(\mathcal D_{ab}\beta)} .
+\stp
+Since $\mathcal D_{ab}\beta$ depends on $\vec\beta_a$, $\vec\beta_b$ and $\beta^\tau_b$ only, \Eq{disseom} gives, for each traction,
+\begin{keyeq}
+\st
+\dot p_a=-\pf_{ab},\qquad \dot p_b=\pf_{ab},\qquad \dot E_a=0,\qquad
+\dot E_b=\frac{\partial K_a}{\partial\beta^\tau_b}=\pf_{ab}\cdot K_{ab}\,\bm r_{ab} ,
+\label{incrB}
+\stp
+\end{keyeq}
+which is \Eq{transport} with ${}^{(3)}\Gamma=0$.  The labels change by $\Delta s_a=\beta^\tau_a\Delta E_a-\vec\beta_a\cdot\Delta p_a$.  The
+momenta are those of the present code with $\mathcal D_{ab}\beta$ for $\Delta\beta_{ab}$; the energies are new.
+
+\paragraph{What follows.}
+\begin{itemize}
+\item \emph{The entropy.}  $\mathcal D_{ab}\beta$ is linear in the pair $(\beta^\tau,\vec\beta)$ and $K$ is quadratic in it, with the
+  coefficients held at the start of the step.  By Euler's theorem the entropy produced is exactly
+  \st
+  \sum_a\dot s_a=\sum_a\Big(\beta^\tau_a\frac{\partial K}{\partial\beta^\tau_a}+\vec\beta_a\cdot\frac{\partial K}{\partial\vec\beta_a}\Big)=2K\ge0 .
+  \stp
+\item \emph{The heating.}  The energies delivered by the bonds of $a$ add up to $\sum_b\pf_{ab}\cdot K_{ab}\bm r_{ab}=V_aK_{ij}\Pi_a^{ij}$,
+  \Eq{heating}, with $K$ at $\bm x_a$ to leading order.  The residual tractions do not contribute to the sum, because their virial
+  $\sum_b\pf^{\rm res}_{ab}\bm r_{ab}^T$ vanishes (the residual is orthogonal to the fit), but they do deliver energy bond by bond.
+\item \emph{The Killing energy.}  Each traction changes $H=\sum_a(N_aE_a-\bm N_a\cdot p_a)$ by
+  \st
+  N_b\,\pf_{ab}\cdot K_{ab}\bm r_{ab}-\pf_{ab}\cdot(\bm N_b-\bm N_a)
+  =-\tfrac12\,\pf_{ab}\cdot\big(\nabla\bm N-\nabla\bm N^T\big)\bm r_{ab}+O(r^3) ,
+  \stp
+  to first order in the fields.  The right-hand side is a torque.  Summed over the star of $a$ it is
+  $-\tfrac12\,(\nabla\bm N-\nabla\bm N^T):V_a\Pi_a=0$, since $\Pi_a$ is symmetric.  So $H$ is conserved by the step up to the curvature of
+  the fields across a bond, $O(r^3)$, and the error of the time step.
+\item \emph{The equilibrium at coordinate rest.}  For $\beta^\mu=(\partial_t)^\mu/T_0$, \Eq{covdiffB} is
+  \st
+  \mathcal D_{ab}\beta=\frac1{T_0}\Big[\bm N_b-\bm N_a-\tfrac12\big(\nabla\bm N+\nabla\bm N^T\big)_{ab}\bm r_{ab}\Big]
+  =\frac1{T_0}\,\Omega_{ab}\,\bm r_{ab}+O(r^3),\qquad \Omega=\tfrac12\big(\nabla\bm N-\nabla\bm N^T\big) ,
+  \stp
+  a rotation at the midpoint.  The fit removes the rotation at $\bm x_a$, so the strain vanishes, but the residual keeps the change of the
+  rotation across the star, $\tfrac12(\bm r\cdot\nabla)\Omega\,\bm r$.  The equilibrium dissipates at a rate smaller than that of the flat
+  shear flow of the same amplitude by a factor $O((kh)^2)$.  It is a discretization error, which the test of the equilibrium measures.
+\item \emph{The other choice.}  Taking $\beta^\tau_a$ in \Eq{covdiffB} would also be variational, with the same identities, but it puts
+  the energy of every traction of $a$ on $a$ itself, $\dot E_a=V_aK_{ij}\Pi^{ij}_a$, instead of on its neighbours.  The two differ in where
+  the heat is deposited, a term of order $h^2$ in the energy flux.  We take $\beta^\tau_b$, which is what the transport gives.
+\end{itemize}
+
+\paragraph{The plan for the code.}
+\begin{itemize}
+\item \nolinkurl{src/gravity.jl}: the shift $\bm N(\bm x)$ and its gradient (layer 1 has them), the extrinsic curvature \Eq{Kshift} at a
+  point, and the Killing energy $N_aE_a-\bm N_a\cdot\bm m_a$.  \texttt{check\_gravity} lets a static shift through.
+\item The ideal step: the velocity $N_a\bm v_a-\bm N_a$ (\texttt{hmc\_velocity!}), the force gains $m_{a,j}\nabla N^j$
+  (\texttt{hamiltonian\_force!}); \texttt{compute\_dt} uses the largest coordinate speed, $N_{\max}c_s+|\bm N|_{\max}$.
+\item The viscous step (\texttt{\_bond\_dissipation!}): each bond computes $\mathcal D_{ab}\beta$ by \Eq{covdiffB}, with $\beta^\tau_b=1/T_b$
+  and $K_{ab}$ at the midpoint, and the fits and the residual use it in place of $\Delta\beta_{ab}$.  In flat space the bond difference is
+  computed as now, by dispatch on the type of the background, so the regression stays bit-identical.  The total traction of each bond,
+  $\pf_{ab}=\bm p^{\rm res}_{ab}-\bm q_{ab}$ in the names of the code (\texttt{pab} the residual traction, \texttt{q} the mean-field one),
+  delivers $\pf_{ab}\cdot K_{ab}\bm r_{ab}$ to an array $\dot E$.  \texttt{viscous\_step\_energy!} updates the labels by
+  $\Delta s_a=\Delta E_a/T_a-\beta_a\cdot\Delta\bm m_a$; the first term is absent in flat space.
+\item The unit tests (\nolinkurl{test/testgravity.jl}): the force and the velocity of the ideal step against differences of $H$ with a shift;
+  $\partial K/\partial\vec\beta$ and $\partial K/\partial\beta^\tau$ against differences of $K$ (a test entry that takes $\beta^\tau$ as an
+  input); the identity $\sum_a\dot s_a=2K$; the heating against $V_aK{:}\Pi_a$ summed; the Killing energy kept by the viscous step to
+  $O(\Delta t^2)$; the dissipation of the equilibrium at coordinate rest falling as $(kh)^2$.
+\item The driver \nolinkurl{examples/shear\_shift.jl}: $N^x=A\sin ky$, the fluid at fiducial rest; the rise of $v_x$ to $A$, \Eq{shear}; and the
+  equilibrium at coordinate rest, $\bm v=\bm N$, which should stay.  Then a physics test, as for stage A.
+\end{itemize}
+
 \subsection{The drivers}
 \label{sec:drivers}
 
