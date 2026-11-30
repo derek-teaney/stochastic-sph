@@ -21,6 +21,12 @@
 #  12. the viscous step keeps the Killing energy H to O(Δt²), and ΣΔs = 2KΔt;
 #  13. the equilibrium at coordinate rest, β^μ = (∂_t)^μ/T0 (β^τ = N/T0, β⃗ = N^i/T0): its
 #      K, over that of the same flow in flat space, falls as (kh)².
+# A lapse and a shift that oscillate (stage C):
+#  14. the generalized leapfrog is symmetric: the step of −Δt from t + Δt undoes the step of
+#      Δt from t;
+#  15. energy_rate, ∂H/∂t at a fixed state, against central differences of H in t;
+#  16. the energy balance of the ideal step, H(T) − H(0) = ∫ ∂H/∂t dt (the trapezoid rule
+#      on the states of the steps), to O(Δt²).
 ENV["SPH_MODE"] = "deterministic"
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
@@ -352,6 +358,68 @@ q2 = equilibrium_ratio(0.015)              # kh = 0.27
         q1, q2, q1 / q2)
 check(q1 < 0.1, "the equilibrium dissipates much less than the flow in flat space")
 check(q1 / q2 > 3, "and its dissipation falls as (kh)²")
+
+println("14. the leapfrog with fields that depend on time is symmetric")
+function oscillating(Lbox)
+    kφ = SVector(2π / Lbox[1], 0.0)
+    kχ = SVector(2π / Lbox[1], 2π / Lbox[2])
+    χ0 = 0.05 / norm(kχ)
+    phi = FieldMode(Φ0, kφ; omega=8.0)
+    chi = FieldMode(χ0, kχ; phase=0.3, omega=11.0)
+    return NewtonianGravity(; phi, chi)
+end
+go = oscillating(Lb)
+po, pso, clo = fluid(go)
+x0 = [q.x for q in pso]
+m0 = [q.m for q in pso]
+dto = compute_dt(pso, po, eos; mode=:ideal)
+t0 = 0.3
+Fo = zeros(SVector{2,Float64}, po.N)
+v0o = similar(Fo)
+v1o = similar(Fo)
+StochSPH.generalized_leapfrog!(pso, po, clo, eos, dto, t0, Fo, v0o, v1o; tol=1e-14)
+moved = maximum(norm(minimum_image(pso[a].x - x0[a], po.L)) for a in 1:po.N)
+StochSPH.generalized_leapfrog!(pso, po, clo, eos, -dto, t0 + dto, Fo, v0o, v1o; tol=1e-14)
+backx = maximum(norm(minimum_image(pso[a].x - x0[a], po.L)) for a in 1:po.N)
+backm = maximum(norm(pso[a].m - m0[a]) for a in 1:po.N) / maximum(norm, m0)
+@printf("    moved %.2e a; back to %.1e a in x, %.1e in m\n", moved / po.a, backx / po.a,
+        backm)
+check(backx < 1e-11 * po.a && backm < 1e-11, "the step of −Δt undoes the step of Δt")
+
+println("15. ∂H/∂t at a fixed state")
+po, pso, clo = fluid(go)
+energy(pso, po, clo)
+rate = energy_rate(go, pso, t0)
+δt = 1e-4                    # round-off ~ 2e-7, truncation (ωδt)²/6 ~ 2e-7
+fd = (total_energy(go, pso, t0 + δt) - total_energy(go, pso, t0 - δt)) / 2δt
+@printf("    ∂H/∂t = %.6e, difference of H %.6e\n", rate, fd)
+check(abs(rate - fd) < 1e-6 * abs(rate), "energy_rate is ∂H/∂t, to 1e-6")
+
+println("16. the energy balance of the ideal step")
+function balance(dtfac, tend)
+    po, pso, clo = fluid(go)
+    dt0 = dtfac * compute_dt(pso, po, eos; mode=:ideal)
+    n = ceil(Int, tend / dt0)
+    dt = tend / n
+    H0 = total_energy(go, pso, 0.0)
+    work = 0.0
+    rate0 = energy_rate(go, pso, 0.0)
+    dotm = zeros(SVector{2,Float64}, po.N)
+    for i in 1:n
+        leapfrog_step!(pso, po, clo, dt, (i - 1) * dt, eos, dotm)
+        rate1 = energy_rate(go, pso, i * dt)
+        work += dt * (rate0 + rate1) / 2
+        rate0 = rate1
+    end
+    H1 = total_energy(go, pso, tend)
+    return (ΔH=H1 - H0, work=work, miss=(H1 - H0 - work) / abs(work))
+end
+b1 = balance(1.0, 0.2)
+b2 = balance(0.5, 0.2)
+@printf("    ΔH/H0 = %.3e; (ΔH − ∫∂H/∂t)/∫∂H/∂t = %.3e (Δt), %.3e (Δt/2): ratio %.2f\n",
+        b1.ΔH / total_energy(go, fluid(go)[2], 0.0), b1.miss, b2.miss, b1.miss / b2.miss)
+check(abs(b1.miss) < 1e-2, "H(T) − H(0) = ∫ ∂H/∂t dt to 1% of the work at the default Δt")
+check(3 < b1.miss / b2.miss < 5, "the error of the balance falls as Δt²")
 
 println(ok ? "testgravity.jl: all passed" : "testgravity.jl: FAILED")
 ok || exit(1)

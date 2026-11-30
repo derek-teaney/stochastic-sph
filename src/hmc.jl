@@ -145,9 +145,13 @@ end
 # warning.
 #
 # The step goes from t to t + dt.  The fields are evaluated at t in the first half step
-# and in v(x, m½), and at t + dt in v(x′, m½) and in the last half step, so that the step
-# run backwards from t + dt is the same step.  (Static fields until stage C, which checks
-# this choice.)
+# and in v(x, m½), and at t + dt in v(x′, m½) and in the last half step (gravity.tex,
+# Stage C).
+#
+# This is the generalized leapfrog of the extended phase space, in which t is one more
+# position, with ṫ = 1, and its conjugate the energy: t advances like x, by the mean of
+# its two rates.  The step is therefore symplectic in the extended space and symmetric:
+# the step of −dt from t + dt returns to the start (testgravity.jl).
 function generalized_leapfrog!(ps, params, cl, eos, dt, t, F, v0, v1; tol=1e-13,
                                maxit=60, strict::Bool=false)
     t1 = t + dt
