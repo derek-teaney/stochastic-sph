@@ -1,0 +1,9 @@
+# Campaign `units_repro` (2026-11-28, branch units; docs/units_plan.tex, the checks): the lines of q9_start (its "new" side,
+# focus at the Q9 commit, output $SCRATCH/sph/q9_new) in the new units, s = T^2, with the converted viscosity
+# eta-hat = 1.73 x eta/s = 0.2 sqrt(3) = 0.34641016.  The same seeds.  Compared with q9_new: KE/eq and the static spectra
+# (examples/q9_start_compare.jl), which should agree within errors; the dynamics (the correlators) should agree too, since
+# eta-hat reproduces nu.  64 tasks of 4 cores.
+ur_16_v0     16  SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=500  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_16_v0
+ur_16_v0.8   16  SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=600  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_16_v0.8
+ur_54_v0     16  SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=700  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_54_v0
+ur_54_v0.8   16  SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=800  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_54_v0.8

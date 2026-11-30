@@ -1,0 +1,3 @@
+# Commits that only reformat the code (git blame --ignore-revs-file .git-blame-ignore-revs; GitHub reads it too)
+# JuliaFormatter over src/, examples/, test/ (docs/module_plan.tex, "Formatting and readability")
+d9ba3da0342482310db0c7537f896f1d3e96bf13

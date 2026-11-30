@@ -25,9 +25,19 @@ the `.tex`).  Owner: D. Teaney.
   cold = the lattice.
 - **A failed leapfrog step** is redone as half steps down to Δt/16 (counted: `guards().leapfrog_retries`); if it still fails the
   run stops, saving the state (`<base>_leapfrog_fail.jls`) and marking the record failed.
-- `src/` — the library, loaded by `src/load.jl`: `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
+- **The library is a module**, `StochSPH` (2026-11-28, branch `module`; `docs/module_plan.tex`): `src/load.jl` is the module with
+  the export list of the public names.  A script does `isdefined(Main, :StochSPH) || include(".../src/load.jl")`, then each driver
+  names what it uses (`using .StochSPH: …`; its internals on a separate line); the tests do `using .StochSPH` and name the internals
+  `StochSPH.f`.  A script keeps its own `using StaticArrays, Printf, …` (the library's are not visible).  `Particle` has 13 fields
+  (`S`, `M` the input of the EOS solve; `H`, `v`, `T` the energy, velocity and temperature).  The stochastic options
+  (`StochOptions()`) are fixed for a run and kept in `RunState`.  Checkpoints carry a header; those from before stop with a message,
+  and a resume with settings different from the run's stops.  The jitter is for tests only (`setup_ic`; `SR_JITTER` retired).
+- **Planned: the units and the input viscosity** (decided 2026-11-28, not started; after the module work): `docs/units_plan.tex`
+  — default units s = T^d (ℓ_Q = T₀ = 1, T_scale = ((d+1)/d)^{1/(d+1)}), `SR_ETAS` → `SR_ETAHAT` (η̂ = ℓ/ℓ_Q, η/s = c_s η̂),
+  g_eff for comparisons only, no default scale for a non-conformal EOS.  Not bit-identical.
+- `src/` — the library, the module `StochSPH` (`src/load.jl`): `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
   `pointwise.jl`, `positional.jl`, `renorm_split.jl`, `sscheme*.jl`, `viscous.jl`, `setup.jl`, `rng.jl`, `stochastic.jl`,
-  `measure.jl` (the start, the records, the correlators), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
+  `start.jl` (the starts), `measure.jl` (the records, the correlators, the checkpoints), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the
   pieces of a run: the fluid, the start, `RunState`, the Strang loop).
 - `examples/equilibrium.jl` — the main driver (equilibrium ensembles for correlators): `RunConfig`, `RunState`, checkpoints.
   `examples/stability.jl`, `hmc_positions.jl`, `eos_measure.jl`, … — other drivers; analysis and plotting scripts next to them.
@@ -46,6 +56,43 @@ the `.tex`).  Owner: D. Teaney.
 - `M = T^{0i}` is the **density-frame** momentum density — never call it "Landau".
 - Notes: brief and pedagogical, displayed equations rather than inline ones, symbols
   defined, no material that was not asked for.
+- **Code style** (the owner, 2026-11-27/28):
+  - comments: short lines, one point per paragraph, a `#` line alone between distinct points.
+  - a short idiom on one line is fine: `after(st, n) === :stop && return :stopped`, a quick
+    `cond ? a : b`, `isfinite(x) || return -Inf`.  Longer logic, or a condition guarding
+    several statements, is an `if` block.
+  - no dense one-liners that do several things (a merge of a tuple with a ternary between two
+    others, statements joined with `;`): named intermediate values, one thing per line.
+  - inside a function, a blank line between logical thoughts (as between paragraphs).  A short
+    comment before a block helps when the block is longer or its purpose cryptic; a short, obvious
+    block needs none.  Lines of one thought stay together.
+    `docs/style_example_run.jl` is a worked example (src/run.jl after the readability pass).
+  - line length, a guideline, not a rule: aim for about 92 columns in code and comments
+    (`.JuliaFormatter.toml`, run by hand: `docs/module_plan.tex`, "Formatting and readability").
+    Break a line when that makes it easier to follow; keep it long when breaking would make it
+    worse (a string literal, a row of a table, a short comment at the end of its line).
+  - after new code, a format and readability pass over the files it touched, before the commit
+    or as its own next commit: the formatter on those files, then by hand the points above
+    (comments, idioms, blank lines, long lines).  Check that the code is unchanged
+    (astcmp.jl, modulo the formatter) and the tests still pass.
+- **Outputs** (the owner, 2026-11-29; commit cdd7a4b):
+  - a script writes where it is run: the default is `pwd()`, never a path in the source tree.
+  - `SR_OUTDIR` overrides it for what a run writes (data, the run record, checkpoints, saved
+    states): `abspath(setting("SR_OUTDIR", pwd()))`, absolute so the record says where.
+  - analysis scripts: figures through `figpath` (`SR_FIGDIR`), input from `SR_DATADIR`; both
+    default to `pwd()`.
+  - the files of one run share a base name and differ by extension (`.h5`, `.toml`, `.chk`,
+    `_*.png`).  The library takes a path or a base; only the driver picks the directory.
+  - the base name, a guideline: what the file is (the driver, or the format its readers look
+    for, as `hmc_positions.jl` writes `equilibrium_…`), then the tag, then the seed, e.g.
+    `equilibrium_<tag>_r<seed>`.  Existing names stay; the analysis scripts and the data on
+    scratch depend on them.
+  - tests, the regression and the NERSC scripts set the directory explicitly; they never rely
+    on the default.
+  - `docs/figs` holds only figures chosen for the notes, copied in by hand and committed with
+    the `.tex` that uses them.  Older analysis scripts that write there directly
+    (`boost_analysis`, `cl_analysis`, `stochastic_correlators`, `transverse_*`, …) are left as
+    they are for now.
 - **LaTeX notation** (match the existing notes, e.g. `docs/stochastic.tex`, `docs/particle_metrics.tex`):
   - the identity is `\one` with `\usepackage{dsfont}` and `\newcommand{\one}{\mathds{1}}`.  **Never
     `\mathbb 1` / `\mathbb{1}`**: amsfonts has no blackboard-bold digits, so it does not render.

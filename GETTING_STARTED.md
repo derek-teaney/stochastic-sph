@@ -31,11 +31,13 @@ Make a scratch branch so you can throw everything away afterwards:
 ```sh
 git switch -c play
 cd examples
-julia --project testsound_viscous.jl      # or testdiffuse.jl, testgaussian.jl, ...
+julia --project sound.jl 1.0 3.0 2 1 2    # a damped sound wave: L h/a nx ny periods
+julia --project gaussian.jl 1.0 2.0 1.0   # a Gaussian blob: L h/a t_end
 ```
 
-Plots are written next to the script. Open the script, change the parameters
-near the bottom (`h`, `h/a`, `η/s`, amplitude, run time), and run it again.
+`sound.jl` and `gaussian.jl` write their figures and run record to the directory you run
+from; their headers list the settings (η/s, ζ/s, c_s², the dimension, …), e.g.
+`SR_ETAHAT=0.07 julia --project sound.jl 1.0 3.0 2 1 2` (η/s = c_s η̂ = 0.05 in 2D).
 You can edit anything, including `src/`.
 
 `--project` makes Julia use the package versions pinned in the repository.

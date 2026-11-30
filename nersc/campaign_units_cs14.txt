@@ -1,0 +1,17 @@
+# Campaign `units_cs14` (2026-11-28, branch units; docs/units_plan.tex, "The check: a non-conformal run at c_s^2 = 1/4"): the
+# measured equation of state (examples/eos_measure.jl: e, p against e(T_0), p(T_0)) of the fluid c_s^2 = 1/4 in 2D at its own
+# scale (s_Lambda = s_rel,0, the default), with split and with the S-scheme, and split with V-bar = L^2/N (SPH_RENORM_VBAR =
+# 5.412658773652742e-4, the box below) against the default V-bar = 1/s_Lambda.  s_a = 16, 54; v = 0, 0.8; L = 0.45, h/a = 2;
+# 16 seeds of 300 updates (one third discarded); the defaults otherwise (the positional counterterm on).  192 tasks of 2 cores.
+u14_sp_s16_v0          16  SPH_RENORM=split SR_CS2=0.25 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 u14_sp_s16_v0
+u14_sp_s16_v08         16  SPH_RENORM=split SR_CS2=0.25 SR_V=0.8 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 u14_sp_s16_v08
+u14_sp_s54_v0          16  SPH_RENORM=split SR_CS2=0.25 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 u14_sp_s54_v0
+u14_sp_s54_v08         16  SPH_RENORM=split SR_CS2=0.25 SR_V=0.8 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 u14_sp_s54_v08
+u14_ss_s16_v0          16  SPH_RENORM=sscheme SR_CS2=0.25 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 u14_ss_s16_v0
+u14_ss_s16_v08         16  SPH_RENORM=sscheme SR_CS2=0.25 SR_V=0.8 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 u14_ss_s16_v08
+u14_ss_s54_v0          16  SPH_RENORM=sscheme SR_CS2=0.25 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 u14_ss_s54_v0
+u14_ss_s54_v08         16  SPH_RENORM=sscheme SR_CS2=0.25 SR_V=0.8 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 u14_ss_s54_v08
+u14_spL_s16_v0         16  SPH_RENORM=split SPH_RENORM_VBAR=5.412658773652742e-4 SR_CS2=0.25 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 u14_spL_s16_v0
+u14_spL_s16_v08        16  SPH_RENORM=split SPH_RENORM_VBAR=5.412658773652742e-4 SR_CS2=0.25 SR_V=0.8 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 u14_spL_s16_v08
+u14_spL_s54_v0         16  SPH_RENORM=split SPH_RENORM_VBAR=5.412658773652742e-4 SR_CS2=0.25 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 u14_spL_s54_v0
+u14_spL_s54_v08        16  SPH_RENORM=split SPH_RENORM_VBAR=5.412658773652742e-4 SR_CS2=0.25 SR_V=0.8 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 u14_spL_s54_v08

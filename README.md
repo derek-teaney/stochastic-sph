@@ -39,7 +39,7 @@ These are working notes and will change.
 ## Layout
 
 ```
-src/        library code; scripts include src/load.jl, which loads it in order
+src/        library code, the module StochSPH: scripts include src/load.jl (guarded) and use .StochSPH
   settings.jl     the table of every setting (julia src/settings.jl --list) and setting(name)
   sph.jl          SimParams, Particle, equation of state + Newton solve, kernels
   celllist.jl     cell list and neighbour list
@@ -74,7 +74,7 @@ Requires Julia 1.12 and a Python with matplotlib for PyPlot.
 julia --project -e 'using Pkg; Pkg.instantiate()'
 julia --project test/testeos.jl
 julia --project test/teststochastic_guard.jl
-julia --project examples/testsound.jl
+julia --project examples/sound.jl 1.0 3.0 2 1 2     # a damped sound wave, with figures
 ```
 
 ### The scheme

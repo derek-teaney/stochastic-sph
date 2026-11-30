@@ -1,4 +1,5 @@
-# settings.jl — the inputs of a run: the table of every setting, and `setting`, through which every one is read.
+# settings.jl — the inputs of a run: the table of every setting, and `setting`, through
+# which every one is read.
 #
 #   setting(name)           the value of the environment variable `name`, parsed to the type
 #                           of its default in the table
@@ -6,32 +7,37 @@
 #                           (varies in the table); for any other the default given must be
 #                           the table's
 #
-# Strict (docs/focus_plan.tex, Q12): at load, any SR_* or SPH_* in the environment that is not
-# in the table stops the run, with the nearest valid name; a retired name stops with its own
-# message.
+# Strict (docs/focus_plan.tex, Q12): at load, any SR_* or SPH_* in the environment that is
+# not in the table stops the run, with the nearest valid name; a retired name stops with its
+# own message.
 #
 # A Bool must be 1/true/yes or 0/false/no (any case), a Symbol one of its allowed values, a
 # number a number: anything else stops.
 #
-# Each call notes the name, the value used, the default and whether it was set.  The run record
-# (runinfo.jl) writes them all, and [unused] lists the names set in the environment but never
-# read (record only).
+# Each call notes the name, the value used, the default and whether it was set.  The run
+# record (runinfo.jl) writes them all, and [unused] lists the names set in the environment
+# but never read (record only).
 #
-# `julia src/settings.jl --list` prints the table.  Loaded first by load.jl.
+# `julia src/settings.jl --list` prints the table.
+#
+# Loaded first by load.jl.
 
 const SETTINGS = Dict{String,NamedTuple{(:value, :default, :set),Tuple{Any,Any,Bool}}}()
 const SETTING_ORDER = String[]
 
 # The table.
 #   type:     the Julia type the value is parsed to;
-#   default:  the value when unset (nothing: it depends on the driver or on other settings, said
-#             in `meaning`, and the call gives it);
+#   default:  the value when unset (nothing: it depends on the driver or on other settings,
+#             said in `meaning`, and the call gives it);
 #   allowed:  the values of a Symbol;
 #   infra:    set by the batch scripts or the tests, read directly from ENV (never through
 #             `setting`), not listed as unused.
-spec(type, default, meaning; allowed = nothing, infra = false) = (; type, default, meaning, allowed, infra)
+spec(type, default, meaning; allowed=nothing, infra=false) = (; type, default, meaning,
+                                                              allowed, infra)
+#! format: off
 const SETTING_SPECS = Dict{String,Any}(
     # the scheme (src/)
+    "SPH_MODE"          => spec(Symbol, :stochastic, "stochastic (default) or deterministic: the tree-level Hamiltonian, no counterterms, no stochastic step; read by sph.jl"; allowed = (:stochastic, :deterministic)),
     "SPH_RENORM"        => spec(Symbol, nothing, "the renormalization: split (default), sscheme, or 0 (the tree level); read by sph.jl"),
     "SPH_SSCHEME_FORM"  => spec(Symbol, :measure, "the form of the S-scheme: measure (default) or exact"; allowed = (:measure, :exact)),
     "SPH_SSCHEME_BRHO"  => spec(Float64, nothing, "b_ρ, the exponent of the measure of the labels of the S-scheme (default D/2 + 1)"),
@@ -46,16 +52,22 @@ const SETTING_SPECS = Dict{String,Any}(
     # the run (examples/: equilibrium.jl and the other drivers)
     "SR_SREL0"          => spec(Float64, 1e6, "s_rel,0, the rest-frame entropy density of the run"),
     "SR_BOOST"          => spec(Float64, 0.0, "the speed v of the fluid along x"),
-    "SR_ETAS"           => spec(Float64, 0.2, "η/s"),
-    "SR_ZETAS"          => spec(Float64, 0.0, "ζ/s"),
+    "SR_ETAHAT"         => spec(Float64, nothing, "η̂ = ℓ/ℓ_Q, the shear viscosity in units of the entropy spacing; η/s = c_s η̂ (docs/units_plan.tex; equilibrium.jl, stability.jl: 0.35; sound.jl: 0.02√2; gaussian.jl: 0.002√2, η/s = 0.02, 0.002 at d = 2)"),
+    "SR_ZETAHAT"        => spec(Float64, 0.0, "ζ̂, the bulk viscosity likewise; ζ/s = c_s ζ̂"),
     "SR_CS2"            => spec(Float64, nothing, "c_s² of the constant-c_s² EOS (equilibrium.jl: 0, the conformal fluid of d = 2; eos_measure.jl: 0.5)"),
+    "SR_EOS_SIGMA"      => spec(Float64, 1.0, "σ, the entropy constant of the EOS: s = σ T^d (T/Λ)^x (docs/units_plan.tex)"),
+    "SR_EOS_SLAMBDA"    => spec(Float64, 0.0, "s_Λ = σ Λ^d, the scale of a non-conformal EOS as an entropy density (0: s_rel,0, the run at its own scale)"),
     "SR_H"              => spec(Float64, 0.05, "the kernel scale h"),
+    "SR_PHYS_DIM"       => spec(Int, 2, "the physical dimension d of a deterministic run (sound.jl, gaussian.jl): 2, or 3 (a z-independent 3D fluid)"; allowed = (2, 3)),
+    "SR_WAVE"           => spec(Symbol, :sound, "sound.jl: the plane wave, sound (default) or shear"; allowed = (:sound, :shear)),
+    "SR_KH"             => spec(Float64, 0.0, "sound.jl: kh, so that h = kh/k (0, the default: h from SR_H)"),
+    "SR_WAVE_AMP"       => spec(Float64, 1e-3, "sound.jl: the amplitude ε of the wave, δs/s (sound) or v (shear)"),
+    "SR_PLOT"           => spec(Bool, true, "sound.jl, gaussian.jl: the figures (default on; needs PyPlot, the full project)"),
     "SR_START"          => spec(Symbol, nothing, "the start: cold, hot, hmc (equilibrium.jl: default hmc; stability.jl: hot)"; allowed = (:cold, :hot, :hmc)),
     "SR_HMC_N"          => spec(Int, 200, "the number of hybrid Monte Carlo updates of the hmc start"),
     "SR_HMC_TAU"        => spec(Float64, 0.0, "the length of an HMC trajectory (0: L/c_s)"),
     "SR_HMC_DTFAC"      => spec(Float64, nothing, "the HMC step / the acoustic step (0.35; hmc_positions.jl 0.5)"),
     "SR_HMC_TAUJIT"     => spec(Float64, nothing, "the random fraction of an HMC trajectory length (0.5; hmc_positions.jl 0)"),
-    "SR_JITTER"         => spec(Float64, 0.0, "the jitter of the lattice sites, in units of a"),
     "SR_DTFAC"          => spec(Float64, 1.0, "Δt / the default time step"),
     "SR_KHMAX"          => spec(Float64, nothing, "the largest kh recorded (equilibrium.jl, hmc_positions.jl 1.5; eos_measure.jl, volume_fluctuations.jl 3)"),
     "SR_RECORD_E"       => spec(Bool, false, "record the energy modes E_k (always in motion)"),
@@ -67,7 +79,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_SEEDOFFSET"     => spec(Int, 0, "added to every seed (new realizations of a set)"),
     "SR_V"              => spec(Float64, 0.0, "eos_measure.jl: the speed of the bath"),
     "SR_BURN"           => spec(Float64, 1 / 3, "eos_measure.jl: the fraction of the updates discarded"),
-    "SR_OUTDIR"         => spec(String, nothing, "the output directory (each driver its own default)"),
+    "SR_OUTDIR"         => spec(String, nothing, "the output directory (the drivers: the current directory; other scripts: their own default)"),
     "SR_CHECKPOINT_MIN" => spec(Float64, 20.0, "minutes of wall time between checkpoints"),
     "SR_STOP_AFTER"     => spec(Int, 0, "test: stop after this step, after a checkpoint"),
     "SR_SMOKE"          => spec(Bool, false, "a few short cases (moment_det.jl)"),
@@ -85,44 +97,73 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_DATADIR"        => spec(String, nothing, "analysis scripts: the data directory"; infra = true),
     "SR_FIGDIR"         => spec(String, nothing, "analysis scripts: the figure directory"; infra = true),
 )
+#! format: on
 
-parse_bool(name, s) = (t = lowercase(strip(s));  t in ("1", "true", "yes") ? true : t in ("0", "false", "no") ? false :
-    error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no"))
+function parse_bool(name, s)
+    t = lowercase(strip(s))
+    return t in ("1", "true", "yes") ? true :
+           t in ("0", "false", "no") ? false :
+           error("setting $name=$s: a Bool must be 1, true, yes or 0, false, no")
+end
 parse_setting(::Type{Float64}, s) = parse(Float64, s)
-parse_setting(::Type{Int}, s)     = parse(Int, s)
-parse_setting(::Type{Symbol}, s)  = Symbol(s)
+parse_setting(::Type{Int}, s) = parse(Int, s)
+parse_setting(::Type{Symbol}, s) = Symbol(s)
 parse_setting(::Type{<:AbstractString}, s) = String(s)
 
-const SETTINGS_LOCK = ReentrantLock()     # setting may be called from threads (SimParams in a run)
+# setting may be called from threads (SimParams in a run)
+const SETTINGS_LOCK = ReentrantLock()
 
 function setting(name::AbstractString, default)
     sp = get(SETTING_SPECS, name, nothing)
-    sp === nothing && error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
+    sp === nothing &&
+        error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
     sp.default === nothing || isequal(sp.default, default) ||
         error("setting $name: the default $default given differs from the table's $(sp.default) (src/settings.jl)")
+
     set = haskey(ENV, name)
-    value = !set ? default : default isa Bool ? parse_bool(name, ENV[name]) :
-            try parse_setting(typeof(default), ENV[name]) catch err
-                err isa ArgumentError ? error("setting $name=$(ENV[name]): not a $(typeof(default))") : rethrow() end
+    if !set
+        value = default
+    elseif default isa Bool
+        value = parse_bool(name, ENV[name])
+    else
+        value = try
+            parse_setting(typeof(default), ENV[name])
+        catch err
+            if err isa ArgumentError
+                error("setting $name=$(ENV[name]): not a $(typeof(default))")
+            else
+                rethrow()
+            end
+        end
+    end
     sp.allowed === nothing || value in sp.allowed ||
         error("setting $name=$value: the values are $(join(sp.allowed, ", "))")
+
     lock(SETTINGS_LOCK) do
         haskey(SETTINGS, name) || push!(SETTING_ORDER, name)
-        SETTINGS[name] = (value = value, default = default, set = set)
+        SETTINGS[name] = (value=value, default=default, set=set)
     end
     return value
 end
 function setting(name::AbstractString)
     sp = get(SETTING_SPECS, name, nothing)
-    sp === nothing && error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
-    sp.default === nothing && error("setting $name: its default depends on the driver; give it, setting(name, default)")
+    sp === nothing &&
+        error("setting $name is not in the table SETTING_SPECS (src/settings.jl)")
+    sp.default === nothing &&
+        error("setting $name: its default depends on the driver; give it, setting(name, default)")
     return setting(name, sp.default)
 end
 
-# Retired settings: a hard stop at load time, so that a script or campaign file that still sets
-# one fails at once instead of being silently ignored.  The campaign files that used them are
-# kept as the record of what was run (nersc/README.md, "Retired settings").
+# Retired settings: a hard stop at load time, so that a script or campaign file that still
+# sets one fails at once instead of being silently ignored.
+#
+# The campaign files that used them are kept as the record of what was run
+# (nersc/README.md, "Retired settings").
+#! format: off
 const RETIRED_SETTINGS = Dict(
+    "SR_ETAS" => "replaced by SR_ETAHAT on 2026-11-28 (docs/units_plan.tex): η̂ = SR_ETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D), reproduces the viscous physics of an old run",
+    "SR_ZETAS" => "replaced by SR_ZETAHAT on 2026-11-28 (docs/units_plan.tex): ζ̂ = SR_ZETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D)",
+    "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",
     "SR_S0" => "renamed SR_SREL0 on 2026-11-23: the rest-frame entropy density s_rel,0 of the run (docs/inputs.tex)",
     "SPH_SSCHEME_BETA" => "renamed SPH_SSCHEME_BRHO on 2026-11-26: b_ρ, the exponent of the measure of the labels (β is u^μ/T in the notes; docs/sscheme_plan.tex, P4b)",
     "SPH_MEASURE" => "removed on 2026-11-27 (docs/focus_plan.tex, Q2): the Liouville measure is the only one; SPH_MEASURE=einstein is in the tag pre-prune",
@@ -136,18 +177,24 @@ const RETIRED_SETTINGS = Dict(
     "SR_BATH" => "removed on 2026-11-27 (docs/focus_plan.tex, Q9): the start is always at the requested state (the former nominal); totals is in the tag pre-prune",
     "SR_LAMBDA" => "removed on 2026-11-27 (docs/focus_plan.tex, Q1): the residual move always has λ = 1; λ ≠ 1 is in the tag pre-prune",
 )
+#! format: on
 for (name, why) in RETIRED_SETTINGS
-    haskey(ENV, name) && error("setting $name is retired: $why.  Unset it (to rerun an old campaign line, replace $name= by the new name).")
+    haskey(ENV, name) &&
+        error("setting $name is retired: $why.  Unset it (to rerun an old campaign line, replace $name= by the new name).")
 end
 
-# Unknown names stop (the nearest valid name in the message): a misspelled setting must not be
-# silently ignored.
+# Unknown names stop (the nearest valid name in the message): a misspelled setting must not
+# be silently ignored.
 function levenshtein(a::AbstractString, b::AbstractString)
-    a, b = collect(a), collect(b);  d = collect(0:length(b))
+    a, b = collect(a), collect(b)
+    d = collect(0:length(b))
     for i in 1:length(a)
-        prev = d[1];  d[1] = i
+        prev = d[1]
+        d[1] = i
         for j in 1:length(b)
-            cur = d[j + 1];  d[j + 1] = min(d[j + 1] + 1, d[j] + 1, prev + (a[i] == b[j] ? 0 : 1));  prev = cur
+            cur = d[j + 1]
+            d[j + 1] = min(d[j + 1] + 1, d[j] + 1, prev + (a[i] == b[j] ? 0 : 1))
+            prev = cur
         end
     end
     return d[end]
@@ -155,12 +202,14 @@ end
 nearest_setting(name) = argmin(n -> levenshtein(name, n), collect(keys(SETTING_SPECS)))
 for name in sort(collect(keys(ENV)))
     (startswith(name, "SR_") || startswith(name, "SPH_")) || continue
-    haskey(SETTING_SPECS, name) || error("setting $name is not a setting of this code (src/settings.jl, SETTING_SPECS): did you mean " *
-                                         "$(nearest_setting(name))?  `julia src/settings.jl --list` lists them.")
+    haskey(SETTING_SPECS, name) ||
+        error("setting $name is not a setting of this code (src/settings.jl, SETTING_SPECS): did you mean " *
+              "$(nearest_setting(name))?  `julia src/settings.jl --list` lists them.")
 end
 
-# The raw string of a setting, or nothing, not recorded: only to choose how a setting is then
-# read with `setting` (sph.jl: SPH_RENORM=split or sscheme is read as a Symbol, 0 as a Bool).
+# The raw string of a setting, or nothing, not recorded: only to choose how a setting is
+# then read with `setting` (sph.jl: SPH_RENORM=split or sscheme is read as a Symbol, 0 as a
+# Bool).
 setting_peek(name::AbstractString) = get(ENV, name, nothing)
 
 # every setting read so far, in the order first read: name => (value, default, set)
@@ -169,7 +218,10 @@ settings_read() = lock(() -> [n => SETTINGS[n] for n in SETTING_ORDER], SETTINGS
 # the settings set in the environment but never read (not the infrastructure): name => value.
 # The run record's [unused].
 unused_settings() = lock(SETTINGS_LOCK) do
-    Dict{String,String}(n => ENV[n] for n in keys(ENV) if haskey(SETTING_SPECS, n) && !SETTING_SPECS[n].infra && !haskey(SETTINGS, n))
+    Dict{String,String}(n => ENV[n]
+                        for n in keys(ENV)
+                        if haskey(SETTING_SPECS, n) && !SETTING_SPECS[n].infra &&
+                               !haskey(SETTINGS, n))
 end
 
 # julia src/settings.jl --list: the table
@@ -177,6 +229,7 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && "--list" in ARGS
     for n in sort(collect(keys(SETTING_SPECS)))
         sp = SETTING_SPECS[n]
         d = sp.default === nothing ? "(see meaning)" : repr(sp.default)
-        println(rpad(n, 21), rpad(string(sp.type), 8), rpad(d, 16), sp.meaning, sp.allowed === nothing ? "" : "  [$(join(sp.allowed, " | "))]")
+        allowed = sp.allowed === nothing ? "" : "  [$(join(sp.allowed, " | "))]"
+        println(rpad(n, 21), rpad(string(sp.type), 8), rpad(d, 16), sp.meaning, allowed)
     end
 end

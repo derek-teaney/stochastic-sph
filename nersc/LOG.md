@@ -1274,3 +1274,73 @@ note in `docs/` with the tables and figures.
   load (95) pass; step.jl and the stability driver bit-identical to main 00064e7; equilibrium driver differs only in H, KE, Vspr, hast_lq_*
   and the unit output only in round-off, timing, the settings count, src/renorm.jl -> positional.jl, testlegendre — all as at P1.
   renorm-main is ready to merge (P8, on the owner's word).
+
+## names: the renames, full suite against main (2026-11-28)
+- Branch `names` (e702a15: thermalize! -> update_state!, smooth_to_particles! -> particle_volumes!; f15de63: docs/module_plan.tex), on main
+  fc72da7.  Full suite `nersc/unittests.sh` (MODE=all, REF=main): regular 62155842, 1 node, -t 02:00:00, worktree ~/gNames at f15de63,
+  $SCRATCH/sph/tests/names_f15de63.  Expected: unit, physics, load pass; the regression bit-identical (names only).
+- Result (62155842, 1 h 17 min): unit, physics, load (82 scripts) pass; step.jl, the equilibrium driver (tree and default; hot, cold, hmc;
+  rest and boost) and the stability driver bit-identical to main.  The job exits 1 on the unit-test output: testcheckpoint differs only in
+  the commit printed in its config line (fc72da7 vs f15de63; printed since focus Q14, not masked by test/run.sh).  The renames are clean.
+
+## module: the library as a module, StochSPH (2026-11-28)
+- Branch `module` (from `names`; docs/module_plan.tex, stages 2-4, its Results section).  Commits b924918 ... 80de550.
+- Interactive nodes, checks with `srun --jobid <id> --overlap`: 62162770 (nid200048; load and unit after each commit, the mid-way and the
+  first final gate) and 62173652 (nid200024, 3 h; the last final gate).  Scripts $SCRATCH/sph/tests/module/{ck.sh,gate.sh} (in $SCRATCH:
+  /tmp is node-local); outputs $SCRATCH/sph/tests/module/{load*,unit*,gate*}.
+- Mid-way gate (regress + unit at 44b27b1 vs origin/names): the regression bit-identical; unit output differs only in testcheckpoint
+  (the new check of an old checkpoint) and testeos_consistency (labels Teff -> T).
+- Final gate (all at e1ffa7a vs origin/names, gate3): unit, physics, load pass; 15 regressions bit-identical; unit output differs in
+  testcheckpoint, testeos_consistency, testrunrecord (no jitter; new checks; 33 settings; src/start.jl), accepted by the owner.
+- Final gate at 80de550 (gate4, against origin/names 428f664): the same as gate3 (unit, physics, load pass; 15 regressions
+  bit-identical; the three unit-output diffs identical to the accepted ones).
+- Formatting and readability (6524053 ... f99ac21: JuliaFormatter once, then a pass by hand): gate5, all at f99ac21 vs origin/names on
+  62173652: the same as gate4.  About 4.5 node-hours in all for the module work (62162770 partly, 62173652 3 h).
+- Lessons: a checkpoint from before the module would deserialize Main.RunState as StochSPH.RunState: checkpoints now carry a header
+  and old ones stop with a message.  A resume with settings different from the run's stops (SR_OUTDIR, SR_CHECKPOINT_MIN,
+  SR_STOP_AFTER exempt).
+
+## units: the units s = T^d and the input viscosity eta-hat (2026-11-28)
+- Branch `units` (from `module`; docs/units_plan.tex, its Results section): bae919f (the EOS wrapper), 6022470 (SR_ETAHAT,
+  SR_ZETAHAT; SR_ETAS, SR_ZETAS retired), 261f861 (the counterterm's reference from the EOS), 3a3d5fb (the tests by fluid),
+  35ddcf1 (hmc L/c_s, KE about V_a M-bar, :hmc_draw), b907ab2 (the campaigns).  Not bit-identical, on purpose.
+- Interactive 62185818 (nid200036, 2.8 h): load and unit after each step (worktree ~/gU; scripts $SCRATCH/sph/tests/units,
+  CK_TREE selects the tree: an SR_* variable would stop the run as an unknown setting), the rebased regression (gate1, all
+  -r module: unit, physics, load pass, step.jl bit-identical, every driver run differs), and the scale check
+  ($SCRATCH/sph/tests/units/scale: the reference at its defaults against units at eta-hat = 0.2 sqrt 3: E, ML, MT x1.224745,
+  everything else to 1e-9..1e-15; KE of the boosted hot start -2%, the V_a M-bar change).
+- Campaign `units_repro` (nersc/campaign_units_repro.txt, regular 62191121, 1 node 40 min, worktree ~/gUrun at b907ab2): q9_start in
+  the new units, 64 tasks; examples/units_repro_compare.jl against $SCRATCH/sph/q9_new: 92 comparisons, largest 2.9 sigma (one
+  mode, kh = 0.74 at s_a = 54, v0 = 0.8; three spectra of the same runs), output $SCRATCH/sph/units_repro/compare.txt.
+- Campaign `units_cs14` (nersc/campaign_units_cs14.txt, regular 62191122, 1 node 16 min): c_s^2 = 1/4 at its own scale, split,
+  S-scheme, split with V-bar = L^2/N; s_a = 16, 54; v = 0, 0.8; 16 seeds.  $SCRATCH/sph/units_cs14/summary.txt.  At s_a = 54 at
+  rest E/e - 1: split (V-bar = 1/s_Lambda) -0.98%, split (L^2/N) +0.08%, S-scheme -0.23%.  The two V-bar differ by ~1/s_a (1.1% at
+  54, 3.2% at 16): split carries T_a N ln s_a in its energy; the remedy (split at b = D/2 + 1, no V-bar) is in
+  docs/units_plan.tex, "The counterterm at b_rho = D/2 + 1, and split", not implemented.
+- Every regression difference explained (interactive 62200658, 20 min; $SCRATCH/sph/tests/units/{matched,hmcN,replay}): the drivers
+  rerun on units with eta-hat = 0.2 sqrt 3, SR_HMC_TAU = sqrt3 L against gate1's reference: hot/cold x rest/boost x tree/default give
+  E, ML, MT x sqrt(3/2) and the rest to <= 1e-7, except KE of the boosted starts (V_a M-bar for every start); stability driver to
+  1e-9.  The hmc start: 2e-9, 3e-8, 2e-7 after 1, 2, 3 updates, O(1) from 4 (a flipped decision; round-off), statistically
+  reproduced by units_repro.  Unit tests: the module tests on units with their old fluids (shim ~/gUold/_oldshim.jl, not
+  committed): 15/19 identical; testsscheme_jacobian/_hmc identical with the old reference rule restored (scratch); testrunrecord
+  (name not exported, 35 settings) and testcheckpoint (hmc start) by inspection.
+- About 4.6 node-hours in all.
+
+## The merges: deterministic into module, module into units, units to module (2026-11-29)
+- origin/deterministic (fef1e16, SPH_MODE=deterministic, sound.jl and gaussian.jl as examples and physics tests) merged into
+  module (fa6dd03, clean).  Its gate (worktree ~/gDet, all -r module): unit, physics (7), load pass, except testrunrecord: its
+  source scan read a comment in src/sph.jl (`ENV["SPH_MODE"] = ...`) as an ENV access; reworded on module (1e7f2b9).
+- A shorter suite (08129fd): SR_HMC_N=10 in testcheckpoint, testrunrecord and the regression's hmc driver runs (both sides);
+  the driver regressions and the regression's two unit runs in parallel.  `all` went from 80 min to 29 min (64 at a time).
+- Gate of module (1e7f2b9) against cc83824: unit, physics, load pass; the regression bit-identical, except the unit output of
+  testrunrecord (one more setting read, SPH_MODE) and testcheckpoint (SR_HMC_N=10 on one side).  Pushed to module.
+- module merged into units (5b67cce, 7459686): SR_ETAHAT with a default per driver (0.35 in equilibrium.jl, stability.jl;
+  sound.jl 0.02/c_s, gaussian.jl 0.002/c_s: the same eta/s); sound.jl and gaussian.jl on conformal_eos/constant_cs2_eos.
+  test/reference/gaussian.toml renewed at sigma = 1 (436e7fc, the reason in its header: the blob is given in e, so it is
+  (3/2)^(1/3) hotter); checked: sigma = 3/2 gives the old reference to 8e-16.  The split at b = D/2 + 1 is labelled
+  "proposed, not adopted" in docs/units_plan.tex (26e24fc).
+- Gate of units against module (1e7f2b9), 14 min: unit, physics, load pass; step.jl bit-identical; the driver comparisons
+  identical to the units gate1 (explained above); the unit-output differences the same files and lines as gate1, except
+  testrunrecord (one more setting on both sides) and testcheckpoint (both sides at SR_HMC_N=10).
+- Interactive 62254322 (nid200069), about 2.2 node-hours.  Scripts and output $SCRATCH/sph/tests/det/{gate1,gate2,gate3}.
+- units fast-forwarded to module.  module into main waits for the owner.
