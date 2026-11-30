@@ -19,10 +19,11 @@
 #  11. the viscous step: ∂K/∂β⃗ and ∂K/∂β^τ against differences of K (the covariant bond
 #      difference), and Σ_a (β^τ_a ∂K/∂β^τ_a + β⃗_a·∂K/∂β⃗_a) = 2K;
 #  12. the viscous step: ΣΔs = 2KΔt; the Killing energy H is kept up to the curvature of
-#      the fields across a bond, a rate below 5e-3 of 2K (the geometry of the midpoint; the
-#      star centre gives 7e-2 at kh = 1, gravity.tex, Stage B);
-#  13. the equilibrium at coordinate rest, β^μ = (∂_t)^μ/T0 (β^τ = N/T0, β⃗ = N^i/T0): its
-#      K, over that of the same flow in flat space, falls as (kh)².
+#      the fields across a bond, a rate below 5e-3 of 2K (the discrete K r: 2e-3 at kh = 1,
+#      falling as (kh)²; the star centre gives 7e-2, gravity.tex, Stages B and C);
+#  13. the equilibrium at coordinate rest, β^μ = (∂_t)^μ/T0 (β^τ = N/T0, β⃗ = N^i/T0): with
+#      the discrete K r (the default) K = 0; with K at the midpoint its K, over that of the
+#      same flow in flat space, falls as (kh)².
 # A lapse and a shift that oscillate (stage C):
 #  14. the generalized leapfrog is symmetric: the step of −Δt from t + Δt undoes the step of
 #      Δt from t;
@@ -366,11 +367,15 @@ function equilibrium_ratio(h)
     Kf = StochSPH.bond_dissipation(psf, pf, clf, eosv, 0.0, flow, ones(pf.N))
     return Kg / Kf
 end
-q1 = equilibrium_ratio(0.03)               # kh = 0.53
+qd = equilibrium_ratio(0.03)               # kh = 0.53, the discrete K r (the default)
+StochSPH.DISCRETE_SHIFT_KR[] = false       # K at the midpoint
+q1 = equilibrium_ratio(0.03)
 q2 = equilibrium_ratio(0.015)              # kh = 0.27
-@printf("    K(equilibrium)/K(flat flow) = %.3e (h = 0.03), %.3e (h = 0.015): ratio %.2f\n",
-        q1, q2, q1 / q2)
-check(q1 < 0.1, "the equilibrium dissipates much less than the flow in flat space")
+StochSPH.DISCRETE_SHIFT_KR[] = true
+@printf("    K(equilibrium)/K(flat flow): discrete %.1e; midpoint %.3e (h = 0.03), %.3e (h = 0.015), ratio %.2f\n",
+        qd, q1, q2, q1 / q2)
+check(qd < 1e-20, "with the discrete K r the equilibrium does not dissipate")
+check(q1 < 0.1, "with K at the midpoint it dissipates much less than the flow in flat space")
 check(q1 / q2 > 3, "and its dissipation falls as (kh)²")
 
 println("14. the leapfrog with fields that depend on time is symmetric")

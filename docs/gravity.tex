@@ -403,10 +403,11 @@ H=\sum_a\Big[N(\bm x_a)\,E\big(s_a,|p_a|,V_a\big)-N^i(\bm x_a)\,p_{a,i}\Big] .
 \end{keyeq}
 The volume is the proper volume, from the kernel density at proper distances,
 \st
-V_a=\frac1{n_a},\qquad n_a=\sum_bW(\ell_{ab}),\qquad \ell_{ab}=(1+\Psi_{ab})\,|\bm r_{ab}| ,
+V_a=\frac1{n_a},\qquad n_a=\sum_bW(\ell_{ab}),\qquad \ell_{ab}=\sqrt{1+2\Psi_{ab}}\;|\bm r_{ab}| ,
 \label{proper}
 \stp
-where $\Psi_{ab}$ is the value at the midpoint of the bond.  The three fields thus enter in three places.  The lapse multiplies the energy, the
+where $\Psi_{ab}$ is the value at the midpoint of the bond.  The square root is the exact length of a bond in a uniform $\Psi$ (its first
+order, $(1+\Psi_{ab})|\bm r_{ab}|$, was the form of the first draft; \Sect{sec:weakchoices}).  The three fields thus enter in three places.  The lapse multiplies the energy, the
 shift contracts with $p_i$, and $\Psi$ sits inside $|p|$ and inside the distances.  We keep this functional form as it stands and do not expand
 it in the fields, so that the equations below are Hamilton's equations of an exact Hamiltonian at any amplitude.  To first order \Eq{Hfull} is
 the flat Hamiltonian with the fields as sources of the components of the stress tensor,
@@ -691,6 +692,30 @@ role in them.  The code keeps its comoving construction, and the fitted gradient
 acts on it.  Whether this is the correct covariant rule for a fast fluid is open, and it needs a stage of its own with a moving fluid, for
 instance a static potential with the fluid flowing through it, whose linear response has not been worked out.  The second open point is the
 statement that the fit \Eq{fit} reproduces a field of constant covariant gradient exactly, which should be verified numerically at stage D.
+
+\subsection{Weak-field and near-rest choices}
+\label{sec:weakchoices}
+The rule (owner, 2026-11-30): the code is written as if gravity were strong, with the exact metric, unless that makes it significantly harder.
+The fields of \Eq{fields} and the Hamiltonian \Eq{Hfull} are exact at any amplitude ($|\Phi|<1$, $|\Psi|<\tfrac12$), and so are, in the code, the
+proper length \Eq{proper}, the orthonormal momentum $|p|=|\bm m|/\sqrt{1+2\Psi}$, the neighbour cutoff, the Tolman state $T=T_0/N$, and the
+extrinsic curvature with its connection terms and the index raised by $g^{ij}$.  Every shortcut is listed here with its date, so that it can
+be revisited; a new one is added when it is made.
+\begin{itemize}
+\item \emph{Expansions in the exposition only} (the setup): \Tab{tab:fields}, the first order of \Eq{Hfull}, and \App{app:newtonian} are to first
+  order in the fields.  They explain; the code does not use them.
+\item \emph{The proper length} (2026-11-30, stage D): first $(1+\Psi_{ab})|\bm r_{ab}|$, now exact, $\sqrt{1+2\Psi_{ab}}\,|\bm r_{ab}|$.  Closed.
+\item \emph{The metric of a bond at its midpoint} (stages B, D): the proper length, $K_{ab}$ and its connection are taken at the midpoint.  This
+  is exact for a uniform field and the error is in the change of the field across a bond, $(h/L)^2$: a choice of smoothness, not of weakness,
+  and it stays as long as $h\ll L$.
+\item \emph{The connection of a static $\Psi$ in the dissipative step} (2026-11-30, stage D): the tangents \Eq{tangentframe}, the fit in the
+  orthonormal frame and the transport of the spatial components of the tractions are left out.  At rest $\vec\beta=0$ and they vanish at any
+  field strength; they enter at second order in the perturbation (a gradient of $\Psi$ times a gradient of $\beta$).  A near-rest choice, to be
+  revisited with the moving fluid.
+\item \emph{The discrete $K\bm r$ \Eq{Kdiscrete}} (2026-11-30, the default after stage C): exact for the energy of a shift at any amplitude, but
+  not yet written with $\Psi$, where the step takes $K$ at the midpoint.  To be extended.
+\item \emph{The comoving metric and motion} (owner, 2026-11-30): the tests through stage D are linear perturbations of a fluid at rest; the open
+  point above.
+\end{itemize}
 
 %=============================================================================
 \section{What each field drives}
@@ -1287,9 +1312,13 @@ up to the change of the rotation across the bond, a term of second order.  Each 
 exactly, which the star sums to zero, and on the equilibrium at coordinate rest the covariant difference is exactly the rotation
 $\Omega_a\bm r_{ab}/T_0$, which the fit removes.  Measured (\Tab{tab:Cdisc}): the equilibrium does not dissipate at all, the change of $H$
 after 50 steps falls to $10^{-3}$ of the heat, and the driven shift balances to $4\times10^{-3}$ at $\omega=\Gamma_\eta$ and $5\times10^{-3}$
-at $0.3\,\Gamma_\eta$ (midpoint: $3.6\times10^{-2}$ and $0.26$).  It is in the code as an experiment, off (\texttt{DISCRETE\_SHIFT\_KR} in
-\nolinkurl{src/gravity.jl}), because the owner chose the midpoint; with the averaged temperatures the denominator is the averaged lapse.
-\textbf{For the owner:} we recommend adopting it.
+at $0.3\,\Gamma_\eta$ (midpoint: $3.6\times10^{-2}$ and $0.26$).  It is the default since 2026-11-30 (owner; \texttt{DISCRETE\_SHIFT\_KR} in
+\nolinkurl{src/gravity.jl}, which turned off gives $K$ at the midpoint); with the averaged temperatures the denominator is the averaged lapse.
+With $\Psi$ the step still takes $K$ at the midpoint (\Sect{sec:weakchoices}).  It keeps $H$ exactly for a shift alone; with a lapse and a shift
+together on a jittered lattice (check 12 of \nolinkurl{test/testgravity.jl}) $\Delta H/(2K\Delta t)$ is $2.2\times10^{-3}$ and $6.3\times10^{-4}$ at
+$kh=1.07$ and $0.53$, falling as $(kh)^2$ (midpoint: $1.6\times10^{-3}$ and $-1.5\times10^{-5}$).  In \nolinkurl{shear_shift.jl} the amplitude
+of the rest start is $wA$ to $1.6\times10^{-3}$ at every $kh$ from 1 to 0.5, and the equilibrium drifts by $8\times10^{-5}$ over three e-folds at every
+$kh$ (midpoint: $0.10$ at $kh=1$, $0.03$ at $0.5$).
 \begin{table}[h]
 \caption{Stage C, the viscous step in a shift, with $K$ at the midpoint and with the discrete form \Eq{Kdiscrete}.  The rows: the dissipation of
 the equilibrium at coordinate rest over the flat flow; the change of $H$ in one viscous step in the state of \nolinkurl{shear_shift.jl} after
@@ -1323,12 +1352,8 @@ $\omega/c_sk$, at $kh=0.5$ and $0.25$.}
 (2026-11-30, branch \texttt{gravity-D}, made from \texttt{gravity-C}; not merged.)
 
 \paragraph{D1, a static $\Psi$ in the ideal step.}  The proper length of a bond is taken with the metric at its midpoint, as the rules say, in its
-exact form for a uniform $\Psi$,
-\st
-\ell_{ab}=\sqrt{1+2\Psi_{\rm mid}}\;|\bm r_{ab}| ,
-\stp
-of which \Eq{proper} is the first order; with it a uniform $\Psi$ is exactly a rescaled box (below), which the first order would make true
-only to first order.  The volumes are $V_a=1/n_a$ with $n_a=\sum_bW(\ell_{ab})$, and the solve of the equation of state sees the momentum in
+exact form for a uniform $\Psi$, \Eq{proper} with $\Psi_{ab}=\Psi_{\rm mid}$; with it a uniform $\Psi$ is exactly a rescaled box (below),
+which the first order $(1+\Psi_{\rm mid})|\bm r_{ab}|$ would make true only to first order.  The volumes are $V_a=1/n_a$ with $n_a=\sum_bW(\ell_{ab})$, and the solve of the equation of state sees the momentum in
 the orthonormal frame at $a$, $|p|=|\bm m_a|/\sqrt{1+2\Psi_a}$, so that \texttt{pa.v} is the velocity $\hat{\bm v}_a$ in that frame and the
 coordinate velocity is $N_a\hat{\bm v}_a/\sqrt{1+2\Psi_a}-\bm N_a$.  The force is $-\partial H/\partial\bm x_a$ of \Eq{Hfull} as it stands: the
 kernel gradient becomes $W'(\ell_{ab})\,\partial\ell_{ab}/\partial\bm x_a$, which carries $\tfrac12|\bm r_{ab}|\nabla\Psi_{\rm mid}/\sqrt{1+2\Psi_{\rm
