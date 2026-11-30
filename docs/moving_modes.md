@@ -116,3 +116,12 @@ is why that wave could not be measured.  The fault is in the section the desktop
    The desktop session did not check it.  The owner's position: it had better be.
 8. When done, `docs/moving_modes_ref.py` and this file can stay as the reference or go into
    the tests (a unit test of the Julia against the numbers the script prints).
+
+## The eigenmodes section (desktop session, later)
+
+`docs/eigenmodes.tex` is a subsection without a preamble: right and left eigenvectors
+(r_n = chi dbeta_n, l_n = dbeta_n^T), the perturbation theory with chi as the weight, and
+why c_n(t) = b_n^T dU(t) / b_n^T dU(0) with the ideal b_n for the start and the projection is
+right to first order.  `\input{eigenmodes}` it at the end of the appendix app:moving (it uses
+the labels lin:eig and mv:damp), or paste it there.  The desktop session did not touch
+`gravity.tex` for it.

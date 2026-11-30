@@ -1,0 +1,86 @@
+% eigenmodes.tex -- the eigenmodes of the linearized equations: right and left eigenvectors, and
+% the measurement of one mode with the ideal eigenvectors.  A section without a preamble, to be
+% \input in the appendix "The linearized equations of the moving fluid" of gravity.tex (it uses
+% \st, \stp, \Eq and \edense of that note).  Desktop session, 2026-11-30; checked with
+% docs/moving_modes_ref.py, not against a run.
+\subsection{The eigenmodes, and the measurement of one of them}
+\label{app:eigenmodes}
+
+\paragraph{Right and left eigenvectors.}  The code evolves and records the densities, so the equations are first written for them.  Let
+$\delta U=(\delta\edense,\delta M_x,\delta M_y)$ be the Fourier mode of the densities at the wave vector $\bm k$, and $\delta\beta=(\delta\beta_0,\delta\beta_x,\delta\beta_y)$
+that of the conjugate variables.  The two are related by the susceptibility,
+\st
+\delta U=\chi\,\delta\beta,\qquad \chi\equiv\chi^{0\nu\rho},
+\stp
+and the linearized equations \Eq{lin:eig} are
+\st
+\partial_t\,\delta U=-i\,\mathcal L\,\delta U,\qquad \mathcal L\equiv(A-iD)\,\chi^{-1},\qquad A\equiv k_j\chi^{j}.
+\label{eig:L}
+\stp
+The matrix $\mathcal L$ is not symmetric, so its right and left eigenvectors differ.  Because $A$, $D$ and $\chi$ are symmetric, both follow from
+the solutions $\delta\beta_n$ of the generalized problem $\omega_n\chi\,\delta\beta_n=(A-iD)\,\delta\beta_n$,
+\st
+r_n=\chi\,\delta\beta_n,\qquad \ell_n=\delta\beta_n^{T},\qquad \mathcal L\,r_n=\omega_nr_n,\qquad \ell_n\mathcal L=\omega_n\ell_n .
+\stp
+The right eigenvector is the mode written in the densities, and the left eigenvector is the same mode written in the conjugate variables.  There
+is no complex conjugate in $\ell_n$.  Modes with different frequencies are orthogonal with the weight $\chi$, and the eigenvectors are
+normalized so that
+\st
+\ell_m\,r_n=\delta\beta_m^{T}\chi\,\delta\beta_n=\delta_{mn}.
+\stp
+The solution of \Eq{eig:L} is then a sum over the three modes,
+\st
+\delta U(t)=\sum_n r_n\,e^{-i\omega_nt}\,\big[\ell_n\,\delta U(0)\big],
+\stp
+so $\ell_n\,\delta U(t)$ is the amplitude of mode $n$ and nothing else.
+
+\paragraph{First order in the viscosity.}  Without viscosity the problem is real and symmetric.  Let $b_n$ be the ideal eigenvectors, real and
+normalized by $b_m^T\chi\,b_n=\delta_{mn}$, with the ideal frequencies $\omega^{(0)}_n$, and let
+\st
+D_{mn}\equiv b_m^TD\,b_n
+\stp
+be the viscous matrix between them.  The standard perturbation theory, with $\chi$ as the weight, gives
+\st
+\omega_n=\omega^{(0)}_n-iD_{nn}-\sum_{m\neq n}\frac{D_{nm}^2}{\omega^{(0)}_n-\omega^{(0)}_m}+\ldots,\qquad
+\delta\beta_n=b_n+\sum_{m\neq n}\epsilon_{mn}\,b_m+\ldots,\qquad \epsilon_{mn}\equiv\frac{-iD_{mn}}{\omega^{(0)}_n-\omega^{(0)}_m}.
+\label{eig:pert}
+\stp
+The damping to first order is $\Gamma_n=D_{nn}$, which is \Eq{mv:damp}.  The term of second order is real: it shifts the frequency and leaves
+the damping alone.  The eigenvector changes at first order, by the admixtures $\epsilon_{mn}$, which are imaginary and antisymmetric,
+$\epsilon_{mn}=-\epsilon_{nm}$.  They are small when the damping is small compared with the spacing of the ideal frequencies.
+
+\paragraph{The measurement with the ideal eigenvectors.}  The exact eigenvectors are not needed to measure a mode to first order, provided that
+the ideal eigenvector is used twice, for the start and for the projection.  The run starts in the ideal mode, $\delta U(0)=\epsilon\,\chi\,b_n$,
+and the recorded densities are projected on the ideal left eigenvector,
+\st
+c_n(t)\equiv\frac{b_n^T\,\delta U(t)}{b_n^T\,\delta U(0)} .
+\label{eig:c}
+\stp
+With the sum over modes and \Eq{eig:pert} this is
+\st
+c_n(t)=\Big(1-\sum_{m\neq n}\epsilon_{mn}^2\Big)\,e^{-i\omega_nt}+\sum_{m\neq n}\epsilon_{mn}^2\,e^{-i\omega_mt}+\ldots .
+\label{eig:cresult}
+\stp
+The other modes enter with the square of the admixture, once from the start and once from the projection.  To first order
+\st
+c_n(t)=\exp\!\big[-i\omega^{(0)}_nt-\Gamma_nt\big],\qquad \Gamma_n=\frac{b_n^TD\,b_n}{b_n^T\chi\,b_n},
+\stp
+with corrections of second order in the frequency and in the weights of the other modes.
+
+The projection matters.  If one fixed component is recorded instead, $e^T\delta U(t)$ with some vector $e$, mode $m$ enters with the weight
+$\epsilon_{nm}\,(e^T\chi\,b_m)/(e^T\chi\,b_n)$, which is of first order unless $e$ is $b_n$.  This is the beat seen in $\delta M_x$ of the shear wave
+transverse to the flow.  The exact measurement replaces $b_n$ by $\delta\beta_n$ in the start and in \Eq{eig:c}, and then $c_n(t)=e^{-i\omega_nt}$
+with no other mode.
+
+\paragraph{In the code.}  The mode of the densities is the sum over the particles,
+\st
+\delta U_{\bm k}(t)=\frac1{V_{\rm box}}\sum_a\big(H_a,\;m_{a,x},\;m_{a,y}\big)\,e^{-i\bm k\cdot\bm x_a},
+\stp
+and the projection is the contraction $b_n^T\delta U=b_{n,0}\,\delta\edense+b_{n,x}\,\delta M_x+b_{n,y}\,\delta M_y$.  At rest the ideal eigenvectors are
+$b\propto(0,\hat{\bm k}_\perp)$ for the shear wave and $b\propto(\pm c_s,\hat{\bm k})$ for the sound waves, so for the shear wave
+\Eq{eig:c} is the transverse momentum that \texttt{sound.jl} records now, and for a sound wave it adds the energy to the longitudinal momentum,
+which removes the other sound wave from the fit.
+
+\paragraph{A check} (the script, $v=0.8$, $\bm k=2\pi(0,1)$, $\eta/s=0.02$, $c_s^2=1/2$).  For the shear wave \Eq{eig:pert} gives
+$\epsilon^2=-0.020$ for each sound wave, and the weights found by solving the problem exactly are $0.022$.  For the sound wave the frequency
+through second order is $3.145$ against the exact $3.144$ and the ideal $3.233$; the first-order damping is $0.512$ against the exact $0.505$.
