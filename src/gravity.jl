@@ -222,7 +222,31 @@ has_shift(g::NewtonianGravity) = is_on(g.chi)
 # w_a p_ab·K_ab r_ab to a and w_b p_ab·K_ab r_ab to b (∂K/∂β^τ, Eq. incrB).
 const BETA_TAU_WEIGHTS = (0.0, 1.0)
 
+# An experiment, off (gravity.tex, Stage C): the discrete K r of a shift,
+#   (K r)_ab = (N_b − N_a − Ω_a r_ab) / (w_a N_a + w_b N_b),
+# Ω_a the antisymmetric part of ∇N^i at x_a.  It equals K_ab r_ab up to the change of the
+# rotation across the bond, and it makes the step keep H exactly (each traction changes it
+# by −p_ab·Ω_a r_ab, which the symmetric stress sums to zero) and the equilibrium at
+# coordinate rest exactly free of dissipation.  Not with Ψ.
+const DISCRETE_SHIFT_KR = Ref(false)
+
+function discrete_shift_Kr(g::NewtonianGravity, xa, r, t::Float64)
+    xb = xa + r
+    J = shift_gradient(g, xa, t)'                    # J r = (r·∇) N
+    Ω = (J - J') / 2
+    ΔN = shift(g, xb, t) - shift(g, xa, t)
+    wa, wb = BETA_TAU_WEIGHTS
+    Nw = wa * lapse(g, xa, t) + wb * lapse(g, xb, t)
+    return (ΔN - Ω * r) / Nw
+end
+
 function covariant_difference(g::NewtonianGravity, Δβ, βτa, βτb, xa, r, t::Float64)
+    if DISCRETE_SHIFT_KR[] && !is_on(g.psi)
+        Kr = discrete_shift_Kr(g, xa, r, t)
+        wa, wb = BETA_TAU_WEIGHTS
+        return Δβ - (wa * βτa + wb * βτb) * Kr, Kr, wa, wb
+    end
+
     Kr = extrinsic_curvature(g, xa + r / 2, t) * r
     wa, wb = BETA_TAU_WEIGHTS
     βτ = wa * βτa + wb * βτb
