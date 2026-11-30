@@ -1384,3 +1384,17 @@ note in `docs/` with the tables and figures.
 - Lesson: a field with the wave vector of the nominal box is not periodic on the snapped box; its seam adds dissipation (it hid the
   (kh)^2 of the equilibrium).  Take k from the box of the run.
 - Node-hours: this stage about 0.6 (62273624; plus 0.03 for the stopped gate of the rename).  **Running total for stages A-C: 1.7 of 100.**
+
+## gravity C: fields that depend on time (2026-11-30, overnight; not merged)
+- Branch `gravity-C` (from `gravity` at 3f7da3c, with the owner's revision of the dissipative step merged in): the fields may
+  oscillate; energy_rate; the leapfrog's times stated (the generalized leapfrog of the extended phase space); examples/driven_sound.jl,
+  shear_shift.jl --omega; test/physics/driven.jl.  On the way, stage B's geometry: the star centre was tried (the owner's revision)
+  and measured against the midpoint, and the owner chose the midpoint (docs/gravity.tex, Stage B, Tab. Bgeom).  A discrete K r of the
+  shift (DISCRETE_SHIFT_KR, off) keeps H exactly in the viscous step; recommended (Stage C, Tab. Cdisc).
+- Interactive 62274735 (nid200068, 4 h, shared with stage D): the runs in $SCRATCH/sph/gravity/c/{scan,scanS,balance} and
+  $SCRATCH/sph/gravity/b/{variants,discrete,heat}.jl.
+- Gate (all -r origin/gravity at 8494d5d, SR_TESTPROJECT=~/gC; $SCRATCH/sph/tests/grav/gateC, 20 min): unit, physics (10, with
+  driven), load (90) pass; the regression bit-identical; the only unit-output difference testgravity (checks 14-16).
+- Lessons: cp is aliased to cp -i on the login shell, so a script that copies over an existing file waits for an answer (use \cp -f).
+  pkill -f with a driver's name also kills the shells whose command lines mention it.
+- Node-hours: 62274735 at 02:05:24 when C was gated (the allocation continues for D).  **Running total for stages A-C: about 1.7 + 2.6 = 4.3 of 100.**
