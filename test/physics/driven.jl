@@ -35,7 +35,8 @@ shear = Ref{Any}()
             @async sound[i] = run_driver("driven_sound.jl", "driven_sound_" * tag, args)
         end
     end
-    let args = ["--start", "rest", "--kh", "0.5", "--omega", "1", "--tag", "drv", "--noplot"]
+    let args = ["--start", "rest", "--kh", "0.5", "--omega", "1", "--tag", "drv",
+                "--noplot"]
         @async shear[] = run_driver("shear_shift.jl", "shear_shift_drv", args)
     end
 end

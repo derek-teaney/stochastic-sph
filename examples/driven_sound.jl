@@ -138,7 +138,8 @@ function setup(a)
 
     # the steady response of hydrodynamics (Eq. driven)
     response = -w * k^2 * a[:amp] / (cs2v * k^2 - ω^2 - 2im * ω * Γ)
-    return (; params, ps, cl, eos, g, kv, k, cs2=cs2v, s0, w, d, etas, zetas, Γ, ω, response)
+    return (; params, ps, cl, eos, g, kv, k, cs2=cs2v, s0, w, d, etas, zetas, Γ, ω,
+            response)
 end
 
 # the amplitude of cos kx in the energy density
