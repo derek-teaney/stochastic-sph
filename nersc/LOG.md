@@ -1398,3 +1398,15 @@ note in `docs/` with the tables and figures.
 - Lessons: cp is aliased to cp -i on the login shell, so a script that copies over an existing file waits for an answer (use \cp -f).
   pkill -f with a driver's name also kills the shells whose command lines mention it.
 - Node-hours: 62274735 at 02:05:24 when C was gated (the allocation continues for D).  **Running total for stages A-C: about 1.7 + 2.1 = 3.8 of 100.**
+
+## gravity D: the volume factor Psi (2026-11-30, overnight; not merged)
+- Branch `gravity-D` (from `gravity-C`): D1, a static Psi in the ideal step (proper lengths sqrt(1 + 2 Psi_mid)|r| in the volumes and
+  the force, |p| with g^ij, the kinetic term, the cutoff of the cell list); D2, Psi(t) (the volumes at the time of the step, dH/dt by a
+  central difference, the extrinsic curvature -d_t Psi delta_ij/N in the viscous step); driven_sound.jl --field psi with the prediction
+  and the viscous work booked.  Not done: the connection of a static Psi in the viscous step (second order around rest).  Results:
+  docs/gravity.tex, Stage D.
+- Runs: $SCRATCH/sph/gravity/d/{try,scan} (Psi driven at d = 3, kh = 0.5, omega/c_s k = 0.6, 1, 1.4; flat sound at d = 3).
+- Gate (all -r origin/gravity at 8494d5d, SR_TESTPROJECT=~/gD; $SCRATCH/sph/tests/grav/gateD, 20 min): unit, physics (10), load (90)
+  pass; the regression bit-identical; the only unit-output difference testgravity (checks 17-20).
+- Node-hours: interactive 62274735 ran 2 h 27 min in all for C and D (released).  **Running total: about 1.7 + 2.4 = 4.1 of 100
+  (A-C 3.8, D 0.3).**

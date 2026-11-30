@@ -300,7 +300,7 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
     N = length(particles)
     dotm = zeros(SVector{2,Float64}, N)
 
-    particle_volumes!(particles, params, cl)
+    particle_volumes!(particles, params, cl; t)
     update_thermodynamics!(particles, eos)
 
     β = [pa.v / pa.T for pa in particles]

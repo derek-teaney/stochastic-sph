@@ -1,5 +1,6 @@
 # driven_sound.jl — sound driven by an oscillating potential, Φ = Φ0 cos kx cos ωt
-# (docs/gravity.tex, "What each field drives", Eq. driven; stage C).  Deterministic
+# (docs/gravity.tex, "What each field drives", Eq. driven; stage C), or by an oscillating
+# volume factor, Ψ = Ψ0 cos kx cos ωt (--field psi; stage D2).  Deterministic
 # hydrodynamics: the ideal step and the viscous step.
 #
 # The fluid starts uniform and at rest at T_rel = T0.  After the transients, which decay at
@@ -7,11 +8,21 @@
 #   δe = Re[δe_ω e^{−iωt}] cos kx,   δe_ω = −w k² Φ0 / (c_s²k² − ω² − 2iωΓ),
 # Γ = Γ_s k²/2, Γ_s = [2(1 − 1/d) η/s + ζ/s]/T0: a resonance at ω ≈ c_s k with width Γ.
 #
+# With Ψ (linearized hydrodynamics in the Newtonian gauge, N = 1; gravity.tex, Stage D):
+#   ∂_t δe + ∂_x M = −2w ∂_tΨ,   ∂_t M + c_s² ∂_x δe = Γ_s w ∂_x² v − ∂_x Π_Ψ,
+#   Π_Ψ = −κ_Ψ ∂_tΨ,   κ_Ψ = 2η(1 − 2/d) + 2ζ  (the extrinsic curvature −∂_tΨ δ_ij in the
+#   strain; zero for the conformal fluid at d = 2),
+#   δe_ω = [2wω² + iωk² (2wΓ_s − κ_Ψ)] Ψ0 / (c_s²k² − ω² − 2iωΓ).
+# The particle energies measure the energy per coordinate area, √g e = (1 + 2Ψ) e, whose
+# mode is δe + 2 e0 Ψ.
+#
 # The measurement: the mode of the particle energies along cos kx,
 #   δe(t) = (2/A) Re Σ_a E_a e^{−ikx_a}   (A the area of the box),
 # recorded every step, and a fit δe = a cos ωt + b sin ωt over the last --fitperiods
 # periods of the drive: δe_ω = a + ib, against hydrodynamics in modulus and phase.  The
-# energy balance H(T) − H(0) = ∫ ∂H/∂t dt is recorded (the trapezoid rule on the steps).
+# energy balance H(T) − H(0) = ∫ ∂H/∂t dt + W_visc is recorded (the trapezoid rule on the
+# steps), with W_visc the change of H in the viscous half steps: with Ψ(t) the work of the
+# metric on the viscous stress, ∫ N √g K_ij Π^ij, zero otherwise.
 #
 # Run:  julia --project examples/driven_sound.jl [options]    (--help for the options)
 #
@@ -26,8 +37,12 @@ function parse_arguments(argv)
     about = "Sound driven by Φ = Φ0 cos kx cos ωt (docs/gravity.tex, Eq. driven)."
     s = ArgParseSettings(; description=about)
     @add_arg_table! s begin
+        "--field"
+        help = "phi (the potential) or psi (the volume factor)"
+        default = "phi"
+        range_tester = x -> x in ("phi", "psi")
         "--amp"
-        help = "the amplitude Φ0 of the potential"
+        help = "the amplitude Φ0 or Ψ0 of the field"
         arg_type = Float64
         default = 0.01
         "--omega"
@@ -130,16 +145,30 @@ function setup(a)
 
     Γ = (2 * (d - 1) / d * etas + zetas) / a[:T0] * k^2 / 2
     ω = a[:omega] * sqrt(cs2v) * k
-    g = NewtonianGravity(; phi=FieldMode(a[:amp], kv; omega=ω))
+    mode = FieldMode(a[:amp], kv; omega=ω)
+    g = a[:field] == "phi" ? NewtonianGravity(; phi=mode) : NewtonianGravity(; psi=mode)
 
     S = (x, y) -> s0
     M = (x, y) -> SVector(0.0, 0.0)
     params, ps, cl, eos = setup_ic(h, a[:ha], eos, S, M; L=a[:L], phys_dim=d, gravity=g)
 
-    # the steady response of hydrodynamics (Eq. driven)
-    response = -w * k^2 * a[:amp] / (cs2v * k^2 - ω^2 - 2im * ω * Γ)
+    # the steady response of hydrodynamics (Eq. driven; with Ψ the header)
+    denominator = cs2v * k^2 - ω^2 - 2im * ω * Γ
+    if a[:field] == "phi"
+        response = -w * k^2 * a[:amp] / denominator
+        response_noK = response
+    else
+        η = etas * s0
+        ζ = zetas * s0
+        Γs = 2Γ / k^2
+        κΨ = 2η * (1 - 2 / d) + 2ζ
+        e0 = w / (1 + cs2v)
+        δe(κ) = (2w * ω^2 + im * ω * k^2 * (2w * Γs - κ)) * a[:amp] / denominator
+        response = δe(κΨ) + 2 * e0 * a[:amp]
+        response_noK = δe(0.0) + 2 * e0 * a[:amp]    # without the curvature in the strain
+    end
     return (; params, ps, cl, eos, g, kv, k, cs2=cs2v, s0, w, d, etas, zetas, Γ, ω,
-            response)
+            response, response_noK)
 end
 
 # the amplitude of cos kx in the energy density
@@ -161,7 +190,11 @@ end
 a = ARGS_
 f = setup(a)
 (; params, ps, cl, eos, g) = f
-tag = isempty(a[:tag]) ? @sprintf("kh%g_w%g_A%g", a[:kh], a[:omega], a[:amp]) : a[:tag]
+if isempty(a[:tag])
+    tag = @sprintf("%s_kh%g_w%g_A%g", a[:field], a[:kh], a[:omega], a[:amp])
+else
+    tag = a[:tag]
+end
 outdir = abspath(setting("SR_OUTDIR", pwd()))
 mkpath(outdir)
 base = joinpath(outdir, "driven_sound_" * tag)
@@ -172,8 +205,8 @@ t_end = a[:transients] / f.Γ + t_fit
 dt = compute_dt(ps, params, eos; mode=:viscous, CFL=a[:cfl])
 n = ceil(Int, t_end / dt)
 dt = t_end / n
-@printf("driven_sound.jl: Φ0 = %g, ω/(c_s k) = %g, k = %.4g, kh = %.3g, N = %d\n",
-        a[:amp], a[:omega], f.k, f.k * params.h, params.N)
+@printf("driven_sound.jl: %s, amplitude %g, ω/(c_s k) = %g, k = %.4g, kh = %.3g, N = %d\n",
+        a[:field], a[:amp], a[:omega], f.k, f.k * params.h, params.N)
 @printf("η/s = %.4g, Γ = %.4g (Γ/(c_s k) = %.3g); %d steps of %.4g to t = %.4g\n", f.etas,
         f.Γ, f.Γ / (sqrt(f.cs2) * f.k), n, dt, t_end)
 
@@ -181,33 +214,55 @@ t = zeros(n + 1)
 de = zeros(n + 1)
 de[1] = mode(f)
 H0 = total_energy(g, ps, 0.0)
-rate0 = energy_rate(g, ps, 0.0)
+rate0 = energy_rate(ps, params, cl, eos, 0.0)
 work = 0.0
+viscous_work = 0.0
+
+# One viscous half step at time τ, and the change of H that it makes: the work of the
+# metric on the viscous stress (with Ψ(t), ∫ N √g K_ij Π^ij; zero otherwise, up to the
+# error of the step), which ∂H/∂t at fixed state does not contain.
+function viscous_half!(τ)
+    Hpre = total_energy(g, ps, τ)
+    viscous_step!(ps, params, cl, dt / 2, τ, eos)
+    update_state!(ps, params, cl, eos; t=τ)
+    return total_energy(g, ps, τ) - Hpre
+end
 
 dotm = zeros(SVector{2,Float64}, params.N)
 wall0 = time()
 for i in 1:n
-    generic_step!(ps, params, cl, dt, (i - 1) * dt, eos, dotm)
+    # generic_step!, with the viscous half steps booked
+    t0 = (i - 1) * dt
+    global viscous_work += viscous_half!(t0)
+    leapfrog_step!(ps, params, cl, dt, t0, eos, dotm)
+    global viscous_work += viscous_half!(t0 + dt)
     t[i+1] = i * dt
     de[i+1] = mode(f)
-    rate1 = energy_rate(g, ps, t[i+1])
+    rate1 = energy_rate(ps, params, cl, eos, t[i+1])
     global work += dt * (rate0 + rate1) / 2
     global rate0 = rate1
 end
 wall = time() - wall0
 ΔH = total_energy(g, ps, t_end) - H0
-balance = (ΔH - work) / max(abs(work), abs(ΔH))
+balance = (ΔH - work - viscous_work) / max(abs(work), abs(ΔH))
 
 # ── The comparison ───────────────────────────────────────────────────────────
 window = t .>= t_end - t_fit
 fit = fit_steady(t[window], de[window], f.ω)
 ratio = abs(fit.amp) / abs(f.response)
 dphase = angle(fit.amp / f.response)
+ratio_noK = abs(fit.amp) / abs(f.response_noK)
+dphase_noK = angle(fit.amp / f.response_noK)
 @printf("steady response: |δe_ω| / hydrodynamics = %.5f, phase − hydrodynamics = %+.4f rad\n",
         ratio, dphase)
 @printf("  hydrodynamics: |δe_ω| = %.4e, phase %+.4f; the fit rms %.1e of |δe_ω|\n",
         abs(f.response), angle(f.response), fit.rms / abs(fit.amp))
-@printf("energy balance: ΔH = %.4e, ∫∂H/∂t = %.4e, miss %.2e\n", ΔH, work, balance)
+if a[:field] == "psi"
+    @printf("  against hydrodynamics without the curvature term κ_Ψ: %.5f, %+.4f rad\n",
+            ratio_noK, dphase_noK)
+end
+@printf("energy balance: ΔH = %.4e, ∫∂H/∂t = %.4e, the viscous work %.4e, miss %.2e\n",
+        ΔH, work, viscous_work, balance)
 @printf("%d steps, %.1f s\n", n, wall)
 
 write_record(base;
@@ -217,10 +272,12 @@ write_record(base;
              driver=(k=f.k, kh=f.k * params.h, h=params.h, N=params.N, T0=a[:T0], w=f.w,
                      cs2=f.cs2, etas=f.etas, Gamma_hydro=f.Γ, omega=f.ω, t_end=t_end,
                      t_fit=t_fit, dt=dt, steps=n),
-             outcome=(amp_ratio=ratio, dphase=dphase, amp_re=real(fit.amp),
+             outcome=(amp_ratio=ratio, dphase=dphase, amp_ratio_noK=ratio_noK,
+                      dphase_noK=dphase_noK, amp_re=real(fit.amp),
                       amp_im=imag(fit.amp), hydro_re=real(f.response),
                       hydro_im=imag(f.response), fit_rms=fit.rms / abs(fit.amp),
-                      dH=ΔH, work=work, balance=balance, wall_s=wall))
+                      dH=ΔH, work=work, viscous_work=viscous_work, balance=balance,
+                      wall_s=wall))
 println("wrote $base.toml")
 
 # ── The figure ───────────────────────────────────────────────────────────────

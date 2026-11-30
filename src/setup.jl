@@ -58,8 +58,10 @@ end
 #
 # A second call on an unchanged state changes nothing (and costs little: the neighbour list
 # is kept).
-function update_state!(particles, params, cl, eos)
-    particle_volumes!(particles, params, cl)
+#
+# t: the time of the fields, needed for a Ψ that depends on time (gravity.jl, psi_time).
+function update_state!(particles, params, cl, eos; t=nothing)
+    particle_volumes!(particles, params, cl; t)
     update_thermodynamics!(particles, eos)
 end
 
@@ -129,12 +131,13 @@ function setup_ic(h, ha_ratio, eos, S_func, M_func;
     check_eos_dim(eos, params)
     particles = make_hex_particles!(params, 1.0; jitter)
     set_ic!(particles, params; S_func, M_func)
-    cl = CellList2D(params.L, params.h, params.N)
+    # with Ψ the cells hold the bonds of proper length 2h (gravity.jl, cutoff_scale)
+    cl = CellList2D(params.L, params.h * cutoff_scale(params.gravity), params.N)
     rebuild_cell_list!(cl, particles)
 
     # pa.s = S_func V is the target entropy: the label at that state
     SSCHEME && sscheme_labels!(particles, params, cl, eos)
-    update_state!(particles, params, cl, eos)
+    update_state!(particles, params, cl, eos; t=0.0)          # the fluid at t = 0
     return params, particles, cl, eos
 end
 
