@@ -1371,3 +1371,16 @@ note in `docs/` with the tables and figures.
 - Lesson: in _bond_dissipation! the loop named a traction t, which overwrote a time argument named t; the residual tractions
   are now pab (the notes' p_ab), and the time is t.
 - Node-hours: this stage 0.6 (62270886).  **Running total for stages A-C: 1.1 of 100.**
+
+## gravity B: a static shift (2026-11-30)
+- Branch `gravity-B` (from `gravity` at ac6afce, the derivation; worktree ~/gB): 9275c5a and its format pass (the shift in the ideal
+  and the viscous step: the covariant bond difference, the energy increments; examples/shear_shift.jl; tests).  Derivation and results:
+  docs/gravity.tex, "Stage B: the derivation and the plan" and "Results of the stages", Stage B.
+- Interactive 62273624 (nid200001, 00:31:23): the tests, a probe of the equilibrium dissipation ($SCRATCH/sph/gravity/b/probe.jl), the runs
+  ($SCRATCH/sph/gravity/b/{try,scan}: rest and equilibrium starts at kh = 1, 0.5, 0.25, A = 0.02, and the flat shear wave of
+  examples/sound.jl), the gate.
+- Gate (all -r origin/gravity, SR_TESTPROJECT=~/gB; $SCRATCH/sph/tests/grav/gateB, 17 min): unit, physics (9, with shear_shift),
+  load (88) pass; the regression bit-identical; the only unit-output difference testgravity (checks 10-13, and the fields now periodic).
+- Lesson: a field with the wave vector of the nominal box is not periodic on the snapped box; its seam adds dissipation (it hid the
+  (kh)^2 of the equilibrium).  Take k from the box of the run.
+- Node-hours: this stage about 0.6 (62273624; plus 0.03 for the stopped gate of the rename).  **Running total for stages A-C: 1.7 of 100.**
