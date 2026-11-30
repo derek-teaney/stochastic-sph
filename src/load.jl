@@ -28,7 +28,7 @@ export SimParams, Particle, AbstractEOS, conformal_eos, constant_cs2_eos, pressu
 export CellList2D, rebuild_cell_list!
 # the background (gravity.jl)
 export AbstractGravity, NoGravity, NewtonianGravity, FieldMode, static_lapse, static_shift, lapse,
-       total_energy, hydrostatic_entropy
+       total_energy, energy_rate, hydrostatic_entropy
 # set-up
 export setup_ic, setup_gaussian, setup_shear_wave, update_state!, plot_slice
 # particle state

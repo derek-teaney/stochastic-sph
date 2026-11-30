@@ -17,10 +17,10 @@
 # NoGravity() is flat space: every function returns its flat value, with no arithmetic,
 # so that the code without a field is the code before.
 #
-# Stages A1, A2 and B: a static lapse and a static shift, in the ideal step (the force, the
-# velocity) and in the viscous step (each particle's term of K carries N_a; the covariant
+# Stages A1 to C: a lapse and a shift, static or oscillating, in the ideal step (the force,
+# the velocity) and in the viscous step (each particle's term of K carries N_a; the covariant
 # bond difference and the energy increments of the shift, viscous.jl).  The volume factor
-# (stage D) and fields that depend on time (stage C) stop with a message (check_gravity).
+# (stage D) stops with a message (check_gravity).
 
 using StaticArrays
 using LinearAlgebra
@@ -86,6 +86,12 @@ function mode_rate(f::FieldMode, x::SVector{2,Float64}, t::Float64)
     return -f.amp * cos(θ) * f.omega * sin(f.omega * t)
 end
 
+# ∂_t of the gradient
+function mode_gradient_rate(f::FieldMode, x::SVector{2,Float64}, t::Float64)
+    θ = dot(f.k, x) + f.phase
+    return f.amp * sin(θ) * f.omega * sin(f.omega * t) * f.k
+end
+
 # Everything the steps use at one point (gravity.tex, "The pieces of the design").
 struct GravityFields
     N::Float64                       # the lapse 1 + Φ
@@ -143,8 +149,9 @@ function shift_gradient(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
     return SMatrix{2,2,Float64,4}(ddχ[1, 2], ddχ[2, 2], -ddχ[1, 1], -ddχ[2, 1])
 end
 
-# The extrinsic curvature of the slices (gravity.tex, Eq. Kshift; static fields, Ψ = 0):
-#   K_ij = (∂_i N_j + ∂_j N_i) / 2N .
+# The extrinsic curvature of the slices (gravity.tex, Eq. Kshift), with Ψ = 0:
+#   K_ij = (∂_i N_j + ∂_j N_i − ∂_t g_ij) / 2N = (∂_i N_j + ∂_j N_i) / 2N ,
+# at the time t of the fields (the shift may oscillate, stage C).
 function extrinsic_curvature(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
     dN = shift_gradient(g, x, t)
     return (dN + dN') / (2 * lapse(g, x, t))
@@ -165,9 +172,23 @@ function killing_energy(g::NewtonianGravity, pa, t::Float64)
     return lapse(g, pa.x, t) * pa.H - dot(shift(g, pa.x, t), pa.m)
 end
 
-# H = Σ_a N_a E_a, the conserved energy of a static background
+# H = Σ_a (N_a E_a − N^i_a m_a,i), conserved in a static background
 function total_energy(g::AbstractGravity, ps, t::Float64)
     return sum(killing_energy(g, pa, t) for pa in ps)
+end
+
+# The rate ∂H/∂t at fixed positions, momenta and labels: the work of fields that depend on
+# time (stage C), Σ_a [∂_t N E_a − ∂_t N^i m_a,i].  dH/dt = ∂H/∂t along the ideal step.
+energy_rate(::NoGravity, ps, t::Float64) = 0.0
+function energy_rate(g::NewtonianGravity, ps, t::Float64)
+    rate = 0.0
+    for pa in ps
+        dtN = mode_rate(g.phi, pa.x, t)
+        dtχ = mode_gradient_rate(g.chi, pa.x, t)
+        dtshift = SVector(dtχ[2], -dtχ[1])
+        rate += dtN * pa.H - dot(dtshift, pa.m)
+    end
+    return rate
 end
 
 # The gravitational part of the force on particle a (gravity.tex, Eq. pdot):
@@ -189,29 +210,57 @@ end
 has_shift(::NoGravity) = false
 has_shift(g::NewtonianGravity) = is_on(g.chi)
 
-# The covariant bond difference of b seen from a (gravity.tex, Eq. covdiffB), with
-# ³Γ = 0 (Ψ = 0):
-#   D_ab β = β⃗_b − β⃗_a − β^τ_b K_ab r_ab ,
-# K_ab the extrinsic curvature at the midpoint.  Δβ = β⃗_b − β⃗_a and βτb = β^τ_b.
+# The covariant bond difference of b seen from a (gravity.tex, Eqs. covdiff and covdiffB),
+# with ³Γ = 0 (Ψ = 0):
+#   D_ab β = β⃗_b − β⃗_a − (w_a β^τ_a + w_b β^τ_b) K_ab r_ab ,
+# with K_ab the extrinsic curvature at the midpoint of the bond, and the temperature of the
+# vector transported, β^τ_b: (w_a, w_b) = (0, 1).  (The owner's choice of 2026-11-30, after
+# the comparison with the star centre and with the average of the two temperatures,
+# gravity.tex, Stage B.)  Δβ = β⃗_b − β⃗_a.
 #
-# Returns (D_ab β, K_ab r_ab); K_ab r_ab is the direction along which the traction of the
-# bond delivers energy to b (Eq. incrB).
-function covariant_difference(g::NewtonianGravity, Δβ, βτb, xa, r, t::Float64)
+# Returns (D_ab β, K_ab r_ab, w_a, w_b): the traction p_ab of the bond delivers the energies
+# w_a p_ab·K_ab r_ab to a and w_b p_ab·K_ab r_ab to b (∂K/∂β^τ, Eq. incrB).
+const BETA_TAU_WEIGHTS = (0.0, 1.0)
+
+# An experiment, off (gravity.tex, Stage C): the discrete K r of a shift,
+#   (K r)_ab = (N_b − N_a − Ω_a r_ab) / (w_a N_a + w_b N_b),
+# Ω_a the antisymmetric part of ∇N^i at x_a.  It equals K_ab r_ab up to the change of the
+# rotation across the bond, and it makes the step keep H exactly (each traction changes it
+# by −p_ab·Ω_a r_ab, which the symmetric stress sums to zero) and the equilibrium at
+# coordinate rest exactly free of dissipation.  Not with Ψ.
+const DISCRETE_SHIFT_KR = Ref(false)
+
+function discrete_shift_Kr(g::NewtonianGravity, xa, r, t::Float64)
+    xb = xa + r
+    J = shift_gradient(g, xa, t)'                    # J r = (r·∇) N
+    Ω = (J - J') / 2
+    ΔN = shift(g, xb, t) - shift(g, xa, t)
+    wa, wb = BETA_TAU_WEIGHTS
+    Nw = wa * lapse(g, xa, t) + wb * lapse(g, xb, t)
+    return (ΔN - Ω * r) / Nw
+end
+
+function covariant_difference(g::NewtonianGravity, Δβ, βτa, βτb, xa, r, t::Float64)
+    if DISCRETE_SHIFT_KR[] && !is_on(g.psi)
+        Kr = discrete_shift_Kr(g, xa, r, t)
+        wa, wb = BETA_TAU_WEIGHTS
+        return Δβ - (wa * βτa + wb * βτb) * Kr, Kr, wa, wb
+    end
+
     Kr = extrinsic_curvature(g, xa + r / 2, t) * r
-    return Δβ - βτb * Kr, Kr
+    wa, wb = BETA_TAU_WEIGHTS
+    βτ = wa * βτa + wb * βτb
+    return Δβ - βτ * Kr, Kr, wa, wb
 end
 # The proper length of the bond r (gravity.tex, Eq. proper): |r| until stage D.
 bond_length(::AbstractGravity, r_mag::Float64) = r_mag
 
 # ── Checks ──────────────────────────────────────────────────────────────────
-# What is implemented: stages A1, A2 and B, a static lapse and a static shift in both steps.
+# What is implemented: stages A1 to C, a lapse and a shift, static or oscillating, in both
+# steps.
 check_gravity(::NoGravity) = nothing
 function check_gravity(g::NewtonianGravity)
     is_on(g.psi) && error("gravity: the volume factor Ψ is stage D, not implemented")
-    is_static(g.phi) ||
-        error("gravity: a lapse that depends on time is stage C, not implemented")
-    is_static(g.chi) ||
-        error("gravity: a shift that depends on time is stage C, not implemented")
     abs(g.phi.amp) < 1 ||
         error("gravity: |Φ0| = $(abs(g.phi.amp)) ≥ 1, the lapse would vanish")
     return nothing

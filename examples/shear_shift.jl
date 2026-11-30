@@ -13,6 +13,13 @@
 #                equilibrium β^μ = (∂_t)^μ/T0): it should stay, up to a dissipation that
 #                falls as (kh)² (gravity.tex, Stage B).
 #
+# With --omega > 0 the shift oscillates, N^x = A sin ky cos ωt (stage C), and the fluid
+# starts at fiducial rest.  After the transient, which decays at Γ_η, the response is
+# (gravity.tex, Eq. driven)
+#   v_x = A Re[Γ_η e^{−iωt}/(Γ_η − iω)] sin ky ,
+# fitted as M_x = a cos ωt + b sin ωt over the last --fitperiods periods: (a + ib)/(w A)
+# against Γ_η/(Γ_η − iω), in modulus and phase.
+#
 # The measurement: the Fourier mode of the momentum density along sin ky,
 #   M_x(t) = −(2/A) Im Σ_a m_a,x e^{−iky_a}   (A the area of the box),
 # recorded every step; for the rest start a fit M_x = B (1 − e^{−Γt}), with B against w A
@@ -55,6 +62,14 @@ function parse_arguments(argv)
         help = "h over the lattice spacing"
         arg_type = Float64
         default = 3.0
+        "--omega"
+        help = "the frequency of the shift over Γ_η (0: static)"
+        arg_type = Float64
+        default = 0.0
+        "--fitperiods"
+        help = "with --omega: the fit window, in periods of the shift"
+        arg_type = Float64
+        default = 2.0
         "--efolds"
         help = "the length of the run, in units of 1/Γ_η"
         arg_type = Float64
@@ -129,8 +144,12 @@ function setup(a)
     p0 = redirect_stdout(() -> SimParams(a[:L], a[:L], h, a[:ha]; phys_dim=d), devnull)
     k = 2π * a[:ny] / p0.L[2]
 
-    # N^x = ∂_y χ = A sin ky for χ = (A/k) cos(ky + π)
-    g = static_shift(a[:amp] / k, SVector(0.0, k); phase=π)
+    Γη = etas * k^2 / a[:T0]
+    ω = a[:omega] * Γη
+
+    # N^x = ∂_y χ = A sin ky cos ωt for χ = (A/k) cos(ky + π) cos ωt
+    chi = FieldMode(a[:amp] / k, SVector(0.0, k); phase=π, omega=ω)
+    g = NewtonianGravity(; chi)
 
     # the start: fiducial rest, or rest in the coordinates (v = N^i at T_rel = T0)
     if a[:start] == "rest"
@@ -144,8 +163,7 @@ function setup(a)
     end
     params, ps, cl, eos = setup_ic(h, a[:ha], eos, S, M; L=a[:L], phys_dim=d, gravity=g)
 
-    Γη = etas * k^2 / a[:T0]
-    return (; params, ps, cl, eos, g, k, cs2=cs2v, s0, w, d, etas, zetas, Γη)
+    return (; params, ps, cl, eos, g, k, cs2=cs2v, s0, w, d, etas, zetas, Γη, ω)
 end
 
 # the amplitude of sin ky in M_x
@@ -192,7 +210,9 @@ outdir = abspath(setting("SR_OUTDIR", pwd()))
 mkpath(outdir)
 base = joinpath(outdir, "shear_shift_" * tag)
 
-t_end = a[:efolds] / f.Γη
+driven = f.ω > 0
+t_fit = driven ? a[:fitperiods] * 2π / f.ω : 0.0
+t_end = a[:efolds] / f.Γη + t_fit
 dt = compute_dt(ps, params, eos; mode=:viscous, CFL=a[:cfl])
 n = ceil(Int, t_end / dt)
 dt = t_end / n
@@ -205,6 +225,8 @@ Mx = zeros(n + 1)
 Mx[1] = mode(f)
 H0 = total_energy(g, ps, 0.0)
 S0 = sum(q.s for q in ps)
+rate0 = energy_rate(g, ps, 0.0)
+work = 0.0
 
 dotm = zeros(SVector{2,Float64}, params.N)
 wall0 = time()
@@ -212,26 +234,48 @@ for i in 1:n
     generic_step!(ps, params, cl, dt, (i - 1) * dt, eos, dotm)
     t[i+1] = i * dt
     Mx[i+1] = mode(f)
+    rate1 = energy_rate(g, ps, t[i+1])
+    global work += dt * (rate0 + rate1) / 2
+    global rate0 = rate1
 end
 wall = time() - wall0
-dH = (total_energy(g, ps, t_end) - H0) / H0
+ΔH = total_energy(g, ps, t_end) - H0
+dH = ΔH / H0
+balance = driven ? (ΔH - work) / max(abs(work), abs(ΔH)) : NaN
 dS = (sum(q.s for q in ps) - S0) / S0
 
 # ── The comparison ───────────────────────────────────────────────────────────
 # w A is the amplitude of M_x at rest in the coordinates
 scale = f.w * a[:amp]
-if a[:start] == "rest"
+response = f.Γη / (f.Γη - im * f.ω)               # the driven steady state, over w A
+if driven
+    hydro = scale .* real.(response .* cis.(-f.ω .* t))
+elseif a[:start] == "rest"
     hydro = scale .* (1 .- exp.(-f.Γη .* t))
 else
     hydro = fill(Mx[1], n + 1)
 end
-err = maximum(abs.(Mx .- hydro)) / scale
+window = t .>= t_end - t_fit
+err = maximum(abs.(Mx .- hydro)[driven ? window : trues(n + 1)]) / scale
 
 Gamma = NaN
 Gamma_ratio = NaN
 amp_ratio = NaN
 drift = NaN
-if a[:start] == "rest"
+resp_ratio = NaN
+dphase = NaN
+if driven
+    X = hcat(cos.(f.ω .* t[window]), sin.(f.ω .* t[window]))
+    c = X \ Mx[window]
+    measured = complex(c[1], c[2]) / scale
+    resp_ratio = abs(measured) / abs(response)
+    dphase = angle(measured / response)
+    @printf("driven, ω/Γ_η = %g: |response| / hydrodynamics = %.5f\n", a[:omega],
+            resp_ratio)
+    @printf("  phase − hydrodynamics = %+.4f rad (hydrodynamics: %.4f, %+.4f)\n", dphase,
+            abs(response), angle(response))
+    @printf("energy balance: ΔH = %.4e, ∫∂H/∂t = %.4e, miss %.2e\n", ΔH, work, balance)
+elseif a[:start] == "rest"
     fit = fit_rise(t, Mx, f.Γη)
     Gamma = fit.Gamma
     Gamma_ratio = fit.Gamma / f.Γη
@@ -245,7 +289,7 @@ else
             drift)
 end
 @printf("largest deviation from hydrodynamics / (w A): %.3e\n", err)
-@printf("Killing energy: ΔH/H = %+.2e; ΔS/S = %+.2e\n", dH, dS)
+@printf("H: ΔH/H = %+.2e; ΔS/S = %+.2e\n", dH, dS)
 @printf("%d steps, %.1f s\n", n, wall)
 
 write_record(base;
@@ -256,7 +300,8 @@ write_record(base;
                      w=f.w, cs2=f.cs2, etas=f.etas, Gamma_eta=f.Γη, t_end=t_end, dt=dt,
                      steps=n),
              outcome=(Gamma=Gamma, Gamma_ratio=Gamma_ratio, amp_ratio=amp_ratio,
-                      drift=drift, err=err, Mx0=Mx[1] / scale, dH=dH, dS=dS,
+                      drift=drift, resp_ratio=resp_ratio, dphase=dphase, err=err,
+                      Mx0=Mx[1] / scale, dH=dH, work=work, balance=balance, dS=dS,
                       wall_s=wall))
 println("wrote $base.toml")
 

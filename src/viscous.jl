@@ -4,7 +4,7 @@
 #
 # Other dissipations: tag pre-prune.
 #
-#   r_ab = x_b − x_a,  Δb_ab = b_b − b_a,  b_a = ẋ_a/T_a
+#   r_ab = x_b − x_a,  Δb_ab = b_b − b_a,  b_a = v_a/T_a, v_a the fiducial velocity (ẋ_a in flat space)
 #   ψ_ab  the bond weight of the SPH kernel at the lab distance, −W′(r_ab)/r_ab
 #   w_ab  = V_b ψ_ab / n_a
 #   G_a   = (∇b)_a, the least-squares fit with the weights ψ_ab
@@ -101,9 +101,10 @@ end
 # (N_a = 1 exactly in flat space).  t is the time of the fields.
 #
 # With a shift (stage B) the fit, the residual and K use the covariant bond difference
-# D_ab β = Δβ_ab − β^τ_b K_ab r_ab in place of Δβ_ab (gravity.tex, Eq. covdiffB), and the
-# total traction of each bond, residual minus mean field, delivers ∂K_a/∂β^τ_b =
-# (pab − q)·K_ab r_ab to b (Eq. incrB), into dKdτ.  In flat space D_ab β = Δβ_ab exactly.
+# D_ab β = Δβ_ab − β^τ K_ab r_ab in place of Δβ_ab (gravity.tex, Eq. covdiffB; gravity.jl,
+# covariant_difference), and the total traction of each bond, residual minus mean field,
+# delivers ∂K_a/∂β^τ = (pab − q)·K_ab r_ab, with the weights of the β^τ of its two ends
+# (Eq. incrB), into dKdτ.  In flat space D_ab β = Δβ_ab exactly.
 function _bond_dissipation!(dotm, particles::Vector{Particle},
                             params::SimParams, cl::CellList2D,
                             eos::AbstractEOS, t::Float64, bv::AbstractVector, bτ, Kvec,
@@ -126,6 +127,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
     shifted = has_shift(background)
     Ds = SVector{2,Float64}[]
     Krs = SVector{2,Float64}[]
+    Ws = Tuple{Float64,Float64}[]                 # the weights of β^τ_a and β^τ_b
 
     nb = Tuple{Int,SVector{2,Float64},Float64}[]          # star: (b, r_ab, |r_ab|), |r_ab| < 2h
     for a in 1:N
@@ -159,11 +161,16 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         # the bond differences: Δb_ab, or with a shift the covariant D_ab β
         resize!(Ds, length(nb))
         resize!(Krs, length(nb))
+        resize!(Ws, length(nb))
         for (k, (b, r, rr)) in enumerate(nb)
             Δb = bv[b] - bv[a]
             if shifted
+                βτa = bτ === nothing ? 1 / pa.T : bτ[a]
                 βτb = bτ === nothing ? 1 / particles[b].T : bτ[b]
-                Ds[k], Krs[k] = covariant_difference(background, Δb, βτb, pa.x, r, t)
+                D, Kr, wa, wb = covariant_difference(background, Δb, βτa, βτb, pa.x, r, t)
+                Ds[k] = D
+                Krs[k] = Kr
+                Ws[k] = (wa, wb)
             else
                 Ds[k] = Δb
             end
@@ -223,7 +230,9 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             g[b] -= pab
             g[a] += pab
             if shifted && dKdτ !== nothing
-                dKdτ[b] += dot(pab, Krs[k])
+                energy = dot(pab, Krs[k])
+                dKdτ[a] += Ws[k][1] * energy
+                dKdτ[b] += Ws[k][2] * energy
             end
         end
 
@@ -239,7 +248,9 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             g[b] += q
             qsum += q
             if shifted && dKdτ !== nothing
-                dKdτ[b] -= dot(q, Krs[k])
+                energy = dot(q, Krs[k])
+                dKdτ[a] -= Ws[k][1] * energy
+                dKdτ[b] -= Ws[k][2] * energy
             end
         end
         g[a] -= qsum
