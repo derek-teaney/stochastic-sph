@@ -8,13 +8,22 @@
 # It is also the physics tests' wave: test/physics/*.jl run it (SR_PLOT=0) at several kh
 # and check the ratios in its record against tolerances.
 #
-# Run:  julia --project examples/sound.jl L h/a nx ny periods [tag]
-#   (-h, or too few arguments, prints this header)
+# Run:  julia --project examples/sound.jl L h/a nx ny periods [tag] [--v v] [--branch ±1]
+#   (-h for the options)
 #   L        the box (Lx = L, Ly ≈ L, snapped to the lattice)
 #   h/a      the kernel scale over the lattice spacing (h from SR_H, or SR_KH)
 #   nx ny    the wave vector k = 2π (nx/Lx, ny/Ly), two integers
 #   periods  the length of the run: periods of the sound wave, e-foldings of the shear wave
+#            (and of a sound wave that damps faster than it turns, |ω0| < Γ)
 #   tag      the name of the outputs (default <wave>_<nx><ny>_d<d>)
+#   --v      the velocity of the fluid along x (default 0: the fluid at rest, the path and
+#            the record of before)
+#   --branch the sound wave of the moving fluid, +1 or −1: the root of Eq. mv:quadratic
+#            (+1 runs with the flow for k_x > 0; default +1)
+#
+# The moving fluid (docs/gravity.tex, "The moving fluid"): the background moves at v along
+# x, the wave starts as the eigenmode built in the rest frame of the fluid and boosted, and
+# the prediction is Eq. mv:damp (to first order in the viscosity; Tab. tab:moving).
 #
 # Outputs, in SR_OUTDIR (default: the current directory):
 #   <tag>.toml                the run record: inputs, ω_R and Γ measured and from
@@ -44,16 +53,50 @@ get(ENV, "SPH_MODE", "deterministic") == "deterministic" ||
     error("sound.jl is deterministic: unset SPH_MODE (it is $(ENV["SPH_MODE"]))")
 ENV["SPH_MODE"] = "deterministic"
 
-const NARGS = 5                          # the required arguments
+using ArgParse
 
-# -h, --help, or too few arguments: this header, then stop (before the library loads)
-if any(a -> a in ("-h", "--help"), ARGS) || length(ARGS) < NARGS
-    for line in eachline(@__FILE__)
-        startswith(line, "#") || break
-        println(replace(line, r"^# ?" => ""))
+function parse_arguments(argv)
+    about = "A plane wave in deterministic hydrodynamics against linearized hydrodynamics, " *
+            "in a fluid at rest or moving along x (the header of examples/sound.jl)."
+    s = ArgParseSettings(; description=about)
+    @add_arg_table! s begin
+        "L"
+        help = "the box (Lx = L, Ly ≈ L, snapped to the lattice)"
+        arg_type = Float64
+        required = true
+        "ha"
+        help = "h/a, the kernel scale over the lattice spacing"
+        arg_type = Float64
+        required = true
+        "nx"
+        help = "the wave vector k = 2π (nx/Lx, ny/Ly)"
+        arg_type = Int
+        required = true
+        "ny"
+        arg_type = Int
+        required = true
+        "periods"
+        help = "periods of the sound wave, e-foldings of the shear wave"
+        arg_type = Float64
+        required = true
+        "tag"
+        help = "the name of the outputs (default <wave>_<nx><ny>_d<d>)"
+        default = ""
+        "--v"
+        help = "the velocity of the fluid along x"
+        arg_type = Float64
+        default = 0.0
+        "--branch"
+        help = "the sound wave of the moving fluid, +1 or -1"
+        arg_type = Int
+        default = 1
+        range_tester = b -> b in (-1, 1)
     end
-    exit(any(a -> a in ("-h", "--help"), ARGS) ? 0 : 1)
+    return parse_args(argv, s; as_symbols=true)
 end
+
+const PARSED = parse_arguments(ARGS)
+abs(PARSED[:v]) < 1 || error("sound.jl: |v| = $(abs(PARSED[:v])) ≥ 1")
 
 using Printf, LinearAlgebra, StaticArrays
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
@@ -95,6 +138,70 @@ function wave_hydro(kind::Symbol, k, cs2, etas, zetas, d, T0)
     end
 end
 
+# The waves of the fluid moving at v along x (gravity.tex, "The moving fluid"), to first
+# order in the viscosity.  The phase φ = k·x − ωt is the same in the rest frame, where
+#   ω' = γ(ω − v k_x),  k'_x = γ(k_x − v ω),  k'_y = k_y            (Eq. mv:boost)
+# and the waves are those at rest (Eq. mv:rest).  The ideal frequency ω0: the shear wave is
+# advected, ω0 = v k_x; the sound waves are the roots of Eq. mv:quadratic, branch ±1.  The
+# damping, Eq. mv:damp:  Γ = Γ' / (γ (1 + v ∂Ω/∂k'_x)), with Γ' the rest-frame damping at
+# the ideal k' and Ω the ideal rest-frame frequency.  Returns ω0, Γ, Γ_s, the ideal k', and
+# the complex ω' and k' at ω = ω0 − iΓ (for the eigenmode).
+function wave_hydro_moving(kind::Symbol, kv, v, branch, cs2, etas, zetas, d, T0)
+    γ = 1 / sqrt(1 - v^2)
+    kx, ky = kv
+    if kind === :shear
+        ω0 = v * kx
+        kpx = γ * (kx - v * ω0)
+        Γ = etas / T0 * (kpx^2 + ky^2) / γ                  # ∂Ω/∂k'_x = 0
+        Γs = NaN
+    elseif kind === :sound
+        a = 1 - cs2 * v^2
+        b = -2 * v * kx * (1 - cs2)
+        c = (v^2 - cs2) * kx^2 - cs2 * (1 - v^2) * ky^2
+        ω0 = (-b + branch * sqrt(b^2 - 4 * a * c)) / (2 * a)
+        Ω = γ * (ω0 - v * kx)
+        kpx = γ * (kx - v * ω0)
+        Γs = (2 * (d - 1) / d * etas + zetas) / T0
+        Γp = Γs * Ω^2 / (2 * cs2)
+        Γ = Γp / (γ * (1 + v * cs2 * kpx / Ω))
+    else
+        error("wave_hydro_moving: kind = :$kind; the waves are :sound and :shear")
+    end
+    ω = ω0 - im * Γ
+    return (omega=ω0, Gamma=Γ, Gamma_s=Γs, kprime=SVector(kpx, ky), gamma=γ,
+            omega_c=γ * (ω - v * kx), kprime_c=SVector(γ * (kx - v * ω), complex(ky)))
+end
+
+# The eigenmode of the moving fluid (gravity.tex, "The eigenmode"), in the rest frame of
+# the background: δs/s0 = ε e^{iφ} and δv' = ε ω' k'/(k'·k') e^{iφ} (sound), or δs = 0 and
+# δv' = ε (−k'_y, k'_x)/√(k'·k') e^{iφ} (shear), with the complex ω' and k'.  Returns the
+# complex amplitudes (δs/s0, δv') of e^{iφ}.
+function moving_amplitudes(kind, hyd, eps)
+    kp = hyd.kprime_c
+    kk = kp[1]^2 + kp[2]^2                                  # k'·k', not |k'|²
+    if kind === :sound
+        return (eps + 0im, eps * hyd.omega_c * kp / kk)
+    else
+        return (0.0 + 0im, eps * SVector(-kp[2], kp[1]) / sqrt(kk))
+    end
+end
+
+# The relativistic sum of the velocity v along x and the velocity u' seen in the frame
+# that moves at v.
+function add_velocity(v, up)
+    den = 1 + v * up[1]
+    return SVector((up[1] + v) / den, up[2] * sqrt(1 - v^2) / den)
+end
+
+# The lab momentum density of the eigenmode to first order, the complex amplitude of e^{iφ}:
+# M = w γ_u² u, w = T s with T ∝ s^{c_s²}, so δw/w0 = (1 + c_s²) δs/s0, and
+# δu = (δv'_x/γ², δv'_y/γ).
+function moving_dM(amp, v, w0, cs2)
+    γ = 1 / sqrt(1 - v^2)
+    δs, δv = amp
+    return w0 * SVector((1 + cs2) * δs * γ^2 * v + γ^2 * (1 + v^2) * δv[1], γ * δv[2])
+end
+
 # The background entropy density at T_rel = T0 for the constant-c_s² EOS:
 # T ∝ s^{c_s²}, so s0 = s1 (T0/T1)^{1/c_s²} with T1 the temperature at s1 = 1.
 function wave_background(eos, T0)
@@ -110,8 +217,13 @@ end
 # h is given, or kh (then h = kh/k at the box's k; the kh reached is in the result).
 # cs2 = 0 is the conformal fluid of dimension d, c_s² = 1/d.  eps is the amplitude:
 # δs/s for the sound wave, the speed for the shear wave.
+#
+# v ≠ 0: the background moves at v along x (lab densities S = γ s0, M = w0 γ² v) and the
+# wave is the eigenmode of that fluid on the given branch; the state is the rest-frame
+# eigenmode boosted exactly (the velocities summed, S = γ_u s, M = T s γ_u² u).
 function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny=1,
-                    cs2=0.0, etas=0.0, zetas=0.0, d=2, eps=1e-3, T0=1.0)
+                    cs2=0.0, etas=0.0, zetas=0.0, d=2, eps=1e-3, T0=1.0, v=0.0,
+                    branch=1)
     cs2v = cs2 > 0 ? cs2 : 1 / d
     # s = T^d (σ = 1); a fluid off conformal has its scale at the background, Λ = T0.  The
     # linear waves depend on T0, η/s, ζ/s and c_s² only.
@@ -133,12 +245,34 @@ function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny
     k = norm(kv)
     k̂ = kv / k
     k̂⊥ = SVector(-k̂[2], k̂[1])
-    hyd = wave_hydro(kind, k, cs2v, etas, zetas, d, T0)
+    moving = v != 0
+    hyd = moving ? wave_hydro_moving(kind, kv, v, branch, cs2v, etas, zetas, d, T0) :
+          wave_hydro(kind, k, cs2v, etas, zetas, d, T0)
 
     # the initial condition: the damped eigenmode (sound) or a transverse flow (shear)
     A = eps * w0
     phase(x, y) = dot(kv, SVector(x, y))
-    if kind === :sound
+    Mbg = SVector(0.0, 0.0)                 # the momentum density of the background
+    dM = SVector(0.0im, 0.0im)              # the lab δM of the eigenmode, of e^{iφ}
+    if moving
+        amp = moving_amplitudes(kind, hyd, eps)
+        γ = hyd.gamma
+        Mbg = SVector(w0 * γ^2 * v, 0.0)
+        dM = moving_dM(amp, v, w0, cs2v)
+        function state(x, y)
+            ph = cis(phase(x, y))
+            sr = s0 * (1 + real(amp[1] * ph))
+            u = add_velocity(v, real.(amp[2] .* ph))
+            γu = 1 / sqrt(1 - dot(u, u))
+            T = T0 * (sr / s0)^cs2v
+            return γu * sr, T * sr * γu^2 * u
+        end
+        S = (x, y) -> state(x, y)[1]
+        M = (x, y) -> state(x, y)[2]
+        # e along the lab momentum density of the eigenmode
+        er = real.(dM)
+        e = norm(er) > 1e-3 * norm(dM) ? er / norm(er) : imag.(dM) / norm(imag.(dM))
+    elseif kind === :sound
         S = (x, y) -> s0 * (1 + eps * cos(phase(x, y)))
         M = (x, y) -> A * ((hyd.omega / k) * cos(phase(x, y)) +
                            (hyd.Gamma / k) * sin(phase(x, y))) * k̂
@@ -151,7 +285,7 @@ function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny
 
     params, ps, cl, eos = setup_ic(h, ha, eos, S, M; L, phys_dim=d)
     return (; kind, params, ps, cl, eos, kv, k, e, hyd, T0, s0, w0, A, eps, cs2=cs2v,
-            etas, zetas, d, nx, ny)
+            etas, zetas, d, nx, ny, v, branch, moving, Mbg, dM)
 end
 
 # the Fourier mode of the momenta along e
@@ -165,10 +299,16 @@ wave_mode(ps, kv, e) = sum(dot(p.m, e) * cis(-dot(kv, p.x)) for p in ps)
 # each(step, t), if given, is called after every step (the table and the figures).
 function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
     (; params, ps, cl, eos, kv, e, hyd) = w
-    t_end = w.kind === :sound ? periods * 2π / hyd.omega : periods / hyd.Gamma
+    t_end = periods * wave_tunit(w)
     isfinite(t_end) || error("wave_evolve!: the shear wave needs η/s > 0")
 
     dt = compute_dt(ps, params, eos; mode=:viscous, CFL)
+    # the moving fluid: compute_dt takes the signal speed to be c_s; it is
+    # v_sig = (v + c_s)/(1 + v c_s)
+    if w.moving
+        cs = sqrt(w.cs2)
+        dt *= cs * (1 + abs(w.v) * cs) / (abs(w.v) + cs)
+    end
     n = ceil(Int, t_end / dt)
     dt = t_end / n
 
@@ -177,6 +317,7 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
     c[1] = wave_mode(ps, kv, e)
     H0 = sum(p.H for p in ps)
     S0 = sum(entropy_of(p) for p in ps)
+    P0 = sum(p.m for p in ps)
 
     dotm = zeros(SVector{2,Float64}, params.N)
     for i in 1:n
@@ -188,7 +329,20 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
 
     H1 = sum(p.H for p in ps)
     S1 = sum(entropy_of(p) for p in ps)
-    return (; t, c, dt, steps=n, t_end, dH=(H1 - H0) / abs(H0), dS=(S1 - S0) / S0)
+    # the change of the total momentum, over the momentum of the background (moving) or
+    # over Σ|m_a| (at rest)
+    P1 = sum(p.m for p in ps)
+    Pscale = w.moving ? norm(P0) : sum(norm(p.m) for p in ps)
+    return (; t, c, dt, steps=n, t_end, dH=(H1 - H0) / abs(H0), dS=(S1 - S0) / S0,
+            dP=norm(P1 - P0) / Pscale)
+end
+
+# The unit of time: the period 2π/|ω0| of a sound wave, or the e-folding time 1/Γ of the
+# shear wave and of a sound wave that damps faster than it turns
+function wave_tunit(w)
+    (; hyd) = w
+    turns = w.kind === :sound && (!w.moving || abs(hyd.omega) > hyd.Gamma)
+    return turns ? 2π / abs(hyd.omega) : 1 / hyd.Gamma
 end
 
 # ω_R and Γ from c(t): least-squares slopes of the unwrapped phase and of log|c|
@@ -205,17 +359,12 @@ function wave_fit(t, c)
 end
 
 # ── The inputs ───────────────────────────────────────────────────────────────
-function read_inputs(argv)
-    if length(argv) < 5
-        error("usage: julia --project examples/sound.jl L h/a nx ny periods [tag]")
-    end
-
+function read_inputs(argv, parsed)
     wave = setting("SR_WAVE")
     d = setting("SR_PHYS_DIM")
-    args = (L=parse(Float64, argv[1]), ha=parse(Float64, argv[2]),
-            nx=parse(Int, argv[3]), ny=parse(Int, argv[4]),
-            periods=parse(Float64, argv[5]), argv=collect(argv))
-    tag = length(argv) > 5 ? argv[6] : "$(wave)_$(args.nx)$(args.ny)_d$(d)"
+    args = (L=parsed[:L], ha=parsed[:ha], nx=parsed[:nx], ny=parsed[:ny],
+            periods=parsed[:periods], argv=collect(argv))
+    tag = isempty(parsed[:tag]) ? "$(wave)_$(args.nx)$(args.ny)_d$(d)" : parsed[:tag]
 
     cs2 = setting("SR_CS2", 0.0)
     cs = sqrt(cs2 > 0 ? cs2 : 1 / d)
@@ -228,7 +377,9 @@ function read_inputs(argv)
     return (; args, physics, output)
 end
 
-const CFG = read_inputs(ARGS)
+const CFG = read_inputs(ARGS, PARSED)
+const VEL = PARSED[:v]
+const BRANCH = PARSED[:branch]
 for g in (:args, :physics, :output)
     t = getfield(CFG, g)
     items = ["$k = $v" for (k, v) in pairs(t) if k !== :argv]
@@ -243,7 +394,8 @@ const A = CFG.args
 const P = CFG.physics
 w = wave_setup(P.wave; L=A.L, ha=A.ha, nx=A.nx, ny=A.ny, cs2=P.cs2, etas=P.etas,
                zetas=P.zetas, d=P.d, eps=P.eps,
-               h=(P.kh > 0 ? nothing : P.h), kh=(P.kh > 0 ? P.kh : nothing))
+               h=(P.kh > 0 ? nothing : P.h), kh=(P.kh > 0 ? P.kh : nothing), v=VEL,
+               branch=BRANCH)
 hyd = w.hyd
 mkpath(CFG.output.outdir)
 base = joinpath(CFG.output.outdir, CFG.output.tag)
@@ -251,7 +403,12 @@ base = joinpath(CFG.output.outdir, CFG.output.tag)
 @printf("k = 2π(%d/Lx, %d/Ly) = (%.4g, %.4g), |k| = %.4g, kh = %.3g\n", A.nx, A.ny,
         w.kv[1], w.kv[2], w.k, w.k * w.params.h)
 @printf("c_s² = %.4g  η/s = %.4g  ζ/s = %.4g  d = %d\n", w.cs2, w.etas, w.zetas, w.d)
-if P.wave === :sound
+if w.moving
+    @printf("moving fluid: v = %.4g (γ = %.4g), branch %+d; k' = (%.4g, %.4g)\n", w.v,
+            hyd.gamma, w.branch, hyd.kprime[1], hyd.kprime[2])
+    @printf("hydrodynamics (first order in the viscosity): ω0 = %.6g  Γ = %.6g\n",
+            hyd.omega, hyd.Gamma)
+elseif P.wave === :sound
     @printf("hydrodynamics: ω_R = %.6g  Γ = %.6g  (Γ/ω_R = %.3g)\n", hyd.omega, hyd.Gamma,
             hyd.Gamma / hyd.omega)
 else
@@ -262,7 +419,9 @@ end
 function analytic_Me(x, y, t)
     φ = dot(w.kv, SVector(x, y)) - hyd.omega * t
     decay = exp(-hyd.Gamma * t)
-    if P.wave === :sound
+    if w.moving
+        return dot(w.Mbg, w.e) + real(dot(w.dM, w.e) * cis(φ)) * decay
+    elseif P.wave === :sound
         return w.A * ((hyd.omega / w.k) * cos(φ) + (hyd.Gamma / w.k) * sin(φ)) * decay
     else
         return w.A * cos(φ) * decay
@@ -292,8 +451,8 @@ CFG.output.plot && particles_figure("start: " * title, base * "_ic.png")
 
 # ── The run ──────────────────────────────────────────────────────────────────
 # the unit of time: the period (sound) or the e-folding time (shear)
-tunit = P.wave === :sound ? 2π / hyd.omega : 1 / hyd.Gamma
-tname = P.wave === :sound ? "t/period" : "t·Γ"
+tunit = wave_tunit(w)
+tname = tunit == 1 / hyd.Gamma ? "t·Γ" : "t/period"
 
 # the table about every 10% of the run, a slice for the figures about every 12%
 nominal = ceil(Int, A.periods * tunit / compute_dt(w.ps, w.params, w.eos; mode=:viscous))
@@ -322,25 +481,33 @@ wall = time() - wall0
 fit = wave_fit(ev.t, ev.c)
 
 # ── The comparison ───────────────────────────────────────────────────────────
-ωr = hyd.omega > 0 ? fit.omega / hyd.omega : NaN
+ωr = hyd.omega != 0 ? fit.omega / hyd.omega : NaN
 Γr = hyd.Gamma > 0 ? fit.Gamma / hyd.Gamma : NaN
 println()
 @printf("measured:      ω_R = %.6g  Γ = %.6g\n", fit.omega, fit.Gamma)
 @printf("hydrodynamics: ω_R = %.6g  Γ = %.6g\n", hyd.omega, hyd.Gamma)
 @printf("ratio:         ω_R/ω_hyd = %.5f  Γ/Γ_hyd = %.5f\n", ωr, Γr)
 @printf("conservation:  ΔH/H = %+.2e  ΔS/S = %+.2e (the entropy produced)\n", ev.dH, ev.dS)
+w.moving && @printf("               |ΔP|/|P| = %.2e (the total momentum)\n", ev.dP)
 @printf("%d steps, dt = %.4g, %.1f s\n", ev.steps, ev.dt, wall)
 
 # ── The record ───────────────────────────────────────────────────────────────
+# the moving fluid adds v, the branch, k' and the direction e; at rest the record is that
+# of before
+moving_record = w.moving ?
+                (v=w.v, branch=w.branch, gamma=hyd.gamma, kprime=collect(hyd.kprime),
+                 e=collect(w.e)) : (;)
 write_record(base;
              run=(driver="sound.jl", tag=CFG.output.tag, args=A.argv),
              config=(args=A, physics=P, output=CFG.output),
              params=w.params, eos=w.eos,
-             driver=(k=collect(w.kv), kh=w.k * w.params.h, N=w.params.N, T0=w.T0, s0=w.s0, eps=w.eps,
-                     t_end=ev.t_end, dt=ev.dt, steps=ev.steps),
-             outcome=(omega=fit.omega, omega_hydro=hyd.omega, Gamma=fit.Gamma,
-                      Gamma_hydro=hyd.Gamma, omega_ratio=ωr, Gamma_ratio=Γr, dH=ev.dH,
-                      dS=ev.dS, wall_s=wall))
+             driver=merge((k=collect(w.kv), kh=w.k * w.params.h, N=w.params.N, T0=w.T0,
+                           s0=w.s0, eps=w.eps, t_end=ev.t_end, dt=ev.dt, steps=ev.steps),
+                          moving_record),
+             outcome=merge((omega=fit.omega, omega_hydro=hyd.omega, Gamma=fit.Gamma,
+                            Gamma_hydro=hyd.Gamma, omega_ratio=ωr, Gamma_ratio=Γr,
+                            dH=ev.dH, dS=ev.dS, wall_s=wall),
+                           w.moving ? (dP=ev.dP,) : (;)))
 println("wrote $base.toml")
 
 # ── The figures ──────────────────────────────────────────────────────────────
