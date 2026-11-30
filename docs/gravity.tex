@@ -693,7 +693,8 @@ piece of the theory, has its own tests, and is recorded in \Sect{sec:stages} whe
 \item \textbf{The deterministic pathway first.}  All stages A to D run with \texttt{SPH\_MODE=deterministic}, the tree-level Hamiltonian with
   the ideal step and the deterministic viscous step.  The stochastic step, hybrid Monte Carlo and the renormalized schemes are stage E and are
   not part of the present goal.
-\item \textbf{Branches.}  The integration branch is \texttt{gravity}, made from \texttt{units}.  Each stage is a feature branch
+\item \textbf{Branches.}  The integration branch is \texttt{gravity}, made from \texttt{units}.  \texttt{units} is about to be merged
+  into \texttt{main}.  Before stage A1, bring \texttt{gravity} up to \texttt{main} as it then stands.  Each stage is a feature branch
   (\texttt{gravity-A1}, \texttt{gravity-A2}, \ldots) that is merged into \texttt{gravity} when its tests pass.  Commit on the feature branch as the work
   proceeds, and push the branches of this plan when a stage is complete, so that the owner can follow.
 \item \textbf{Nothing changes when the fields are off.}  With a flat background the regression of \nolinkurl{test/run.sh} must be bit-identical
@@ -718,15 +719,46 @@ piece of the theory, has its own tests, and is recorded in \Sect{sec:stages} whe
 
 \subsection{The pieces of the design}
 
-Five pieces carry all the stages.  Each is independent of which fields are on.
+Six pieces carry all the stages.  Each is independent of which fields are on.
 \begin{itemize}
-\item \emph{The background.}  A new file \nolinkurl{src/background.jl} with one object that returns $N$, $N^i$, $\Psi$, their gradients and
-  their time derivatives at a point and a time.  One instance is the flat background, for which the present code must result.  The other is the
-  Newtonian gauge.  For each of $\Phi$, $\Psi$, $\chi$ it holds an amplitude, a wave vector $(n_x,n_y)$ of the box and a time profile, which is
-  constant, switched on at $t=0$, or $\cos\omega t$.  The background is a field of \texttt{SimParams}, typed so that the flat case costs
-  nothing.
-\item \emph{The geometry of a bond.}  One helper that, given two positions, returns the proper length $\ell_{ab}$, the tangent
-  $\hat{\bm r}_{ab}$ of \Eq{tangent} and the midpoint values of the fields.  The force loop, the volumes and the viscous step call nothing else
+\item \emph{Gravity in one file.}  A new file \nolinkurl{src/gravity.jl} owns everything gravitational.  It is the only file that knows the
+  gauge and the form of the fields.  The ideal step and the viscous step never see $\Phi$, $\Psi$ or $\chi$.  They ask this file for geometric
+  ingredients.  The parameters are in a struct.  Each field is one plane wave with one frequency, and a static field has $\omega=0$.  One mode
+  for each field is enough for every test of this plan (owner).  A field that is switched on at $t=0$ is a static field with the fluid started
+  at rest, which is the driver's choice of start and not a property of the field.
+\begin{verbatim}
+abstract type AbstractGravity end
+struct NoGravity <: AbstractGravity end     # flat space
+
+# one field: amp * cos(k.x + phase) * cos(omega * t)
+struct FieldMode
+    amp::Float64
+    k::SVector{2,Float64}
+    phase::Float64
+    omega::Float64
+end
+
+# N = 1 + Phi,  N^i = eps^{ij} d_j chi,  g_ij = (1 + 2 Psi) delta_ij
+struct NewtonianGravity <: AbstractGravity
+    phi::FieldMode
+    psi::FieldMode
+    chi::FieldMode
+    psimax::Float64    # the largest |Psi|, for the size of the cells
+end
+\end{verbatim}
+  The functions come in three layers.  The first evaluates the fields at a point and a time and returns, in one small struct, the values and the
+  derivatives that the steps use: $N$, $\partial_iN$, $N^i$, $\partial_iN^j$, $\Psi$, $\partial_i\Psi$ and $\partial_t\Psi$.  The second gives
+  the geometry at a point, built from the first: the extrinsic curvature, the factor of the inverse metric in $|p|$, and the rate
+  $\partial H/\partial t$ for the energy balance.  The third gives the geometry of a bond, described in the next item.  The gravity object is a
+  field of \texttt{SimParams} with its type as a parameter, and the default is \texttt{NoGravity()}, for which every function returns its flat
+  value, so that the present code results.  A driver builds a \texttt{NewtonianGravity} from its arguments and passes it to the setup.  No new
+  \texttt{SPH\_*} settings are needed, and the run record writes the struct.
+\item \emph{The time is an argument.}  The functions that evaluate the force, the velocity and the dissipative function take the time
+  explicitly, from stage A1 on (owner).  This includes the calls inside the implicit iterations of the generalized leapfrog.  There is no hidden
+  clock, and stage C changes no signature.
+\item \emph{The geometry of a bond.}  The third layer of \nolinkurl{gravity.jl}.  Given two positions and the time it returns the proper
+  length $\ell_{ab}$ and the tangent $\hat{\bm r}_{ab}$ of \Eq{tangent}, and it transports a traction from $a$ to $b$, returning
+  $\delta p_{b,i}$ and $\delta E_b$ of \Eq{transport}.  The force loop, the volumes and the viscous step call nothing else
   for the metric.  It is trivial until stage D.
 \item \emph{The ideal step.}  \Eq{xdot} and \Eq{pdot}, in \nolinkurl{src/ideal.jl} (\texttt{hamiltonian\_force!}) and
   \nolinkurl{src/hmc.jl} (\texttt{hmc\_velocity!}, which the generalized leapfrog reads).  The meaning of the stored fields is fixed:
@@ -734,8 +766,8 @@ Five pieces carry all the stages.  Each is independent of which fields are on.
   uses it.
 \item \emph{The dissipative step.}  \Eq{Kpart} and \Eq{transport}, in \nolinkurl{src/viscous.jl} (\texttt{\_bond\_dissipation!} and
   \texttt{viscous\_step\_energy!}).  The update of the label becomes that of \Eq{disseom}.
-\item \emph{The diagnostics and the driver.}  The Killing energy and its balance when the fields depend on time, the Fourier modes of $p_i$
-  and of the energy density, and the predictions of \Sect{sec:drives}.
+\item \emph{The diagnostics.}  The Killing energy and its balance when the fields depend on time, and the Fourier modes of $p_i$ and of
+  the energy density at the wave vector of a field.
 \end{itemize}
 
 \subsection{The stages}
@@ -761,7 +793,7 @@ E & all & stochastic & later: the heat bath, the votes with $\delta E$, the reno
 \end{center}
 \end{table}
 
-\paragraph{Stage A1: a static lapse in the ideal step.}  The background object and the settings.  In \texttt{hamiltonian\_force!} the pressure
+\paragraph{Stage A1: a static lapse in the ideal step.}  The file \nolinkurl{src/gravity.jl}, its struct in \texttt{SimParams}, and the time argument of the calls.  In \texttt{hamiltonian\_force!} the pressure
 factors $P_aV_a^2$ carry the lapse of their particle, and each particle feels $-E_a\,\partial_iN$.  In \texttt{hmc\_velocity!} the velocity is
 $N_av^i_a$.  The energy of the diagnostics is $\sum_aN_aE_a$.  \texttt{compute\_dt} uses the largest coordinate speed.  A helper for the
 hydrostatic start.  \textbf{Ask}: show the owner the tests of A1 before A2.
@@ -775,7 +807,7 @@ energies $\delta E_b$ of \Eq{transport}, and the label is updated by \Eq{disseom
 \Sect{sec:dissipative}, the combination with the comoving distance.  \textbf{Ask}: show the owner the derivation and the plan for the energy
 increments before coding stage B.
 
-\paragraph{Stage C: fields that depend on time.}  The background is evaluated at the time of each substep.  State in the code at which times
+\paragraph{Stage C: fields that depend on time.}  The fields are evaluated at the time of each substep, through the time argument that the calls carry since stage A1.  State in the code at which times
 the generalized leapfrog evaluates the fields, and check that the scheme stays time reversible.  The conservation test is replaced by the
 energy balance, $\dd H/\dd t=\partial H/\partial t$.
 
@@ -787,20 +819,38 @@ the extrinsic curvature.
 \subsection{The drivers}
 \label{sec:drivers}
 
-Two drivers carry the tests.  Both are run again at every stage, the first to show that nothing has changed and the second with one more field.
-\begin{itemize}
-\item \nolinkurl{examples/sound.jl}, the existing plane wave.  It is rerun unchanged at every stage with the fields off, through the physics
-  tests.  At stage A1 it is also run with a constant lapse.
-\item \nolinkurl{examples/gravity.jl}, a new driver with ArgParse.  It takes the field ($\Phi$, the shift, or $\Psi$), its amplitude, its wave
-  vector $(n_x,n_y)$, its time profile and frequency, the start (uniform and at rest, or the equilibrium of the field), the box, $h/a$, $kh$,
-  the viscosities, $c_s^2$ and the length of the run.  It records the Fourier modes of $p_i$ and of the energy density at the wave vector of
-  the field and the Killing energy at every step, fits them to the prediction of \Sect{sec:drives} for its case, and writes a run record and
-  figures as \nolinkurl{sound.jl} does.  The predictions are functions beside \texttt{wave\_hydro}.
-\end{itemize}
-The unit tests are in a new \nolinkurl{test/testgravity.jl}.  They check the force and the velocity against finite differences of $H$ on a
-jittered lattice, the conservation of $H$ and of the labels in static fields, the Jacobian of one ideal step, and that the flat background
-gives the present results.  The physics tests are new files in \nolinkurl{test/physics}, which run \nolinkurl{examples/gravity.jl} and compare
-its record with tolerances, as the wave tests do.
+The drivers are in \nolinkurl{examples/}.  Each driver does one experiment.  It has one prediction and one set of figures, and it takes only
+the arguments of its experiment, with ArgParse.  A driver writes a run record and its figures where it is run.  The figures are meant to be
+looked at, and the ones worth keeping are copied into \nolinkurl{docs/figs} and into \Sect{sec:stages} of this note as they are produced.  When
+a case is settled it is turned into a physics test, a file in \nolinkurl{test/physics} that runs the driver and compares its record with
+tolerances, as the wave tests run \nolinkurl{sound.jl} (owner).  \Tab{tab:drivers} lists the drivers.  The names are placeholders.
+\begin{table}[h]
+\caption{The drivers.  Each is run again at the later stages, to show that nothing has changed.}
+\label{tab:drivers}
+\begin{center}\small
+\begin{tabular}{llp{0.2\textwidth}p{0.33\textwidth}}
+\toprule
+driver & stages & experiment & prediction and figures \\
+\midrule
+\nolinkurl{sound.jl} (existing) & all & a free sound or shear wave, also with a constant lapse & $\omega_R$ and $\Gamma$, times $1+\Phi_0$ with the lapse \\
+\nolinkurl{hydrostatic.jl} & A1, A2 & a static potential, released from rest or started in the state of Tolman & \Eq{release}: the mode of $M_x$
+  against time, the final profile of $\delta\er$ against $-w\Phi/c_s^2$, the residual motion against $(kh)^2$ \\
+\nolinkurl{shear_shift.jl} & B, C & a transverse shift, static or oscillating & \Eq{shear}: the rise of $v_x$ to $A$; \Eq{driven}: amplitude
+  and phase against $\omega$ \\
+\nolinkurl{driven_sound.jl} & C, D2 & an oscillating potential, later an oscillating $\Psi$ & \Eq{driven}: the resonance at $c_sk$ and its width \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+What the drivers share is in one small file beside them, \nolinkurl{examples/gravity_response.jl}: the formulas of \Sect{sec:drives}, the
+recorder of the Fourier modes and of the Killing energy, and the fits of amplitude, phase and rate.  Each driver is then short.  It sets up the
+fluid and the field, runs, compares, and writes the record and the figures.
+
+The library itself has unit tests from the start, in a new \nolinkurl{test/testgravity.jl}: the force and the velocity against finite
+differences of $H$ on a jittered lattice, the conservation of $H$ and of the labels in static fields, and that \texttt{NoGravity} gives the
+present results.  The uniform static $\Psi$ against a rescaled box, at stage D1, is a comparison of two runs with one number as its result, so
+it is a test and not a driver.
 
 \subsection{The runs}
 
