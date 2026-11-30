@@ -927,6 +927,51 @@ without viscosity.  The SPH wave is slower by the dispersion of SPH sound (1\% a
 
 The gate (\nolinkurl{test/run.sh all -r gravity}): see \nolinkurl{nersc/LOG.md}.  Node-hours: see the running total there.
 
+\subsubsection{Stage A2: the proper time in the viscous step}
+\label{sec:A2}
+(2026-11-30, branch \texttt{gravity-A2}.)  Each particle's term of the dissipative function carries its lapse, \Eq{Kpart} with $K_{ij}=0$,
+\st
+K=\sum_aN_aK_a^{\rm flat} .
+\stp
+In \nolinkurl{src/viscous.jl} $K_a$, its residual tractions and its resolved stress are all proportional to $V_aT_a$, so the change is
+$T_a\to N_aT_a$, which is exact in flat space.  The step keeps the fiducial energy $E_a$ of each particle, and therefore $N_aE_a$, and changes the
+labels by $\Delta s_a=-\beta_a\cdot\Delta\bm m_a$ with the fiducial $\beta_a=\bm v_a/T_a$ (\Eq{disseom}).  The time of the fields is an argument
+of the viscous step as of the ideal one; \texttt{compute\_dt} multiplies the viscous rates by the largest lapse.
+
+The unit tests (\nolinkurl{test/testgravity.jl}, with $\eta/s=0.1$, $\zeta/s=0.05$ and $\Phi_0=0.05$ on a jittered lattice):
+$K_a=N_aK_a^{\rm flat}$ particle by particle to $10^{-15}$; the viscous force is $-\partial K/\partial\beta_a$ to $10^{-10}$ of its largest value;
+a constant lapse $N_0=1.05$ with $\Delta t/N_0$ reproduces the flat viscous run with $\Delta t$ to $2\times10^{-15}$.
+
+At first order in $\Phi_0$ the lapse in $K$ changes nothing in the tests of \Sect{sec:drives}: the damping of the release is that of flat
+space, and the state of Tolman has $\beta_a=0$.  The driver confirms both (\Tab{tab:A2}, \Fig{fig:A2release}), with $\hat\eta=0.032$
+($\eta/s=0.023$, $\Gamma/\omega_R=0.1$ at $kh=0.5$) and four periods.  The damping rate of the release equals that of the flat viscous sound
+wave of \nolinkurl{sound.jl} at the same $kh$ to $2\times10^{-3}$; both are above $\Gamma_sk^2/2$ by an error that falls as $(kh)^2$.  The
+entropy produced is second order in $\Phi_0$ ($\Delta S/S=5.0\times10^{-5}$ and $2.0\times10^{-4}$ at $\Phi_0=0.01$ and $0.02$).  The state of
+Tolman stays at rest with the viscosity on, with the residual of stage A1.  The term $N_a$ in $K$ is therefore tested by the unit tests, not
+by the driver; a test at second order is not planned.
+\begin{table}[h]
+\caption{Stage A2, the release and the state of Tolman with the viscosity ($\hat\eta=0.032$, $\Phi_0=0.01$, $h/a=3$, four periods).
+$\Gamma$ and $\omega$ are from a fit $M_x=B\,e^{-\Gamma t}\sin\omega t$; the last column is \nolinkurl{sound.jl} in flat space at the same
+$kh$ and $\eta/s$.}
+\label{tab:A2}
+\begin{center}\small
+\begin{tabular}{rcccc}
+\toprule
+$kh$ & $\omega/\omega_R$ & $\Gamma/\Gamma_{\rm hyd}$ & Tolman residual & flat sound, $\Gamma/\Gamma_{\rm hyd}$ \\
+\midrule
+0.99 & 0.9543 & 1.1215 & $7.5\times10^{-2}$ & 1.1238 \\
+0.50 & 0.9898 & 1.0370 & $2.0\times10^{-2}$ & 1.0369 \\
+0.25 & 0.9985 & 1.0099 & $5.1\times10^{-3}$ & 1.0097 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/gravity_A2_release.png}\end{center}
+\caption{Stage A2: the release at $kh=0.5$ with the viscosity, against \Eq{release} (dotted: $e^{-\Gamma t}$).}
+\label{fig:A2release}
+\end{figure}
+
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
