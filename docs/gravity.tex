@@ -1075,6 +1075,61 @@ $kh$ & $\omega/\omega_R$ & $\Gamma/\Gamma_{\rm hyd}$ & Tolman residual & flat so
 \label{fig:A2release}
 \end{figure}
 
+\subsubsection{Stage B: a static shift}
+\label{sec:B}
+(2026-11-30, branch \texttt{gravity-B}.)  The code follows \Sect{sec:Bderiv}.  In the ideal step the velocity is $N_a\bm v_a-\bm N_a$ and
+the force gains $m_{a,j}\nabla N^j$; the Hamiltonian is $H=\sum_a(N_aE_a-\bm N_a\cdot\bm m_a)$.  In the viscous step every bond uses
+$\mathcal D_{ab}\beta$ of \Eq{covdiffB} in place of $\Delta\beta_{ab}$, with $K_{ab}$ at the midpoint, and its total traction delivers the energy
+of \Eq{incrB} to $b$; the labels change by $\Delta E_a/T_a-\beta_a\cdot\Delta\bm m_a$.
+
+The unit tests (\nolinkurl{test/testgravity.jl}, a lapse with $\Phi_0=0.05$ and a diagonal shift with $|\bm N|\le0.05$, $\eta/s=0.1$,
+$\zeta/s=0.05$, on a jittered lattice):
+\begin{itemize}
+\item the force and the velocity of the ideal step against central differences of $H$, to $2\times10^{-7}$ and $6\times10^{-8}$ of their largest
+  values; the shift term of the force is $10^5$ times the difference;
+\item $\partial K/\partial\vec\beta$ and $\partial K/\partial\beta^\tau$ against central differences of $K$, to $2\times10^{-10}$ and $10^{-9}$ of
+  their largest values: the energies of \Eq{incrB} are the derivative of $K$;
+\item Euler's identity $\sum_a(\beta^\tau_a\partial K/\partial\beta^\tau_a+\vec\beta_a\cdot\partial K/\partial\vec\beta_a)=2K$ to $10^{-15}$, and
+  $\sum_a\Delta s_a=2K\Delta t$ in the step;
+\item one viscous step changes the Killing energy by $6.6\times10^{-6}$ and $1.6\times10^{-6}$ of $H$ at $\Delta t$ and $\Delta t/2$, a ratio
+  4.1: $O(\Delta t^2)$, with no visible term of $O(r^3)$;
+\item the dissipation of the equilibrium at coordinate rest, $\beta^\mu=(\partial_t)^\mu/T_0$, over that of the same flow in flat space:
+  $3.7\times10^{-2}$, $9.7\times10^{-3}$, $2.5\times10^{-3}$ at $kh=0.54$, $0.27$, $0.13$, that is $0.13\,(kh)^2$, as derived.
+\end{itemize}
+A lesson of the last test: a field whose wave vector is taken from the nominal box is not periodic on the box of the run, which the
+lattice snaps, and the seam adds a dissipation of its own.  The tests and the drivers take the wave vector from the snapped box.
+
+The driver \nolinkurl{examples/shear\_shift.jl} (ArgParse) runs both experiments of \Eq{shear} with $N^x=A\sin ky$, $A=0.01$,
+$\hat\eta=0.14$ ($\eta/s=0.1$), $h/a=3$, three e-folds of $\Gamma_\eta$ (\Tab{tab:B}, \Fig{fig:Brest}).  From fiducial rest the fluid is
+dragged to rest in the coordinates: the rate and the final amplitude approach $\Gamma_\eta$ and $wA$ as $(kh)^2$.  Started at rest in the
+coordinates the fluid stays, up to a drift that falls as $(kh)^2$, the dissipation of the equilibrium found above.  The response is
+linear ($A=0.02$ gives the same ratios to $3\times10^{-4}$), and the Killing energy is conserved to $3\times10^{-5}$.  The rate is close
+to, but not the same as, that of the flat shear wave of \nolinkurl{sound.jl} at the same $kh$: it is lower by 0.01 at each $kh$, while the
+error of the flat wave falls more slowly than $(kh)^2$.  The two runs are the same flow to first order only in the continuum; in SPH they
+differ in the motion of the lattice and in the residual of the shift, and we have not separated the two.
+\begin{table}[h]
+\caption{Stage B: the static shift ($A=0.01$, $\eta/s=0.1$, $h/a=3$, three e-folds).  $\Gamma$ and $B$ are from a fit
+$M_x=B(1-e^{-\Gamma t})$ of the start from fiducial rest; the drift is the change of the mode of the start at coordinate rest over the run,
+over $wA$; the last column is the flat shear wave of \nolinkurl{sound.jl} at the same $kh$ and $\eta/s$.}
+\label{tab:B}
+\begin{center}\small
+\begin{tabular}{rcccc}
+\toprule
+$kh$ & $\Gamma/\Gamma_\eta$ & $B/wA$ & drift at rest & flat shear wave, $\Gamma/\Gamma_{\rm hyd}$ \\
+\midrule
+0.99 & 1.128 & 0.899 & $-9.9\times10^{-2}$ & 1.139 \\
+0.50 & 1.035 & 0.970 & $-3.0\times10^{-2}$ & 1.045 \\
+0.25 & 1.008 & 0.994 & $-7.8\times10^{-3}$ & 1.017 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/gravity_B_rest.png}\end{center}
+\caption{Stage B: the fluid at fiducial rest dragged by the shift at $kh=0.5$, against \Eq{shear}.}
+\label{fig:Brest}
+\end{figure}
+
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
