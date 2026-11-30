@@ -71,7 +71,7 @@ function run_shear(ham::Symbol, η_by_s::Float64)
     dS = [0.0]
     every = max(1, nstep ÷ 200)
     for n in 1:nstep
-        generic_step!(ps, params, cl, dt, eos, dotm)
+        generic_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
         if n % every == 0 || n == nstep
             particle_volumes!(ps, params, cl)
             update_thermodynamics!(ps, eos)

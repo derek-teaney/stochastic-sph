@@ -86,19 +86,33 @@ function hmc_heatbath!(ps, params, cl, eos, tg::HMCTarget, rng; nmh::Int=10,
     return nacc / (length(ps) * nmh)
 end
 
-# −∂H/∂x (into F) and ∂H/∂m = v of the present (x, m), fixed s.
-function hmc_force!(F, ps, params, cl, eos)
+# −∂H/∂x (into F) and ∂H/∂m of the present (x, m), fixed s, with the fields at time t.
+function hmc_force!(F, ps, params, cl, eos, t::Float64)
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
-    hamiltonian_force!(F, ps, params, cl)
+    hamiltonian_force!(F, ps, params, cl, t)
     return F
 end
 
-function hmc_velocity!(v, ps, params, cl, eos)
+# ∂H/∂m_a, the coordinate velocity: v_a in flat space, N_a v_a with a lapse (gravity.tex,
+# Eq. xdot).  pa.v stays the fiducial velocity.
+function hmc_velocity!(v, ps, params, cl, eos, t::Float64)
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
+    coordinate_velocities!(v, ps, params.gravity, t)
+    return v
+end
+
+function coordinate_velocities!(v, ps, ::NoGravity, t::Float64)
     for (a, q) in enumerate(ps)
         v[a] = q.v
+    end
+    return v
+end
+
+function coordinate_velocities!(v, ps, g::NewtonianGravity, t::Float64)
+    for (a, q) in enumerate(ps)
+        v[a] = lapse(g, q.x, t) * q.v
     end
     return v
 end
@@ -129,8 +143,14 @@ end
 # strict = true (the ideal step, generalized_step!): the finiteness is checked at the tree
 # level too, and an implicit iteration that does not converge returns −2 instead of a
 # warning.
-function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, maxit=60,
-                               strict::Bool=false)
+#
+# The step goes from t to t + dt.  The fields are evaluated at t in the first half step
+# and in v(x, m½), and at t + dt in v(x′, m½) and in the last half step, so that the step
+# run backwards from t + dt is the same step.  (Static fields until stage C, which checks
+# this choice.)
+function generalized_leapfrog!(ps, params, cl, eos, dt, t, F, v0, v1; tol=1e-13,
+                               maxit=60, strict::Bool=false)
+    t1 = t + dt
     chk = HAS_DOMAIN || strict
     N = length(ps)
     m0 = [q.m for q in ps]
@@ -141,7 +161,7 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
 
     for it in 1:maxit                                     # m½ = m − δt/2 ∂H/∂x(x, m½)
         setm!(ps, mh)
-        hmc_force!(F, ps, params, cl, eos)
+        hmc_force!(F, ps, params, cl, eos, t)
         chk && !all(f -> isfinite(f[1]) && isfinite(f[2]), F) && return -1
         d = 0.0
         for a in 1:N
@@ -158,14 +178,14 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
     end
 
     setm!(ps, mh)
-    hmc_velocity!(v0, ps, params, cl, eos)
+    hmc_velocity!(v0, ps, params, cl, eos, t)
     chk && !all(v -> isfinite(v[1]) && isfinite(v[2]), v0) && return -1
 
     # x′ = x + δt/2 [v(x, m½) + v(x′, m½)]
     xn = [x0[a] + dt * v0[a] for a in 1:N]
     for it in 1:maxit
         setx!(ps, params, cl, xn)
-        hmc_velocity!(v1, ps, params, cl, eos)
+        hmc_velocity!(v1, ps, params, cl, eos, t1)
         chk && !all(v -> isfinite(v[1]) && isfinite(v[2]), v1) && return -1
         d = 0.0
         for a in 1:N
@@ -182,7 +202,7 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
     end
 
     setx!(ps, params, cl, xn)
-    hmc_force!(F, ps, params, cl, eos)
+    hmc_force!(F, ps, params, cl, eos, t1)
     chk && !all(f -> isfinite(f[1]) && isfinite(f[2]), F) && return -1
 
     # m′ = m½ − δt/2 ∂H/∂x(x′, m½)
@@ -192,6 +212,9 @@ end
 
 # 2. A trajectory of nsteps generalized leapfrog steps; no acceptance test.
 #
+# Hybrid Monte Carlo is in flat space (check_stochastic_dims), so the time of the fields is
+# t = 0, unused.
+#
 # Returns the iterations used, or −1.
 function hmc_trajectory!(ps, params, cl, eos, dt, nsteps; kw...)
     N = length(ps)
@@ -200,7 +223,7 @@ function hmc_trajectory!(ps, params, cl, eos, dt, nsteps; kw...)
     v1 = similar(F)
     its = 0
     for _ in 1:nsteps
-        i = generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; kw...)
+        i = generalized_leapfrog!(ps, params, cl, eos, dt, 0.0, F, v0, v1; kw...)
         i < 0 && return -1          # no Hamiltonian at the state reached: reject
         its += i
     end
@@ -310,13 +333,13 @@ function Base.showerror(io::IO, e::LeapfrogFailure)
                  e.dt, "); particles ", first(e.bad, 12), more)
 end
 
-# One try of step dt, and on failure two half steps.
+# One try of step dt from t, and on failure two half steps.
 #
 # Returns 0 on success, else the code of the last failure (−1, −2).
-function glf_retry!(ps, params, cl, eos, dt, F, v0, v1, depth)
+function glf_retry!(ps, params, cl, eos, dt, t, F, v0, v1, depth)
     x0 = [q.x for q in ps]
     m0 = [q.m for q in ps]
-    its = generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=GLF_TOL,
+    its = generalized_leapfrog!(ps, params, cl, eos, dt, t, F, v0, v1; tol=GLF_TOL,
                                 strict=true)
     its >= 0 && return 0
     depth >= GLF_MAXDEPTH && return its
@@ -324,17 +347,17 @@ function glf_retry!(ps, params, cl, eos, dt, F, v0, v1, depth)
     Threads.atomic_add!(GUARD_LEAPFROG, 1)
     setm!(ps, m0)
     setx!(ps, params, cl, x0)
-    r = glf_retry!(ps, params, cl, eos, dt / 2, F, v0, v1, depth + 1)
+    r = glf_retry!(ps, params, cl, eos, dt / 2, t, F, v0, v1, depth + 1)
     r == 0 || return r
-    return glf_retry!(ps, params, cl, eos, dt / 2, F, v0, v1, depth + 1)
+    return glf_retry!(ps, params, cl, eos, dt / 2, t + dt / 2, F, v0, v1, depth + 1)
 end
 
-function generalized_step!(ps, params, cl, dt, eos, dotm)
+function generalized_step!(ps, params, cl, dt, t, eos, dotm)
     v0 = similar(dotm)
     v1 = similar(dotm)
     x0 = [q.x for q in ps]
     m0 = [q.m for q in ps]
-    r = glf_retry!(ps, params, cl, eos, dt, dotm, v0, v1, 0)
+    r = glf_retry!(ps, params, cl, eos, dt, t, dotm, v0, v1, 0)
     if r != 0
         finite(u) = isfinite(u[1]) && isfinite(u[2])
         bad = [a for a in eachindex(ps)

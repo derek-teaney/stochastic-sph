@@ -221,6 +221,8 @@ end
 function viscous_step!(particles::Vector{Particle}, params::SimParams,
                        cl::CellList2D, dt::Float64, eos::AbstractEOS)
     eta_by_s(eos) == 0.0 && zeta_by_s(eos) == 0.0 && return
+    params.gravity isa NoGravity ||
+        error("gravity: the viscous step in a background is stage A2, not implemented")
     viscous_step_energy!(particles, params, cl, dt, eos)
     return
 end
@@ -255,11 +257,11 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
     return K, ΣΔs
 end
 
-# Full GENERIC step: Strang splitting D(dt/2) · H(dt) · D(dt/2).
+# Full GENERIC step from t to t + dt: Strang splitting D(dt/2) · H(dt) · D(dt/2).
 function generic_step!(particles::Vector{Particle}, params::SimParams,
-                       cl::CellList2D, dt::Float64, eos::AbstractEOS,
+                       cl::CellList2D, dt::Float64, t::Float64, eos::AbstractEOS,
                        dotm::Vector{SVector{2,Float64}})
     viscous_step!(particles, params, cl, dt/2, eos)
-    leapfrog_step!(particles, params, cl, dt, eos, dotm)
+    leapfrog_step!(particles, params, cl, dt, t, eos, dotm)
     viscous_step!(particles, params, cl, dt/2, eos)
 end

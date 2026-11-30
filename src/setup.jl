@@ -118,13 +118,14 @@ end
 # Returns (params, particles, cl, eos).
 function setup_ic(h, ha_ratio, eos, S_func, M_func;
                   L=nothing, Lx=1.0, Ly=1.0, jitter=0.0, lattice=:hex,
-                  phys_dim=default_phys_dim(), seed=42)
+                  phys_dim=default_phys_dim(), seed=42,
+                  gravity::AbstractGravity=NoGravity())
     if L !== nothing
         Lx = Float64(L)
         Ly = Float64(L)
     end
 
-    params = SimParams(Lx, Ly, h, ha_ratio; lattice, phys_dim, seed)
+    params = SimParams(Lx, Ly, h, ha_ratio; lattice, phys_dim, seed, gravity)
     check_eos_dim(eos, params)
     particles = make_hex_particles!(params, 1.0; jitter)
     set_ic!(particles, params; S_func, M_func)
@@ -183,4 +184,15 @@ function setup_shear_wave(h, ha_ratio;
                                           (x, y) -> SVector(0.0, M_amp * sin(k * x));
                                           L, lattice, phys_dim=eos.d)
     return params, particles, cl, eos, k, M_amp
+end
+
+# The hydrostatic state of a static lapse, the state of Tolman (gravity.tex, "What each
+# field drives"): the fluid at rest with T_rel(x) = T0/N(x).
+#
+# Returns the entropy density s(T_rel(x)) as a function (x, y) → s, for setup_ic.  The
+# EOS has a constant c_s², so s ∝ T^{1/c_s²}.
+function hydrostatic_entropy(g::AbstractGravity, eos::AbstractEOS, T0::Float64)
+    T1 = trel_of_srel(eos, 1.0)              # the temperature at s = 1
+    inv_cs2 = 1 / cs2(eos)
+    return (x, y) -> (T0 / lapse(g, SVector(x, y), 0.0) / T1)^inv_cs2
 end
