@@ -38,8 +38,8 @@ end
 
 khs = (1.0, 0.5, 0.25)
 const ETAHAT = 0.032
-cases = [(st, kh, η) for (st, η) in (("release", 0.0), ("release", ETAHAT),
-                                     ("tolman", ETAHAT)) for kh in khs]
+kinds = (("release", 0.0), ("release", ETAHAT), ("tolman", ETAHAT))
+cases = [(st, kh, η) for (st, η) in kinds for kh in khs]
 rs = Vector{Any}(undef, length(cases))
 @sync for (i, c) in enumerate(cases)
     @async rs[i] = run_case(c...)
