@@ -74,7 +74,7 @@ let
     params, particles, cl, eos = make_test_ic(0.1; η_by_s=0.0)
     m_before = [pa.m for pa in particles]
     s_before = sum(pa.s for pa in particles)
-    viscous_step!(particles, params, cl, 0.01, eos)
+    viscous_step!(particles, params, cl, 0.01, 0.0, eos)
     s_after = sum(pa.s for pa in particles)
     Δs = s_after - s_before
     @assert abs(Δs) < 1e-14 "entropy changed by $Δs with zero viscosity"
@@ -90,7 +90,7 @@ let
     params, particles, cl, eos = make_test_ic(0.2; η_by_s)
     N = params.N
     dotm = zeros(SVector{2,Float64}, N)
-    StochSPH.bond_dissipative_force!(dotm, particles, params, cl, eos)
+    StochSPH.bond_dissipative_force!(dotm, particles, params, cl, eos, 0.0)
 
     dt = 0.001
     neg_count = 0
@@ -110,7 +110,7 @@ let
     params, particles, cl, eos = make_test_ic(0.15; η_by_s)
     N = params.N
     dotm = zeros(SVector{2,Float64}, N)
-    StochSPH.bond_dissipative_force!(dotm, particles, params, cl, eos)
+    StochSPH.bond_dissipative_force!(dotm, particles, params, cl, eos, 0.0)
 
     total = sum(dotm)
     err = sqrt(total[1]^2 + total[2]^2)
@@ -131,7 +131,7 @@ let
     rng = Xoshiro(5)
     bv = [SVector(randn(rng), randn(rng)) for _ in 1:N]
     f = zeros(SVector{2,Float64}, N)
-    K0 = StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, bv)
+    K0 = StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, 0.0, bv)
 
     # (a) entropy production identity for a quadratic K
     ent = -sum(dot(bv[i], f[i]) for i in 1:N)
@@ -149,8 +149,8 @@ let
         bp[i] += e
         bm = copy(bv)
         bm[i] -= e
-        fd = (StochSPH.bond_dissipation(particles, params, cl, eos, bp) -
-              StochSPH.bond_dissipation(particles, params, cl, eos, bm)) / (2δ)
+        fd = (StochSPH.bond_dissipation(particles, params, cl, eos, 0.0, bp) -
+              StochSPH.bond_dissipation(particles, params, cl, eos, 0.0, bm)) / (2δ)
         maxerr = max(maxerr, abs(fd + f[i][c]) / max(abs(fd), 1e-300))
     end
     @assert maxerr < 1e-5 "finite-difference mismatch $maxerr"
@@ -168,12 +168,12 @@ let
                 minimum(params.L) / 2 - 4params.h]
     function fmax(Gm)
         bvl = [Gm * minimum_image(p.x - xc, params.L) for p in particles]
-        StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, bvl)
+        StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, 0.0, bvl)
         return maximum(norm(f[i]) for i in inner)
     end
     # a non-linear (sinusoidal) shear sets the scale of a genuine force
     bsin = [SVector(0.0, 1e-3 * sin(2π * p.x[1] / params.L[1])) for p in particles]
-    StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, bsin)
+    StochSPH.bond_dissipative_force!(f, particles, params, cl, eos, 0.0, bsin)
     scale = maximum(norm, f)
     rot = fmax(SMatrix{2,2}(0.0, 1e-3, -1e-3, 0.0))
     dil = fmax(SMatrix{2,2}(1e-3, 0.0, 0.0, 1e-3))
@@ -217,7 +217,7 @@ let
         for trial in 1:4
             G = @SMatrix randn(rng, 2, 2)                     # G[p,q] = ∂_p b_q
             bv = [G' * minimum_image(p.x - xc, pb.L) for p in ps]
-            StochSPH.bond_dissipation(ps, pb, clb, eosb, bv; Kvec=Kv)
+            StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bv; Kvec=Kv)
             for i in inner
                 Ke = K_target(ps[i], G', eosb, db)
                 worst = max(worst, abs(Kv[i] - Ke) / Ke)
@@ -226,7 +226,7 @@ let
         # finite differences at v ≠ 0 (random b; K is quadratic ⇒ central differences exact)
         bv = [SVector(randn(rng), randn(rng)) for _ in 1:Nb]
         f = zeros(SVector{2,Float64}, Nb)
-        StochSPH.bond_dissipative_force!(f, ps, pb, clb, eosb, bv)
+        StochSPH.bond_dissipative_force!(f, ps, pb, clb, eosb, 0.0, bv)
         fderr = 0.0
         for (i, c) in ((3, 1), (Nb ÷ 2, 2), (Nb - 7, 1))
             e = c == 1 ? SVector(0.1, 0.0) : SVector(0.0, 0.1)
@@ -234,8 +234,8 @@ let
             bp[i] += e
             bm = copy(bv)
             bm[i] -= e
-            fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, bp) -
-                  StochSPH.bond_dissipation(ps, pb, clb, eosb, bm)) / 0.2
+            fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bp) -
+                  StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bm)) / 0.2
             fderr = max(fderr, abs(fd + f[i][c]) / abs(fd))
         end
         @printf("  d=%d cs²=%.3g ζ/s=%.1f |v|=%.3f:  max rel. error of K vs the continuum = %.1e   FD error = %.1e\n",
@@ -272,7 +272,7 @@ let
     # (a) linear field
     G = @SMatrix randn(rng, 2, 2)
     bv = [G' * minimum_image(p.x - xc, pb.L) for p in ps]
-    StochSPH.bond_dissipation(ps, pb, clb, eosb, bv; Kvec=Kv)
+    StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bv; Kvec=Kv)
     errs = [abs(Kv[i] - K_target(ps[i], G', eosb, 2)) / K_target(ps[i], G', eosb, 2)
             for i in inner]
     @printf("  |v| in [%.3f, %.3f], jitter 0.3a:  linear field  K_a = continuum to %.1e (%d particles)\n",
@@ -283,15 +283,15 @@ let
     br = [SVector(randn(rng), randn(rng)) for _ in 1:Nb]
     Ω = SMatrix{2,2}(0.0, -0.7, 0.7, 0.0)
     bR = [br[i] + Ω * minimum_image(ps[i].x - xc, pb.L) for i in 1:Nb]
-    StochSPH.bond_dissipation(ps, pb, clb, eosb, br; Kvec=Kv)
-    StochSPH.bond_dissipation(ps, pb, clb, eosb, bR; Kvec=Kw)
+    StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, br; Kvec=Kv)
+    StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bR; Kvec=Kw)
     rot = maximum(abs(Kw[i] - Kv[i]) / Kv[i] for i in inner)
     @printf("  arbitrary b + rigid rotation:  max rel. change of K_a = %.1e\n", rot)
     @assert rot < 1e-10 "K not blind to a rigid rotation: $rot"
 
     # (c) finite differences
     f = zeros(SVector{2,Float64}, Nb)
-    StochSPH.bond_dissipative_force!(f, ps, pb, clb, eosb, br)
+    StochSPH.bond_dissipative_force!(f, ps, pb, clb, eosb, 0.0, br)
     fderr = 0.0
     for (i, c) in ((5, 1), (Nb ÷ 3, 2), (Nb - 11, 1))
         e = c == 1 ? SVector(0.1, 0.0) : SVector(0.0, 0.1)
@@ -299,8 +299,8 @@ let
         bp[i] += e
         bm = copy(br)
         bm[i] -= e
-        fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, bp) -
-              StochSPH.bond_dissipation(ps, pb, clb, eosb, bm)) / 0.2
+        fd = (StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bp) -
+              StochSPH.bond_dissipation(ps, pb, clb, eosb, 0.0, bm)) / 0.2
         fderr = max(fderr, abs(fd + f[i][c]) / abs(fd))
     end
     @printf("  finite differences: max rel. error = %.1e\n", fderr)

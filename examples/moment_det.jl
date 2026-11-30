@@ -67,7 +67,7 @@ function alone_case(diss, v0, jitter, kind, dir, nk)
     Va = [p.s / p.S for p in ps]
     D0 = sum(particle_entropy(ea[a], m0[a], Va[a], eos) -
              particle_entropy(ea[a], ps[a].m, Va[a], eos) for a in eachindex(ps))
-    K0 = bond_dissipation(ps, params, cl, eos)
+    K0 = bond_dissipation(ps, params, cl, eos, 0.0)
     βs = [p.v / p.T for p in ps]
     βb = sum(βs) / length(βs)
     B = 2 * sum(dot(βs[a] - βb, e) * sin(dot(k, ps[a].x)) for a in eachindex(ps)) /
@@ -99,7 +99,7 @@ function alone_case(diss, v0, jitter, kind, dir, nk)
     H0 = sum(particle_energy(q, eos) for q in ps)
     sumK = 0.0
     for i in 1:n
-        Kstep, _ = viscous_step_energy!(ps, params, cl, dt, eos)
+        Kstep, _ = viscous_step_energy!(ps, params, cl, dt, 0.0, eos)
         sumK += Kstep * dt
         if i % max(1, n ÷ 100) == 0 || i == n
             push!(ts, i * dt)

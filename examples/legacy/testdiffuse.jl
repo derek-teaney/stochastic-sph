@@ -26,7 +26,7 @@ function run_diffusion_test_ic(params, particles, cl, eos, k, M_amp)
     particle_volumes!(particles, params, cl)
     update_thermodynamics!(particles, eos)
     # (was dissipative_force!, removed with the other dissipations, Q5)
-    bond_dissipative_force!(dotm, particles, params, cl, eos)
+    bond_dissipative_force!(dotm, particles, params, cl, eos, 0.0)
 
     # SPH kernel estimate of ∂_t M^y on a 1D grid at y = L[2]/2
     Ng = 400
@@ -127,7 +127,7 @@ function run_diffusion_evolve!(particles, params, cl, eos, k; n_decay=3)
             "step", "t·γ_k", "amp/amp₀", "ΔH/H₀", "ΔS/S₀", "Px", "Py")
 
     for n in 1:n_steps
-        viscous_step!(particles, params, cl, dt, eos)
+        viscous_step!(particles, params, cl, dt, 0.0, eos)
         t_vals[n+1] = n * dt
         amp_vals[n+1] = maximum(abs(pa.M[2]) for pa in particles)
         if n % 20 == 0 || n == n_steps
