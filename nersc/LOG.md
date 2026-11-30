@@ -1368,6 +1368,6 @@ note in `docs/` with the tables and figures.
   Tolman state at kh = 1, 0.5, 0.25, and examples/sound.jl in flat space at the same kh and eta/s), the gate.
 - Gate (all -r origin/gravity, SR_TESTPROJECT=~/gA2; $SCRATCH/sph/tests/grav/gateA2, 16 min): unit, physics (8; hydrostatic now 6
   min), load (86) pass; the regression bit-identical, the only unit-output difference the new checks 7-9 of testgravity.
-- Lesson: in _bond_dissipation! the loop names a traction t, which would overwrite a time argument named t (the time is
-  t_fields there).
+- Lesson: in _bond_dissipation! the loop named a traction t, which overwrote a time argument named t; the residual tractions
+  are now pab (the notes' p_ab), and the time is t.
 - Node-hours: this stage 0.6 (62270886).  **Running total for stages A-C: 1.1 of 100.**

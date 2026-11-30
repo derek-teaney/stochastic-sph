@@ -93,12 +93,10 @@ end
 # In a background each particle's term carries its lapse N_a, because the step advances
 # by the proper time (gravity.tex, Eq. Kpart; stage A2).  All of K_a, its residual
 # tractions and its resolved stress scale with V_a T_a, so T_a is replaced by N_a T_a
-# (N_a = 1 exactly in flat space).  t_fields is the time of the fields (t is a traction
-# below).
+# (N_a = 1 exactly in flat space).  t is the time of the fields.
 function _bond_dissipation!(dotm, particles::Vector{Particle},
                             params::SimParams, cl::CellList2D,
-                            eos::AbstractEOS, t_fields::Float64, bv::AbstractVector,
-                            Kvec)
+                            eos::AbstractEOS, t::Float64, bv::AbstractVector, Kvec)
     N = length(particles)
     ncx = cl.ncx
     ncy = cl.ncy
@@ -129,7 +127,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
 
         # local data
         Va = pa.V
-        Ta = lapse(params.gravity, pa.x, t_fields) * target_trel(pa, eos)   # N_a T_a
+        Ta = lapse(params.gravity, pa.x, t) * target_trel(pa, eos)     # N_a T_a
         sr = srel(eos, pa.e)
         η = eta_by_s(eos) * sr
         ζ = zeta_by_s(eos) * sr
@@ -157,7 +155,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         #   K_a = V_a T_a [η tr(ℓYℓY) + ½ ζ_eff θ² + η Σ_b w_ab δ_ab·ℓ δ_ab],
         #   Y = sym G − θ P.
         #
-        # The residual (inverse_moment.tex, eq. Kresid): tractions t_ab = −c_ab ℓ δ_ab, with
+        # The residual (inverse_moment.tex, eq. Kresid): tractions p_ab = −c_ab ℓ δ_ab, with
         # f_ab = (r̂·ℓ r̂)² in c_ab, and δ_ab = Δb_ab − X_a r_ab with the least-squares fit
         #   X_a = Σ_b c_ab Δb rᵀ R_a⁻¹,   R_a = Σ_b c_ab r rᵀ,
         # whose derivative through X_a vanishes.
@@ -189,10 +187,10 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             ψ == 0 && continue
             c = cbond * (particles[b].V) * ψ * resid_factor(params, ℓ, r)
             δ = (bv[b] - bv[a]) - X * r
-            t = -c * (ℓ * δ)
-            Ka -= 0.5 * dot(δ, t)
-            g[b] -= t
-            g[a] += t
+            pab = -c * (ℓ * δ)
+            Ka -= 0.5 * dot(δ, pab)
+            g[b] -= pab
+            g[a] += pab
         end
 
         # the resolved stress E_a
