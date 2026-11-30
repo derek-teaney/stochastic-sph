@@ -270,8 +270,9 @@ if driven
     measured = complex(c[1], c[2]) / scale
     resp_ratio = abs(measured) / abs(response)
     dphase = angle(measured / response)
-    @printf("driven, ω/Γ_η = %g: |response| / hydrodynamics = %.5f, phase − hydrodynamics " *
-            "= %+.4f rad (hydrodynamics: %.4f, %+.4f)\n", a[:omega], resp_ratio, dphase,
+    @printf("driven, ω/Γ_η = %g: |response| / hydrodynamics = %.5f\n", a[:omega],
+            resp_ratio)
+    @printf("  phase − hydrodynamics = %+.4f rad (hydrodynamics: %.4f, %+.4f)\n", dphase,
             abs(response), angle(response))
     @printf("energy balance: ΔH = %.4e, ∫∂H/∂t = %.4e, miss %.2e\n", ΔH, work, balance)
 elseif a[:start] == "rest"

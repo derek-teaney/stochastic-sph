@@ -4,7 +4,7 @@
 #
 # Other dissipations: tag pre-prune.
 #
-#   r_ab = x_b − x_a,  Δb_ab = b_b − b_a,  b_a = ẋ_a/T_a
+#   r_ab = x_b − x_a,  Δb_ab = b_b − b_a,  b_a = v_a/T_a, v_a the fiducial velocity (ẋ_a in flat space)
 #   ψ_ab  the bond weight of the SPH kernel at the lab distance, −W′(r_ab)/r_ab
 #   w_ab  = V_b ψ_ab / n_a
 #   G_a   = (∇b)_a, the least-squares fit with the weights ψ_ab
@@ -101,9 +101,9 @@ end
 # (N_a = 1 exactly in flat space).  t is the time of the fields.
 #
 # With a shift (stage B) the fit, the residual and K use the covariant bond difference
-# D_ab β = Δβ_ab − β^τ_b K_ab r_ab in place of Δβ_ab (gravity.tex, Eq. covdiffB), and the
+# D_ab β = Δβ_ab − β^τ_b K_a r_ab in place of Δβ_ab (gravity.tex, Eq. covdiffB), and the
 # total traction of each bond, residual minus mean field, delivers ∂K_a/∂β^τ_b =
-# (pab − q)·K_ab r_ab to b (Eq. incrB), into dKdτ.  In flat space D_ab β = Δβ_ab exactly.
+# (pab − q)·K_a r_ab to b (Eq. incrB), into dKdτ.  In flat space D_ab β = Δβ_ab exactly.
 function _bond_dissipation!(dotm, particles::Vector{Particle},
                             params::SimParams, cl::CellList2D,
                             eos::AbstractEOS, t::Float64, bv::AbstractVector, bτ, Kvec,
@@ -121,7 +121,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
     Kvec === nothing || fill!(Kvec, 0.0)
     dKdτ === nothing || fill!(dKdτ, 0.0)
 
-    # the bond differences of a star, and with a shift their directions K_ab r_ab
+    # the bond differences of a star, and with a shift their directions K_a r_ab (K_a at the star centre)
     background = params.gravity
     shifted = has_shift(background)
     Ds = SVector{2,Float64}[]

@@ -210,15 +210,17 @@ end
 has_shift(::NoGravity) = false
 has_shift(g::NewtonianGravity) = is_on(g.chi)
 
-# The covariant bond difference of b seen from a (gravity.tex, Eq. covdiffB), with
-# ³Γ = 0 (Ψ = 0):
-#   D_ab β = β⃗_b − β⃗_a − β^τ_b K_ab r_ab ,
-# K_ab the extrinsic curvature at the midpoint.  Δβ = β⃗_b − β⃗_a and βτb = β^τ_b.
+# The covariant bond difference of b seen from a (gravity.tex, Eqs. covdiff and covdiffB),
+# with ³Γ = 0 (Ψ = 0):
+#   D_ab β = β⃗_b − β⃗_a − β^τ_b K_a r_ab ,
+# with the geometry of the star centre, K_a the extrinsic curvature at x_a (gravity.tex,
+# "The geometry of the star centre"; owner, 2026-11-30).  β^τ_b: the vector transported is
+# β_b.  Δβ = β⃗_b − β⃗_a and βτb = β^τ_b.
 #
-# Returns (D_ab β, K_ab r_ab); K_ab r_ab is the direction along which the traction of the
+# Returns (D_ab β, K_a r_ab); K_a r_ab is the direction along which the traction of the
 # bond delivers energy to b (Eq. incrB).
 function covariant_difference(g::NewtonianGravity, Δβ, βτb, xa, r, t::Float64)
-    Kr = extrinsic_curvature(g, xa + r / 2, t) * r
+    Kr = extrinsic_curvature(g, xa, t) * r
     return Δβ - βτb * Kr, Kr
 end
 # The proper length of the bond r (gravity.tex, Eq. proper): |r| until stage D.
