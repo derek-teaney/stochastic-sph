@@ -1623,7 +1623,7 @@ $M_y$.}
 \end{figure}
 \paragraph{What holds.}  The ideal frequency $\omega_0$ of every wave that can be measured is right to 1--3\% at all $v$ up to $0.8$, faster than sound,
 and the advection of the shear wave, $vk_x$, to $10^{-4}$.  The total momentum is conserved to $10^{-14}$ and $H$ to $10^{-9}$.  The damping
-of sound transverse to the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.
+of sound transverse to the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.  (The exact linearized equations, \App{app:moving}, were added after these runs and replace \Eq{mv:damp} and the start.)
 The sound wave transverse to the flow at $v=0.8$ is 3\% slow at every $kh$; whether this is the second order in the viscosity
 ($(\Gamma/\omega_0)^2/2=0.013$) is not separated yet.  The measured modes (C2, $h/a=3$, $kh=0.35$): along the flow, $E$ and $M_x$ lie on hydrodynamics
 (\Fig{fig:fieldsrest}, bottom); transverse to the flow (\Fig{fig:fieldssoundtrans}) the three modes carry the predicted amplitudes and
@@ -2222,6 +2222,90 @@ H=\sum_a\Big[N(\bm x_a)\,e_a\big(s_a,|\bm p_a|_g,V_a\big)-N^i(\bm x_a)\,p_{a,i}\
 \stp
 with $\Psi$ entering only through $g_{ij}$: in the norm of the momentum, in the proper distances of the kernel, and in the proper volumes.  The static lapse of
 \Sect{sec:implementation} is the first of the three pieces; the shift (for $\eta$) and $\Psi$ (for the volume and $\zeta$) have the same structure.
+
+%=============================================================================
+\section{The linearized equations of the moving fluid}
+\label{app:moving}
+The prediction \Eq{mv:damp} is of first order in the viscosity, and so is the start of \texttt{sound.jl} at $v\neq0$.  This appendix gives the
+linearized equations of the density frame around a fluid in uniform motion, which have neither limit.  They are solved numerically as a
+generalized eigenvalue problem of three variables.  The reference is \texttt{docs/moving\_modes\_ref.py}, and the steps for the code are in
+\texttt{docs/moving\_modes.md}.  The equations were checked numerically as described below; they have not yet been compared with a run.
+
+\paragraph{The variables.}  The strains of the viscous stress are $\partial_{(m}\beta_{n)}$, so the natural variables are the three components
+$\beta_\mu=(\beta_0,\beta_x,\beta_y)$, with lower indices, the metric $(-,+,+)$ and $\beta^\mu=\gamma(1,\bm v)/T$.  The component $\beta_0$ is needed, since
+there are three equations, but it does not enter the viscous terms.
+
+\paragraph{The ideal equations.}  The pressure is a function of $T^{-2}=-\beta^\mu\beta_\mu$, and it generates the ideal stress tensor,
+\st
+T^{\mu\nu}=\frac{\partial\,(p\,\beta^\mu)}{\partial\beta_\nu}.
+\stp
+Its derivative (the generalized susceptibility of \texttt{theory.tex}, its eq.~for $\mathcal X^{\mu\nu\rho}$) is
+\st
+\chi^{\mu\nu\rho}\equiv\frac{\partial T^{\mu\nu}}{\partial\beta_\rho}
+=sT^3\big[g^{\mu\nu}\beta^\rho+g^{\mu\rho}\beta^\nu+g^{\nu\rho}\beta^\mu\big]+sT^5\Big(3+\frac1{c_s^2}\Big)\beta^\mu\beta^\nu\beta^\rho ,
+\label{lin:chi}
+\stp
+and it is symmetric in all three indices, because $p\beta^\mu$ is itself a gradient in $\beta_\mu$.  The ideal equations are
+\st
+\chi^{\mu\nu\rho}\,\partial_\mu\beta_\rho=0 .
+\stp
+The time component $\chi^{0\nu\rho}$ is the susceptibility matrix of the moving fluid, $\partial T^{0\nu}/\partial\beta_\rho$, and the
+$\chi^{j\nu\rho}$ are the Jacobians of the fluxes.  At rest $\chi^{000}=wT/c_s^2$ and $\chi^{0ij}=wT\,\delta^{ij}$.
+
+\paragraph{The viscous terms.}  In the density frame $T^{00}$ and $T^{0i}$ keep their ideal form, so the energy equation
+$\partial_t\edense+\partial_iM^i=0$ is exact, and the stress has the correction
+\st
+\Pi^{ij}=-T\,\kappa^{ijmn}(v)\,\partial_{(m}\beta_{n)},\qquad \kappa^{ijmn}=\kappa^{ijmn}_\eta+\kappa^{ijmn}_\zeta ,
+\stp
+with the tensors of \texttt{theory.tex} (its eqs.~for $\kappa_\eta^{ijmn}$ and $\kappa_\zeta^{ijmn}$).  With $\hat\Lambda^{ij}=\delta^{ij}-v^iv^j$,
+$\varpi\equiv1-c_s^2v^2$ and $Q^{ij}\equiv-c_s^2v^iv^j/\gamma^2+\hat\Lambda^{ij}/d$ they are
+\begin{align}
+\kappa^{ijmn}_\eta&=2\eta\left[\hat\Lambda^{m(i}\hat\Lambda^{j)n}-\frac{\hat\Lambda^{ij}Q^{mn}+Q^{ij}\hat\Lambda^{mn}}{\varpi}
++\frac{(d-1)(c_s^2v^2)^2+\varpi^2}{d\,\varpi^2}\,\hat\Lambda^{ij}\hat\Lambda^{mn}\right],\\
+\kappa^{ijmn}_\zeta&=\zeta\,\frac{\hat\Lambda^{ij}\hat\Lambda^{mn}}{\varpi^2}.
+\end{align}
+
+\paragraph{The eigenvalue problem.}  For a wave $\delta\beta_\rho\,e^{i(\bm k\cdot\bm x-\omega t)}$ the equations are
+\st
+\omega\,\chi^0\,\delta\beta=\big(k_j\chi^j-iD\big)\,\delta\beta,\qquad D^{in}=T\,\kappa^{ijmn}k_jk_m,\qquad D^{0\nu}=D^{\nu0}=0 ,
+\label{lin:eig}
+\stp
+with $\chi^0$ and $\chi^j$ the matrices $\chi^{0\nu\rho}$ and $\chi^{j\nu\rho}$.  The susceptibility is the weight.  There are three modes and
+no others, in contrast with the boost of the rest-frame equations, which is of higher order in $\omega$.  Three properties follow from the
+symmetry of the matrices.
+\begin{itemize}
+\item The damping is
+\st
+\mathrm{Im}\,\omega=-\frac{\delta\beta^\dagger D\,\delta\beta}{\delta\beta^\dagger\chi^0\,\delta\beta}\le0 ,
+\stp
+since $D$ is symmetric and non-negative and $\chi^0$ is positive.  With the ideal eigenvectors this is the damping to first order, \Eq{mv:damp}.
+\item The matrices are complex symmetric, so the left eigenvector of a mode is the transpose of the right one, without a complex conjugate,
+and two different modes obey $\delta\beta_m^T\chi^0\delta\beta_n=0$.
+\item The densities of a mode are $\delta U=(\delta\edense,\delta M_x,\delta M_y)=\chi^0\delta\beta_n$, and the amplitude of mode $n$ in a measured
+state is
+\st
+c_n(t)=\frac{\delta\beta_n^T\,\delta U_{\bm k}(t)}{\delta\beta_n^T\chi^0\delta\beta_n}.
+\label{lin:project}
+\stp
+\end{itemize}
+The start of a run is then $\delta U=\epsilon\,\mathrm{Re}[\chi^0\delta\beta_n e^{i\bm k\cdot\bm x}]$, or more simply the state at
+$\beta_\mu+\delta\beta_\mu$, and the fit is made to $c_n(t)$, which has the other two modes taken out.
+
+\paragraph{Checks} (the script).  At $v=0$ \Eq{lin:eig} gives $\omega_R=\sqrt{c_s^2k^2-\Gamma^2}$ and the shear rate.  At small $k$ it gives
+\Eq{mv:damp} for all three modes, along the flow, transverse to it and oblique, also with $\zeta\neq0$ and $d=3$.  The modes are orthogonal with
+the weight $\chi^0$ to $10^{-14}$.
+
+\paragraph{What it says about the runs} at $v=0.8$, $\bm k=2\pi(0,1)$, $\eta/s=0.02$, $c_s^2=1/2$ (\Sect{sec:movingshear}).
+\begin{itemize}
+\item The sound wave transverse to the flow has $\omega_R=3.144$, against the ideal $3.24$.  The measured wave is 3\% slow at every $kh$, and
+the ratio here is $0.970$, so this is the second order in the viscosity and not an error of the code.
+\item The ideal shear start, written in the exact modes, has 6--8\% of its $\delta\edense$ and $\delta M_x$ in each of the two sound waves.  This
+is the modulation at the period of sound, and the exact eigenvector removes it.
+\item Along the flow the shear wave decouples exactly, with $\delta\beta_y$ only, and the ideal start is the exact eigenmode.  The second
+component seen there with the C2 kernel is therefore not touched by any of this.
+\end{itemize}
+One point is open.  The viscous step of the particles uses the comoving form of \texttt{bond\_dissipation.tex}, and it has not been checked
+that this is $\kappa^{ijmn}(v)$ at long wavelength.  The runs with the exact start will test it.
 
 \begin{thebibliography}{9}
 \bibitem{densityframe} J.~Bhambure, R.~Singh and D.~Teaney, \emph{Stochastic relativistic viscous hydrodynamics from the Metropolis algorithm} (the Density Frame
