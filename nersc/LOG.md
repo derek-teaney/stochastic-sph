@@ -1443,4 +1443,5 @@ note in `docs/` with the tables and figures.
   (plots5, 62319167, 25 min; sound.jl --jitter), eta/s = 0.08, 0.2 (plots6, 62319254, 23 min).  Comparison figures:
   $SCRATCH/sph/gravity/moving/cmp/cmp.py.  The failure along the flow is Wendland C2 on the ordered lattice: C4 follows hydrodynamics,
   jitter removes it, it is linear in epsilon below 1e-3; across the flow the modulation is the sound excited by the ideal start.
-  Node-hours: about 1.3.  **Running total: about 8.1 of 100** (plots7, plots8 running).
+  epsilon = 1e-2 over six e-folds (plots7, 62319419, 21 min): the second component does not decay; the beat across the flow
+  is linear in epsilon.  Node-hours: about 1.7.  **Running total: about 8.5 of 100** (plots8 queued).

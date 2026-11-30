@@ -1666,9 +1666,14 @@ $\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gam
   ideal eigenmode, without its terms of first order in the viscosity; in the lab the viscous stress $\pi^{\mu\nu}$ of the rest frame has a part
   in $M$, which the start lacks, so the start excites a small sound wave which beats with the shear wave.  A defect of the start, not of the
   scheme (a near-rest choice, \Sect{sec:weakchoices}).
+\item \emph{Over six e-folds the second component does not decay} (\Fig{fig:epsalong}, \Fig{fig:epsacross}, the lattice, C2).  Along
+  the flow at $\eta/s=0.02$, after the zero, $|\delta M_y|$ settles at $0.08$ ($\epsilon=10^{-2}$) of the start and stays there to
+  $t\Gamma=6$; at $\eta/s=0.08$ the curves for $\epsilon=10^{-3}$ and $10^{-2}$ nearly coincide.  Across the flow the curves for
+  $\epsilon=10^{-3}$ and $10^{-2}$ coincide: the beat of the start is linear, not noise; and after $t\Gamma\approx3$ the wave too
+  leaves hydrodynamics for a plateau at $0.02$ of the start.  Both are a mode which the viscous step does not damp.
 \item \emph{The same failure is seen in the stochastic runs} (owner), with the default kernel C2.  They should be repeated with C4.
 \end{itemize}
-Open: $h/a=4$ along the flow (C2 and C4), and $\epsilon=10^{-2}$ on the lattice over six e-folds, are running.
+Open: $h/a=4$ along the flow (C2 and C4) is running; C4 over six e-folds is not yet run.
 \begin{figure}[p]
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_kernel_along.png}\end{center}
 \caption{The shear wave along the flow, $\bm k=2\pi(1,0)$, $v=0.8$, $kh=0.35$, $h/a=3$, $\epsilon=10^{-3}$: Wendland C2 and C4.  Left: the
@@ -1689,6 +1694,16 @@ is the sound wave excited by the start.}
 \caption{The shear wave along the flow with C2 at $\eta/s=0.02$, $0.08$, $0.2$ ($h/a=3$, $\epsilon=10^{-3}$).  Left: against $t\Gamma_{\rm
 hyd}$; right: against $t$.}
 \label{fig:viscalong}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_eps_along.png}\end{center}
+\caption{The shear wave along the flow with C2, $\eta/s=0.02$: $\epsilon=10^{-3}$ (three e-folds) and $10^{-2}$ (six).}
+\label{fig:epsalong}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_eps_across.png}\end{center}
+\caption{The shear wave across the flow with C2, $\eta/s=0.02$: $\delta M_x(\bm k)$ at $\epsilon=10^{-3}$ (three e-folds, under the
+other curve) and $10^{-2}$ (six).}
+\label{fig:epsacross}
 \end{figure}
 
 \paragraph{The physics test.}  \nolinkurl{test/physics/moving.jl}, at $d=2$ and $kh=0.5$: the prediction against \Tab{tab:moving}; the
