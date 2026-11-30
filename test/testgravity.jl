@@ -7,6 +7,8 @@
 #   4. the ideal step conserves H and the labels; the error of H falls as Δt²;
 #   5. the state of Tolman at rest is close to the force balance: the residual force falls
 #      with h at fixed k.
+#   6. a constant lapse N0 rescales time: H = N0 H_flat, so a step of Δt/N0 is the flat step
+#      of Δt, to round-off.
 ENV["SPH_MODE"] = "deterministic"
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
@@ -142,6 +144,22 @@ end
         ρ1, ρ2, ρ1 / ρ2)
 check(ρ1 < 0.05, "the Tolman state balances the lapse to 5% at kh = 0.5")
 check(ρ1 / ρ2 > 3.0, "the residual falls at least as h²")
+
+println("6. a constant lapse")
+N0 = 1.05
+gc = NewtonianGravity(; phi=FieldMode(N0 - 1, SVector(0.0, 0.0)))
+pf, psf, clf = fluid(NoGravity())
+pc, psc, clc = fluid(gc)
+dtc = compute_dt(psf, pf, eos; mode=:ideal)
+dotm = zeros(SVector{2,Float64}, pf.N)
+for i in 1:20
+    leapfrog_step!(psf, pf, clf, dtc, (i - 1) * dtc, eos, dotm)
+    leapfrog_step!(psc, pc, clc, dtc / N0, (i - 1) * dtc / N0, eos, dotm)
+end
+dx = maximum(norm(minimum_image(psf[a].x - psc[a].x, pf.L)) for a in 1:pf.N)
+dm = maximum(norm(psf[a].m - psc[a].m) for a in 1:pf.N) / maximum(norm(q.m) for q in psf)
+@printf("    after 20 steps: |Δx|/a = %.2e, |Δm|/max|m| = %.2e\n", dx / pf.a, dm)
+check(dx < 1e-9 * pf.a && dm < 1e-9, "N0 = 1.05 with Δt/N0 is the flat run with Δt")
 
 println(ok ? "testgravity.jl: all passed" : "testgravity.jl: FAILED")
 ok || exit(1)
