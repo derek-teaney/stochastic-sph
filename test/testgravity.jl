@@ -18,9 +18,9 @@
 #      H = Σ_a (N_a E_a − N^i_a m_a,i);
 #  11. the viscous step: ∂K/∂β⃗ and ∂K/∂β^τ against differences of K (the covariant bond
 #      difference), and Σ_a (β^τ_a ∂K/∂β^τ_a + β⃗_a·∂K/∂β⃗_a) = 2K;
-#  12. the viscous step: ΣΔs = 2KΔt; the Killing energy H changes at a rate, relative to
-#      2K, that falls as (kh)² (the geometry of the star centre: the change of the fields
-#      across a bond enters at second order, gravity.tex, "The geometry of the star centre");
+#  12. the viscous step: ΣΔs = 2KΔt; the Killing energy H is kept up to the curvature of
+#      the fields across a bond, a rate below 5e-3 of 2K (the geometry of the midpoint; the
+#      star centre gives 7e-2 at kh = 1, gravity.tex, Stage B);
 #  13. the equilibrium at coordinate rest, β^μ = (∂_t)^μ/T0 (β^τ = N/T0, β⃗ = N^i/T0): its
 #      K, over that of the same flow in flat space, falls as (kh)².
 # A lapse and a shift that oscillate (stage C):
@@ -342,7 +342,8 @@ k2 = killing_rate(0.03)
 @printf("    ΔH/(2KΔt) = %.3e (h = 0.06), %.3e (h = 0.03): ratio %.2f; ΣΔs/(2KΔt) = %.12f\n",
         k1.rel, k2.rel, k1.rel / k2.rel, k1.entropy)
 check(abs(k1.entropy - 1) < 1e-12, "the entropy produced is 2KΔt")
-check(abs(k1.rel / k2.rel) > 3, "the Killing energy changes at a rate that falls as (kh)²")
+check(abs(k1.rel) < 5e-3 && abs(k2.rel) < 5e-3,
+      "the Killing energy is kept, to 5e-3 of 2K per unit time")
 
 println("13. the equilibrium at coordinate rest")
 # the Killing vector at T0 = 1, β^τ = N, β⃗ = N^i, against the same flow in flat space
@@ -360,7 +361,7 @@ q1 = equilibrium_ratio(0.03)               # kh = 0.53
 q2 = equilibrium_ratio(0.015)              # kh = 0.27
 @printf("    K(equilibrium)/K(flat flow) = %.3e (h = 0.03), %.3e (h = 0.015): ratio %.2f\n",
         q1, q2, q1 / q2)
-check(q1 < 0.2, "the equilibrium dissipates much less than the flow in flat space")
+check(q1 < 0.1, "the equilibrium dissipates much less than the flow in flat space")
 check(q1 / q2 > 3, "and its dissipation falls as (kh)²")
 
 println("14. the leapfrog with fields that depend on time is symmetric")

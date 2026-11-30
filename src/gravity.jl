@@ -212,16 +212,21 @@ has_shift(g::NewtonianGravity) = is_on(g.chi)
 
 # The covariant bond difference of b seen from a (gravity.tex, Eqs. covdiff and covdiffB),
 # with ³Γ = 0 (Ψ = 0):
-#   D_ab β = β⃗_b − β⃗_a − β^τ_b K_a r_ab ,
-# with the geometry of the star centre, K_a the extrinsic curvature at x_a (gravity.tex,
-# "The geometry of the star centre"; owner, 2026-11-30).  β^τ_b: the vector transported is
-# β_b.  Δβ = β⃗_b − β⃗_a and βτb = β^τ_b.
+#   D_ab β = β⃗_b − β⃗_a − (w_a β^τ_a + w_b β^τ_b) K_ab r_ab ,
+# with K_ab the extrinsic curvature at the midpoint of the bond, and the temperature of the
+# vector transported, β^τ_b: (w_a, w_b) = (0, 1).  (The owner's choice of 2026-11-30, after
+# the comparison with the star centre and with the average of the two temperatures,
+# gravity.tex, Stage B.)  Δβ = β⃗_b − β⃗_a.
 #
-# Returns (D_ab β, K_a r_ab); K_a r_ab is the direction along which the traction of the
-# bond delivers energy to b (Eq. incrB).
-function covariant_difference(g::NewtonianGravity, Δβ, βτb, xa, r, t::Float64)
-    Kr = extrinsic_curvature(g, xa, t) * r
-    return Δβ - βτb * Kr, Kr
+# Returns (D_ab β, K_ab r_ab, w_a, w_b): the traction p_ab of the bond delivers the energies
+# w_a p_ab·K_ab r_ab to a and w_b p_ab·K_ab r_ab to b (∂K/∂β^τ, Eq. incrB).
+const BETA_TAU_WEIGHTS = (0.0, 1.0)
+
+function covariant_difference(g::NewtonianGravity, Δβ, βτa, βτb, xa, r, t::Float64)
+    Kr = extrinsic_curvature(g, xa + r / 2, t) * r
+    wa, wb = BETA_TAU_WEIGHTS
+    βτ = wa * βτa + wb * βτb
+    return Δβ - βτ * Kr, Kr, wa, wb
 end
 # The proper length of the bond r (gravity.tex, Eq. proper): |r| until stage D.
 bond_length(::AbstractGravity, r_mag::Float64) = r_mag
