@@ -68,8 +68,9 @@ check(abs(dΓ[3]) < 0.05 && abs(dB[3]) < 0.04,
 check(dΓ[1] / dΓ[3] > 2.5 && dB[1] / dB[3] > 2.5,
       "their errors fall like (kh)² from kh = 1 to 0.5 (ratios " *
       "$(round(dΓ[1] / dΓ[3], digits=1)), $(round(dB[1] / dB[3], digits=1)))")
-check(0 < drift[3] < 0.04, "equilibrium, kh = 0.5: the drift below 4% over three e-folds " *
-                           "($(round(drift[3], sigdigits=2)))")
+check(0 < drift[3] < 0.04,
+      "equilibrium, kh = 0.5: the drift below 4% over three e-folds " *
+      "($(round(drift[3], sigdigits=2)))")
 check(drift[1] / drift[2] > 1.5 && drift[2] / drift[3] > 1.5,
       "the drift falls like (kh)² (ratios $(round.(drift[1:2] ./ drift[2:3], digits=1)))")
 check(all(abs(r["dH"]) < 1e-4 for r in rs), "the Killing energy conserved to 1e-4")

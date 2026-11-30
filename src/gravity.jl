@@ -222,8 +222,8 @@ function describe(g::NewtonianGravity)
     parts = String[]
     for (name, f) in (("Φ", g.phi), ("χ", g.chi), ("Ψ", g.psi))
         is_on(f) || continue
-        push!(parts, "$name = $(f.amp) cos(k·x + $(f.phase)) cos($(f.omega) t), " *
-                     "k = $(Tuple(f.k))")
+        form = "$(f.amp) cos(k·x + $(f.phase)) cos($(f.omega) t), k = $(Tuple(f.k))"
+        push!(parts, "$name = $form")
     end
     return isempty(parts) ? "no field" : join(parts, "; ")
 end
