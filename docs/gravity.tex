@@ -1239,6 +1239,84 @@ midpoint & average & $1.8\times10^{-3}$ & $5.9\times10^{-5}$ & $3.8\times10^{-4}
 \end{center}
 \end{table}
 
+\subsubsection{Stage C: fields that depend on time}
+\label{sec:C}
+(2026-11-30, branch \texttt{gravity-C}; not merged.)  The lapse and the shift may oscillate.  The fields are evaluated at the time of each
+substep through the time argument.  The generalized leapfrog takes them at $t$ in its first half and at $t+\Delta t$ in its second: it is the
+generalized leapfrog of the extended phase space in which $t$ is one more position, so it is symplectic there and symmetric.  The energy is
+no longer conserved; the code computes $\partial H/\partial t=\sum_a[\partial_tN\,E_a-\partial_tN^i\,m_{a,i}]$ at fixed state, and the drivers
+record the balance $H(T)-H(0)=\int\partial H/\partial t\,\dd t$ with the trapezoidal rule on the steps.
+
+The unit tests (\nolinkurl{test/testgravity.jl}, a lapse and a shift oscillating at $\omega=8$ and $11$): the step of $-\Delta t$ from
+$t+\Delta t$ undoes the step of $\Delta t$ from $t$ to $10^{-13}$; $\partial H/\partial t$ against a central difference of $H$ in $t$ to $10^{-7}$;
+the balance of the ideal step misses by $5\times10^{-3}$ and $1.4\times10^{-3}$ of the work at $\Delta t$ and $\Delta t/2$ (ratio 3.7).
+
+The driver \nolinkurl{examples/driven_sound.jl} drives sound with $\Phi=\Phi_0\cos kx\cos\omega t$ ($\Phi_0=0.01$, $\hat\eta=0.05$, so
+$\Gamma/c_sk=0.16$; $h/a=3$), starting from uniform rest, and fits the steady $\delta e$ after six damping times (\Fig{fig:Cres}).  Against
+\Eq{driven} the phase is right to 0.07 rad at $kh=0.5$ and 0.012 rad at $kh=0.25$, and the modulus to 6\% and 0.9\%; the response is low near
+the resonance because SPH sound at this $kh$ is slower and more damped than hydrodynamics.  Against \Eq{driven} with the $c_s$ and $\Gamma$
+of SPH sound itself, measured by \nolinkurl{sound.jl} in flat space at the same $kh$ and $\eta/s$, the phase is right to $4\times10^{-3}$ rad at
+every frequency, and the modulus is $0.98$--$0.99$ at $kh=0.5$ and $1.000\pm0.005$ at $kh=0.25$.  The 2\% at $kh=0.5$ is the coupling of the
+drive, the smoothing of $\nabla N$ of stage A1 (the initial acceleration there was 0.988).  The balance misses by $4\times10^{-3}$ of the work
+at $kh=0.5$ and $10^{-3}$ at $kh=0.25$.  Near the resonance the response is 6\% of $w$ at $\Phi_0=0.01$, and $\Phi_0=0.02$ is already
+nonlinear by 3\%.
+
+The driver \nolinkurl{examples/shear_shift.jl} with \texttt{--omega} drives the shift, $N^x=A\sin ky\cos\omega t$.  At $kh=0.5$ the steady
+$v_x$ is $0.990$ and $1.003$ of \Eq{driven} in modulus, with phases right to 0.02 rad, at $\omega=\Gamma_\eta$ and $3\Gamma_\eta$.  The
+balance, however, misses by $3.6\times10^{-2}$ at $\omega=\Gamma_\eta$ and $0.26$ at $0.3\,\Gamma_\eta$, independently of $\Delta t$ and of
+the amplitude.
+
+\paragraph{The energy of the viscous step in a shift.}  The miss is made by the viscous step, which with $K$ at the midpoint keeps $H$ only up
+to a term in each traction,
+\st
+\Delta H=\sum_{\rm bonds}\pf_{ab}\cdot\big[K_{ab}\bm r_{ab}-(\bm N_b-\bm N_a)\big]=-\sum_{\rm bonds}\pf_{ab}\cdot\Omega_{ab}\bm r_{ab}+O(r^3),
+\stp
+with $\Omega_{ab}$ the rotation of the shift at the midpoint.  The rotation at the star centre sums to zero, because the stress is symmetric,
+but its change across the bond does not, and the residual tractions carry it.  At the start of the run, with the fluid at rest, the change of $H$
+in a viscous step is $10^{-3}$ of the heat; after 50 steps, when the lattice has sheared, it is 10\% of the heat at $kh=0.5$ and 98\% at $kh=1$.
+A discrete form of the term removes it exactly,
+\begin{keyeq}
+\st
+(K\bm r)_{ab}=\frac{\bm N_b-\bm N_a-\Omega_a\bm r_{ab}}{N_b} ,
+\label{Kdiscrete}
+\stp
+\end{keyeq}
+with $\Omega_a$ the rotation of the shift at $\bm x_a$ and the lapse of the particle whose $\beta^\tau$ enters, $b$.  It equals $K_{ab}\bm r_{ab}$
+up to the change of the rotation across the bond, a term of second order.  Each traction then changes $H$ by $-\pf_{ab}\cdot\Omega_a\bm r_{ab}$
+exactly, which the star sums to zero, and on the equilibrium at coordinate rest the covariant difference is exactly the rotation
+$\Omega_a\bm r_{ab}/T_0$, which the fit removes.  Measured (\Tab{tab:Cdisc}): the equilibrium does not dissipate at all, the change of $H$
+after 50 steps falls to $10^{-3}$ of the heat, and the driven shift balances to $4\times10^{-3}$ at $\omega=\Gamma_\eta$ and $5\times10^{-3}$
+at $0.3\,\Gamma_\eta$ (midpoint: $3.6\times10^{-2}$ and $0.26$).  It is in the code as an experiment, off (\texttt{DISCRETE\_SHIFT\_KR} in
+\nolinkurl{src/gravity.jl}), because the owner chose the midpoint; with the averaged temperatures the denominator is the averaged lapse.
+\textbf{For the owner:} we recommend adopting it.
+\begin{table}[h]
+\caption{Stage C, the viscous step in a shift, with $K$ at the midpoint and with the discrete form \Eq{Kdiscrete}.  The rows: the dissipation of
+the equilibrium at coordinate rest over the flat flow; the change of $H$ in one viscous step in the state of \nolinkurl{shear_shift.jl} after
+50 steps, over the heat $T\sum\Delta s$; and at $kh=0.5$ the rest start and the shift driven at $\omega=\Gamma_\eta$.}
+\label{tab:Cdisc}
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+ & midpoint & discrete \\
+\midrule
+equilibrium, $K_{\rm eq}/K_{\rm flat}$, $kh=0.53$, $0.27$ & $3.7\times10^{-2}$, $9.7\times10^{-3}$ & $10^{-30}$, $3\times10^{-30}$ \\
+$\Delta H/(T\sum\Delta s)$ after 50 steps, $kh=1$, $0.5$ & $0.98$, $0.10$ & $4.9\times10^{-3}$, $1.1\times10^{-3}$ \\
+rest start, $\Gamma/\Gamma_\eta$; $B/wA$ & 1.035; 0.970 & 1.035; 1.002 \\
+rest start, $\Delta H/H$ over the run & $5.1\times10^{-6}$ & $1.4\times10^{-7}$ \\
+driven, $\omega=\Gamma_\eta$: $|v|$ over \Eq{driven}; balance & 0.990; $3.6\times10^{-2}$ & 1.022; $3.6\times10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+With the discrete form the driven response is 1.022 of \Eq{driven}, which is what the 3.5\% larger damping of SPH at this $kh$ predicts,
+$|\Gamma'/(\Gamma'-i\omega)|$ with $\Gamma'=1.035\,\Gamma_\eta$; with the midpoint it is lower by the leak of the equilibrium.
+\begin{figure}[h]
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/gravity_C_resonance.png}\end{center}
+\caption{Stage C: the steady response of sound to an oscillating potential, modulus over the peak of hydrodynamics and phase, against
+$\omega/c_sk$, at $kh=0.5$ and $0.25$.}
+\label{fig:Cres}
+\end{figure}
+
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
