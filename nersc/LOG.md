@@ -1420,4 +1420,4 @@ note in `docs/` with the tables and figures.
   8e-5 at every kh), driven (the shift balance 3.6e-3, tolerance 1%).  Runs: $SCRATCH/sph/gravity/def.
 - Gate (all -r origin/gravity at 22f5639, SR_TESTPROJECT=~/gGrav; $SCRATCH/sph/tests/grav/gateDef, 20 min): unit, physics (10), load
   (90) pass; the regression bit-identical; the only unit-output difference testgravity (checks 11-13).  Merged into gravity.
-- Node-hours: interactive 62298706, about 0.6 (released).  **Running total: about 4.7 of 100.**
+- Node-hours: interactive 62298706, 22 min, about 0.4 (released).  **Running total: about 4.5 of 100.**
