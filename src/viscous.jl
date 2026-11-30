@@ -66,7 +66,11 @@ end
 resid_factor(params::SimParams, ℓ, r) = (dot(r, ℓ * r) / dot(r, r))^2
 
 # The force F = −∂K/∂b into dotm, with the fields at time t.  Optional bv: the b-field
-# (default b = v/T; the tests pass their own).
+# (default b = v/T; the tests pass their own), and bτ: β^τ = 1/T (default 1/pa.T), which
+# enters only with a shift.
+#
+# With a shift, dKdτ (if given) receives ∂K/∂β^τ_a, the rate of the energy delivered to
+# each particle (gravity.tex, Eq. incrB).
 #
 # bond_dissipation(...) returns K itself (same arguments).  Kvec, if given, receives each
 # particle's share of K (its bonds plus its bulk term).
@@ -74,15 +78,16 @@ function bond_dissipative_force!(dotm::Vector{SVector{2,Float64}},
                                  particles::Vector{Particle},
                                  params::SimParams, cl::CellList2D,
                                  eos::AbstractEOS, t::Float64,
-                                 bv::AbstractVector=[pa.v / pa.T for pa in particles])
-    return _bond_dissipation!(dotm, particles, params, cl, eos, t, bv, nothing)
+                                 bv::AbstractVector=[pa.v / pa.T for pa in particles],
+                                 bτ=nothing; dKdτ=nothing)
+    return _bond_dissipation!(dotm, particles, params, cl, eos, t, bv, bτ, nothing, dKdτ)
 end
 
 function bond_dissipation(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
                           eos::AbstractEOS, t::Float64,
-                          bv::AbstractVector=[pa.v / pa.T for pa in particles];
-                          Kvec=nothing)
-    return _bond_dissipation!(nothing, particles, params, cl, eos, t, bv, Kvec)
+                          bv::AbstractVector=[pa.v / pa.T for pa in particles],
+                          bτ=nothing; Kvec=nothing)
+    return _bond_dissipation!(nothing, particles, params, cl, eos, t, bv, bτ, Kvec, nothing)
 end
 
 # Shared kernel: returns K; if dotm !== nothing also writes F = −∂K/∂b into it.
@@ -94,9 +99,15 @@ end
 # by the proper time (gravity.tex, Eq. Kpart; stage A2).  All of K_a, its residual
 # tractions and its resolved stress scale with V_a T_a, so T_a is replaced by N_a T_a
 # (N_a = 1 exactly in flat space).  t is the time of the fields.
+#
+# With a shift (stage B) the fit, the residual and K use the covariant bond difference
+# D_ab β = Δβ_ab − β^τ_b K_ab r_ab in place of Δβ_ab (gravity.tex, Eq. covdiffB), and the
+# total traction of each bond, residual minus mean field, delivers ∂K_a/∂β^τ_b =
+# (pab − q)·K_ab r_ab to b (Eq. incrB), into dKdτ.  In flat space D_ab β = Δβ_ab exactly.
 function _bond_dissipation!(dotm, particles::Vector{Particle},
                             params::SimParams, cl::CellList2D,
-                            eos::AbstractEOS, t::Float64, bv::AbstractVector, Kvec)
+                            eos::AbstractEOS, t::Float64, bv::AbstractVector, bτ, Kvec,
+                            dKdτ)
     N = length(particles)
     ncx = cl.ncx
     ncy = cl.ncy
@@ -108,6 +119,13 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
     g = zeros(SVector{2,Float64}, N)                     # g_a = ∂K/∂b_a
     K = 0.0
     Kvec === nothing || fill!(Kvec, 0.0)
+    dKdτ === nothing || fill!(dKdτ, 0.0)
+
+    # the bond differences of a star, and with a shift their directions K_ab r_ab
+    background = params.gravity
+    shifted = has_shift(background)
+    Ds = SVector{2,Float64}[]
+    Krs = SVector{2,Float64}[]
 
     nb = Tuple{Int,SVector{2,Float64},Float64}[]          # star: (b, r_ab, |r_ab|), |r_ab| < 2h
     for a in 1:N
@@ -131,12 +149,25 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         sr = srel(eos, pa.e)
         η = eta_by_s(eos) * sr
         ζ = zeta_by_s(eos) * sr
-        va = pa.v                    # the particle velocity ẋ_a = ∂H/∂m_a
+        va = pa.v                    # the fiducial velocity ∂E/∂m_a (ẋ_a in flat space)
         ℓ, ℓi, P, Pℓ = comoving_structures(va, cs2v, 2)          # P with d_s = 2
 
         # weights ψ_ab and n_a
         ψs, n_a = bond_weights_lab(nb, particles, common_bond_weight(params))
         n_a > 0 || continue
+
+        # the bond differences: Δb_ab, or with a shift the covariant D_ab β
+        resize!(Ds, length(nb))
+        resize!(Krs, length(nb))
+        for (k, (b, r, rr)) in enumerate(nb)
+            Δb = bv[b] - bv[a]
+            if shifted
+                βτb = bτ === nothing ? 1 / particles[b].T : bτ[b]
+                Ds[k], Krs[k] = covariant_difference(background, Δb, βτb, pa.x, r, t)
+            else
+                Ds[k] = Δb
+            end
+        end
 
         # fit G_a = (Σ_b V_b ψ_ab Δb rᵀ) M_a⁻¹,  M_a = Σ_b V_b ψ_ab r rᵀ  (= n_a ℓ_a)
         M = zero(SMatrix{2,2,Float64})
@@ -144,7 +175,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
         for (k, (b, r, rr)) in enumerate(nb)
             cb = ψs[k] * particles[b].V
             M += cb * (r * r')
-            Gt += cb * ((bv[b] - bv[a]) * r')
+            Gt += cb * (Ds[k] * r')
         end
         Mi = inv(M)
         G = Gt * Mi                             # G[i,j] = ∂_j b_i
@@ -175,7 +206,7 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             ψ == 0 && continue
             c = cbond * (particles[b].V) * ψ * resid_factor(params, ℓ, r)
             R += c * (r * r')
-            Xt += c * ((bv[b] - bv[a]) * r')
+            Xt += c * (Ds[k] * r')
         end
         # η = 0 (bulk viscosity only): the residual has no tractions, and its weights,
         # all ∝ η, give R = 0
@@ -186,11 +217,14 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             ψ = ψs[k]
             ψ == 0 && continue
             c = cbond * (particles[b].V) * ψ * resid_factor(params, ℓ, r)
-            δ = (bv[b] - bv[a]) - X * r
+            δ = Ds[k] - X * r
             pab = -c * (ℓ * δ)
             Ka -= 0.5 * dot(δ, pab)
             g[b] -= pab
             g[a] += pab
+            if shifted && dKdτ !== nothing
+                dKdτ[b] += dot(pab, Krs[k])
+            end
         end
 
         # the resolved stress E_a
@@ -204,6 +238,9 @@ function _bond_dissipation!(dotm, particles::Vector{Particle},
             q = (ψs[k] * particles[b].V) * (E * (Mi * r))
             g[b] += q
             qsum += q
+            if shifted && dKdτ !== nothing
+                dKdτ[b] -= dot(q, Krs[k])
+            end
         end
         g[a] -= qsum
 
@@ -241,6 +278,10 @@ end
 # In a static lapse the same (gravity.tex, Eq. disseom with K_ij = 0): β_a is the fiducial
 # v_a/T_a, the fiducial energy E_a of each particle is kept, and so is N_a E_a.
 #
+# With a shift the tractions also deliver energies, ΔE_a = Δt ∂K/∂β^τ_a (Eq. incrB), and
+#   Δs_a = ΔE_a/T_a − β_a·Δm_a ,
+# so that ΣΔs_a = 2K Δt still (Euler's theorem; gravity.tex, Stage B).
+#
 # Returns (K, ΣΔs).
 function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
                               cl::CellList2D, dt::Float64, t::Float64,
@@ -252,13 +293,18 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
     update_thermodynamics!(particles, eos)
 
     β = [pa.v / pa.T for pa in particles]
+    dKdτ = has_shift(params.gravity) ? zeros(N) : nothing
     K = bond_dissipation(particles, params, cl, eos, t, β)
-    bond_dissipative_force!(dotm, particles, params, cl, eos, t, β)
+    bond_dissipative_force!(dotm, particles, params, cl, eos, t, β; dKdτ)
 
     ΣΔs = 0.0
     for a in 1:N
         Δm = dt .* dotm[a]
         Δs = -dot(β[a], Δm)
+        if dKdτ !== nothing
+            ΔE = dt * dKdτ[a]
+            Δs += ΔE / particles[a].T
+        end
         particles[a].m += Δm
         particles[a].s += Δs
         ΣΔs += Δs
