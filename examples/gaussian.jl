@@ -162,7 +162,7 @@ while t < A.t_end
     global t, step, next_mark
     dt = compute_dt(ps, params, eos; mode=:viscous)
     dt = min(dt, A.t_end - t)
-    generic_step!(ps, params, cl, dt, eos, dotm)
+    generic_step!(ps, params, cl, dt, t, eos, dotm)
     t += dt
     step += 1
 

@@ -48,13 +48,21 @@ end
 #   ṁ_a = −∂H/∂x_a = −Σ_b (p_a V_a² + p_b V_b²) ∂W_ab/∂x_a ,
 # odd under a ↔ b, so Σ_a ṁ_a = 0 up to roundoff.
 #
+# In a background (gravity.tex, Eq. pdot), H = Σ_a N_a E_a: each pressure factor carries
+# the lapse of its particle, and each particle feels gravity on its energy, −E_a ∂N:
+#   ṁ_a = −E_a ∂N(x_a) − Σ_b (N_a p_a V_a² + N_b p_b V_b²) ∂W_ab/∂x_a .
+# In flat space N = 1 and the gravity term is absent (gravity.jl).
+#
+# t is the time of the fields.
+#
 # Each particle gathers its own force over its neighbours (threads over particles).
 function hamiltonian_force!(dotm::Vector{SVector{2,Float64}},
                             particles::Vector{Particle},
-                            params::SimParams, cl::CellList2D)
+                            params::SimParams, cl::CellList2D, t::Float64)
+    g = params.gravity
     nl = neighbor_list!(cl, particles, params.h)
     Threads.@threads for a in eachindex(particles)
-        pSa = particles[a].p * particles[a].V^2
+        pSa = lapse(g, particles[a].x, t) * particles[a].p * particles[a].V^2
         acc = zero(SVector{2,Float64})
         for b in neighbors(nl, a)
             b == a && continue
@@ -63,14 +71,16 @@ function hamiltonian_force!(dotm::Vector{SVector{2,Float64}},
             r_mag >= 2params.h && continue
             grad = kernel_gradW(r_vec, r_mag, params.h, params.kernel)
             pb = particles[b]
-            acc -= (pSa + pb.p * pb.V^2) * grad
+            pSb = lapse(g, pb.x, t) * pb.p * pb.V^2
+            acc -= (pSa + pSb) * grad
         end
-        dotm[a] = acc
+        dotm[a] = gravity_force(acc, g, particles[a], t)
     end
 end
 
 # ── Timestep ─────────────────────────────────────────────────────────────────
-# mode=:ideal  → acoustic CFL only: dt = CFL * h / cs
+# mode=:ideal  → acoustic CFL only: dt = CFL * h / (N_max cs), N_max the largest lapse
+#   (the largest coordinate speed is N c_s; gravity.jl)
 # mode=:viscous → min(acoustic, diffusive) where diffusive uses minimum T_rel
 #   T0=nothing  : scan particles (ignoring those with s < s_thresh * s_mean)
 #   T0=<value>  : use a fixed rest-frame temperature T_rel (uniform background, tests)
@@ -81,7 +91,7 @@ function compute_dt(particles, params, eos;
                     T0=nothing,
                     s_thresh=1e-4)
     cs = sqrt(cs2(eos))
-    dt_acoustic = CFL * params.h / cs
+    dt_acoustic = CFL * params.h / (cs * max_lapse(params.gravity))
 
     mode == :ideal && return dt_acoustic
 
@@ -131,10 +141,10 @@ function viscous_rate_bound(params::SimParams, eos::AbstractEOS, Trel::Float64)
     return 4 * (κb_s / Trel) * c_d / params.h^2       # the bond length is h
 end
 
-# The ideal step: the generalized leapfrog (hmc.jl, generalized_step!; implicit, symplectic
-# and reversible for the non-separable H; equilibrium_positions.tex).
+# The ideal step from t to t + dt: the generalized leapfrog (hmc.jl, generalized_step!;
+# implicit, symplectic and reversible for the non-separable H; equilibrium_positions.tex).
 function leapfrog_step!(particles::Vector{Particle}, params::SimParams,
-                        cl::CellList2D, dt::Float64, eos::AbstractEOS,
+                        cl::CellList2D, dt::Float64, t::Float64, eos::AbstractEOS,
                         dotm::Vector{SVector{2,Float64}})
-    return generalized_step!(particles, params, cl, dt, eos, dotm)   # hmc.jl
+    return generalized_step!(particles, params, cl, dt, t, eos, dotm)   # hmc.jl
 end

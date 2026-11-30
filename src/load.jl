@@ -12,8 +12,8 @@
 module StochSPH
 
 for f in
-    ("settings", "sph", "celllist", "ideal", "pointwise", "positional", "renorm_split",
-     "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
+    ("settings", "gravity", "sph", "celllist", "ideal", "pointwise", "positional",
+     "renorm_split", "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
      "measure", "start", "hmc", "monitor", "runinfo", "run")
     include(joinpath(@__DIR__, "$f.jl"))
 end
@@ -26,6 +26,9 @@ export SimParams, Particle, AbstractEOS, conformal_eos, constant_cs2_eos, pressu
        zeta_by_s, default_phys_dim, minimum_image, kernel_W
 # geometry
 export CellList2D, rebuild_cell_list!
+# the background (gravity.jl)
+export AbstractGravity, NoGravity, NewtonianGravity, FieldMode, static_lapse, lapse,
+       total_energy, hydrostatic_entropy
 # set-up
 export setup_ic, setup_gaussian, setup_shear_wave, update_state!, plot_slice
 # particle state

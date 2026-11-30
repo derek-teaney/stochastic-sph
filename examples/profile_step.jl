@@ -31,7 +31,7 @@ equilibrium_init!(ps, params, cl, eos; rng=Xoshiro(3), exact_totals=true,
 dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
 const CACHE = StochCache()
 function step!(n)
-    leapfrog_step!(ps, params, cl, dt, eos, dotm)
+    leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
     stochastic_step!(ps, params, cl, dt, eos; rng, rngs, flip=isodd(n), cache=CACHE)
 end
 
@@ -46,7 +46,7 @@ let   # hard scope for the loops
         gl = gs = 0.0
         ts = 0.0
         for n in 1:NST
-            a = @timed leapfrog_step!(ps, params, cl, dt, eos, dotm)
+            a = @timed leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
             b = @timed stochastic_step!(ps, params, cl, dt, eos; rng, rngs, flip=isodd(n),
                                         cache=CACHE)
             tl += a.time

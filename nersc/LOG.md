@@ -1346,3 +1346,16 @@ note in `docs/` with the tables and figures.
 - units fast-forwarded to module.  module into main waits for the owner.
 - On the owner's word, module merged into main (--no-ff, 44a46a3; the tree is module's).  Final gate on main, all -r module
   (interactive 62267037, nid200025, 14 min): PASS, the regression bit-identical.  $SCRATCH/sph/tests/det/gate4.
+
+## gravity A1: a static lapse in the ideal step (2026-11-30)
+- Branch `gravity-A1` (from `gravity`, ef7fbe2; worktree ~/gA1): be252fd (src/gravity.jl, the lapse in the force and the velocity,
+  the time as an argument), 6435ee5 (examples/hydrostatic.jl with ArgParse, test/physics/hydrostatic.jl, the constant lapse in
+  test/testgravity.jl; ArgParse added to Project.toml and nersc/Project.toml), 07459b2 (the format pass).  Results:
+  docs/gravity.tex, "Results of the stages", Stage A1.
+- Interactive 62269400 (nid200049, 1 node): the tests, the kh scan ($SCRATCH/sph/gravity/a1/{try,scan}), the gate.
+- Gate (test/run.sh all -r origin/gravity, SR_TESTPROJECT=~/gA1 for ArgParse; $SCRATCH/sph/tests/grav/gateA1, 15 min): unit (with
+  testgravity), physics (8, with hydrostatic), load (86) pass; the regression bit-identical, the only unit-output difference the
+  source scan of testrunrecord listing src/gravity.jl.  A first try (gateA1a) was spoiled by two gates writing to one directory.
+- Lessons: the Julia environment of test/run.sh (SR_TESTPROJECT, default ~/stochastic-sph in gate.sh) must have ArgParse for
+  the load check of the new drivers; node-local /tmp is not visible from srun steps (scripts go on $SCRATCH).
+- Node-hours: this stage 0.5 (62269400, 30 min).  **Running total for stages A-C: 0.5 of 100.**

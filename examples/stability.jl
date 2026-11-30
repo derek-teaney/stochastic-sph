@@ -202,7 +202,7 @@ function run(kind, seed=1)
             H2 = Hof(ps, params, cl, eos)
             E2 = Eof(ps)
         end
-        leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
         if RECSPLIT
             H3 = Hof(ps, params, cl, eos)
             E3 = Eof(ps)

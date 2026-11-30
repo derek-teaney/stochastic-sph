@@ -80,7 +80,7 @@ function run_gaussian!(particles, params, cl, eos, t_end;
         dt = compute_dt(particles, params, eos; mode=:viscous, CFL)
         dt = min(dt, t_end - t)          # don't overshoot end
 
-        generic_step!(particles, params, cl, dt, eos, dotm)
+        generic_step!(particles, params, cl, dt, t, eos, dotm)
         t += dt
         step += 1
 

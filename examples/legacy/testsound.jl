@@ -61,7 +61,7 @@ function run_sound_wave!(particles, params, cl, eos, t_end; CFL=0.2)
     s_init = sum(pa.s for pa in particles)
     dotm = zeros(SVector{2,Float64}, params.N)
     for step in 1:n_steps
-        leapfrog_step!(particles, params, cl, dt, eos, dotm)
+        leapfrog_step!(particles, params, cl, dt, (step - 1) * dt, eos, dotm)
         step % 20 == 0 && @printf("  step %d / %d  t=%.4g\n", step, n_steps, step*dt)
     end
     s_final = sum(pa.s for pa in particles)

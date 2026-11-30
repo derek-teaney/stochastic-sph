@@ -232,7 +232,8 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
     for n in (st.n + 1):nsteps
         if !noham
             try
-                leapfrog_step!(ps, params, cl, dt, eos, dotm)
+                # the step from t = (n − 1)Δt (flat space: check_stochastic_dims)
+                leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
             catch err
                 err isa LeapfrogFailure || rethrow()
                 failed(err, n)

@@ -156,7 +156,7 @@ function run_viscous_sound!(particles, params, cl, eos, t_end, ωR;
             "step", "t/T_per", "amp/amp₀", "ΔH/H₀", "ΔS/S₀")
 
     for step in 1:n_steps
-        generic_step!(particles, params, cl, dt, eos, dotm)
+        generic_step!(particles, params, cl, dt, (step - 1) * dt, eos, dotm)
         t_vals[step+1] = step * dt
         amp_vals[step+1] = maximum(abs(pa.M[1]) for pa in particles)
 

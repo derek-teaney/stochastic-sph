@@ -242,7 +242,7 @@ for start in (:equilibrium_init,)
     out = String[]
     for n in 0:nsteps
         if n > 0
-            leapfrog_step!(ps, params, cl, dt, eos, dotm)
+            leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
             stochastic_step!(ps, params, cl, dt, eos; rng, rngs, flip=isodd(n))
         end
         if n in (0, 10, 30, 100, nsteps)

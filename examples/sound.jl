@@ -180,7 +180,7 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
 
     dotm = zeros(SVector{2,Float64}, params.N)
     for i in 1:n
-        generic_step!(ps, params, cl, dt, eos, dotm)
+        generic_step!(ps, params, cl, dt, (i - 1) * dt, eos, dotm)
         t[i+1] = i * dt
         c[i+1] = wave_mode(ps, kv, e)
         each === nothing || each(i, t[i+1])

@@ -59,7 +59,12 @@ function run_case(; L=0.6, nsteps=12,
     acc = Float64[]
     stochastic_step!(ps, params, cl, dt / 2, eos; rng, rngs, cache)
     for n in 1:nsteps
-        leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        # the time argument since gravity A1 (the reference may be older)
+        if applicable(leapfrog_step!, ps, params, cl, dt, 0.0, eos, dotm)
+            leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
+        else
+            leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        end
         dtn = n == nsteps ? dt / 2 : dt
         a = stochastic_step!(ps, params, cl, dtn, eos; rng, rngs, flip=isodd(n), cache)
         push!(acc, a.stress)

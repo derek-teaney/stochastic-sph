@@ -14,7 +14,7 @@ struct WendlandC6_2D <: AbstractKernel end   # 2D, smoother still (SPH_KERNEL=wc
 # With the field typed AbstractKernel and four kernel methods, Julia stops union-splitting:
 # each kernel call in the neighbour loops becomes a dynamic dispatch with an allocation (5×
 # slower, and worse with several realizations in one process).
-mutable struct SimParams{K<:AbstractKernel}
+mutable struct SimParams{K<:AbstractKernel,G<:AbstractGravity}
     L::SVector{2,Float64}  # (Lx, Ly) after snapping to lattice
     a::Float64             # lattice constant (= h/ha_ratio); uniform in x and y
     h::Float64             # smoothing length
@@ -24,6 +24,7 @@ mutable struct SimParams{K<:AbstractKernel}
     phys_dim::Int          # physical dimension d, 2 or 3 (dimension.tex)
     lattice::Symbol        # :hex, the only lattice
     kernel::K              # WendlandC2_2D(), C4, C6 (SPH_KERNEL)
+    gravity::G             # the background (gravity.jl); NoGravity() is flat space
 end
 
 # The scheme (docs/focus_plan.tex; removed options: tag pre-prune).
@@ -121,7 +122,8 @@ end
 # Primary constructor: fixes a = h/ha_ratio, then snaps Lx and Ly to the nearest integer
 # multiples of the hex lattice spacings (a in x, a√3/2 in y).
 function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42,
-                   phys_dim=default_phys_dim(), lattice=:hex)
+                   phys_dim=default_phys_dim(), lattice=:hex,
+                   gravity::AbstractGravity=NoGravity())
     a = h / ha_ratio
     lattice === :hex ||
         error("SimParams: lattice = :$lattice; the hexagonal lattice is the only one (the square lattice was removed on " *
@@ -152,12 +154,16 @@ function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42,
     @printf("SimParams: volume = number, V_a = 1/n_a (volume_n.tex)\n")
     @printf("SimParams: ideal = generalized, the generalized leapfrog (hmc.jl)\n")
     @printf("SimParams: measure = liouville, flat in the entropy (S_a − ln T_a in the votes)\n")
+    if !(gravity isa NoGravity)
+        check_gravity(gravity)
+        @printf("SimParams: gravity = %s (gravity.jl)\n", describe(gravity))
+    end
     if DETERMINISTIC
         @printf("SimParams: mode = deterministic, the tree-level Hamiltonian (no counterterms), phys_dim = %d\n",
                 phys_dim)
     end
 
-    sp = SimParams(L, a, h, N, vol, seed, phys_dim, lattice, kernel)
+    sp = SimParams(L, a, h, N, vol, seed, phys_dim, lattice, kernel, gravity)
     check_split(sp)                               # split: checks; sets V̄ before any map is used
     check_sscheme(sp)                             # sscheme: checks (sscheme.jl)
     sp
@@ -170,6 +176,8 @@ function check_stochastic_dims(params::SimParams)
         error("SPH_MODE=deterministic: the stochastic step and hybrid Monte Carlo need the stochastic mode (the default)")
     check_split(params)                          # SPH_RENORM=split (renorm_split.jl)
     check_sscheme(params)                         # SPH_RENORM=sscheme (sscheme.jl)
+    params.gravity isa NoGravity ||
+        error("gravity: the stochastic step and hybrid Monte Carlo in a background are stage E, not implemented")
     params.phys_dim == 2 ||
         error("stochastic runs need phys_dim = sim_dim (= 2), got phys_dim = $(params.phys_dim): with fluctuations the fluid is the " *
               "one the particles span (dimension.tex); phys_dim ≠ sim_dim is for deterministic runs only")

@@ -65,7 +65,7 @@ let eos = conformal_eos(2; η_by_s=0.2)
     dotm = zeros(SVector{2,Float64}, N)
     for n in 1:20
         stochastic_step!(ps, params, cl, dt / 2, eos; rng, rngs)
-        leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
     end
     @printf("  guard events: %s\n", guards())
     @assert all(==(0), values(guards()))

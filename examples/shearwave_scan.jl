@@ -76,7 +76,7 @@ function run_ideal(kern::Symbol, ha::Float64, ham::Symbol, AMP::Float64)
     U = [0.0]
     every = max(1, nstep ÷ 400)
     for n in 1:nstep
-        leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
         if n % every == 0 || n == nstep
             particle_volumes!(ps, params, cl)
             update_thermodynamics!(ps, eos)

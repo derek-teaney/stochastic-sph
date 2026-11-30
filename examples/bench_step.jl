@@ -20,14 +20,14 @@ for ha in (2.0, 2.5)
     dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
     for n in 1:30   # warm up and thermalize a bit
         stochastic_step!(ps, params, cl, dt/2, eos; rng, rngs)
-        leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        leapfrog_step!(ps, params, cl, dt, 0.0, eos, dotm)
     end
 
     T = Dict{String,Float64}()
     add(k, t) = (T[k] = get(T, k, 0.0) + t)
     nrep = 10
     for n in 1:nrep
-        add("leapfrog (ideal SPH)", @elapsed leapfrog_step!(ps, params, cl, dt, eos, dotm))
+        add("leapfrog (ideal SPH)", @elapsed leapfrog_step!(ps, params, cl, dt, 0.0, eos, dotm))
         add("  smooth+thermo+velocities",
             @elapsed (particle_volumes!(ps, params, cl); update_thermodynamics!(ps, eos)))
         V = [pa.s / pa.S for pa in ps]

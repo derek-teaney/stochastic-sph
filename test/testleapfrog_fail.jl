@@ -36,7 +36,7 @@ let eos = conformal_eos(2; η_by_s=0.2)
     dt = 1000 * compute_dt(ps, params, eos; mode=:ideal)
     dotm = zeros(SVector{2,Float64}, params.N)
     err = try
-        leapfrog_step!(ps, params, cl, dt, eos, dotm)
+        leapfrog_step!(ps, params, cl, dt, 0.0, eos, dotm)
         nothing
     catch e
         e
