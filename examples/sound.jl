@@ -32,7 +32,8 @@
 #   <tag>_evolution.png       M·e along x at y = L/2 at several times, with hydrodynamics
 #   <tag>_decay.png           the Fourier mode c(t): log|c| and its unwrapped phase, with
 #                             the fitted lines and hydrodynamics
-#   <tag>_mode.csv            c(t): t, |c|, the unwrapped phase
+#   <tag>_fields.png          the modes of E, M_x and M_y against time, with hydrodynamics
+#   <tag>_mode.csv            c(t) (|c|, the unwrapped phase) and the modes of E, M_x, M_y
 #   <tag>_final.png           M·e along x at the end, with hydrodynamics
 #   <tag>_final_particles.png the particles at the end
 # The figures need PyPlot (the full project); SR_PLOT=0 turns them off.
@@ -204,6 +205,35 @@ function moving_dM(amp, v, w0, cs2)
     return w0 * SVector((1 + cs2) * δs * γ^2 * v + γ^2 * (1 + v^2) * δv[1], γ * δv[2])
 end
 
+# The lab energy density of the eigenmode to first order, the complex amplitude of e^{iφ}:
+# E = w γ_u² − p, with δe' = w0 δs/s0 in the rest frame (de = T ds), δw = (1 + c_s²) δe',
+# δp = c_s² δe' and δ(γ_u²) = 2γ⁴ v δu_x = 2γ² v δv'_x.
+function moving_dE(amp, v, w0, cs2)
+    γ = 1 / sqrt(1 - v^2)
+    δs, δv = amp
+    return w0 * ((γ^2 * (1 + cs2) - cs2) * δs + 2 * γ^2 * v * δv[1])
+end
+
+# The predicted amplitudes (E, M_x, M_y) of e^{iφ} in the lab at t = 0, at rest or moving;
+# in time each goes as e^{−iω0 t − Γt}.
+function wave_amplitudes(w)
+    (; kind, hyd, kv, k, eps, v, w0, cs2) = w
+    if w.moving
+        amp = moving_amplitudes(kind, hyd, eps)
+    elseif kind === :sound
+        ω = hyd.omega - im * hyd.Gamma
+        amp = (eps + 0im, eps * ω * kv / k^2)
+    else
+        amp = (0.0 + 0im, eps * SVector(-kv[2], kv[1]) / k .+ 0im)
+    end
+    dM = moving_dM(amp, v, w0, cs2)
+    return (E=moving_dE(amp, v, w0, cs2), Mx=dM[1], My=dM[2])
+end
+
+# The Fourier amplitude of a density from the particles' shares X_a (energies, momenta):
+# f(x) = Re[A e^{ik·x}] gives A = (2/area) Σ_a X_a e^{−ik·x_a}
+field_mode(ps, kv, area, X) = 2 / area * sum(X(p) * cis(-dot(kv, p.x)) for p in ps)
+
 # The background entropy density at T_rel = T0 for the constant-c_s² EOS:
 # T ∝ s^{c_s²}, so s0 = s1 (T0/T1)^{1/c_s²} with T1 the temperature at s1 = 1.
 function wave_background(eos, T0)
@@ -317,6 +347,17 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
     t = zeros(n + 1)
     c = zeros(ComplexF64, n + 1)
     c[1] = wave_mode(ps, kv, e)
+
+    # the modes of E, M_x and M_y, for the figure of the fields
+    area = params.L[1] * params.L[2]
+    fields = zeros(ComplexF64, n + 1, 3)
+    shares = (p -> p.H, p -> p.m[1], p -> p.m[2])
+    function record_fields(i)
+        for (j, X) in enumerate(shares)
+            fields[i, j] = field_mode(ps, kv, area, X)
+        end
+    end
+    record_fields(1)
     H0 = sum(p.H for p in ps)
     S0 = sum(entropy_of(p) for p in ps)
     P0 = sum(p.m for p in ps)
@@ -326,6 +367,7 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
         generic_step!(ps, params, cl, dt, (i - 1) * dt, eos, dotm)
         t[i+1] = i * dt
         c[i+1] = wave_mode(ps, kv, e)
+        record_fields(i + 1)
         each === nothing || each(i, t[i+1])
     end
 
@@ -335,7 +377,7 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
     # over Σ|m_a| (at rest)
     P1 = sum(p.m for p in ps)
     Pscale = w.moving ? norm(P0) : sum(norm(p.m) for p in ps)
-    return (; t, c, dt, steps=n, t_end, dH=(H1 - H0) / abs(H0), dS=(S1 - S0) / S0,
+    return (; t, c, fields, dt, steps=n, t_end, dH=(H1 - H0) / abs(H0), dS=(S1 - S0) / S0,
             dP=norm(P1 - P0) / Pscale)
 end
 
@@ -516,11 +558,15 @@ write_record(base;
                            w.moving ? (dP=ev.dP,) : (;)))
 println("wrote $base.toml")
 
-# the Fourier mode c(t), so that a run can be plotted again: t, |c|, the unwrapped phase
+# the modes, so that a run can be plotted again: c(t) (|c|, the unwrapped phase) and the
+# complex amplitudes of E, M_x and M_y
 open(base * "_mode.csv", "w") do io
-    println(io, "t,abs_c,phase")
-    for (ti, ci, φi) in zip(ev.t, ev.c, fit.phase)
-        println(io, ti, ",", abs(ci), ",", φi)
+    println(io, "t,abs_c,phase,re_E,im_E,re_Mx,im_Mx,re_My,im_My")
+    for i in eachindex(ev.t)
+        f = ev.fields[i, :]
+        row = (ev.t[i], abs(ev.c[i]), fit.phase[i], real(f[1]), imag(f[1]), real(f[2]),
+               imag(f[2]), real(f[3]), imag(f[3]))
+        println(io, join(row, ","))
     end
 end
 
@@ -570,6 +616,25 @@ if CFG.output.plot
     tight_layout()
     savefig(base * "_decay.png"; dpi=150)
 
+    # the fields: the real parts of the modes of E, M_x and M_y against the eigenmode of
+    # hydrodynamics, Re[A e^{−iω0 t − Γt}], in units of w0 ε
+    pred = wave_amplitudes(w)
+    unit = w.w0 * w.eps
+    decay = exp.((-im * hyd.omega - hyd.Gamma) .* ev.t)
+    fig, axs = subplots(3, 1; figsize=(11, 8), sharex=true)
+    fig.suptitle(title)
+    for (j, (name, A)) in enumerate((("E", pred.E), ("M_x", pred.Mx), ("M_y", pred.My)))
+        ax = axs[j]
+        ax.plot(tt, real.(ev.fields[:, j]) ./ unit; lw=1.5, label="SPH")
+        ax.plot(tt, real.(A .* decay) ./ unit, "k--"; lw=1, label="hydrodynamics")
+        ax.set_ylabel("Re δ$name / (w0 ε)")
+        ax.axhline(0; color="0.8", lw=0.5)
+    end
+    axs[1].legend(; fontsize=8, loc="upper right")
+    axs[3].set_xlabel(tname)
+    tight_layout()
+    savefig(base * "_fields.png"; dpi=150)
+
     # the end
     s = slice(ev.t_end)
     _, ax = subplots(1, 1; figsize=(7, 4.5))
@@ -583,5 +648,5 @@ if CFG.output.plot
     savefig(base * "_final.png"; dpi=150)
 
     particles_figure("end: " * title, base * "_final_particles.png")
-    println("wrote the figures $(base)_{ic,evolution,decay,final,final_particles}.png")
+    println("wrote the figures $(base)_{ic,evolution,decay,fields,final,final_particles}.png")
 end

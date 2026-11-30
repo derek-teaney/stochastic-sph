@@ -1594,6 +1594,23 @@ flow, at $v=0$ and $0.8$.}
 \caption{The two shear waves at $v=0.8$, $kh=0.35$, over three e-folds.}
 \label{fig:movinglong}
 \end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=0.75\textwidth]{figs/gravity_moving_fields_rest.png}\\
+\includegraphics[width=0.75\textwidth]{figs/gravity_moving_fields_sound.png}\end{center}
+\caption{What is measured: the Fourier modes of $E$, $M_x$ and $M_y$ (real parts, in units of $w_0\epsilon$) against hydrodynamics, at
+$kh=0.35$.  Top: the shear wave $\bm k=2\pi(1,0)$ at rest.  Bottom: the sound wave with the flow at $v=0.8$.}
+\label{fig:fieldsrest}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=0.75\textwidth]{figs/gravity_moving_fields_shearx.png}\end{center}
+\caption{The shear wave along the flow, $\bm k=2\pi(1,0)$, $v=0.8$, over three e-folds: the measured modes of $E$, $M_x$, $M_y$.}
+\label{fig:fieldsx}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=0.75\textwidth]{figs/gravity_moving_fields_sheary.png}\end{center}
+\caption{The shear wave across the flow, $\bm k=2\pi(0,1)$, $v=0.8$, over three e-folds.}
+\label{fig:fieldsy}
+\end{figure}
 \paragraph{What holds.}  The ideal frequency $\omega_0$ of every wave that can be measured is right to 1--3\% at all $v$ up to $0.8$, faster than sound,
 and the advection of the shear wave, $vk_x$, to $10^{-4}$.  The total momentum is conserved to $10^{-14}$ and $H$ to $10^{-9}$.  The damping
 of sound across the flow and oblique follows \Eq{mv:damp} to 1--3\% (6\% at $v=0.8$, oblique, $kh=0.25$), so its boost factors are right.
@@ -1602,18 +1619,20 @@ The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether thi
 
 \paragraph{What does not.}
 \begin{itemize}
-\item \emph{The damping of the shear waves is not a single exponential at $v\neq0$} (\Fig{fig:movingfits}, \Fig{fig:movinglong}).
-  The fitted slopes of the table and of \Fig{fig:movingdamp}, which do not fall with $kh$, are slopes of curves that are not
-  exponentials.  At rest the decay is one exponential.  At $v=0.8$, across the flow, the decay oscillates about the prediction, and a fit over
-  three e-folds gives $\Gamma/\Gamma_{\rm hyd}=0.96$ (one e-fold: 1.14).  Along the flow $|c(t)|$ follows the prediction for about one
-  e-fold, then passes through zero at $t\Gamma\approx1.9$, where its phase jumps by $\pi$, and grows again: $c(t)$ is the sum of the shear
-  wave and a second, slowly decaying component of nearly the same frequency, which is left by the start or seeded by it.  So the
-  discrepancy is not (or not yet shown to be) a wrong shear viscosity at finite $v$; the start and the second component come first.
-  \textbf{For the owner.}
+\item \emph{The damping of the shear waves is not a single exponential at $v\neq0$} (\Fig{fig:movingfits}, \Fig{fig:movinglong},
+  and the measured modes of $E$, $M_x$, $M_y$ in \Fig{fig:fieldsx}, \Fig{fig:fieldsy}).  The fitted slopes of the table and of
+  \Fig{fig:movingdamp}, which do not fall with $kh$, are slopes of curves that are not exponentials.  At rest the mode is one exponential on
+  the prediction (\Fig{fig:fieldsrest}).  At $v=0.8$ along the flow $M_y$ follows the prediction for half an e-fold, then its envelope falls
+  faster, passes through zero at $t\Gamma\approx1.9$, comes back with the opposite phase and is still growing at $t\Gamma=3$; $E$ and $M_x$
+  stay at $10^{-12}$ of the wave, so no sound is excited.  The second component is carried with the flow at the frequency of the shear wave
+  and lives only in $M_y$: it is not a mode of hydrodynamics, and is most likely a mode of the particle positions advected by the flow.
+  Whether it keeps growing (an instability of the moving lattice) is the next question.  Across the flow the shear wave carries $E$ and
+  $M_x$ in the lab ($\delta E=-2\gamma^2v\,w_0\epsilon$, measured at $t=0$ as predicted); both follow the prediction with a slow
+  modulation.  \textbf{For the owner.}
 \item \emph{The sound wave along the flow damps too fast}, by 30\% and 68\% at $kh=0.5$ ($v=0.6$, $0.8$), falling to 10\% and 23\% at
   $kh=0.25$.  The prediction is small here ($1/18$ of the damping at rest at $v=0.8$), so a numerical damping of about 4\% of the
   rest-frame value, which the boost does not reduce, is a large fraction of it.  It converges, slowly.  The mode decays by only 6\% over the
-  run (\Fig{fig:movingfits}), so a small second component, as in the shear waves, also moves the fitted slope.
+  run, so the excess is 1--2\% in amplitude at the end; $E$ and $M_x$ lie on the prediction (\Fig{fig:fieldsrest}).
 \item \emph{The wave against the flow at $v=0.6$ and $0.8$ is not measured}: at $\eta/s=0.02$ it damps nearly as fast as it turns
   ($\Gamma/|\omega_0|=0.8$--$0.9$), the start, an eigenmode only to first order, leaves some of the wave with the flow, and the fit
   follows that.  It needs $\eta/s$ about ten times smaller.
