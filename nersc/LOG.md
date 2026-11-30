@@ -1437,3 +1437,10 @@ note in `docs/` with the tables and figures.
   $SCRATCH/sph/gravity/moving/plots2 (kh = 0.35, v = 0 and 0.8; two shear waves over 3 e-folds).  The shear "excess" is not a damping
   rate: at v = 0.8 the mode is not one exponential (along the flow |c| passes through zero at t Gamma = 1.9).  Two short allocations,
   62314883 and 62314984, about 0.2 node-hours.  **Running total: about 6.6 of 100.**
+- The measured fields (sound.jl records the modes of E, M_x, M_y; _fields.png): plots3, interactive 62315658, 8 min, about 0.13.
+- The moving shear wave (2026-11-30; docs/gravity.tex, "The shear wave in the moving fluid"): kernel and h/a (plots4, debug 62319113,
+  30 min, timed out with the two h/a = 4 runs along the flow unfinished; rerun as plots8), the jitter of the lattice and epsilon = 1e-2
+  (plots5, 62319167, 25 min; sound.jl --jitter), eta/s = 0.08, 0.2 (plots6, 62319254, 23 min).  Comparison figures:
+  $SCRATCH/sph/gravity/moving/cmp/cmp.py.  The failure along the flow is Wendland C2 on the ordered lattice: C4 follows hydrodynamics,
+  jitter removes it, it is linear in epsilon below 1e-3; across the flow the modulation is the sound excited by the ideal start.
+  Node-hours: about 1.3.  **Running total: about 8.1 of 100** (plots7, plots8 running).

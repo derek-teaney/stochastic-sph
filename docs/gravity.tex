@@ -715,6 +715,10 @@ be revisited; a new one is added when it is made.
   not yet written with $\Psi$, where the step takes $K$ at the midpoint.  To be extended.
 \item \emph{The comoving metric and motion} (owner, 2026-11-30): the tests through stage D are linear perturbations of a fluid at rest; the open
   point above.
+\item \emph{The start of a wave in the moving fluid} (2026-11-30, \nolinkurl{examples/sound.jl}): the ideal eigenmode, boosted exactly,
+  without its terms of first order in the viscosity.  In the lab the missing viscous stress is part of $M$, and the start excites a small
+  sound wave (\Sect{sec:movingshear}).  A near-rest choice of the test, not of the scheme; to be closed by starting from the first-order
+  eigenmode.
 \end{itemize}
 
 %=============================================================================
@@ -1628,7 +1632,7 @@ The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether thi
   and lives only in $M_y$: it is not a mode of hydrodynamics, and is most likely a mode of the particle positions advected by the flow.
   Whether it keeps growing (an instability of the moving lattice) is the next question.  Across the flow the shear wave carries $E$ and
   $M_x$ in the lab ($\delta E=-2\gamma^2v\,w_0\epsilon$, measured at $t=0$ as predicted); both follow the prediction with a slow
-  modulation.  \textbf{For the owner.}
+  modulation.  Both are understood now: \Sect{sec:movingshear}.
 \item \emph{The sound wave along the flow damps too fast}, by 30\% and 68\% at $kh=0.5$ ($v=0.6$, $0.8$), falling to 10\% and 23\% at
   $kh=0.25$.  The prediction is small here ($1/18$ of the damping at rest at $v=0.8$), so a numerical damping of about 4\% of the
   rest-frame value, which the boost does not reduce, is a large fraction of it.  It converges, slowly.  The mode decays by only 6\% over the
@@ -1637,6 +1641,55 @@ The sound wave across the flow at $v=0.8$ is 3\% slow at every $kh$; whether thi
   ($\Gamma/|\omega_0|=0.8$--$0.9$), the start, an eigenmode only to first order, leaves some of the wave with the flow, and the fit
   follows that.  It needs $\eta/s$ about ten times smaller.
 \end{itemize}
+
+\subsection{The shear wave in the moving fluid: kernel, lattice and amplitude}
+\label{sec:movingshear}
+Runs at $kh=0.35$, $\eta/s=0.02$, $v=0.8$, over three e-folds (2026-11-30, \nolinkurl{$SCRATCH/sph/gravity/moving/plots3}--\nolinkurl{plots5},
+\nolinkurl{cmp}).  The figures show the measured Fourier mode of the momentum density, $|\delta M(\bm k,t)|$ and
+$\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gamma_{\rm hyd}$, with hydrodynamics, $e^{-\Gamma t}$, dashed.
+\begin{itemize}
+\item \emph{Along the flow, the failure is the Wendland C2 kernel} (\Fig{fig:kernelalong}).  With C4 at the same $h/a=3$ the wave lies on
+  hydrodynamics for three e-folds: $\Gamma=0.1655$ against $0.1696$, $\omega_0$ to $10^{-5}$.  With C2, $\delta M_y$ falls away, passes
+  through zero at $t\Gamma\approx1.9$ and returns with the opposite phase.
+\item \emph{It is linear in $\epsilon$, and an effect of the ordered lattice} (\Fig{fig:latticealong}, C2).  $\epsilon=10^{-3}$ and
+  $5\times10^{-4}$ give the same curve, so it is not noise.  At $\epsilon=10^{-2}$ the curve changes (the zero moves to $t\Gamma\approx2.6$):
+  in the rest frame the shear wave does not oscillate and moves the particles by about $\epsilon/\Gamma'$, $0.6a$ at $\epsilon=10^{-2}$, so the
+  wave itself deforms the lattice.  A jitter of the sites (\texttt{sound.jl --jitter}, uniform in $\pm ja/2$) moves the curve back to
+  hydrodynamics: half way at $0.5a$, nearly on it at $1a$.  A likely reason, not yet tested: the lattice is hexagonal in the lab, so in the
+  rest frame of the fluid it is stretched by $\gamma=1.67$ along $x$, an anisotropy which C2 resolves badly and C4 does not.
+\item \emph{A larger viscosity pushes it later and makes it smaller} (\Fig{fig:viscalong}, C2, six e-folds).  The zero of
+  $\delta M_y$ moves from $t\Gamma\approx1.9$ ($\eta/s=0.02$) to $4.1$ ($0.08$) and $5.8$ ($0.2$), and what remains after it is $0.14$,
+  $0.015$ and $5\times10^{-4}$ of the start.  The second component is thus a mode that the viscosity hardly damps, carried with the flow,
+  whose share of the wave falls as the viscosity rises: against a wave that decays faster, it shows later and smaller.
+\item \emph{Across the flow, the modulation is the start} (\Fig{fig:kernelacross}).  It is the same for C2 and C4 at $h/a=3$ and $4$, so it
+  is not SPH.  Its period, $t\Gamma\approx0.95$, is that of the sound wave across the flow ($\omega_0=3.24$, period $1.94$).  The start is the
+  ideal eigenmode, without its terms of first order in the viscosity; in the lab the viscous stress $\pi^{\mu\nu}$ of the rest frame has a part
+  in $M$, which the start lacks, so the start excites a small sound wave which beats with the shear wave.  A defect of the start, not of the
+  scheme (a near-rest choice, \Sect{sec:weakchoices}).
+\item \emph{The same failure is seen in the stochastic runs} (owner), with the default kernel C2.  They should be repeated with C4.
+\end{itemize}
+Open: $h/a=4$ along the flow (C2 and C4), and $\epsilon=10^{-2}$ on the lattice over six e-folds, are running.
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_kernel_along.png}\end{center}
+\caption{The shear wave along the flow, $\bm k=2\pi(1,0)$, $v=0.8$, $kh=0.35$, $h/a=3$, $\epsilon=10^{-3}$: Wendland C2 and C4.  Left: the
+modulus of $\delta M_y(\bm k)$; right: its real part with the ideal frequency taken out.}
+\label{fig:kernelalong}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_lattice_along.png}\end{center}
+\caption{The same wave with C2: the amplitude $\epsilon$ and the jitter of the lattice.}
+\label{fig:latticealong}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_kernel_across.png}\end{center}
+\caption{The shear wave across the flow, $\bm k=2\pi(0,1)$, $v=0.8$: $\delta M_x(\bm k)$ with C2 and C4 at $h/a=3$, $4$.  The modulation
+is the sound wave excited by the start.}
+\label{fig:kernelacross}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_viscosity_along.png}\end{center}
+\caption{The shear wave along the flow with C2 at $\eta/s=0.02$, $0.08$, $0.2$ ($h/a=3$, $\epsilon=10^{-3}$).  Left: against $t\Gamma_{\rm
+hyd}$; right: against $t$.}
+\label{fig:viscalong}
+\end{figure}
 
 \paragraph{The physics test.}  \nolinkurl{test/physics/moving.jl}, at $d=2$ and $kh=0.5$: the prediction against \Tab{tab:moving}; the
 waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are $\omega_0$ of every wave (3\%), the damping across

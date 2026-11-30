@@ -94,6 +94,11 @@ function parse_arguments(argv)
         arg_type = Int
         default = 1
         range_tester = b -> b in (-1, 1)
+        "--jitter"
+        help = "the jitter of the lattice sites, uniform in ±jitter·a/2 per component " *
+               "(default 0: the lattice)"
+        arg_type = Float64
+        default = 0.0
     end
     return parse_args(argv, s; as_symbols=true)
 end
@@ -255,7 +260,7 @@ end
 # eigenmode boosted exactly (the velocities summed, S = γ_u s, M = T s γ_u² u).
 function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny=1,
                     cs2=0.0, etas=0.0, zetas=0.0, d=2, eps=1e-3, T0=1.0, v=0.0,
-                    branch=1)
+                    branch=1, jitter=0.0)
     cs2v = cs2 > 0 ? cs2 : 1 / d
     # s = T^d (σ = 1); a fluid off conformal has its scale at the background, Λ = T0.  The
     # linear waves depend on T0, η/s, ζ/s and c_s² only.
@@ -315,7 +320,7 @@ function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny
         e = k̂⊥
     end
 
-    params, ps, cl, eos = setup_ic(h, ha, eos, S, M; L, phys_dim=d)
+    params, ps, cl, eos = setup_ic(h, ha, eos, S, M; L, phys_dim=d, jitter)
     return (; kind, params, ps, cl, eos, kv, k, e, hyd, T0, s0, w0, A, eps, cs2=cs2v,
             etas, zetas, d, nx, ny, v, branch, moving, Mbg, dM)
 end
@@ -428,6 +433,7 @@ end
 const CFG = read_inputs(ARGS, PARSED)
 const VEL = PARSED[:v]
 const BRANCH = PARSED[:branch]
+const JITTER = PARSED[:jitter]
 for g in (:args, :physics, :output)
     t = getfield(CFG, g)
     items = ["$k = $v" for (k, v) in pairs(t) if k !== :argv]
@@ -443,7 +449,7 @@ const P = CFG.physics
 w = wave_setup(P.wave; L=A.L, ha=A.ha, nx=A.nx, ny=A.ny, cs2=P.cs2, etas=P.etas,
                zetas=P.zetas, d=P.d, eps=P.eps,
                h=(P.kh > 0 ? nothing : P.h), kh=(P.kh > 0 ? P.kh : nothing), v=VEL,
-               branch=BRANCH)
+               branch=BRANCH, jitter=JITTER)
 hyd = w.hyd
 mkpath(CFG.output.outdir)
 base = joinpath(CFG.output.outdir, CFG.output.tag)
@@ -545,13 +551,14 @@ w.moving && @printf("               |ΔP|/|P| = %.2e (the total momentum)\n", ev
 moving_record = w.moving ?
                 (v=w.v, branch=w.branch, gamma=hyd.gamma, kprime=collect(hyd.kprime),
                  e=collect(w.e)) : (;)
+jitter_record = JITTER > 0 ? (jitter=JITTER, seed=w.params.seed) : (;)
 write_record(base;
              run=(driver="sound.jl", tag=CFG.output.tag, args=A.argv),
              config=(args=A, physics=P, output=CFG.output),
              params=w.params, eos=w.eos,
              driver=merge((k=collect(w.kv), kh=w.k * w.params.h, N=w.params.N, T0=w.T0,
                            s0=w.s0, eps=w.eps, t_end=ev.t_end, dt=ev.dt, steps=ev.steps),
-                          moving_record),
+                          moving_record, jitter_record),
              outcome=merge((omega=fit.omega, omega_hydro=hyd.omega, Gamma=fit.Gamma,
                             Gamma_hydro=hyd.Gamma, omega_ratio=ωr, Gamma_ratio=Γr,
                             dH=ev.dH, dS=ev.dS, wall_s=wall),
