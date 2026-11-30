@@ -553,6 +553,13 @@ order in the bond.  A construction that is symmetric from the start would define
 to each end, as in Schild's ladder, and as the Density Frame paper does at a cell wall.  We try the star centre first (owner, 2026-11-30),
 because the weights, the fit and the stress already belong to the centre.
 
+\emph{Decided at stage B (owner, 2026-11-30): the extrinsic curvature is taken at the midpoint of the bond.}  The star centre was tried and
+measured (\Tab{tab:Bgeom}).  For the equilibrium at coordinate rest the covariant difference is then a rotation at the centre plus the change
+of $K$ across the bond, which the residual sees: it dissipates three times as much as with the midpoint, and the Killing energy, which the
+midpoint keeps up to the curvature of the fields across a bond, changes at a rate of a few per cent of $2K$ at $kh\simeq1$.  The temperature in
+the covariant difference stays that of the vector transported, $\beta^\tau_b$; the average $\tfrac12(\beta^\tau_a+\beta^\tau_b)$ gives the same
+results to the accuracy of the tests.  The connection of stage D is to be decided the same way.
+
 \paragraph{The fit with the tangents.}  The fitted gradient is the linear map that best reproduces the covariant differences from the tangents.
 In the orthonormal frame at $\bm x_a$, with $\tilde{\mathcal D}_{ab}\beta$ the covariant difference in that frame,
 \st
@@ -1205,6 +1212,32 @@ $kh$ & $\Gamma/\Gamma_\eta$ & $B/wA$ & drift at rest & flat shear wave, $\Gamma/
 \caption{Stage B: the fluid at fiducial rest dragged by the shift at $kh=0.5$, against \Eq{shear}.}
 \label{fig:Brest}
 \end{figure}
+
+\paragraph{The geometry of the bond.}  The derivation of \Sect{sec:Bderiv} takes $K_{ab}$ at the midpoint, the code merged as stage B did the
+same, and the note was then revised to the geometry of the star centre (``The geometry of the star centre'').  Both were measured, with the
+temperature of the transported vector or the average of the two, on the lapse and shift of the unit tests (\Tab{tab:Bgeom};
+\nolinkurl{$SCRATCH/sph/gravity/b/variants.jl}).  All four keep $\sum_a\Delta s_a=2K\Delta t$ to $10^{-15}$ and the derivatives of $K$.  The
+midpoint is better by a factor of three in the equilibrium and by one to three orders in the Killing energy, and the code takes it (owner,
+2026-11-30).  The average of the temperatures changes nothing visible at $\Phi_0=0.05$: the temperature varies by 5\% across the box, so its
+effect is of second order in the fields.
+\begin{table}[h]
+\caption{Stage B, the geometry of the bond.  The rate of change of the Killing energy in the viscous step, over $2K$, and the dissipation of
+the equilibrium at coordinate rest over that of the same flow in flat space, against $kh$ ($\Phi_0=0.05$, $|\bm N|\le0.05$, $\eta/s=0.1$,
+$\zeta/s=0.05$, $h/a=2$).}
+\label{tab:Bgeom}
+\begin{center}\small
+\begin{tabular}{llccccc}
+\toprule
+$K$ at & $\beta^\tau$ & \multicolumn{3}{c}{$\Delta H/(2K\Delta t)$ at $kh=1.07$, $0.53$, $0.27$} & \multicolumn{2}{c}{$K_{\rm eq}/K_{\rm flat}$ at $kh=0.53$, $0.27$} \\
+\midrule
+star centre & $\beta^\tau_b$ & $6.6\times10^{-2}$ & $1.9\times10^{-2}$ & $5.0\times10^{-3}$ & $1.1\times10^{-1}$ & $2.9\times10^{-2}$ \\
+star centre & average & $6.6\times10^{-2}$ & $1.9\times10^{-2}$ & $5.0\times10^{-3}$ & $1.1\times10^{-1}$ & $2.9\times10^{-2}$ \\
+midpoint & $\beta^\tau_b$ & $1.6\times10^{-3}$ & $-1.5\times10^{-5}$ & $3.6\times10^{-4}$ & $3.7\times10^{-2}$ & $9.7\times10^{-3}$ \\
+midpoint & average & $1.8\times10^{-3}$ & $5.9\times10^{-5}$ & $3.8\times10^{-4}$ & $3.7\times10^{-2}$ & $9.7\times10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
 
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
