@@ -846,8 +846,10 @@ covariant difference.
 \label{covdiffB}
 \stp
 \end{keyeq}
-with $K_{ab}$ the extrinsic curvature at the midpoint of the bond.  The temperature is that of $b$, because $\mathcal D_{ab}\beta$ compares
-$\beta_b$, transported along the bond to $a$, with $\beta_a$: the transport of the normal part $\beta^\tau_bn^\mu$ produces the spatial term.
+with $K_{ab}$ the extrinsic curvature at the midpoint of the bond.  The temperature is that of $b$ by the protocol of
+\Sect{sec:dissipative}: $\mathcal D_{ab}\beta$ compares $\beta_b$, parallel transported along the bond to $a$, with $\beta_a$, and the
+spatial term is what the transport makes of the normal part $\beta^\tau_b\,n^\mu$ of the vector transported.  The adjoint statement is that
+the traction of $a$ reaches $b$ after the transport, so the energy it carries is delivered to $b$, \Eq{incrB}.
 The flat construction is then applied to $\mathcal D_{ab}\beta$ in place of $\Delta\beta_{ab}$: the fit $(\nabla\beta)_a$, its rotation
 and comoving dilation, the residual $\delta_{ab}\beta=\mathcal D_{ab}\beta-X_a\bm r_{ab}$ and \Eq{Kpart}.  To leading order the fit absorbs the
 term in $K$, so $\mathring S_a\to\mathring S_a-\beta^\tau_a\mathring K_a$ and $\theta_a\to\theta_a-\beta^\tau_a\tr K_a$ as in \Sect{sec:dissipative},
@@ -895,9 +897,6 @@ momenta are those of the present code with $\mathcal D_{ab}\beta$ for $\Delta\be
   a rotation at the midpoint.  The fit removes the rotation at $\bm x_a$, so the strain vanishes, but the residual keeps the change of the
   rotation across the star, $\tfrac12(\bm r\cdot\nabla)\Omega\,\bm r$.  The equilibrium dissipates at a rate smaller than that of the flat
   shear flow of the same amplitude by a factor $O((kh)^2)$.  It is a discretization error, which the test of the equilibrium measures.
-\item \emph{The other choice.}  Taking $\beta^\tau_a$ in \Eq{covdiffB} would also be variational, with the same identities, but it puts
-  the energy of every traction of $a$ on $a$ itself, $\dot E_a=V_aK_{ij}\Pi^{ij}_a$, instead of on its neighbours.  The two differ in where
-  the heat is deposited, a term of order $h^2$ in the energy flux.  We take $\beta^\tau_b$, which is what the transport gives.
 \end{itemize}
 
 \paragraph{The plan for the code.}
