@@ -1397,4 +1397,4 @@ note in `docs/` with the tables and figures.
   driven), load (90) pass; the regression bit-identical; the only unit-output difference testgravity (checks 14-16).
 - Lessons: cp is aliased to cp -i on the login shell, so a script that copies over an existing file waits for an answer (use \cp -f).
   pkill -f with a driver's name also kills the shells whose command lines mention it.
-- Node-hours: 62274735 at 02:05:24 when C was gated (the allocation continues for D).  **Running total for stages A-C: about 1.7 + 2.6 = 4.3 of 100.**
+- Node-hours: 62274735 at 02:05:24 when C was gated (the allocation continues for D).  **Running total for stages A-C: about 1.7 + 2.1 = 3.8 of 100.**
