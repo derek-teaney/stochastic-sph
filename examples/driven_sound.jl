@@ -20,7 +20,9 @@
 #   δe(t) = (2/A) Re Σ_a E_a e^{−ikx_a}   (A the area of the box),
 # recorded every step, and a fit δe = a cos ωt + b sin ωt over the last --fitperiods
 # periods of the drive: δe_ω = a + ib, against hydrodynamics in modulus and phase.  The
-# energy balance H(T) − H(0) = ∫ ∂H/∂t dt is recorded (the trapezoid rule on the steps).
+# energy balance H(T) − H(0) = ∫ ∂H/∂t dt + W_visc is recorded (the trapezoid rule on the
+# steps), with W_visc the change of H in the viscous half steps: with Ψ(t) the work of the
+# metric on the viscous stress, ∫ N √g K_ij Π^ij, zero otherwise.
 #
 # Run:  julia --project examples/driven_sound.jl [options]    (--help for the options)
 #
@@ -211,11 +213,26 @@ de[1] = mode(f)
 H0 = total_energy(g, ps, 0.0)
 rate0 = energy_rate(ps, params, cl, eos, 0.0)
 work = 0.0
+viscous_work = 0.0
+
+# One viscous half step at time τ, and the change of H that it makes: the work of the
+# metric on the viscous stress (with Ψ(t), ∫ N √g K_ij Π^ij; zero otherwise, up to the
+# error of the step), which ∂H/∂t at fixed state does not contain.
+function viscous_half!(τ)
+    Hpre = total_energy(g, ps, τ)
+    viscous_step!(ps, params, cl, dt / 2, τ, eos)
+    update_state!(ps, params, cl, eos; t=τ)
+    return total_energy(g, ps, τ) - Hpre
+end
 
 dotm = zeros(SVector{2,Float64}, params.N)
 wall0 = time()
 for i in 1:n
-    generic_step!(ps, params, cl, dt, (i - 1) * dt, eos, dotm)
+    # generic_step!, with the viscous half steps booked
+    t0 = (i - 1) * dt
+    global viscous_work += viscous_half!(t0)
+    leapfrog_step!(ps, params, cl, dt, t0, eos, dotm)
+    global viscous_work += viscous_half!(t0 + dt)
     t[i+1] = i * dt
     de[i+1] = mode(f)
     rate1 = energy_rate(ps, params, cl, eos, t[i+1])
@@ -224,7 +241,7 @@ for i in 1:n
 end
 wall = time() - wall0
 ΔH = total_energy(g, ps, t_end) - H0
-balance = (ΔH - work) / max(abs(work), abs(ΔH))
+balance = (ΔH - work - viscous_work) / max(abs(work), abs(ΔH))
 
 # ── The comparison ───────────────────────────────────────────────────────────
 window = t .>= t_end - t_fit
@@ -241,7 +258,8 @@ if a[:field] == "psi"
     @printf("  against hydrodynamics without the curvature term κ_Ψ: %.5f, %+.4f rad\n",
             ratio_noK, dphase_noK)
 end
-@printf("energy balance: ΔH = %.4e, ∫∂H/∂t = %.4e, miss %.2e\n", ΔH, work, balance)
+@printf("energy balance: ΔH = %.4e, ∫∂H/∂t = %.4e, the viscous work %.4e, miss %.2e\n",
+        ΔH, work, viscous_work, balance)
 @printf("%d steps, %.1f s\n", n, wall)
 
 write_record(base;
@@ -255,7 +273,8 @@ write_record(base;
                       dphase_noK=dphase_noK, amp_re=real(fit.amp),
                       amp_im=imag(fit.amp), hydro_re=real(f.response),
                       hydro_im=imag(f.response), fit_rms=fit.rms / abs(fit.amp),
-                      dH=ΔH, work=work, balance=balance, wall_s=wall))
+                      dH=ΔH, work=work, viscous_work=viscous_work, balance=balance,
+                      wall_s=wall))
 println("wrote $base.toml")
 
 # ── The figure ───────────────────────────────────────────────────────────────
