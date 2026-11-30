@@ -66,7 +66,9 @@ the same thing.  A sketch, to be adjusted:
     mode_amplitude(m, n, dU; exact=true) # dbeta_n^T dU / (dbeta_n^T chi0 dbeta_n)
 
 The first-order damping is dbeta0_n^T D dbeta0_n / (dbeta0_n^T chi0 dbeta0_n); it must equal
-eq. `mv:damp`, which makes a unit test.  Take v as a vector even if the drivers only use x.
+eq. `mv:damp`, which makes a unit test.  Owner: a general v and a general k.  The formulas are
+covariant in v^i, so nothing changes but the input (the script takes (vx, vy), check 4); the
+frequencies depend on |v|, |k| and the angle between them only, which makes a second unit test.
 
 Two levels, both in the record and the figures of `sound.jl`:
 

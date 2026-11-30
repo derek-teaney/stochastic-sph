@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # moving_modes_ref.py -- the exact linearized modes of density-frame hydrodynamics around a
-# fluid moving at v along x (reference for examples/sound.jl; see moving_modes.md).
+# fluid moving at a velocity v, any direction, and any k (reference for examples/sound.jl; see moving_modes.md).
 #
 # Variables: delta beta_mu = (beta_0, beta_x, beta_y), lower indices, metric (-,+,+),
 # beta^mu = u^mu / T.  For a wave exp(i k.x - i omega t) the equations are
@@ -23,11 +23,13 @@ import numpy as np
 
 
 def matrices(v, kx, ky, cs2, eta, zeta, d, T=1.0, s=1.0):
-    """chi0, A = k_j chi^j, D for a fluid at rest-frame T, s moving at v along x.
+    """chi0, A = k_j chi^j, D for a fluid at rest-frame T, s moving at v (a number: along x; or (vx, vy)).
     eta, zeta are the viscosities themselves (eta = (eta/s) s); d is the physical dimension."""
     w = T * s
-    g = 1 / np.sqrt(1 - v * v)
-    u = np.array([g, g * v, 0.0])               # u^mu
+    vv = np.array([v, 0.0]) if np.isscalar(v) else np.asarray(v, float)   # v along x, or (vx, vy)
+    v2 = vv @ vv
+    g = 1 / np.sqrt(1 - v2)
+    u = np.array([g, g * vv[0], g * vv[1]])     # u^mu
     G = np.diag([-1.0, 1.0, 1.0])
     X = np.zeros((3, 3, 3))
     for a in range(3):
@@ -35,11 +37,10 @@ def matrices(v, kx, ky, cs2, eta, zeta, d, T=1.0, s=1.0):
             for c in range(3):
                 X[a, b, c] = w * T * (G[a, b] * u[c] + G[a, c] * u[b] + G[b, c] * u[a]
                                       + (3 + 1 / cs2) * u[a] * u[b] * u[c])
-    vv = np.array([v, 0.0])
     L = np.eye(2) - np.outer(vv, vv)            # Lambda-hat^{ij} = delta^{ij} - v^i v^j
-    PL = 1 - cs2 * v * v                        # <<P Lambda>>
+    PL = 1 - cs2 * v2                        # <<P Lambda>>
     LPL = -cs2 * np.outer(vv, vv) / g**2 + L / d
-    PLPL = (d - 1) / d * (cs2 * v * v)**2 + (1 - cs2 * v * v)**2 / d
+    PLPL = (d - 1) / d * (cs2 * v2)**2 + (1 - cs2 * v2)**2 / d
     kap = np.zeros((2, 2, 2, 2))
     for i in range(2):
         for j in range(2):
@@ -109,3 +110,10 @@ if __name__ == "__main__":
             cn = R[:, n] @ chi0 @ b0 / (R[:, n] @ chi0 @ R[:, n])
             share = np.abs(cn * chi0 @ R[:, n]) / np.abs(chi0 @ b0).max()
             print("     mode omega =", np.round(om[n], 4), "  share of (dE, dM_x, dM_y):", np.round(share, 4))
+    print("4. a general v: the frequencies depend on v and k through |v|, |k| and the angle between them only")
+    th = 0.7
+    c, sn = np.cos(th), np.sin(th)
+    om_a, *_ = modes(0.8, 0.2, 0.25, 0.3, 0.02, 0.03, 3)
+    om_b, R, chi0, D = modes((0.8 * c, 0.8 * sn), 0.2 * c - 0.25 * sn, 0.2 * sn + 0.25 * c, 0.3, 0.02, 0.03, 3)
+    print("   v along x  ", np.sort_complex(om_a))
+    print("   rotated 0.7", np.sort_complex(om_b), "  smallest eigenvalue of D %.1e" % np.linalg.eigvalsh(D).min())
