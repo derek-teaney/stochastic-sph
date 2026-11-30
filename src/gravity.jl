@@ -134,7 +134,9 @@ killing_energy(::NoGravity, pa, t::Float64) = pa.H
 killing_energy(g::NewtonianGravity, pa, t::Float64) = lapse(g, pa.x, t) * pa.H
 
 # H = Σ_a N_a E_a, the conserved energy of a static background
-total_energy(g::AbstractGravity, ps, t::Float64) = sum(killing_energy(g, pa, t) for pa in ps)
+function total_energy(g::AbstractGravity, ps, t::Float64)
+    return sum(killing_energy(g, pa, t) for pa in ps)
+end
 
 # The gravitational part of the force on particle a, −E_a ∂_i N (gravity.tex, Eq. pdot):
 # gravity acting on the energy.  The lapse on the pressure is in the pair loop.
@@ -155,8 +157,10 @@ check_gravity(::NoGravity) = nothing
 function check_gravity(g::NewtonianGravity)
     is_on(g.chi) && error("gravity: the shift is stage B, not implemented")
     is_on(g.psi) && error("gravity: the volume factor Ψ is stage D, not implemented")
-    is_static(g.phi) || error("gravity: a lapse that depends on time is stage C, not implemented")
-    abs(g.phi.amp) < 1 || error("gravity: |Φ0| = $(abs(g.phi.amp)) ≥ 1, the lapse would vanish")
+    is_static(g.phi) ||
+        error("gravity: a lapse that depends on time is stage C, not implemented")
+    abs(g.phi.amp) < 1 ||
+        error("gravity: |Φ0| = $(abs(g.phi.amp)) ≥ 1, the lapse would vanish")
     return nothing
 end
 

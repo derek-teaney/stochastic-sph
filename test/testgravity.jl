@@ -78,7 +78,8 @@ check(errF < 1e-5 * scaleF, "−∂H/∂x_a = the force, to 1e-5 of the largest 
 
 # the gravity term matters: without it the force is off by the size of E ∂N
 Fg = [ps[a].H * norm(StochSPH.lapse_gradient(g, ps[a].x, 0.0)) for a in 1:N]
-check(maximum(Fg) > 1e3 * errF, "the test resolves the term −E_a ∂N (largest $(maximum(Fg)))")
+check(maximum(Fg) > 1e3 * errF,
+      "the test resolves the term −E_a ∂N (largest $(maximum(Fg)))")
 
 println("3. the velocity against differences of H")
 v = zeros(SVector{2,Float64}, N)

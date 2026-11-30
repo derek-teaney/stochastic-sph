@@ -62,14 +62,16 @@ end
 
 acc = [1 - r["accel_ratio"] for r in rel]
 res = [r["err_Mx"] for r in tol]
-check(acc[3] < 6e-3, "initial acceleration within 0.6% of w Φ0 k at kh = 0.25 " *
-                     "($(round(acc[3], sigdigits=2)))")
+check(acc[3] < 6e-3,
+      "initial acceleration within 0.6% of w Φ0 k at kh = 0.25 " *
+      "($(round(acc[3], sigdigits=2)))")
 check(acc[1] / acc[2] > 3 && acc[2] / acc[3] > 3,
       "its error falls like (kh)² (ratios $(round.(acc[1:2] ./ acc[2:3], digits=1)))")
 check(abs(rel[3]["omega_ratio"] - 1) < 3e-3 && abs(rel[3]["amp_ratio"] - 1) < 6e-3,
       "at kh = 0.25: ω = c_s k to 0.3%, the amplitude w Φ0 k/ω to 0.6%")
-check(res[3] < 1e-2, "the Tolman state at rest to 1% of the release at kh = 0.25 " *
-                     "($(round(res[3], sigdigits=2)))")
+check(res[3] < 1e-2,
+      "the Tolman state at rest to 1% of the release at kh = 0.25 " *
+      "($(round(res[3], sigdigits=2)))")
 check(res[1] / res[2] > 3 && res[2] / res[3] > 3,
       "its residual falls like (kh)² (ratios $(round.(res[1:2] ./ res[2:3], digits=1)))")
 check(all(abs(r["dH"]) < 1e-6 for r in rs) && all(r["ds"] == 0 for r in rs),

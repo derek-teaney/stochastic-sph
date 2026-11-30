@@ -32,8 +32,8 @@
 using ArgParse
 
 function parse_arguments(argv)
-    s = ArgParseSettings(; description="A fluid in a static potential " *
-                                       "N = 1 + Φ0 cos kx (docs/gravity.tex).")
+    about = "A fluid in a static potential N = 1 + Φ0 cos kx (docs/gravity.tex)."
+    s = ArgParseSettings(; description=about)
     @add_arg_table! s begin
         "--start"
         help = "release (uniform at rest, the potential on at t = 0) or tolman"
@@ -263,8 +263,9 @@ write_record(base;
              driver=(k=f.k, kh=f.k * params.h, h=params.h, N=params.N, T0=a[:T0], s0=f.s0,
                      w=f.w, cs2=f.cs2, t_end=t_end, dt=dt, steps=n),
              outcome=(accel_ratio=accel_ratio, omega_ratio=omega_ratio,
-                      amp_ratio=amp_ratio, err_Mx=err_Mx, err_de=err_de, Mx_scale=Mx_scale, de_scale=de_scale,
-                      de0_ratio=de0_ratio, dH=dH, ds=ds, wall_s=wall))
+                      amp_ratio=amp_ratio, err_Mx=err_Mx, err_de=err_de,
+                      Mx_scale=Mx_scale, de_scale=de_scale, de0_ratio=de0_ratio, dH=dH,
+                      ds=ds, wall_s=wall))
 println("wrote $base.toml")
 
 # ── The figures ──────────────────────────────────────────────────────────────
