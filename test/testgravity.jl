@@ -34,6 +34,10 @@
 #      differences of H (the proper lengths in the volumes, |p| with g^ij, the kinetic term);
 #  18. a uniform Ψ0 is a flat run in the box scaled by s = √(1 + 2Ψ0): positions s x,
 #      momenta m/s, the same labels, to round-off after 20 steps.
+# A Ψ that oscillates, with the lapse and the shift (stage D2):
+#  19. the energy balance of the ideal step, H(T) − H(0) = ∫ ∂H/∂t dt, to O(Δt²);
+#  20. the viscous step: ∂K/∂β⃗ and ∂K/∂β^τ against differences of K (the extrinsic
+#      curvature −∂_tΨ δ_ij), Σ_a (β^τ ∂K/∂β^τ + β⃗·∂K/∂β⃗) = 2K, and ΣΔs = 2KΔt.
 ENV["SPH_MODE"] = "deterministic"
 using StaticArrays, LinearAlgebra, Printf
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
@@ -510,6 +514,82 @@ dmu = maximum(norm(psf[a].m - psu[a].m / s0) for a in 1:pu.N) /
       maximum(norm(q.m) for q in psf)
 @printf("    after 20 steps: |Δx|/a = %.2e, |Δm|/max|m| = %.2e\n", dxu / pf.a, dmu)
 check(dxu < 1e-9 * pf.a && dmu < 1e-9, "the run in Ψ0 is the flat run in the box s0 L")
+
+println("19. the energy balance with Ψ(t)")
+function with_psi_t(Lbox)
+    kφ = SVector(2π / Lbox[1], 0.0)
+    kχ = SVector(2π / Lbox[1], 2π / Lbox[2])
+    kψ = SVector(2π / Lbox[1], 2π / Lbox[2])
+    phi = FieldMode(Φ0, kφ; omega=8.0)
+    chi = FieldMode(0.05 / norm(kχ), kχ; phase=0.3, omega=11.0)
+    psi = FieldMode(0.05, kψ; phase=0.7, omega=9.0)
+    return NewtonianGravity(; phi, chi, psi)
+end
+gt = with_psi_t(Lb)
+function balance_psi(dtfac, tend)
+    pt, pst, clt = fluid(gt)
+    dt0 = dtfac * compute_dt(pst, pt, eos; mode=:ideal)
+    n = ceil(Int, tend / dt0)
+    dt = tend / n
+    H0 = total_energy(gt, pst, 0.0)
+    work = 0.0
+    rate0 = energy_rate(pst, pt, clt, eos, 0.0)
+    dotm = zeros(SVector{2,Float64}, pt.N)
+    for i in 1:n
+        leapfrog_step!(pst, pt, clt, dt, (i - 1) * dt, eos, dotm)
+        rate1 = energy_rate(pst, pt, clt, eos, i * dt)
+        work += dt * (rate0 + rate1) / 2
+        rate0 = rate1
+    end
+    H1 = total_energy(gt, pst, tend)
+    return (H1 - H0 - work) / abs(work)
+end
+m1 = balance_psi(1.0, 0.2)
+m2 = balance_psi(0.5, 0.2)
+@printf("    (ΔH − ∫∂H/∂t)/∫∂H/∂t = %.3e (Δt), %.3e (Δt/2): ratio %.2f\n", m1, m2, m1 / m2)
+check(abs(m1) < 1e-2 && 3 < m1 / m2 < 5, "H(T) − H(0) = ∫ ∂H/∂t dt to O(Δt²) with Ψ(t)")
+
+println("20. the viscous step with Ψ(t)")
+pw, psw, clw = fluid(gt; eos=eosv)
+βw = [q.v / q.T for q in psw]
+τw = [1 / q.T for q in psw]
+Fw = zeros(SVector{2,Float64}, pw.N)
+dKdτw = zeros(pw.N)
+tw = 0.11                                   # ∂_tΨ ≠ 0 here
+Kw0 = StochSPH.bond_dissipation(psw, pw, clw, eosv, tw, βw, τw)
+StochSPH.bond_dissipative_force!(Fw, psw, pw, clw, eosv, tw, βw, τw; dKdτ=dKdτw)
+δβ = 1e-4 * maximum(norm, βw)
+δτ = 1e-4 * maximum(τw)
+errβw = 0.0
+errτw = 0.0
+for a in 1:7:pw.N
+    for i in 1:2
+        e = SVector(i == 1 ? δβ : 0.0, i == 2 ? δβ : 0.0)
+        βp = copy(βw)
+        βm = copy(βw)
+        βp[a] += e
+        βm[a] -= e
+        Kp = StochSPH.bond_dissipation(psw, pw, clw, eosv, tw, βp, τw)
+        Km = StochSPH.bond_dissipation(psw, pw, clw, eosv, tw, βm, τw)
+        global errβw = max(errβw, abs(-(Kp - Km) / 2δβ - Fw[a][i]))
+    end
+    τp = copy(τw)
+    τm = copy(τw)
+    τp[a] += δτ
+    τm[a] -= δτ
+    Kp = StochSPH.bond_dissipation(psw, pw, clw, eosv, tw, βw, τp)
+    Km = StochSPH.bond_dissipation(psw, pw, clw, eosv, tw, βw, τm)
+    global errτw = max(errτw, abs((Kp - Km) / 2δτ - dKdτw[a]))
+end
+eulerw = (sum(τw .* dKdτw) - sum(dot(βw[a], Fw[a]) for a in 1:pw.N)) / (2Kw0)
+# the step recomputes the volumes at its time tw, so its K is its own
+Kstep, ΣΔsw = StochSPH.viscous_step_energy!(psw, pw, clw, 1e-4, tw, eosv)
+@printf("    ∂K/∂β⃗: %.2e (max %.2e); ∂K/∂β^τ: %.2e (max %.2e); Euler %.15f\n", errβw,
+        maximum(norm, Fw), errτw, maximum(abs, dKdτw), eulerw)
+check(errβw < 1e-7 * maximum(norm, Fw) && errτw < 1e-7 * maximum(abs, dKdτw),
+      "∂K/∂β⃗ and ∂K/∂β^τ with the curvature of Ψ(t)")
+check(abs(eulerw - 1) < 1e-12, "Euler: the entropy produced is 2K")
+check(abs(ΣΔsw / (2 * Kstep * 1e-4) - 1) < 1e-12, "ΣΔs = 2KΔt in the step")
 
 println(ok ? "testgravity.jl: all passed" : "testgravity.jl: FAILED")
 ok || exit(1)

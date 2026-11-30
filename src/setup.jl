@@ -58,8 +58,10 @@ end
 #
 # A second call on an unchanged state changes nothing (and costs little: the neighbour list
 # is kept).
-function update_state!(particles, params, cl, eos)
-    particle_volumes!(particles, params, cl)
+#
+# t: the time of the fields, needed for a Ψ that depends on time (gravity.jl, psi_time).
+function update_state!(particles, params, cl, eos; t=nothing)
+    particle_volumes!(particles, params, cl; t)
     update_thermodynamics!(particles, eos)
 end
 
@@ -135,7 +137,7 @@ function setup_ic(h, ha_ratio, eos, S_func, M_func;
 
     # pa.s = S_func V is the target entropy: the label at that state
     SSCHEME && sscheme_labels!(particles, params, cl, eos)
-    update_state!(particles, params, cl, eos)
+    update_state!(particles, params, cl, eos; t=0.0)          # the fluid at t = 0
     return params, particles, cl, eos
 end
 

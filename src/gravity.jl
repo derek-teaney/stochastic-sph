@@ -155,7 +155,29 @@ end
 # at the time t of the fields (the shift may oscillate, stage C).
 function extrinsic_curvature(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
     dN = shift_gradient(g, x, t)
-    return (dN + dN') / (2 * lapse(g, x, t))
+    has_psi(g) || return (dN + dN') / (2 * lapse(g, x, t))
+    return extrinsic_curvature_psi(g, x, t)
+end
+
+# With Ψ (stage D), lower indices:
+#   K_ij = (D_i N_j + D_j N_i − ∂_t g_ij) / 2N ,
+# N_j = (1 + 2Ψ) N^j, ∂_t g_ij = 2 ∂_tΨ δ_ij, and D_i N_j = ∂_i N_j − Γ^k_ij N_k with the
+# connection of g_ij = e^{2ω} δ_ij, e^{2ω} = 1 + 2Ψ:
+#   Γ^k_ij N_k = N_i ∂_jω + N_j ∂_iω − δ_ij N_l ∂_lω,   ∂ω = ∂Ψ/(1 + 2Ψ) .
+function extrinsic_curvature_psi(g::NewtonianGravity, x::SVector{2,Float64}, t::Float64)
+    Ψ = psi(g, x, t)
+    dΨ = psi_gradient(g, x, t)
+    dtΨ = mode_rate(g.psi, x, t)
+    e2ω = 1 + 2Ψ
+    dω = dΨ / e2ω
+
+    Nup = shift(g, x, t)
+    Ndown = e2ω * Nup
+    dNdown = 2 * dΨ * Nup' + e2ω * shift_gradient(g, x, t)       # ∂_i N_j, row i
+    Γ = Ndown * dω' + dω * Ndown' - dot(Ndown, dω) * SMatrix{2,2,Float64,4}(I)
+    DN = dNdown - Γ
+    metric_rate = 2 * dtΨ * SMatrix{2,2,Float64,4}(I)
+    return (DN + DN' - metric_rate) / (2 * lapse(g, x, t))
 end
 
 # The largest lapse and the largest shift anywhere at any time (compute_dt: the largest
@@ -253,10 +275,11 @@ function proper_length_gradient(g::NewtonianGravity, xa, d, dmag, t::Float64)
 end
 
 # ── 3. The geometry of a bond ───────────────────────────────────────────────
-# Whether the slices have an extrinsic curvature (a shift): the viscous step then uses the
-# covariant bond difference and delivers energies (viscous.jl).
+# Whether the slices have an extrinsic curvature (a shift, or a Ψ that depends on time):
+# the viscous step then uses the covariant bond difference and delivers energies
+# (viscous.jl).
 has_shift(::NoGravity) = false
-has_shift(g::NewtonianGravity) = is_on(g.chi)
+has_shift(g::NewtonianGravity) = is_on(g.chi) || (is_on(g.psi) && !is_static(g.psi))
 
 # The covariant bond difference of b seen from a (gravity.tex, Eqs. covdiff and covdiffB),
 # with ³Γ = 0 (Ψ = 0):
@@ -270,8 +293,16 @@ has_shift(g::NewtonianGravity) = is_on(g.chi)
 # w_a p_ab·K_ab r_ab to a and w_b p_ab·K_ab r_ab to b (∂K/∂β^τ, Eq. incrB).
 const BETA_TAU_WEIGHTS = (0.0, 1.0)
 
+#
+# With Ψ the index of K_ij r^j is raised with g^ij = δ^ij/(1 + 2Ψ).  The connection of a
+# static Ψ (the tangents, the transport of β_b; gravity.tex, Eqs. tangentframe and covdiff)
+# is not included: around a fluid at rest it is of second order (a gradient of Ψ times a
+# gradient of β), and the code is first order there (stage D).
 function covariant_difference(g::NewtonianGravity, Δβ, βτa, βτb, xa, r, t::Float64)
-    Kr = extrinsic_curvature(g, xa + r / 2, t) * r
+    mid = xa + r / 2
+    Kmid = extrinsic_curvature(g, mid, t)
+    has_psi(g) && (Kmid = Kmid / (1 + 2 * psi(g, mid, t)))
+    Kr = Kmid * r
     wa, wb = BETA_TAU_WEIGHTS
     βτ = wa * βτa + wb * βτb
     return Δβ - βτ * Kr, Kr, wa, wb

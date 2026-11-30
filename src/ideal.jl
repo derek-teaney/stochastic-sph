@@ -142,6 +142,27 @@ function hamiltonian_force_psi!(dotm::Vector{SVector{2,Float64}},
     end
 end
 
+# ∂H/∂t at the present positions, momenta and labels, with the volumes of the run: the
+# lapse and the shift analytically (gravity.jl, energy_rate), and with a Ψ that depends on
+# time by a central difference in t, since H depends on Ψ through the volumes and |p|.
+# The state is left as it was, at the time t.
+function energy_rate(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
+                     eos::AbstractEOS, t::Float64)
+    g = params.gravity
+    (has_psi(g) && !is_static(g.psi)) || return energy_rate(g, particles, t)
+
+    ε = 1e-4 / max(g.psi.omega, 1.0)
+    H(τ) = begin
+        particle_volumes!(particles, params, cl; t=τ)
+        update_thermodynamics!(particles, eos)
+        total_energy(g, particles, τ)
+    end
+    rate = (H(t + ε) - H(t - ε)) / 2ε
+    particle_volumes!(particles, params, cl; t)
+    update_thermodynamics!(particles, eos)
+    return rate
+end
+
 # ── Timestep ─────────────────────────────────────────────────────────────────
 # mode=:ideal  → acoustic CFL only: dt = CFL * h / (N_max cs + |N^i|_max), the largest
 #   lapse and shift (the largest coordinate speed is N c_s + |N^i|; gravity.jl)
