@@ -5,6 +5,11 @@
 #   1, 1.5.  The steady δe against Eq. driven in modulus and phase; the energy balance
 #   H(T) − H(0) = ∫ ∂H/∂t dt.  At resonance the modulus is low by the error of SPH viscous
 #   sound at this kh (stage A2: Γ 3.7% high).
+# examples/driven_sound.jl --field psi: Ψ = Ψ0 cos kx cos ωt, Ψ0 = 0.01, d = 2, η̂ = 0.05,
+#   ζ̂ = 0.1, at ω = c_s k, without the energy balance (--nobalance: with Ψ, ∂H/∂t
+#   re-smooths the volumes twice a step).  The steady √g e against Eq. drivenpsi with the
+#   curvature of Ψ(t) in the viscous step, κ_Ψ = 2ζ at d = 2 (κ_Ψ = 2ζ_eff in general: d
+#   enters the viscous step only through ζ_eff).  Without κ_Ψ the phase would be off by 0.58.
 # examples/shear_shift.jl: N^x = A sin ky cos ωt, A = 0.01, η̂ = 0.14, at ω = Γ_η.  The
 #   steady v_x against Γ_η/(Γ_η − iω).
 #
@@ -29,12 +34,17 @@ end
 omegas = (0.5, 1.0, 1.5)
 sound = Vector{Any}(undef, length(omegas))
 shear = Ref{Any}()
+psi = Ref{Any}()
 @sync begin
     for (i, w) in enumerate(omegas)
         let tag = "w$w", i = i
             args = ["--kh", "0.5", "--omega", string(w), "--tag", tag, "--noplot"]
             @async sound[i] = run_driver("driven_sound.jl", "driven_sound_" * tag, args)
         end
+    end
+    let args = ["--field", "psi", "--d", "2", "--etahat", "0.05", "--zetahat", "0.1",
+                "--omega", "1", "--kh", "0.5", "--nobalance", "--tag", "psi", "--noplot"]
+        @async psi[] = run_driver("driven_sound.jl", "driven_sound_psi", args)
     end
     let args = ["--start", "rest", "--kh", "0.5", "--omega", "1", "--tag", "drv",
                 "--noplot"]
@@ -47,13 +57,16 @@ println("driven")
 for (w, r) in zip(omegas, sound)
     @printf("  %12.2f %10.4f %10.4f %10.1e\n", w, r["amp_ratio"], r["dphase"], r["balance"])
 end
+ps = psi[]
+@printf("  Ψ, ω = c_s k: |δe|/hyd = %.4f, Δphase = %.4f (without κ_Ψ %.4f)\n",
+        ps["amp_ratio"], ps["dphase"], ps["dphase_noK"])
 sh = shear[]
 @printf("  shift, ω = Γ_η: |v|/hyd = %.4f, Δphase = %.4f, balance %.1e\n", sh["resp_ratio"],
         sh["dphase"], sh["balance"])
 out = get(ENV, "SR_TESTOUT", "")
 if !isempty(out)
     mkpath(out)
-    open(io -> TOML.print(io, Dict("sound" => sound, "shear" => [sh])),
+    open(io -> TOML.print(io, Dict("sound" => sound, "shear" => [sh], "psi" => [ps])),
          joinpath(out, "driven.toml"), "w")
 end
 
@@ -68,6 +81,8 @@ check(abs(sound[1]["amp_ratio"] - 1) < 0.02 && abs(sound[3]["amp_ratio"] - 1) < 
 check(0.9 < sound[2]["amp_ratio"] < 1.0,
       "sound at resonance: the modulus within 10% (low by the SPH damping)")
 check(all(abs(r["dphase"]) < 0.1 for r in sound), "the phases to 0.1 rad")
+check(abs(ps["amp_ratio"] - 1) < 0.05 && abs(ps["dphase"]) < 0.1,
+      "Ψ(t): the response with κ_Ψ to 5% and 0.1 rad (measured 1.021, 0.025)")
 check(abs(sh["resp_ratio"] - 1) < 0.05 && abs(sh["dphase"]) < 0.05,
       "the shift: the response Γ_η/(Γ_η − iω) to 5% and 0.05 rad")
 check(all(abs(r["balance"]) < 1e-2 for r in sound),

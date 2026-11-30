@@ -100,6 +100,10 @@ function parse_arguments(argv)
         "--tag"
         help = "the name of the outputs (default kh<kh>_w<omega>_A<amp>)"
         default = ""
+        "--nobalance"
+        help = "no energy balance: ∂H/∂t is not computed (with Ψ it re-smooths the volumes " *
+               "twice a step; the physics test uses this)"
+        action = :store_true
         "--noplot"
         help = "no figure"
         action = :store_true
@@ -214,7 +218,8 @@ t = zeros(n + 1)
 de = zeros(n + 1)
 de[1] = mode(f)
 H0 = total_energy(g, ps, 0.0)
-rate0 = energy_rate(ps, params, cl, eos, 0.0)
+const BALANCE = !a[:nobalance]
+rate0 = BALANCE ? energy_rate(ps, params, cl, eos, 0.0) : NaN
 work = 0.0
 viscous_work = 0.0
 
@@ -238,13 +243,15 @@ for i in 1:n
     global viscous_work += viscous_half!(t0 + dt)
     t[i+1] = i * dt
     de[i+1] = mode(f)
-    rate1 = energy_rate(ps, params, cl, eos, t[i+1])
-    global work += dt * (rate0 + rate1) / 2
-    global rate0 = rate1
+    if BALANCE
+        rate1 = energy_rate(ps, params, cl, eos, t[i+1])
+        global work += dt * (rate0 + rate1) / 2
+        global rate0 = rate1
+    end
 end
 wall = time() - wall0
 ΔH = total_energy(g, ps, t_end) - H0
-balance = (ΔH - work - viscous_work) / max(abs(work), abs(ΔH))
+balance = BALANCE ? (ΔH - work - viscous_work) / max(abs(work), abs(ΔH)) : NaN
 
 # ── The comparison ───────────────────────────────────────────────────────────
 window = t .>= t_end - t_fit

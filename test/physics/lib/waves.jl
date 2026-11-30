@@ -15,11 +15,15 @@ const JULIA = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_pro
 # etas, zetas, cs2 (0: conformal, 1/d), d: the fluid, given as η/s and ζ/s, the numbers of
 # linearized hydrodynamics (SR_CS2, SR_PHYS_DIM; to sound.jl as SR_ETAHAT = (η/s)/c_s and
 # SR_ZETAHAT = (ζ/s)/c_s, docs/units_plan.tex).
+#
+# v, branch: the fluid moving at v along x and the sound wave of that branch
+# (docs/gravity.tex, "The moving fluid"); v = 0 is the fluid at rest, the call of before.
 function sound_run(kind::Symbol, kh; L=1.0, ha=3.0, nx=1, ny=1,
                    periods=(kind === :sound ? 2.0 : 1.0), etas=0.0, zetas=0.0, cs2=0.0,
-                   d=2, dir=mktempdir())
-    tag = "$(kind)_kh$(kh)"
+                   d=2, v=0.0, branch=1, dir=mktempdir())
+    tag = v == 0 ? "$(kind)_kh$(kh)" : "$(kind)_kh$(kh)_n$(nx)$(ny)_v$(v)_b$(branch)"
     args = [string(L), string(ha), string(nx), string(ny), string(periods), tag]
+    v == 0 || append!(args, ["--v", string(v), "--branch", string(branch)])
     cs = sqrt(cs2 == 0 ? 1 / d : cs2)
     env = ["SR_WAVE" => string(kind), "SR_KH" => string(kh), "SR_ETAHAT" => string(etas / cs),
            "SR_ZETAHAT" => string(zetas / cs), "SR_CS2" => string(cs2),
@@ -37,7 +41,8 @@ function sound_run(kind::Symbol, kh; L=1.0, ha=3.0, nx=1, ny=1,
     drv = rec["driver"]
     return (kind=kind, kh=drv["kh"], N=drv["N"], steps=drv["steps"], omega=out["omega"],
             omega_hydro=out["omega_hydro"], Gamma=out["Gamma"],
-            Gamma_hydro=out["Gamma_hydro"], dH=out["dH"])
+            Gamma_hydro=out["Gamma_hydro"], dH=out["dH"], dP=get(out, "dP", NaN), v=v,
+            branch=branch, nx=nx, ny=ny)
 end
 
 # the runs at several kh, in parallel
