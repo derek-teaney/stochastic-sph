@@ -1344,3 +1344,5 @@ note in `docs/` with the tables and figures.
   testrunrecord (one more setting on both sides) and testcheckpoint (both sides at SR_HMC_N=10).
 - Interactive 62254322 (nid200069), about 2.2 node-hours.  Scripts and output $SCRATCH/sph/tests/det/{gate1,gate2,gate3}.
 - units fast-forwarded to module.  module into main waits for the owner.
+- On the owner's word, module merged into main (--no-ff, 44a46a3; the tree is module's).  Final gate on main, all -r module
+  (interactive 62267037, nid200025, 14 min): PASS, the regression bit-identical.  $SCRATCH/sph/tests/det/gate4.
