@@ -1427,6 +1427,120 @@ therefore not yet verified.  There is no physics test for $\Psi$: one driven run
 the volumes twice a step.  The uniform $\Psi$ and the derivatives are unit tests.
 
 %=============================================================================
+\section{The moving fluid}
+\label{sec:moving}
+The tests through stage D are linear perturbations of a fluid at rest.  Before gravity is put together with motion, the plane waves of
+\texttt{examples/sound.jl} are extended, in flat space, to a fluid that moves with a velocity $v$ along $x$.  This checks the ideal and the
+viscous step of the deterministic code at a finite velocity with one mode and no noise, which the thermal correlators of \texttt{boost.tex} can
+only do within their statistical errors.  The theory is that of \texttt{boost.tex} (its eq.~for the damping of a boosted mode); it is repeated
+here for one eigenmode, and extended to any $c_s^2$, $\eta$, $\zeta$ and $d$, with the damping of the sound waves in closed form.
+
+\subsection{The waves}
+The background has the rest-frame temperature $T_0$, entropy density $s_0$ and $w_0=T_0s_0$, and $\gamma=1/\sqrt{1-v^2}$.  The densities of the
+lab, which the particles carry, are
+\st
+S=\gamma s_0,\qquad \edense=w_0\gamma^2-p_0,\qquad M_x=w_0\gamma^2v .
+\stp
+A wave is $e^{i\varphi}$ with $\varphi=\bm k\cdot\bm x-\omega t$.  The phase is the same in the rest frame of the fluid, where the wave has the
+frequency $\omega'$ and the wave vector $\bm k'$, so that
+\st
+\omega'=\gamma(\omega-vk_x),\qquad k'_x=\gamma(k_x-v\omega),\qquad k'_y=k_y .
+\label{mv:boost}
+\stp
+In the rest frame the waves are the ones \texttt{sound.jl} has now,
+\st
+\omega'=\pm c_sk'-\tfrac{i}{2}\Gamma_sk'^2\quad\mbox{(sound)},\qquad \omega'=-i\nu k'^2\quad\mbox{(shear)},\qquad
+\Gamma_s=\frac{2(1-1/d)\,\eta+\zeta}{w_0},\quad \nu=\frac{\eta}{w_0}.
+\label{mv:rest}
+\stp
+The wave vector of the lab is real, since the box fixes it, and the frequency is complex.
+
+\paragraph{The ideal frequencies.}  Without viscosity the shear wave has $\omega'=0$ and is advected,
+\st
+\omega_0=vk_x .
+\stp
+The sound waves have $\omega'^2=c_s^2k'^2$, which with \Eq{mv:boost} is a quadratic equation for the frequency,
+\st
+(1-c_s^2v^2)\,\omega_0^2-2vk_x(1-c_s^2)\,\omega_0+(v^2-c_s^2)\,k_x^2-c_s^2(1-v^2)\,k_y^2=0 .
+\label{mv:quadratic}
+\stp
+Its two roots are the two sound waves, and they are no longer opposite to each other.
+
+\paragraph{The damping.}  The viscosity shifts the frequency by $\delta\omega$, and with it the rest-frame wave vector by
+$\delta k'_x=-\gamma v\,\delta\omega$.  To first order in the viscosity \Eq{mv:boost} and \Eq{mv:rest} give
+\st
+\omega=\omega_0-i\Gamma,\qquad \Gamma=\frac{\Gamma'}{\gamma\,(1+v\,\partial\Omega/\partial k'_x)},
+\label{mv:damp}
+\stp
+with $\Gamma'$ the rest-frame damping at the ideal $\bm k'$ and $\Omega$ the ideal rest-frame frequency.  For the shear wave
+$\partial\Omega/\partial k'_x=0$ and $\Gamma'=\nu k'^2$; for a sound wave $\partial\Omega/\partial k'_x=c_s^2k'_x/\Omega$ and
+$\Gamma'=\Gamma_s\Omega^2/2c_s^2$.  The four simple cases are in \Tab{tab:moving}.  The closed forms for the sound waves were checked against
+\Eq{mv:quadratic} and \Eq{mv:damp} numerically.
+\begin{table}
+\begin{center}
+\begin{tabular}{lll}
+\hline
+wave & $\omega_0$ & $\Gamma$ \\ \hline
+shear, $\bm k\parallel\bm v$ & $vk$ & $\nu k^2/\gamma^3$ \\[2pt]
+shear, $\bm k\perp\bm v$ & $0$ & $\nu k^2/\gamma$ \\[2pt]
+sound, $\bm k\parallel\bm v$ & $k\,\dfrac{v\pm c_s}{1\pm vc_s}$ & $\dfrac{\Gamma_sk^2}{2\gamma^3(1\pm vc_s)^3}$ \\[8pt]
+sound, $\bm k\perp\bm v$ & $\pm kc_s\sqrt{\dfrac{1-v^2}{1-c_s^2v^2}}$ & $\dfrac{\Gamma_sk^2}{2\gamma\,(1-c_s^2v^2)^2}$ \\[6pt]
+\hline
+\end{tabular}
+\end{center}
+\caption{The waves of a fluid moving at $v$ along $x$, to first order in the viscosity.}
+\label{tab:moving}
+\end{table}
+The wave that runs against the flow needs care.  Its frequency vanishes at $v=c_s$ and its damping grows as $(1-vc_s)^{-3}$, so near
+$v=c_s$ it decays in the lab without oscillating.
+
+\paragraph{The order of the prediction.}  \Eq{mv:damp} is of first order in the gradients, and it should not be pushed further: the equations of
+the density frame and the boost of the rest-frame equations agree to this order only.  At $v=0$ the driver uses the damped wave of the
+rest-frame equations exactly, $\omega_R=\sqrt{c_s^2k^2-\Gamma^2}$, and it keeps doing so, so that the tests at rest do not change.  The two differ
+by $(\Gamma/c_sk)^2/2$ in the frequency, which is $10^{-3}$ or less in the runs so far.  Whether the code at $v\neq0$ follows \Eq{mv:damp} to
+better than this is not predicted here; it would need the linearized equations of the density frame around the moving state.
+
+\paragraph{The eigenmode.}  The run starts in one eigenmode, so that $c(t)$ is one exponential.  The start is built in the rest frame and
+boosted.  For the sound wave the entropy is conserved to this order, which fixes the velocity of the rest frame from $\delta s/s_0$,
+\st
+\frac{\delta s}{s_0}=\epsilon\,e^{i\varphi},\qquad \delta\bm v'=\epsilon\,\frac{\omega'\,\bm k'}{\bm k'\cdot\bm k'}\,e^{i\varphi},
+\stp
+with the complex $\omega'$ and $\bm k'$ of \Eq{mv:boost} at $\omega=\omega_0-i\Gamma$, and the real part taken.  At $v=0$ this is the start the
+driver has now.  For the shear wave $\delta s=0$ and $\delta\bm v'=\epsilon\,(-k'_y,k'_x)\,e^{i\varphi}/k'$.  At $t=0$ the phase is
+$\bm k\cdot\bm x$.  The velocity of the lab is the relativistic sum of $\bm v$ and $\delta\bm v'$, taken exactly, and the densities
+$S=\gamma s$ and $\bm M=Ts\gamma^2\bm v$ follow with the full velocity and are handed to \texttt{setup\_ic} as now.
+
+\subsection{The changes to \texttt{sound.jl}}
+\begin{itemize}
+\item \emph{The command line.}  \texttt{ArgParse}, with the positional arguments as they are (\texttt{L h/a nx ny periods [tag]}), so that the
+  physics tests call it unchanged, and two options: \texttt{--v} (the velocity along $x$, default $0$) and \texttt{--branch} ($+1$ or $-1$, the
+  root of \Eq{mv:quadratic}, default $+1$).  The settings of the environment stay.  At $v=0$ the driver takes the present path and its record
+  is bit-identical.
+\item \emph{The prediction.}  \texttt{wave\_hydro} takes the wave vector, $v$ and the branch, and returns $\omega_0$, $\Gamma$ and the rest-frame
+  $\bm k'$ from \Eq{mv:quadratic} and \Eq{mv:damp}.  The viscosities are at the rest-frame temperature $T_0$.
+\item \emph{The start}, the eigenmode above.
+\item \emph{The measured mode.}  $c(t)=\sum_a(\bm m_a\cdot\bm e)\,e^{-i\bm k\cdot\bm x_a}$ as now, with $\bm e$ along the momentum density of the
+  eigenmode in the lab, which is no longer along $\bm k$.  The uniform momentum of the background drops out at $\bm k\neq0$.  The fit of the
+  phase and of $\log|c|$ is unchanged; the shear wave now has a phase, with the slope $vk_x$.
+\item \emph{The length of the run.}  Periods $2\pi/|\omega_0|$ for the sound wave and e-foldings $1/\Gamma$ for the shear wave, as now, and
+  e-foldings also for a sound wave with $|\omega_0|<\Gamma$.
+\item \emph{The time step.}  \texttt{compute\_dt} takes the signal speed to be $c_s$.  The driver scales the step by $c_s/v_{\rm sig}$ with
+  $v_{\rm sig}=(v+c_s)/(1+vc_s)$, as \texttt{boost.tex} does for the equilibrium runs.
+\item \emph{The record and the figures.}  $v$, the branch, $\bm k'$ and the predictions go into the record; the analytic curves of the figures
+  use the phase $\bm k\cdot\bm x-\omega_0t$.
+\end{itemize}
+
+\subsection{Runs and checks}
+The runs are those of the flat tests, on one node in minutes.  The five waves of \Tab{tab:moving} (the sound wave along the flow on both
+branches) at $v=0.3$, $0.6$ and $0.8$, the last faster than sound at $d=2$, each at a few $kh$, and one oblique wave vector against
+\Eq{mv:quadratic}.  The checks are $\omega_R/\omega_0$ and $\Gamma_{\rm measured}/\Gamma$ against $kh$, the conservation of $H$ and of the total
+momentum, and the limit $v\to0$ against the runs at rest.  The lattice is uniform in the lab and therefore stretched by $\gamma$ along $x$ in
+the rest frame, while the kernel is round in the lab, so the errors at fixed $kh$ may grow with $\gamma$; this is what the scan measures.
+When the numbers are settled the runs become a physics test.
+
+With this in hand the near-rest choices of \Sect{sec:weakchoices} are revisited, and the stages with a field are repeated on the moving fluid.
+
+%=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
 
