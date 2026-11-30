@@ -1317,6 +1317,89 @@ $\omega/c_sk$, at $kh=0.5$ and $0.25$.}
 \label{fig:Cres}
 \end{figure}
 
+\subsubsection{Stage D: the volume factor $\Psi$}
+\label{sec:D}
+(2026-11-30, branch \texttt{gravity-D}, made from \texttt{gravity-C}; not merged.)
+
+\paragraph{D1, a static $\Psi$ in the ideal step.}  The proper length of a bond is taken with the metric at its midpoint, as the rules say, in its
+exact form for a uniform $\Psi$,
+\st
+\ell_{ab}=\sqrt{1+2\Psi_{\rm mid}}\;|\bm r_{ab}| ,
+\stp
+of which \Eq{proper} is the first order; with it a uniform $\Psi$ is exactly a rescaled box (below), which the first order would make true
+only to first order.  The volumes are $V_a=1/n_a$ with $n_a=\sum_bW(\ell_{ab})$, and the solve of the equation of state sees the momentum in
+the orthonormal frame at $a$, $|p|=|\bm m_a|/\sqrt{1+2\Psi_a}$, so that \texttt{pa.v} is the velocity $\hat{\bm v}_a$ in that frame and the
+coordinate velocity is $N_a\hat{\bm v}_a/\sqrt{1+2\Psi_a}-\bm N_a$.  The force is $-\partial H/\partial\bm x_a$ of \Eq{Hfull} as it stands: the
+kernel gradient becomes $W'(\ell_{ab})\,\partial\ell_{ab}/\partial\bm x_a$, which carries $\tfrac12|\bm r_{ab}|\nabla\Psi_{\rm mid}/\sqrt{1+2\Psi_{\rm
+mid}}$, and the kinetic term of \Eq{pdot} is $N_a(\hat{\bm v}_a\cdot\bm m_a)\nabla\Psi_a/(1+2\Psi_a)^{3/2}$.  The neighbour search has the
+coordinate cutoff $2h/\sqrt{1-2|\Psi|_{\max}}$ and rejects on the proper length.  In flat space and with a lapse or a shift alone every path is
+the code of the earlier stages.
+
+The unit tests (\nolinkurl{test/testgravity.jl}): with a static $\Psi$ ($\Psi_0=0.05$), the lapse and the shift on a jittered lattice, the
+force and the velocity against central differences of $H$ to $2\times10^{-7}$ and $6\times10^{-8}$ of their largest values, while $\Psi$ changes
+the force by $10^6$ times the difference.  A uniform $\Psi_0=0.04$ against a flat run in the box scaled by $\sqrt{1+2\Psi_0}$ (positions
+scaled, momenta divided by the scale, the same labels): the same to $2\times10^{-14}$ after 20 steps.
+
+\paragraph{D2, a $\Psi$ that depends on time.}  The volumes depend on the time, which the calls of the ideal and the viscous step pass; a call
+without it stops in a $\Psi(t)$.  $H$ depends on $\Psi$ through the volumes and $|p|$, so $\partial H/\partial t$ is taken by a central
+difference in $t$ at fixed state.  In the viscous step the extrinsic curvature is that of the full metric,
+$K_{ij}=(D_iN_j+D_jN_i-\partial_tg_{ij})/2N$ with $\partial_tg_{ij}=2\partial_t\Psi\,\delta_{ij}$ and $D$ the covariant derivative of the
+conformally flat slice, at the midpoint, with its index raised by $g^{ij}$.
+
+Linearized hydrodynamics around rest with $\Psi=\Psi_0\cos kx\cos\omega t$ and $N=1$, in the two dimensions of the simulation:
+\st
+\partial_t\delta\er+\partial_xM_x=-2w\,\partial_t\Psi,\qquad
+\partial_tM_x+c_s^2\partial_x\delta\er=\Gamma_s\,\partial_x^2M_x+\kappa_\Psi\,\partial_x\partial_t\Psi,\qquad
+\kappa_\Psi=2\eta\Big(1-\frac2d\Big)+2\zeta ,
+\stp
+where the first is the work of the pressure on the proper volume, the metric terms of the momentum equation cancel at this order, and
+$\kappa_\Psi$ is the viscous stress of the strain $-\beta^\tau K_{ij}=\partial_t\Psi\,\delta_{ij}/T_0$ (for the fluid of $d$ dimensions whose two
+are simulated).  The steady response is
+\st
+\delta\er_\omega=\frac{2w\omega^2+i\omega k^2\,(2w\Gamma_s-\kappa_\Psi)}{c_s^2k^2-\omega^2-2i\omega\Gamma}\,\Psi_0 ,
+\label{drivenpsi}
+\stp
+the resonance of \Eq{driven}; the particle energies measure $\sqrt g\,\er$, whose mode is $\delta\er+2\er_0\Psi$.  In the conformal fluid
+at $d=2$, $\kappa_\Psi=0$; at $d=3$, $\kappa_\Psi=2\eta/3$, which is what tests the curvature of $\Psi(t)$ in the viscous step.  With $\Psi(t)$ the
+metric also does work on the viscous stress, $\int N\sqrt g\,K_{ij}\Pi^{ij}$, which $\partial H/\partial t$ at fixed state does not contain; the
+driver books the change of $H$ in the viscous half steps separately.
+
+The unit tests: with $\Psi$, the lapse and the shift oscillating, the balance of the ideal step misses by $3.7\times10^{-3}$ and $1.0\times10^{-3}$
+of the work at $\Delta t$ and $\Delta t/2$; the derivatives $\partial K/\partial\vec\beta$ and $\partial K/\partial\beta^\tau$ against central
+differences to $2\times10^{-10}$ and $10^{-9}$; Euler's identity and $\sum_a\Delta s_a=2K\Delta t$ to $10^{-15}$.
+
+The driver \nolinkurl{examples/driven_sound.jl --field psi} at $d=3$, $\hat\eta=0.1$ ($\eta/s=0.058$, $\Gamma/c_sk=0.42$), $\Psi_0=0.01$,
+$kh=0.5$, $h/a=3$ (\Tab{tab:D2}).  The phase agrees with \Eq{drivenpsi} and disagrees with it without $\kappa_\Psi$ by 0.14 to 0.2 rad, so the
+curvature of $\Psi(t)$ in the viscous step is seen and is right.
+The work of the metric on the viscous stress grows with the frequency, to 67\% of the work of $\partial H/\partial t$ at $\omega=1.4\,c_sk$, and
+with it booked the balance closes to $10^{-4}$ of the work.  Here the comparison with the $c_s$ and $\Gamma$ of SPH sound at $d=3$ does not
+improve the agreement (the phases then differ by $-0.013$ to $-0.021$ rad), so the table compares with hydrodynamics.
+\begin{table}[h]
+\caption{Stage D2, sound driven by $\Psi=\Psi_0\cos kx\cos\omega t$ ($d=3$, $\eta/s=0.058$, $\Psi_0=0.01$, $kh=0.5$).  The steady mode of
+$\sqrt g\,\er$ against \Eq{drivenpsi}, and against it without $\kappa_\Psi$; the balance $H(T)-H(0)-\int\partial H/\partial t-W_{\rm visc}$
+over the work, and the viscous work $W_{\rm visc}$ over the work.}
+\label{tab:D2}
+\begin{center}\small
+\begin{tabular}{ccccc}
+\toprule
+$\omega/c_sk$ & modulus, phase & without $\kappa_\Psi$ & balance & $W_{\rm visc}$ \\
+\midrule
+0.6 & 1.009, $+0.005$ & 0.998, $-0.143$ & $5\times10^{-5}$ & 0.010 \\
+1.0 & 0.986, $-0.000$ & 0.966, $-0.205$ & $9\times10^{-5}$ & 0.18 \\
+1.4 & 0.983, $-0.017$ & 0.957, $-0.248$ & $1.4\times10^{-4}$ & 0.67 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\paragraph{Not done at stage D.}  The connection of a static $\Psi$ in the dissipative step, the tangents \Eq{tangentframe}, the fit \Eq{fit} in the
+orthonormal frame and the transport of the spatial components of the tractions: around a fluid at rest each of them is a gradient of $\Psi$
+times a gradient of $\beta$, of second order, so none of the tests above can see them, and the code leaves them out (the comments of
+\nolinkurl{src/gravity.jl} say so).  They matter for a fluid that moves through a static $\Psi$, which belongs with the open point on motion.
+The second open point of \Sect{sec:dissipative}, that the fit with the tangents reproduces a field of constant covariant gradient, is
+therefore not yet verified.  There is no physics test for $\Psi$: one driven run takes 20 minutes, because $\partial H/\partial t$ re-smooths
+the volumes twice a step.  The uniform $\Psi$ and the derivatives are unit tests.
+
 %=============================================================================
 \section{A static lapse in the stochastic code: the earlier plan}
 \label{sec:lapse_stochastic}
