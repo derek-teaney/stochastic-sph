@@ -1446,3 +1446,11 @@ note in `docs/` with the tables and figures.
   epsilon = 1e-2 over six e-folds (plots7, 62319419, 21 min): the second component does not decay; the beat across the flow
   is linear in epsilon.  The sound wave transverse to the flow (plots9, 62323434, 5 min).  Node-hours: about 1.8.
   **Running total: about 8.6 of 100** (plots8 queued).
+- The exact linearized modes (owner's docs/moving_modes.md, item 3): src/linear_modes.jl, test/testlinear_modes.jl, sound.jl
+  --level exact|minimal (start and projection on the exact or ideal mode; fit to 1% of the start).  Runs exact1/exact2
+  ($SCRATCH/sph/gravity/moving, 62325761, 62326251, 8 min each).  Gate (all -r origin/gravity-moving at 5d6bc7d,
+  SR_TESTPROJECT=~/gGrav, gate2.sh; $SCRATCH/sph/tests/grav/gateX2, 62326250): unit, load pass, regression bit-identical but for
+  testrunrecord listing src/linear_modes.jl (expected); physics moving failed on ω_exact = -8e-16 for the transverse shear (test
+  fixed, rerun 62326852: pass).  The first gate (62325760) used gate.sh, whose fixed project lacks ArgParse: use gate2.sh.
+  plots8 (62320472, 19 min): the shear along the flow at h/a = 4, C2 and C4.  Owner: continue with C4 on the lattice.
+  Node-hours: about 1.1.  **Running total: about 9.7 of 100.**

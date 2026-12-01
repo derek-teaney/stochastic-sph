@@ -4,7 +4,8 @@
 #
 # The waves of Tab. tab:moving and an oblique one, at v = 0.6, against the same waves at
 # v = 0, and the sound wave along the flow at v = 0.8, faster than sound (c_s = 0.71):
-#   the ideal frequency ω0 (Eq. mv:quadratic; ω0 = v k_x for shear);
+#   the frequency of the exact linearized mode (src/linear_modes.jl; app:moving), whose
+#     start and projection sound.jl now uses at v ≠ 0;
 #   the damping Γ of Eq. mv:damp, as (Γ/Γ_hyd)/(the same at v = 0), so that the error of SPH
 #     at rest drops out;
 #   the total momentum and H.
@@ -25,7 +26,7 @@ using StaticArrays, LinearAlgebra
 # ── The prediction against Tab. tab:moving ───────────────────────────────────
 src = read(joinpath(@__DIR__, "..", "..", "examples", "sound.jl"), String)
 i0 = findfirst("function wave_hydro_moving", src)[1]
-i1 = findfirst("# The eigenmode of the moving fluid", src)[1]
+i1 = findfirst("# The ideal eigenmode of the moving fluid", src)[1]
 include_string(Main, src[i0:i1-1])
 
 let d = 2, cs2 = 1 / d, cs = sqrt(cs2), etas = 0.05, zetas = 0.02, k = 2π, worst = 0.0
@@ -67,7 +68,9 @@ println("moving")
         "Γ/Γ_hyd", "(Γ/Γ_hyd)/v=0", "ΔH/H", "|ΔP|/|P|")
 rows = []
 for (r, c) in zip(rs, cases)
-    ωr = r.omega_hydro != 0 ? r.omega / r.omega_hydro : NaN
+    # the shear wave transverse to the flow does not turn (ω = 0 up to rounding)
+    turns = abs(r.omega_hydro) > 1e-8 * 2π * hypot(r.nx, r.ny)
+    ωr = turns ? r.omega / r.omega_hydro : NaN
     Γr = r.Gamma / r.Gamma_hydro
     rel = Γr / (rest(r).Gamma / rest(r).Gamma_hydro)
     push!(rows, (; r, ωr, rel, checked=c[6]))
@@ -83,7 +86,7 @@ end
 
 mv = [x for x in rows if x.r.v != 0]
 eω = maximum(abs(x.ωr - 1) for x in mv if isfinite(x.ωr))
-check(eω < 3e-2, "the ideal frequency ω0 of every wave to 3% ($(round(eω, sigdigits=2)))")
+check(eω < 3e-2, "the frequency of every wave to 3% ($(round(eω, sigdigits=2)))")
 eΓ = maximum(abs(x.rel - 1) for x in mv if x.checked)
 check(eΓ < 3e-2, "the damping transverse to the flow and oblique, over v = 0, to 3% " *
                  "($(round(eΓ, sigdigits=2)))")

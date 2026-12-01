@@ -14,7 +14,7 @@ module StochSPH
 for f in
     ("settings", "gravity", "sph", "celllist", "ideal", "pointwise", "positional",
      "renorm_split", "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
-     "measure", "start", "hmc", "monitor", "runinfo", "run")
+     "measure", "start", "hmc", "monitor", "runinfo", "run", "linear_modes")
     include(joinpath(@__DIR__, "$f.jl"))
 end
 
@@ -52,6 +52,9 @@ export RunState, strang_loop!, resume_run, checkpoint!, save_checkpoint, record_
 # records
 export Recorder, ParticleRecorder, record!, box_wavevectors, write_equilibrium_h5,
        read_equilibrium, write_record, provenance
+# the linearized modes of a uniform fluid (linear_modes.jl)
+export LinearModes, linear_modes, linear_matrices, mode_index, mode_beta, mode_densities,
+       mode_amplitude, state_of_beta, beta_of_state
 # analysis
 export shell_correlators, relspread, autocorr, binned_mean, fit_oscillator, srel0_of,
        energy_pressure, state_from_beta

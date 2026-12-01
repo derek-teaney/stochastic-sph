@@ -94,6 +94,12 @@ function parse_arguments(argv)
         arg_type = Int
         default = 1
         range_tester = b -> b in (-1, 1)
+        "--level"
+        help = "the moving fluid: the start and the projection on the exact linearized " *
+               "mode (exact) or on the ideal one (minimal; compared with the first order)"
+        arg_type = Symbol
+        default = :exact
+        range_tester = l -> l in (:exact, :minimal)
         "--jitter"
         help = "the jitter of the lattice sites, uniform in ±jitter·a/2 per component " *
                "(default 0: the lattice)"
@@ -180,10 +186,12 @@ function wave_hydro_moving(kind::Symbol, kv, v, branch, cs2, etas, zetas, d, T0)
             omega_c=γ * (ω - v * kx), kprime_c=SVector(γ * (kx - v * ω), complex(ky)))
 end
 
-# The eigenmode of the moving fluid (gravity.tex, "The eigenmode"), in the rest frame of
-# the background: δs/s0 = ε e^{iφ} and δv' = ε ω' k'/(k'·k') e^{iφ} (sound), or δs = 0 and
-# δv' = ε (−k'_y, k'_x)/√(k'·k') e^{iφ} (shear), with the complex ω' and k'.  Returns the
-# complex amplitudes (δs/s0, δv') of e^{iφ}.
+# The ideal eigenmode of the moving fluid, in the rest frame of the background:
+# δs/s0 = ε e^{iφ} and δv' = ε Ω k'/|k'|² e^{iφ} (sound), or δs = 0 and
+# δv' = ε (−k'_y, k'_x)/|k'| e^{iφ} (shear), at the ideal Ω and k' (hyd of
+# wave_hydro_moving with η = ζ = 0).  It fixes the normalization of the start, which is the
+# projection of this mode on the linearized mode (moving_start).  Returns the amplitudes
+# (δs/s0, δv') of e^{iφ}.
 function moving_amplitudes(kind, hyd, eps)
     kp = hyd.kprime_c
     kk = kp[1]^2 + kp[2]^2                                  # k'·k', not |k'|²
@@ -192,13 +200,6 @@ function moving_amplitudes(kind, hyd, eps)
     else
         return (0.0 + 0im, eps * SVector(-kp[2], kp[1]) / sqrt(kk))
     end
-end
-
-# The relativistic sum of the velocity v along x and the velocity u' seen in the frame
-# that moves at v.
-function add_velocity(v, up)
-    den = 1 + v * up[1]
-    return SVector((up[1] + v) / den, up[2] * sqrt(1 - v^2) / den)
 end
 
 # The lab momentum density of the eigenmode to first order, the complex amplitude of e^{iφ}:
@@ -219,12 +220,27 @@ function moving_dE(amp, v, w0, cs2)
     return w0 * ((γ^2 * (1 + cs2) - cs2) * δs + 2 * γ^2 * v * δv[1])
 end
 
+# The start of the moving fluid: the linearized mode n of the moving fluid
+# (src/linear_modes.jl), exact or ideal (level), with the amplitude it has in the ideal
+# eigenmode of moving_amplitudes; the ideal mode is its own projection, so at level :minimal
+# the start is the ideal eigenmode.  Returns δβ_μ, the complex amplitude of e^{iφ}, and the
+# lab densities (δE, δM_x, δM_y) = χ0 δβ.
+function moving_start(modes, n, kind, ideal, v, w0, cs2, eps; level=:exact)
+    amp = moving_amplitudes(kind, ideal, eps)
+    dM = moving_dM(amp, v, w0, cs2)
+    dU0 = SVector(moving_dE(amp, v, w0, cs2), dM[1], dM[2])
+
+    exact = level === :exact
+    dβ = mode_amplitude(modes, n, dU0; exact) * mode_beta(modes, n; exact)
+    return dβ, modes.chi0 * dβ
+end
+
 # The predicted amplitudes (E, M_x, M_y) of e^{iφ} in the lab at t = 0, at rest or moving;
-# in time each goes as e^{−iω0 t − Γt}.
+# in time each goes as e^{−iω_R t − Γt}.
 function wave_amplitudes(w)
     (; kind, hyd, kv, k, eps, v, w0, cs2) = w
     if w.moving
-        amp = moving_amplitudes(kind, hyd, eps)
+        return (E=w.dU[1], Mx=w.dU[2], My=w.dU[3])
     elseif kind === :sound
         ω = hyd.omega - im * hyd.Gamma
         amp = (eps + 0im, eps * ω * kv / k^2)
@@ -256,11 +272,13 @@ end
 # δs/s for the sound wave, the speed for the shear wave.
 #
 # v ≠ 0: the background moves at v along x (lab densities S = γ s0, M = w0 γ² v) and the
-# wave is the eigenmode of that fluid on the given branch; the state is the rest-frame
-# eigenmode boosted exactly (the velocities summed, S = γ_u s, M = T s γ_u² u).
+# wave is the linearized mode of that fluid of the given kind and branch (moving_start; exact
+# or ideal, level); the state is β_μ + Re[δβ_μ e^{iφ}] exactly: T and u^μ from β, then
+# S = s u^0 and M = T s u^0 u^i.  hyd holds the frequency of the mode, exact (level :exact)
+# or of first order (:minimal), and both, with Eq. mv:damp.
 function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny=1,
                     cs2=0.0, etas=0.0, zetas=0.0, d=2, eps=1e-3, T0=1.0, v=0.0,
-                    branch=1, jitter=0.0)
+                    branch=1, jitter=0.0, level=:exact)
     cs2v = cs2 > 0 ? cs2 : 1 / d
     # s = T^d (σ = 1); a fluid off conformal has its scale at the background, Λ = T0.  The
     # linear waves depend on T0, η/s, ζ/s and c_s² only.
@@ -286,23 +304,39 @@ function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny
     hyd = moving ? wave_hydro_moving(kind, kv, v, branch, cs2v, etas, zetas, d, T0) :
           wave_hydro(kind, k, cs2v, etas, zetas, d, T0)
 
+    # the moving fluid: its linearized modes, and the mode of the wave
+    modes = nothing
+    n = 0
+    if moving
+        modes = linear_modes(T0, s0, cs2v, etas * s0, zetas * s0, SVector(v, 0.0), kv; d)
+        modekind = kind === :shear ? :shear : branch == 1 ? :sound_plus : :sound_minus
+        n = mode_index(modes, modekind)
+        ω = level === :exact ? modes.omega[n] : modes.omega1[n]
+        first_order = hyd
+        hyd = (omega=real(ω), Gamma=-imag(ω), Gamma_s=first_order.Gamma_s,
+               kprime=first_order.kprime, gamma=first_order.gamma,
+               omega_exact=modes.omega[n], omega_first=modes.omega1[n],
+               omega_mv=first_order.omega, Gamma_mv=first_order.Gamma)
+    end
+
     # the initial condition: the damped eigenmode (sound) or a transverse flow (shear)
     A = eps * w0
     phase(x, y) = dot(kv, SVector(x, y))
     Mbg = SVector(0.0, 0.0)                 # the momentum density of the background
     dM = SVector(0.0im, 0.0im)              # the lab δM of the eigenmode, of e^{iφ}
+    dU = SVector(0.0im, 0.0im, 0.0im)       # the lab (δE, δM_x, δM_y)
     if moving
-        amp = moving_amplitudes(kind, hyd, eps)
         γ = hyd.gamma
         Mbg = SVector(w0 * γ^2 * v, 0.0)
-        dM = moving_dM(amp, v, w0, cs2v)
+        ideal = wave_hydro_moving(kind, kv, v, branch, cs2v, 0.0, 0.0, d, T0)
+        dβ, dU = moving_start(modes, n, kind, ideal, v, w0, cs2v, eps; level)
+        dM = SVector(dU[2], dU[3])
+        β0 = beta_of_state(T0, SVector(v, 0.0))
         function state(x, y)
-            ph = cis(phase(x, y))
-            sr = s0 * (1 + real(amp[1] * ph))
-            u = add_velocity(v, real.(amp[2] .* ph))
-            γu = 1 / sqrt(1 - dot(u, u))
-            T = T0 * (sr / s0)^cs2v
-            return γu * sr, T * sr * γu^2 * u
+            β = β0 + real.(dβ .* cis(phase(x, y)))
+            T, u = state_of_beta(β)
+            sr = s0 * (T / T0)^(1 / cs2v)
+            return sr * u[1], T * sr * u[1] * SVector(u[2], u[3])
         end
         S = (x, y) -> state(x, y)[1]
         M = (x, y) -> state(x, y)[2]
@@ -322,7 +356,7 @@ function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny
 
     params, ps, cl, eos = setup_ic(h, ha, eos, S, M; L, phys_dim=d, jitter)
     return (; kind, params, ps, cl, eos, kv, k, e, hyd, T0, s0, w0, A, eps, cs2=cs2v,
-            etas, zetas, d, nx, ny, v, branch, moving, Mbg, dM)
+            etas, zetas, d, nx, ny, v, branch, moving, Mbg, dM, dU, modes, n, level)
 end
 
 # the Fourier mode of the momenta along e
@@ -394,21 +428,28 @@ function wave_tunit(w)
     return turns ? 2π / abs(hyd.omega) : 1 / hyd.Gamma
 end
 
-# ω_R and Γ from c(t): least-squares slopes of the unwrapped phase and of log|c|
-function wave_fit(t, c)
+# ω_R and Γ from c(t): least-squares slopes of the unwrapped phase and of log|c|.
+#
+# floor > 0: only the points before |c| first falls below floor·|c(0)| (a wave that damps
+# fast reaches the level of the other modes and of the noise); the phase is unwrapped over
+# the whole run.
+function wave_fit(t, c; floor=0.0)
     φ = angle.(c)
     for i in 2:length(φ)
         φ[i] = φ[i-1] + rem2pi(φ[i] - φ[i-1], RoundNearest)
     end
 
-    X = hcat(ones(length(t)), t)
-    amp_line = X \ log.(abs.(c))
-    phase_line = X \ φ
+    below = findfirst(abs.(c) .< floor * abs(c[1]))
+    nfit = below === nothing ? length(t) : max(below - 1, 3)
+    X = hcat(ones(nfit), t[1:nfit])
+    amp_line = X \ log.(abs.(c[1:nfit]))
+    phase_line = X \ φ[1:nfit]
     Γ = -amp_line[2]
     ω = -phase_line[2]
 
     # the lines themselves, for the figure: log|c| = a0 − Γt, φ = φ0 − ωt
-    return (omega=ω, Gamma=Γ, logc0=amp_line[1], phi0=phase_line[1], phase=φ)
+    return (omega=ω, Gamma=Γ, logc0=amp_line[1], phi0=phase_line[1], phase=φ,
+            t_fit=t[nfit])
 end
 
 # ── The inputs ───────────────────────────────────────────────────────────────
@@ -434,6 +475,7 @@ const CFG = read_inputs(ARGS, PARSED)
 const VEL = PARSED[:v]
 const BRANCH = PARSED[:branch]
 const JITTER = PARSED[:jitter]
+const LEVEL = PARSED[:level]
 for g in (:args, :physics, :output)
     t = getfield(CFG, g)
     items = ["$k = $v" for (k, v) in pairs(t) if k !== :argv]
@@ -449,7 +491,7 @@ const P = CFG.physics
 w = wave_setup(P.wave; L=A.L, ha=A.ha, nx=A.nx, ny=A.ny, cs2=P.cs2, etas=P.etas,
                zetas=P.zetas, d=P.d, eps=P.eps,
                h=(P.kh > 0 ? nothing : P.h), kh=(P.kh > 0 ? P.kh : nothing), v=VEL,
-               branch=BRANCH, jitter=JITTER)
+               branch=BRANCH, jitter=JITTER, level=LEVEL)
 hyd = w.hyd
 mkpath(CFG.output.outdir)
 base = joinpath(CFG.output.outdir, CFG.output.tag)
@@ -460,8 +502,11 @@ base = joinpath(CFG.output.outdir, CFG.output.tag)
 if w.moving
     @printf("moving fluid: v = %.4g (γ = %.4g), branch %+d; k' = (%.4g, %.4g)\n", w.v,
             hyd.gamma, w.branch, hyd.kprime[1], hyd.kprime[2])
-    @printf("hydrodynamics (first order in the viscosity): ω0 = %.6g  Γ = %.6g\n",
-            hyd.omega, hyd.Gamma)
+    ωx, ω1 = hyd.omega_exact, hyd.omega_first
+    @printf("linearized hydrodynamics, exact:       ω_R = %.6g  Γ = %.6g\n", real(ωx), -imag(ωx))
+    @printf("                          first order: ω_R = %.6g  Γ = %.6g\n", real(ω1), -imag(ω1))
+    @printf("the start and the projection: the %s mode (--level %s)\n",
+            LEVEL === :exact ? "exact" : "ideal", LEVEL)
 elseif P.wave === :sound
     @printf("hydrodynamics: ω_R = %.6g  Γ = %.6g  (Γ/ω_R = %.3g)\n", hyd.omega, hyd.Gamma,
             hyd.Gamma / hyd.omega)
@@ -532,7 +577,24 @@ end
 wall0 = time()
 ev = wave_evolve!(w; periods=A.periods, each=each_step)
 wall = time() - wall0
-fit = wave_fit(ev.t, ev.c)
+
+# the moving fluid: the amplitude of the mode in the measured (δE, δM_x, δM_y), projected
+# with the eigenvector of the level (the other two modes drop out), and with the other one;
+# the fit is that of the projection, down to 1% of the start (FIT_FLOOR), and the momenta
+# along e are kept for comparison
+const FIT_FLOOR = 1e-2
+project(exact) = [mode_amplitude(w.modes, w.n, SVector{3}(ev.fields[i, :]); exact)
+                  for i in eachindex(ev.t)]
+cfit = ev.c
+fits_moving = (;)
+if w.moving
+    cfit = project(LEVEL === :exact)
+    other = wave_fit(ev.t, project(LEVEL !== :exact); floor=FIT_FLOOR)
+    along_e = wave_fit(ev.t, ev.c; floor=FIT_FLOOR)
+    fits_moving = (omega_other=other.omega, Gamma_other=other.Gamma,
+                   omega_e=along_e.omega, Gamma_e=along_e.Gamma)
+end
+fit = w.moving ? wave_fit(ev.t, cfit; floor=FIT_FLOOR) : wave_fit(ev.t, cfit)
 
 # ── The comparison ───────────────────────────────────────────────────────────
 ωr = hyd.omega != 0 ? fit.omega / hyd.omega : NaN
@@ -542,15 +604,30 @@ println()
 @printf("hydrodynamics: ω_R = %.6g  Γ = %.6g\n", hyd.omega, hyd.Gamma)
 @printf("ratio:         ω_R/ω_hyd = %.5f  Γ/Γ_hyd = %.5f\n", ωr, Γr)
 @printf("conservation:  ΔH/H = %+.2e  ΔS/S = %+.2e (the entropy produced)\n", ev.dH, ev.dS)
-w.moving && @printf("               |ΔP|/|P| = %.2e (the total momentum)\n", ev.dP)
+if w.moving
+    @printf("               |ΔP|/|P| = %.2e (the total momentum)\n", ev.dP)
+    @printf("the other projection: ω_R = %.6g  Γ = %.6g;  the momenta along e: ω_R = %.6g  Γ = %.6g\n",
+            fits_moving.omega_other, fits_moving.Gamma_other, fits_moving.omega_e,
+            fits_moving.Gamma_e)
+end
 @printf("%d steps, dt = %.4g, %.1f s\n", ev.steps, ev.dt, wall)
 
 # ── The record ───────────────────────────────────────────────────────────────
 # the moving fluid adds v, the branch, k' and the direction e; at rest the record is that
 # of before
 moving_record = w.moving ?
-                (v=w.v, branch=w.branch, gamma=hyd.gamma, kprime=collect(hyd.kprime),
-                 e=collect(w.e)) : (;)
+                (v=w.v, branch=w.branch, level=string(LEVEL), gamma=hyd.gamma,
+                 kprime=collect(hyd.kprime), e=collect(w.e)) : (;)
+moving_outcome = (;)
+if w.moving
+    moving_outcome = merge((dP=ev.dP,
+                            omega_exact=real(hyd.omega_exact),
+                            Gamma_exact=-imag(hyd.omega_exact),
+                            omega_first=real(hyd.omega_first),
+                            Gamma_first=-imag(hyd.omega_first), Gamma_mv=hyd.Gamma_mv,
+                            t_fit=fit.t_fit),
+                           fits_moving)
+end
 jitter_record = JITTER > 0 ? (jitter=JITTER, seed=w.params.seed) : (;)
 write_record(base;
              run=(driver="sound.jl", tag=CFG.output.tag, args=A.argv),
@@ -562,16 +639,16 @@ write_record(base;
              outcome=merge((omega=fit.omega, omega_hydro=hyd.omega, Gamma=fit.Gamma,
                             Gamma_hydro=hyd.Gamma, omega_ratio=ωr, Gamma_ratio=Γr,
                             dH=ev.dH, dS=ev.dS, wall_s=wall),
-                           w.moving ? (dP=ev.dP,) : (;)))
+                           moving_outcome))
 println("wrote $base.toml")
 
-# the modes, so that a run can be plotted again: c(t) (|c|, the unwrapped phase) and the
-# complex amplitudes of E, M_x and M_y
+# the modes, so that a run can be plotted again: c(t) (|c|, the unwrapped phase; for the
+# moving fluid the projection on the mode) and the complex amplitudes of E, M_x and M_y
 open(base * "_mode.csv", "w") do io
     println(io, "t,abs_c,phase,re_E,im_E,re_Mx,im_Mx,re_My,im_My")
     for i in eachindex(ev.t)
         f = ev.fields[i, :]
-        row = (ev.t[i], abs(ev.c[i]), fit.phase[i], real(f[1]), imag(f[1]), real(f[2]),
+        row = (ev.t[i], abs(cfit[i]), fit.phase[i], real(f[1]), imag(f[1]), real(f[2]),
                imag(f[2]), real(f[3]), imag(f[3]))
         println(io, join(row, ","))
     end
@@ -596,12 +673,12 @@ if CFG.output.plot
 
     # the Fourier mode and the fits: log|c| (the damping) and the unwrapped phase (the
     # frequency), each with the least-squares line of wave_fit and hydrodynamics
-    c0 = abs(ev.c[1])
+    c0 = abs(cfit[1])
     tt = ev.t ./ tunit
     fig, (ax1, ax2) = subplots(1, 2; figsize=(12, 4.5))
     fig.suptitle(title)
 
-    ax1.semilogy(tt, abs.(ev.c) ./ c0; lw=2, label="SPH")
+    ax1.semilogy(tt, abs.(cfit) ./ c0; lw=2, label="SPH")
     ax1.semilogy(tt, exp.(fit.logc0 .- fit.Gamma .* ev.t) ./ c0, "-"; color="C1", lw=1,
                  label=@sprintf("fit, Γ = %.4g", fit.Gamma))
     ax1.semilogy(tt, exp.(-hyd.Gamma .* ev.t), "k--"; lw=1,
@@ -624,7 +701,7 @@ if CFG.output.plot
     savefig(base * "_decay.png"; dpi=150)
 
     # the fields: the real parts of the modes of E, M_x and M_y against the eigenmode of
-    # hydrodynamics, Re[A e^{−iω0 t − Γt}], in units of w0 ε
+    # hydrodynamics, Re[A e^{−iω_R t − Γt}], in units of w0 ε
     pred = wave_amplitudes(w)
     unit = w.w0 * w.eps
     decay = exp.((-im * hyd.omega - hyd.Gamma) .* ev.t)
