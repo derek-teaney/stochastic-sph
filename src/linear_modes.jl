@@ -23,6 +23,7 @@ struct LinearModes
     omega1::SVector{3,ComplexF64}        # the ideal frequency − i (the first-order damping)
     beta::SMatrix{3,3,ComplexF64,9}      # the exact right eigenvectors δβ_μ, in columns
     beta0::SMatrix{3,3,Float64,9}        # the ideal eigenvectors
+    beta1::SMatrix{3,3,ComplexF64,9}     # the eigenvectors to first order in the viscosity
     chi0::SMatrix{3,3,Float64,9}         # the susceptibility, the weight
     D::SMatrix{3,3,Float64,9}            # the viscous matrix
     kind::SVector{3,Symbol}              # :sound_minus, :shear, :sound_plus (the ideal limit)
@@ -82,29 +83,75 @@ function linear_modes(T, s, cs2, eta, zeta, v::SVector{2}, k::SVector{2}; d=2)
         ω0[order[n]] - im * dot(b, D * b) / dot(b, chi0 * b)
     end for n in 1:3)
 
-    # the exact modes, each matched to the ideal mode it continues
-    F = eigen(Matrix(chi0) \ (Matrix(A) - im * Matrix(D)))
-    pick = [argmin(abs.(F.values .- omega1[n])) for n in 1:3]
-    allunique(pick) || error("linear_modes: two exact modes match one ideal mode " *
-                             "(ω = $(F.values), first order $omega1)")
-    omega = SVector{3}(F.values[pick])
+    # the eigenvectors to first order: (A − iD) δβ = ω χ0 δβ with δβ_n = δβ⁰_n + Σ_{m≠n} c_m δβ⁰_m,
+    #   c_m = i δβ⁰_mᵀ D δβ⁰_n / (N_m (ω⁰_m − ω⁰_n)),   N_m = δβ⁰_mᵀ χ0 δβ⁰_m
+    # (the correction orthogonal to δβ⁰_n in χ0)
+    w0 = ω0[order]
+    N = [dot(beta0[:, m], chi0 * beta0[:, m]) for m in 1:3]
+    function first_vector(n)
+        b = beta0[:, n] .+ 0im
+        for m in 1:3
+            m == n && continue
+            gap = w0[m] - w0[n]
+            abs(gap) > 1e-12 * norm(k) ||
+                error("linear_modes: degenerate ideal modes $m, $n; no first-order eigenvector")
+            b += im * dot(beta0[:, m], D * beta0[:, n]) / (N[m] * gap) * beta0[:, m]
+        end
+        return b
+    end
+    beta1 = hcat(first_vector(1), first_vector(2), first_vector(3))
+
+    # the exact modes, each followed from the ideal mode it continues: the viscous matrix
+    # λD with λ from 0 to 1 in small steps, each mode matched to the nearest at the next
+    # step (the first order alone does not tell them apart once Γ ≳ ω)
+    ω = ComplexF64.(ω0[order])
+    F = nothing
+    pick = [1, 2, 3]
+    for λ in range(0, 1; length=65)[2:end]
+        F = eigen(Matrix(chi0) \ (Matrix(A) - im * λ * Matrix(D)))
+        pick = best_match(ω, F.values)
+        ω = F.values[pick]
+    end
+    omega = SVector{3}(ω)
     beta = SMatrix{3,3,ComplexF64}(F.vectors[:, pick])
-    return LinearModes(omega, omega1, beta, beta0, chi0, D, kind)
+    return LinearModes(omega, omega1, beta, beta0, SMatrix{3,3}(beta1), chi0, D, kind)
+end
+
+# The permutation p of the new frequencies that moves the old ones least: Σ_n |new[p[n]] −
+# old[n]| smallest over the six orders.
+function best_match(old, new)
+    perms = ([1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1])
+    cost(p) = sum(abs(new[p[n]] - old[n]) for n in 1:3)
+    return argmin(cost, perms)
 end
 
 # The index of the mode of a kind (:shear, :sound_plus, :sound_minus).
 mode_index(m::LinearModes, kind::Symbol) = findfirst(==(kind), m.kind)
 
-# The eigenvector of mode n, exact or ideal.
-mode_beta(m::LinearModes, n; exact=true) = exact ? m.beta[:, n] : m.beta0[:, n] .+ 0im
+# The eigenvector of mode n of an order: :exact; :first, to first order in the viscosity;
+# :minimal, the ideal eigenvector (the zeroth order, whose frequency with its first-order
+# damping resums the secular terms).  Without order: exact, or ideal for exact = false.
+function mode_beta(m::LinearModes, n; exact=true, order=nothing)
+    order === :first && return m.beta1[:, n]
+    order === :minimal && return m.beta0[:, n] .+ 0im
+    order === :exact && return m.beta[:, n]
+    order === nothing || error("mode_beta: order = $order; :exact, :first or :minimal")
+    return exact ? m.beta[:, n] : m.beta0[:, n] .+ 0im
+end
+
+# The frequency of mode n of an order: the exact one, or the ideal frequency with its
+# first-order damping (:first and :minimal).
+mode_omega(m::LinearModes, n, order) = order === :exact ? m.omega[n] : m.omega1[n]
 
 # The conserved densities (δE, δM_x, δM_y) of mode n: χ0 δβ_n.
-mode_densities(m::LinearModes, n; exact=true) = m.chi0 * mode_beta(m, n; exact)
+function mode_densities(m::LinearModes, n; exact=true, order=nothing)
+    return m.chi0 * mode_beta(m, n; exact, order)
+end
 
 # The amplitude of mode n in the densities δU: δβ_nᵀ δU / (δβ_nᵀ χ0 δβ_n), the transpose
 # without conjugation.
-function mode_amplitude(m::LinearModes, n, dU; exact=true)
-    b = mode_beta(m, n; exact)
+function mode_amplitude(m::LinearModes, n, dU; exact=true, order=nothing)
+    b = mode_beta(m, n; exact, order)
     return transpose(b) * dU / (transpose(b) * m.chi0 * b)
 end
 

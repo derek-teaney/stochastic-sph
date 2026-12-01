@@ -141,8 +141,34 @@ let m = linear_modes(1.3, 0.7, 0.4, 0.05, 0.02, SVector(0.5, -0.3), SVector(1.7,
     check(maximum(abs.(A - I)) < 1e-12, "mode_amplitude projects the modes")
 end
 
-# ── 6. χ0 and the state ──────────────────────────────────────────────────────
-println("6. χ0 = ∂(E, M)/∂β, and the state of β")
+# ── 6. The first order: eigenvalues and eigenvectors ─────────────────────────
+# Against the exact modes the first-order eigenvalues and eigenvectors (through the
+# projector P_n = χ0 δβ_n δβ_nᵀ/(δβ_nᵀ χ0 δβ_n), free of the normalization) err at second
+# order in η; the ideal eigenvectors at first.
+println("6. the first order: errors O(η²), the ideal eigenvectors O(η)")
+let T = 1.0, s = 1.0, cs2 = 0.5, v = SVector(0.8, 0.0)
+    proj(m, n, b) = (m.chi0 * b) * transpose(b) / (transpose(b) * m.chi0 * b)
+    function errs(η, k)
+        m = linear_modes(T, s, cs2, η, 0.3η, v, k)
+        eω = maximum(abs.(m.omega1 .- m.omega)) / norm(k)
+        e1 = maximum(norm(proj(m, n, m.beta1[:, n]) - proj(m, n, m.beta[:, n])) for n in 1:3)
+        e0 = maximum(norm(proj(m, n, m.beta0[:, n] .+ 0im) - proj(m, n, m.beta[:, n]))
+                     for n in 1:3)
+        return eω, e1, e0
+    end
+    for k in (SVector(2π, 0.0), SVector(0.0, 2π), SVector(1.3, 2.1))
+        a = errs(0.004, k)
+        b = errs(0.002, k)
+        r = a ./ b
+        @printf("   k = (%.2f, %.2f): halving η divides the errors by  ω1 %.2f  δβ1 %.2f  δβ0 %.2f\n",
+                k..., r...)
+        check(r[1] > 3.5 && r[2] > 3.5 && 1.8 < r[3] < 2.2,
+              "the first order is O(η²), the ideal eigenvectors O(η)")
+    end
+end
+
+# ── 7. χ0 and the state ──────────────────────────────────────────────────────
+println("7. χ0 = ∂(E, M)/∂β, and the state of β")
 let T = 1.3, s = 0.7, cs2 = 0.4, v = SVector(0.5, -0.3), d = 2
     # E = w γ² − p, M = w γ² v, with s ∝ T^{1/c_s²}, w = T s, p = c_s² w/(1 + c_s²)
     # (the constant-c_s² fluid: dp = s dT)

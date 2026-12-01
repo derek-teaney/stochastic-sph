@@ -4,8 +4,9 @@
 # and across it (k = k ŷ), against
 #   equal time: the susceptibilities χ_ij = ∂⟨U_i⟩/∂θ_j, θ = (−β⁰, β^x, β^y)
 #               (boost.tex, eq. chi)
-#   dynamics:   C(k,τ) = Σ_n P_n χ e^{−iω_n τ}, ω_n the eigenvalues of the ideal K(k), each
-#               damped by its boosted rest-frame damping (boost.tex, eq. damp).
+#   dynamics:   C(k,τ) = Σ_n P_n χ e^{−iω_n τ}, with the linearized modes of the density frame
+#               (src/linear_modes.jl) at the order of BOOST_PREDICT (minimal, first,
+#               exact: the default, both).
 #
 # Figures docs/figs/boost_*.png:
 #   boost_static.png   C_AA(k,0)/χ_AA against kh, A = E, M_x, M_y, both directions, each v
@@ -18,9 +19,20 @@
 # Run (login node):  julia --project examples/boost_analysis.jl [dir]
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, HDF5, Serialization, TOML
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: read_equilibrium, srel0_of
+using .StochSPH: read_equilibrium, srel0_of, linear_modes, mode_index
 const DIR = length(ARGS) > 0 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "boost")
-const FIGD = joinpath(@__DIR__, "..", "docs", "figs")
+const FIGD = get(ENV, "SR_FIGDIR", joinpath(@__DIR__, "..", "docs", "figs"))
+
+# The prediction (BOOST_PREDICT), the linearized modes of the density frame
+# (src/linear_modes.jl, docs/gravity.tex app:moving) at an order: minimal (the ideal
+# eigenvectors, the frequencies to first order: the prediction before 2026-11-30), first
+# (eigenvectors and frequencies to first order), exact (the default, owner 2026-11-30), or
+# both (first and exact, drawn together).
+const PREDICT = Symbol(get(ENV, "BOOST_PREDICT", "exact"))
+PREDICT in (:minimal, :first, :exact, :both) ||
+    error("BOOST_PREDICT = $PREDICT: minimal, first, exact or both")
+# the order of the main curve and of the fits (exact alone: the exact curve only)
+const MAIN = PREDICT in (:minimal, :exact) ? PREDICT : :first
 
 # sets: (label, directories pooled, v, colour); BOOST_GROUP = L12 (default) or L24; figures
 # get the suffix
@@ -320,59 +332,47 @@ function vel(U)                     # conformal: M = (ε + p) v, p = c_s²(ε �
     x = (lo + hi) / 2
     (M / m * x, CS2R[] * (ε - m * x))
 end
-function flux(U, j)
-    v = vel(U)
-    p = v[2]
-    vv = v[1]
-    return SVector(U[1 + j], U[2] * vv[j] + (j == 1 ? p : 0.0),
-                   U[3] * vv[j] + (j == 2 ? p : 0.0))
+# The linearized modes at the bath (src/linear_modes.jl; docs/gravity.tex app:moving): the
+# conformal fluid of the runs, s = (1 + c_s²) e/T, η = (η/s) s, ζ = 0, d = 2, v along x.
+function bath_modes(Trel, v, etas, k)
+    e = (Trel / TSCALER[])^((1 + CS2R[]) / CS2R[])
+    s = (1 + CS2R[]) * e / Trel
+    return linear_modes(Trel, s, CS2R[], etas * s, 0.0, SVector(v, 0.0), SVector{2}(k))
 end
-function Kmat(U, k)
-    K = zeros(3, 3)
-    for i in 1:3
-        d = 1e-7 * abs(U[1])
-        e = SVector{3}(l == i ? d : 0.0 for l in 1:3)
-        for j in 1:2
-            k[j] == 0 && continue
-            K[:, i] += k[j] * (flux(U + e, j) - flux(U - e, j)) / 2d
-        end
-    end
-    K
+
+# The frequencies and the eigenvectors δβ_n (in columns) of an order: :exact; :first, both
+# to first order in the viscosity (the ideal frequencies with their first-order damping,
+# Eq. mv:damp, and the eigenvectors with their first-order correction); :minimal, the same
+# frequencies with the ideal eigenvectors (the zeroth order with the secular terms resummed;
+# the prediction of this script before 2026-11-30).
+function modes_of(m, order)
+    order === :exact && return m.omega, m.beta
+    order === :first && return m.omega1, m.beta1
+    order === :minimal && return m.omega1, SMatrix{3,3,ComplexF64}(m.beta0)
+    error("order = $order: :exact, :first or :minimal")
 end
-# predicted C(k,τ) (3×3 per τ): ideal modes of K, each damped by its boosted rest-frame
-# damping
-function predict(Trel, v, ν, k, τs)
-    γ = 1 / sqrt(1 - v^2)
-    U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
+
+# The predicted C(k,τ) (3×3 per τ): δU(τ) = χ0 e^{−iMτ} χ0⁻¹ δU(0), so
+# C(τ) = (χ0 R) e^{−iωτ} (χ0 R)⁻¹ χ, with R the eigenvectors δβ_n in columns.  It replaces
+# the ideal eigenvectors of the flux Jacobian, which were right at zeroth order only.
+function predict(Trel, v, etas, k, τs; order=:first)
+    m = bath_modes(Trel, v, etas, k)
+    ω, R = modes_of(m, order)
     χ = chi(Trel, v)
-    F = eigen(Kmat(U, k))
-    ω0 = real.(F.values)
-    R = F.vectors
-    Rinv = inv(R)
-    ωs = ComplexF64[]
-    for ω in ω0
-        Ω = γ * (ω - v * k[1])
-        kx′ = γ * (k[1] - v * ω)
-        k2′ = kx′^2 + k[2]^2
-        if abs(Ω) < 1e-3 * norm(k)                        # shear
-            Γ′ = ν * k2′
-            dΩ = 0.0
-        else                                              # sound
-            Γ′ = (1 - CS2R[]) * ν * k2′
-            dΩ = CS2R[] * kx′ / Ω   # conformal, ζ = 0: (d−1)/d ν k², d = 1/c_s²
-        end
-        push!(ωs, ω - im * Γ′ / (γ * (1 + v * dΩ)))
-    end
-    [R * Diagonal(exp.(-im .* ωs .* τ)) * Rinv * χ for τ in τs], χ, ωs
+    RU = Matrix(m.chi0 * R)
+    RUinv = inv(RU)
+    pred = [RU * Diagonal(exp.(-im .* ω .* τ)) * RUinv * χ for τ in τs]
+    return pred, χ, collect(ω)
 end
-# left eigenvector ℓ of K for the shear mode: ℓ·U is the shear amplitude (no sound in it)
-function shear_left(Trel, v, k)
-    γ = 1 / sqrt(1 - v^2)
-    U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
-    F = eigen(Kmat(U, k))
-    Rinv = inv(F.vectors)
-    i = argmin([abs(γ * (real(ω) - v * k[1])) for ω in F.values])
-    real.(Rinv[i, :])
+
+# The left eigenvector ℓ of the shear mode in U = (E, M_x, M_y) and its frequency: the
+# amplitude is c = ℓᵀ δU, with ℓ = δβ (the matrices are complex symmetric), so the
+# projected correlator is ℓᵀ C(τ) ℓ*.
+function shear_left(Trel, v, etas, k; order=:first)
+    m = bath_modes(Trel, v, etas, k)
+    ω, R = modes_of(m, order)
+    n = mode_index(m, :shear)
+    return R[:, n], ω[n]
 end
 
 # ── the state of the fluid, measured ─────────────────────────────────────────────────────
@@ -559,6 +559,7 @@ for (run, dirs, v, col) in SETS
     # entropy per particle, rest frame: S0 · vol, vol = a²√3/2 (hexagonal lattice)
     sa = srel0_of(m) * m.a^2 * sqrt(3) / 2
     res[run] = (; v=vm, vreq, col, C, lab=run * @sprintf(", s_a=%.0f", sa), sa, Trel, ν,
+                etas=m.etas,
                 how, Trel_setup=m.Trel, h=m.h, n=length(rs), t=rs[1].rec.t[end],
                 KE=mean_([mean_(r.KE[(nk ÷ 2):nk]) for r in rs]),
                 dH=mean_([r.H[nk] for r in rs]))
@@ -626,11 +627,19 @@ function panel!(ax, r, dir, a, b; part=real, j=1, tmax=60.0)
     c = r.C[(dir, j)]
     it = findall(<=(tmax), c.τ)
     τ = c.τ[it]
-    pred, χ, _ = predict(r.Trel, r.v, r.ν, c.k, τ)
     y = part.(c.C[a, b, it]) ./ real(c.C[a, b, 1])
-    yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
     ax.plot(τ, y; color=r.col, lw=1.3, label="measured")
-    ax.plot(τ, yp; color="k", lw=0.9, ls="--", label="hydrodynamics")
+    if PREDICT !== :exact
+        pred, χ, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=MAIN)
+        yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
+        lab = PREDICT === :both ? "hydrodynamics, first order" : "hydrodynamics, $MAIN"
+        ax.plot(τ, yp; color="k", lw=0.9, ls="--", label=lab)
+    end
+    if PREDICT in (:exact, :both)
+        pred, χ, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=:exact)
+        yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
+        ax.plot(τ, yp; color="C3", lw=1.1, ls=":", label="hydrodynamics, exact")
+    end
 end
 for (fname, specs) in (("boost_shear",
                         [(:par, 3, 3, real, "Re C_yy, k ∥ v (advected shear)", 80.0),
@@ -747,7 +756,6 @@ for run in runs
         haskey(r.C, (dir, j)) || continue
         c = r.C[(dir, j)]
         k = norm(c.k)
-        γ = 1 / sqrt(1 - r.v^2)
         function sl(x, z)
             xm = mean_(x)
             return sum((x .- xm) .* (z .- mean_(z))) / sum(abs2, x .- xm)
@@ -756,8 +764,8 @@ for run in runs
         # project on the shear mode, ℓ C(τ) ℓᵀ with ℓ the left eigenvector of K (across the
         # flow C_xx alone also carries sound when v ≠ 0); fit window from the full mean
         # (|C/C0| > 0.25), then the same window for every jackknife sample
-        ℓ = shear_left(r.Trel, r.v, c.k)
-        proj(C) = [dot(ℓ, C[:, :, i] * ℓ) for i in axes(C, 3)]
+        ℓ, ω1 = shear_left(r.Trel, r.v, r.etas, c.k; order=MAIN)
+        proj(C) = [transpose(ℓ) * C[:, :, i] * conj(ℓ) for i in axes(C, 3)]
         y0 = proj(c.C) ./ proj(c.C)[1]
         iend = findfirst(i -> abs(y0[i]) < 0.25, eachindex(y0))
         it = 2:(iend === nothing ? length(y0) : iend - 1)
@@ -775,12 +783,28 @@ for run in runs
 
         Ω, dΩ = jack(fΩ, c.Cs)
         Γ, dΓ = jack(fΓ, c.Cs)
-        Γth = dir === :par ? r.ν * k^2 / γ^3 : r.ν * k^2 / γ
-        Ωth = dir === :par ? r.v * k : 0.0
+        # the first order: Γ = νk²/γ³ along the flow, νk²/γ transverse to it (Eq. mv:damp)
+        Γth = -imag(ω1)
+        Ωth = real(ω1)
         j == 1 && push!(out, (; dir, Ω, Γ, dΩ, dΓ, Ωth, Γth, k))
         @printf("  %-15s kh=%.2f %-4s  Ω/k = %+.3f±%.3f (hydro %+.3f)   Γ/hydro = %.2f±%.2f   window τ ≤ %.1f\n",
                 r.lab, k * r.h, dir,
                 Ω / k, dΩ / k, Ωth / k, Γ / Γth, dΓ / Γth, τ[end])
+
+        # the exact shear mode: its projection ℓ = δβ (the transpose of the right
+        # eigenvector) and its damping, in the same window
+        if PREDICT in (:exact, :both)
+            ℓx, ωx = shear_left(r.Trel, r.v, r.etas, c.k; order=:exact)
+            projx(C) = [transpose(ℓx) * C[:, :, i] * conj(ℓx) for i in axes(C, 3)]
+            function fΓx(C)
+                P = projx(C)
+                y = P[it] ./ P[1]
+                return -sl(τ, log.(abs.(y)))
+            end
+            Γx, dΓx = jack(fΓx, c.Cs)
+            @printf("  %-15s kh=%.2f %-4s  exact: Γ_exact/first = %.3f   the exact projection: Γ/Γ_exact = %.2f±%.2f\n",
+                    r.lab, k * r.h, dir, -imag(ωx) / Γth, Γx / -imag(ωx), dΓx / -imag(ωx))
+        end
     end
     fit[run] = out
 end
@@ -815,11 +839,17 @@ for run in runs
         c = r.C[(dir, 1)]
         it = findall(<=(15.0), c.τ)
         τ = c.τ[it]
-        pred, χ, _ = predict(r.Trel, r.v, r.ν, c.k, τ)
+        pred, χ, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=MAIN)
         ωh = zero_omega(τ, [real(p[a, a]) for p in pred] ./ χ[a, a])
         ω, dω = jack(C -> zero_omega(τ, real.(C[a, a, it]) ./ real(C[a, a, 1])), c.Cs)
         @printf("  %-15s %-11s kh=%.2f  ω/ω_hydro = %.4f ± %.4f   (ω_hydro/k = %.4f)\n",
                 r.lab, lab, norm(c.k) * r.h, ω / ωh, dω / ωh, ωh / norm(c.k))
+        if PREDICT in (:exact, :both)
+            predx, _, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=:exact)
+            ωx = zero_omega(τ, [real(p[a, a]) for p in predx] ./ χ[a, a])
+            @printf("  %-15s %-11s kh=%.2f  exact: ω/ω_exact = %.4f ± %.4f   (ω_exact/ω_first = %.4f)\n",
+                    r.lab, lab, norm(c.k) * r.h, ω / ωx, dω / ωx, ωx / ωh)
+        end
     end
 end
 
