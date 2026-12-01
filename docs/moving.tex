@@ -564,7 +564,7 @@ $\varpi\equiv1-c_s^2v^2$ and $Q^{ij}\equiv-c_s^2v^iv^j/\gamma^2+\hat\Lambda^{ij}
 \stp
 with $\chi^0$ and $\chi^j$ the matrices $\chi^{0\nu\rho}$ and $\chi^{j\nu\rho}$.  The susceptibility is the weight.  There are three modes and
 no others, in contrast with the boost of the rest-frame equations, which is of higher order in $\omega$.  Three properties follow from the
-symmetry of the matrices.
+symmetry of the matrices; they are derived, and the two products they use are set apart, in \Sect{app:eigenmodes}.
 \begin{itemize}
 \item The damping is
 \st
@@ -572,7 +572,7 @@ symmetry of the matrices.
 \stp
 since $D$ is symmetric and non-negative and $\chi^0$ is positive.  With the ideal eigenvectors this is the damping to first order, \Eq{mv:damp}.
 \item The matrices are complex symmetric, so the left eigenvector of a mode is the transpose of the right one, without a complex conjugate,
-and two different modes obey $\delta\beta_m^T\chi^0\delta\beta_n=0$.
+and two different modes obey $\delta\beta_m^T\chi^0\delta\beta_n=0$ (\Eq{eig:orth}).
 \item The densities of a mode are $\delta U=(\delta\edense,\delta M_x,\delta M_y)=\chi^0\delta\beta_n$, and the amplitude of mode $n$ in a measured
 state is
 \st
@@ -619,7 +619,7 @@ the solutions $\delta\beta_n$ of the generalized problem $\omega_n\chi\,\delta\b
 r_n=\chi\,\delta\beta_n,\qquad \ell_n=\delta\beta_n^{T},\qquad \mathcal L\,r_n=\omega_nr_n,\qquad \ell_n\mathcal L=\omega_n\ell_n .
 \stp
 The right eigenvector is the mode written in the densities, and the left eigenvector is the same mode written in the conjugate variables.  There
-is no complex conjugate in $\ell_n$.  Modes with different frequencies are orthogonal with the weight $\chi$, and the eigenvectors are
+is no complex conjugate in $\ell_n$.  Modes with different frequencies are orthogonal with the weight $\chi$ (\Eq{eig:orth} below), and the eigenvectors are
 normalized so that
 \st
 \ell_m\,r_n=\delta\beta_m^{T}\chi\,\delta\beta_n=\delta_{mn}.
@@ -629,6 +629,41 @@ The solution of \Eq{eig:L} is then a sum over the three modes,
 \delta U(t)=\sum_n r_n\,e^{-i\omega_nt}\,\big[\ell_n\,\delta U(0)\big],
 \stp
 so $\ell_n\,\delta U(t)$ is the amplitude of mode $n$ and nothing else.
+
+\paragraph{Two structures, and what each gives.}  The operator of \Eq{lin:eig}, $M\equiv A-iD$, is not Hermitian, so the theorems of a
+Hermitian eigenvalue problem do not apply as they stand.  It has two weaker properties instead, and they use two different products.
+
+The first is that $M$ is complex symmetric, $M^T=M$, and $\chi$ is real and symmetric.  This gives the orthogonality of the modes in the
+bilinear product, with a transpose and no complex conjugate.  For two modes
+\st
+\omega_n\,\delta\beta_m^T\chi\,\delta\beta_n=\delta\beta_m^TM\,\delta\beta_n=(M\delta\beta_m)^T\delta\beta_n=\omega_m\,\delta\beta_m^T\chi\,\delta\beta_n ,
+\qquad\mbox{so}\qquad (\omega_n-\omega_m)\,\delta\beta_m^T\chi\,\delta\beta_n=0 .
+\label{eig:orth}
+\stp
+It is the reason the left eigenvector is the transpose of the right one, and it is what the start and the projection use.  As in the Hermitian
+case the perturbation theory has its usual form, with a transpose in place of the adjoint.  Three things do not carry over.
+\begin{itemize}
+\item The modes are not orthogonal in the Hermitian product.  With \Eq{eig:pert} below, $\delta\beta_m^\dagger\chi\,\delta\beta_n=2\epsilon_{mn}$,
+  of first order.  A complex conjugate in the projection would therefore let the other modes through.
+\item The number $\delta\beta_n^T\chi\,\delta\beta_n$ is complex and is not a norm.  It vanishes where two modes merge, for instance at rest when
+  $\Gamma=c_sk$ and the sound waves become overdamped; there the matrix is defective and the sum over modes fails.  The symmetry alone does not
+  exclude this, since any square matrix is similar to a complex symmetric one.  At small viscosity the number is $1+O(\epsilon^2)$.
+\item The bilinear quotient $\delta\beta^TM\delta\beta/\delta\beta^T\chi\,\delta\beta$ is stationary at a mode, but it does not bound the frequencies.
+\end{itemize}
+
+The second property is that $M$ is a Hermitian matrix, $A$, minus $i$ times a non-negative one, $D$.  This uses the Hermitian product, in
+which $\delta\beta^\dagger\chi\,\delta\beta=\delta U^\dagger\chi^{-1}\delta U$ is positive: it is the quadratic form of the entropy of the fluctuation.
+The equations of motion give
+\st
+\frac{d}{dt}\,\delta\beta^\dagger\chi\,\delta\beta=-2\,\delta\beta^\dagger D\,\delta\beta\le0 ,
+\stp
+which is the second law at linear order.  For one mode it is the exact statement
+$\mathrm{Im}\,\omega=-\delta\beta^\dagger D\,\delta\beta/\delta\beta^\dagger\chi\,\delta\beta\le0$, and for any state it excludes a transient growth in
+this norm, although the modes are not orthogonal in it.
+
+Each symmetry has a physical origin.  $\chi$ is symmetric and positive because it is the second derivative of $\ln Z$.  $A$ is symmetric
+because the ideal fluxes derive from $p\beta^\mu$.  $D$ is symmetric by the Onsager relations and non-negative by the positivity of the
+entropy production.
 
 \paragraph{First order in the viscosity.}  Without viscosity the problem is real and symmetric.  Let $b_n$ be the ideal eigenvectors, real and
 normalized by $b_m^T\chi\,b_n=\delta_{mn}$, with the ideal frequencies $\omega^{(0)}_n$, and let
