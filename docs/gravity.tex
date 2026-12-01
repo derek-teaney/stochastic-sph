@@ -1730,9 +1730,20 @@ library without particles (\texttt{linear\_modes}, \texttt{mode\_amplitude}; \no
   $\epsilon$, so that the normalization is that of before.
 \item \emph{The measurement} is the projection $c_n(t)$ of \Eq{lin:project} on the measured modes of $\edense$, $M_x$, $M_y$, which takes the
   other two modes out, fitted down to 1\% of its start.  The momenta along $\bm e$ of before are kept in the record.
-\item \emph{Two levels}, \texttt{--level exact} (the default) and \texttt{minimal}: the start and the projection with the exact eigenvector,
-  compared with the exact $\omega$, or with the ideal one, compared with the first order.  The record has the exact $\omega$, the first order
-  and \Eq{mv:damp}.  At $v=0$ the driver is unchanged and its record bit-identical.
+\item \emph{Three levels} (owner, 2026-11-30), \texttt{--level}: the start, the projection and the prediction of the mode,
+  \begin{itemize}
+  \item \texttt{exact} (the default): the exact eigenvector and frequency;
+  \item \texttt{first}: the full first order in the viscosity, the frequency \Eq{mv:damp} and the eigenvector with its first-order
+    correction, $\delta\beta_n=\delta\beta^0_n+\sum_{m\neq n}c_m\,\delta\beta^0_m$,
+    \st
+    c_m=\frac{i\,\delta\beta^{0T}_mD\,\delta\beta^0_n}{(\delta\beta^{0T}_m\chi^0\delta\beta^0_m)(\omega^0_m-\omega^0_n)} ;
+    \stp
+  \item \texttt{minimal}: the zeroth order, which resums the secular terms: the ideal eigenvector with the first-order frequency.
+  \end{itemize}
+  \texttt{first} differs from \texttt{exact} at second order in both the frequency and the eigenvector (checked: halving $\eta$ divides the
+  errors by 4), \texttt{minimal} at first order in the eigenvector (by 2).  \nolinkurl{examples/boost_analysis.jl} takes the same modes
+  (\texttt{BOOST\_PREDICT=minimal}, \texttt{first}, \texttt{exact}, the default, or \texttt{both}); its prediction before was \texttt{minimal}.
+  The record has the exact $\omega$, the first order and \Eq{mv:damp}.  At $v=0$ the driver is unchanged and its record bit-identical.
 \end{itemize}
 
 \paragraph{Results} at $kh=0.35$, $h/a=3$, C2, $\epsilon=10^{-3}$, $\eta/s=0.02$ (\Tab{tab:movingexact}; \nolinkurl{$SCRATCH/sph/gravity/moving/exact2}).
@@ -1740,7 +1751,7 @@ library without particles (\texttt{linear\_modes}, \texttt{mode\_amplitude}; \no
 \item \emph{Sound transverse to the flow} (\Fig{fig:exactsoundtrans}): the 3\% is the second order in the viscosity.  The measured
   $\omega=3.129$ is $0.7\%$ below the exact $3.153$ (it was $3.5\%$ below the first order); the damping is exact to $0.1\%$.  $\edense$, $M_x$
   and $M_y$ follow the exact mode in phase.
-\item \emph{Shear transverse to the flow} (\Fig{fig:exactsheartrans}, and \Fig{fig:minimalsheartrans} with the ideal start and projection): the modulation is gone; $\edense$ and $M_x$ are one exponential.  The
+\item \emph{Shear transverse to the flow} (\Fig{fig:exactsheartrans}, and \Fig{fig:minimalsheartrans} with the ideal start and projection, \texttt{--level minimal}): the modulation is gone; $\edense$ and $M_x$ are one exponential.  The
   damping is $4\%$ below the exact one at this $kh$ (at rest the same wave is $5\%$ above); its convergence in $kh$ with C4 is the test that the
   viscous step gives $\kappa^{ijmn}(v)$ at long wavelength.
 \item \emph{Sound against the flow} (\Fig{fig:exactcounter}), not measurable before: it follows the exact mode over two decades in

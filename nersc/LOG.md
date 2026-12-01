@@ -1454,3 +1454,10 @@ note in `docs/` with the tables and figures.
   fixed, rerun 62326852: pass).  The first gate (62325760) used gate.sh, whose fixed project lacks ArgParse: use gate2.sh.
   plots8 (62320472, 19 min): the shear along the flow at h/a = 4, C2 and C4.  Owner: continue with C4 on the lattice.
   Node-hours: about 1.1.  **Running total: about 9.7 of 100.**
+- Levels of the linearized modes (owner, 2026-11-30): minimal (ideal eigenvector, first-order frequency: the zeroth order
+  resumming the secular terms), first (eigenvector and frequency to first order), exact.  sound.jl --level (default exact);
+  examples/boost_analysis.jl BOOST_PREDICT (default exact; its old prediction was minimal) now takes the modes from
+  src/linear_modes.jl (Kmat, flux, the old predict and shear_left removed).  XCMP16 reanalysed ($SCRATCH/sph/gravity/moving/boostX16,
+  debug 62327917, 62328458): exact and first differ by < 0.4% there (T_rel = 140, nu k ~ 0.02); the numbers unchanged.  --level first
+  smoke (first1, 62328512).  Gate gateX5 (62328637): pass but for the new section of testlinear_modes (expected).
+  Node-hours: about 0.6 (gates, analysis, smoke).  **Running total: about 10.3 of 100** (C4 campaign 62327661 queued).

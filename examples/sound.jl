@@ -95,11 +95,13 @@ function parse_arguments(argv)
         default = 1
         range_tester = b -> b in (-1, 1)
         "--level"
-        help = "the moving fluid: the start and the projection on the exact linearized " *
-               "mode (exact) or on the ideal one (minimal; compared with the first order)"
+        help = "the moving fluid: the start, the projection and the prediction of the " *
+               "linearized mode: exact; first (eigenvector and frequency to first order " *
+               "in the viscosity); minimal (the ideal eigenvector, the frequency to first " *
+               "order: the zeroth order with the secular terms resummed)"
         arg_type = Symbol
         default = :exact
-        range_tester = l -> l in (:exact, :minimal)
+        range_tester = l -> l in (:exact, :first, :minimal)
         "--jitter"
         help = "the jitter of the lattice sites, uniform in ±jitter·a/2 per component " *
                "(default 0: the lattice)"
@@ -221,17 +223,15 @@ function moving_dE(amp, v, w0, cs2)
 end
 
 # The start of the moving fluid: the linearized mode n of the moving fluid
-# (src/linear_modes.jl), exact or ideal (level), with the amplitude it has in the ideal
-# eigenmode of moving_amplitudes; the ideal mode is its own projection, so at level :minimal
-# the start is the ideal eigenmode.  Returns δβ_μ, the complex amplitude of e^{iφ}, and the
-# lab densities (δE, δM_x, δM_y) = χ0 δβ.
+# (src/linear_modes.jl) of the level (:exact, :first, :minimal), with the amplitude it has in
+# the ideal eigenmode of moving_amplitudes.  Returns δβ_μ, the
+# complex amplitude of e^{iφ}, and the lab densities (δE, δM_x, δM_y) = χ0 δβ.
 function moving_start(modes, n, kind, ideal, v, w0, cs2, eps; level=:exact)
     amp = moving_amplitudes(kind, ideal, eps)
     dM = moving_dM(amp, v, w0, cs2)
     dU0 = SVector(moving_dE(amp, v, w0, cs2), dM[1], dM[2])
 
-    exact = level === :exact
-    dβ = mode_amplitude(modes, n, dU0; exact) * mode_beta(modes, n; exact)
+    dβ = mode_amplitude(modes, n, dU0; order=level) * mode_beta(modes, n; order=level)
     return dβ, modes.chi0 * dβ
 end
 
@@ -273,9 +273,9 @@ end
 #
 # v ≠ 0: the background moves at v along x (lab densities S = γ s0, M = w0 γ² v) and the
 # wave is the linearized mode of that fluid of the given kind and branch (moving_start; exact
-# or ideal, level); the state is β_μ + Re[δβ_μ e^{iφ}] exactly: T and u^μ from β, then
-# S = s u^0 and M = T s u^0 u^i.  hyd holds the frequency of the mode, exact (level :exact)
-# or of first order (:minimal), and both, with Eq. mv:damp.
+# or to first order or minimal, level); the state is β_μ + Re[δβ_μ e^{iφ}] exactly: T and
+# u^μ from β, then S = s u^0 and M = T s u^0 u^i.  hyd holds the frequency of the level,
+# and the exact and first-order ones, with Eq. mv:damp.
 function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny=1,
                     cs2=0.0, etas=0.0, zetas=0.0, d=2, eps=1e-3, T0=1.0, v=0.0,
                     branch=1, jitter=0.0, level=:exact)
@@ -311,7 +311,7 @@ function wave_setup(kind::Symbol; L=1.0, ha=3.0, h=nothing, kh=nothing, nx=1, ny
         modes = linear_modes(T0, s0, cs2v, etas * s0, zetas * s0, SVector(v, 0.0), kv; d)
         modekind = kind === :shear ? :shear : branch == 1 ? :sound_plus : :sound_minus
         n = mode_index(modes, modekind)
-        ω = level === :exact ? modes.omega[n] : modes.omega1[n]
+        ω = mode_omega(modes, n, level)
         first_order = hyd
         hyd = (omega=real(ω), Gamma=-imag(ω), Gamma_s=first_order.Gamma_s,
                kprime=first_order.kprime, gamma=first_order.gamma,
@@ -505,8 +505,7 @@ if w.moving
     ωx, ω1 = hyd.omega_exact, hyd.omega_first
     @printf("linearized hydrodynamics, exact:       ω_R = %.6g  Γ = %.6g\n", real(ωx), -imag(ωx))
     @printf("                          first order: ω_R = %.6g  Γ = %.6g\n", real(ω1), -imag(ω1))
-    @printf("the start and the projection: the %s mode (--level %s)\n",
-            LEVEL === :exact ? "exact" : "ideal", LEVEL)
+    @printf("the start, the projection and the prediction: --level %s\n", LEVEL)
 elseif P.wave === :sound
     @printf("hydrodynamics: ω_R = %.6g  Γ = %.6g  (Γ/ω_R = %.3g)\n", hyd.omega, hyd.Gamma,
             hyd.Gamma / hyd.omega)
@@ -579,17 +578,21 @@ ev = wave_evolve!(w; periods=A.periods, each=each_step)
 wall = time() - wall0
 
 # the moving fluid: the amplitude of the mode in the measured (δE, δM_x, δM_y), projected
-# with the eigenvector of the level (the other two modes drop out), and with the other one;
+# with the eigenvector of the level (the other two modes drop out), and with that of the
+# other level;
 # the fit is that of the projection, down to 1% of the start (FIT_FLOOR), and the momenta
 # along e are kept for comparison
 const FIT_FLOOR = 1e-2
-project(exact) = [mode_amplitude(w.modes, w.n, SVector{3}(ev.fields[i, :]); exact)
-                  for i in eachindex(ev.t)]
+function project(level)
+    return [mode_amplitude(w.modes, w.n, SVector{3}(ev.fields[i, :]); order=level)
+            for i in eachindex(ev.t)]
+end
 cfit = ev.c
 fits_moving = (;)
 if w.moving
-    cfit = project(LEVEL === :exact)
-    other = wave_fit(ev.t, project(LEVEL !== :exact); floor=FIT_FLOOR)
+    cfit = project(LEVEL)
+    other = wave_fit(ev.t, project(LEVEL === :exact ? :first : :exact); floor=FIT_FLOOR)
+    # (the other projection: first for the level exact, exact for the others)
     along_e = wave_fit(ev.t, ev.c; floor=FIT_FLOOR)
     fits_moving = (omega_other=other.omega, Gamma_other=other.Gamma,
                    omega_e=along_e.omega, Gamma_e=along_e.Gamma)

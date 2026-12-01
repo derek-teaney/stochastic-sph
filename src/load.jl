@@ -53,7 +53,8 @@ export RunState, strang_loop!, resume_run, checkpoint!, save_checkpoint, record_
 export Recorder, ParticleRecorder, record!, box_wavevectors, write_equilibrium_h5,
        read_equilibrium, write_record, provenance
 # the linearized modes of a uniform fluid (linear_modes.jl)
-export LinearModes, linear_modes, linear_matrices, mode_index, mode_beta, mode_densities,
+export LinearModes, linear_modes, linear_matrices, mode_index, mode_beta, mode_omega,
+       mode_densities,
        mode_amplitude, state_of_beta, beta_of_state
 # analysis
 export shell_correlators, relspread, autocorr, binned_mean, fit_oscillator, srel0_of,
