@@ -1,7 +1,7 @@
 #!/bin/bash
 # run.sh — the test suite (docs/codeplan.tex, "The test suite").
 #
-#   test/run.sh [unit|physics|regress|load|all] [-r <ref>] [-o <outdir>] [-j <jobs>]
+#   test/run.sh [unit|physics|slow|regress|load|all] [-r <ref>] [-o <outdir>] [-j <jobs>]
 #
 #   unit     every test/*.jl, in parallel, one thread each.  A test fails if it exits nonzero;
 #            a test whose first line is "# test: visual" only makes plots and is reported as
@@ -14,6 +14,8 @@
 #   physics  test/physics/*.jl, four threads each: plane waves (ideal and viscous sound, shear)
 #            at kh = 1.4, 0.7, 0.35 against linearized hydrodynamics, with tolerances; the
 #            measured ω and Γ go to <outdir>/physics/<test>.toml (minutes).
+#   slow     test/physics/slow/*.jl, as physics: the long checks (the convergence in kh of the
+#            moving fluid; about 25 min), not in all; before a merge.
 #   load     every examples/*.jl and test/*.jl still loads (its using/include lines run).
 #   all      unit, physics, load, regress.
 #
@@ -60,10 +62,11 @@ if [ "$MODE" = unit ] || [ "$MODE" = all ]; then
     while read -r n s t; do record "$n" unit "$s" "$t"; done < "$OUT/unit/unit.txt"
 fi
 
-if [ "$MODE" = physics ] || [ "$MODE" = all ]; then
+if [ "$MODE" = physics ] || [ "$MODE" = slow ] || [ "$MODE" = all ]; then
     echo "physics tests:"
     P=$OUT/physics;  mkdir -p "$P"
-    for f in test/physics/*.jl; do
+    PT="test/physics/*.jl";  [ "$MODE" = slow ] && PT="test/physics/slow/*.jl"
+    for f in $PT; do
         n=$(basename "$f" .jl)
         ( t0=$(date +%s); SR_TESTOUT=$P julia -t 4 --startup-file=no --project="$PROJ" "$f" > "$P/$n.log" 2>&1
           echo "$n $([ $? = 0 ] && echo pass || echo fail) $(( $(date +%s) - t0 ))" > "$P/$n.status" ) &
@@ -74,7 +77,7 @@ fi
 if [ "$MODE" = load ] || [ "$MODE" = all ]; then
     echo "load check:"
     L=$OUT/load;  mkdir -p "$L"
-    for f in examples/*.jl test/*.jl test/regress/*.jl test/physics/*.jl; do
+    for f in examples/*.jl test/*.jl test/regress/*.jl test/physics/*.jl test/physics/slow/*.jl; do
         h=$L/$(echo "$f" | tr / _).jl
         { echo "cd(\"$R/$(dirname "$f")\")"; grep -E '^(using|import|include|isdefined\(Main, :StochSPH\))' "$f" | sed "s#@__DIR__#\"$R/$(dirname "$f")\"#g"; } > "$h"
         echo "$h"

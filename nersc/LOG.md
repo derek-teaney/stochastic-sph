@@ -1466,6 +1466,11 @@ note in `docs/` with the tables and figures.
   docs/figs/gravity_moving_c4_{convergence,decay,lines_*}.png.  Γ/Γ_exact at v = 0.8 goes to 1 like (kh)^2 for both sounds and the
   transverse shear (0.969, 1.029, 0.999, 1.002 at kh 0.25); the shear along the flow is 0.976 at all three kh (h/a fixed).
   Node-hours: about 0.7.  **Running total: about 11.0 of 100.**
+- Tests from the C4 campaign (2026-11-30): test/physics/moving.jl now C4, the exact start and projection, kh = 0.5, the five
+  waves at v = 0.8 and shear and sound at rest (ω and Γ against the exact mode in bands, the purity of the start, P, H; 97 s);
+  test/physics/slow/moving_convergence.jl (new; test/run.sh slow, before a merge): the convergence from kh 0.5 to 0.35 (7 min
+  on a node).  sound.jl records start_other at v ≠ 0.  Runs movtests1 (62332404, 7 min), gate gateX6 (62332843): all pass.
+  Node-hours: about 0.4.  **Running total: about 11.4 of 100.**
 - The moving fluid is its own note (2026-11-30): docs/moving.tex holds what was the section "The moving fluid" of docs/gravity.tex,
   its appendix app:moving and docs/eigenmodes.tex (removed).  The entries above that cite gravity.tex for the moving runs now mean moving.tex.
 - The gravity note split (2026-11-30): docs/gravity.tex is now the dynamics in the Newtonian gauge alone (theory, code, results of
