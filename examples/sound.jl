@@ -596,6 +596,13 @@ if w.moving
     along_e = wave_fit(ev.t, ev.c; floor=FIT_FLOOR)
     fits_moving = (omega_other=other.omega, Gamma_other=other.Gamma,
                    omega_e=along_e.omega, Gamma_e=along_e.Gamma)
+
+    # the purity of the start: the largest amplitude of the other two modes in the measured
+    # densities at t = 0, over that of the mode
+    U0 = SVector{3}(ev.fields[1, :])
+    others = (m for m in 1:3 if m != w.n)
+    start_other = maximum(abs(mode_amplitude(w.modes, m, U0; order=LEVEL)) for m in others)
+    fits_moving = merge(fits_moving, (start_other=start_other / abs(cfit[1]),))
 end
 fit = w.moving ? wave_fit(ev.t, cfit; floor=FIT_FLOOR) : wave_fit(ev.t, cfit)
 
@@ -612,6 +619,7 @@ if w.moving
     @printf("the other projection: ω_R = %.6g  Γ = %.6g;  the momenta along e: ω_R = %.6g  Γ = %.6g\n",
             fits_moving.omega_other, fits_moving.Gamma_other, fits_moving.omega_e,
             fits_moving.Gamma_e)
+    @printf("the start: the other two modes at %.2e of the mode\n", fits_moving.start_other)
 end
 @printf("%d steps, dt = %.4g, %.1f s\n", ev.steps, ev.dt, wall)
 
