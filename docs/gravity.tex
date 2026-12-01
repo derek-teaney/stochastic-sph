@@ -1817,23 +1817,35 @@ until the first point above is understood.
 \subsection{The C4 campaign: convergence in $kh$}
 \label{sec:movingc4}
 Wendland C4 on the lattice, $h/a=3$, $\eta/s=0.02$, $\epsilon=10^{-3}$, the exact start and projection, at $kh=0.5$, $0.35$,
-$0.25$ and $v=0$, $0.8$ (\nolinkurl{$SCRATCH/sph/gravity/moving/c4.sh}, 27 runs, 0.7 node-hours).  Refining $kh$ at fixed $h/a$ refines
+$0.25$ and $v=0$, $0.8$ (\Tab{tab:movingc4}; \nolinkurl{$SCRATCH/sph/gravity/moving/c4.sh}, 27 runs, 0.7 node-hours).  Refining $kh$ at fixed $h/a$ refines
 the wave against the kernel, not the lattice against the kernel.
+\begin{table}
 \begin{center}
-\begin{tabular}{lccc}
-wave at $v=0.8$ & \multicolumn{3}{c}{$\Gamma/\Gamma_{\rm exact}$ at $kh=0.5,\ 0.35,\ 0.25$}\\\hline
-shear along the flow & 0.976 & 0.976 & 0.976\\
-shear transverse to the flow & 0.890 & 0.941 & 0.969\\
-sound along the flow & 1.114 & 1.057 & 1.029\\
-sound against the flow & 0.960 & 0.997 & 0.999\\
-sound transverse to the flow & 1.006 & 1.003 & 1.002
+\begin{tabular}{lccccccccc}
+\hline
+ & \multicolumn{3}{c}{$\Gamma/\Gamma_{\rm exact}$, $v=0.8$} & \multicolumn{3}{c}{$\Gamma/\Gamma_{\rm hyd}$, $v=0$}
+ & \multicolumn{3}{c}{$\omega/\omega_{\rm exact}$, $v=0.8$} \\
+$kh$ & $0.5$ & $0.35$ & $0.25$ & $0.5$ & $0.35$ & $0.25$ & $0.5$ & $0.35$ & $0.25$ \\ \hline
+shear $\parallel$ & $0.976$ & $0.976$ & $0.976$ & $1.026$ & $1.012$ & $1.005$ & $1.0000$ & $1.0000$ & $1.0000$ \\
+shear $\perp$ & $0.890$ & $0.941$ & $0.969$ & $1.026$ & $1.012$ & $1.004$ & -- & -- & -- \\
+sound with & $1.114$ & $1.057$ & $1.029$ & $1.030$ & $1.015$ & $1.008$ & $1.0008$ & $1.0004$ & $1.0002$ \\
+sound against & $0.960$ & $0.997$ & $0.999$ & -- & -- & -- & $1.031$ & $1.025$ & $1.014$ \\
+sound $\perp$ & $1.006$ & $1.003$ & $1.002$ & $1.029$ & $1.015$ & $1.007$ & $0.986$ & $0.993$ & $0.996$ \\
+\hline
 \end{tabular}
 \end{center}
+\caption{The C4 campaign, $h/a=3$, $\eta/s=0.02$, $\epsilon=10^{-3}$, the exact start and projection: the damping against the exact
+mode at $v=0.8$ and against hydrodynamics at rest, and the frequency against the exact mode, at three $kh$.  $\parallel$ and $\perp$ are
+along and transverse to the flow; at rest the shear (sound) waves along and transverse are the same wave on the lattice.  The
+transverse shear has $\omega=0$; the sound against the flow has no run at rest.}
+\label{tab:movingc4}
+\end{table}
 \begin{itemize}
 \item Four of the five waves go to the exact mode roughly like $(kh)^2$, in the damping and the frequency (\Fig{fig:c4conv}).  The
   line plots (\Fig{fig:c4lines}) follow the exact mode in phase and envelope; the transverse shear no longer beats.
 \item The shear along the flow is $2.4\%$ slow at every $kh$.  At fixed $h/a$ this is the kernel on the lattice: at $kh=0.35$ it is
-  $0.976$ at $h/a=3$ and $1.025$ at $h/a=4$ (\Fig{fig:kernelalong}).  A scan in $h/a$ would tell whether it dies out.
+  $0.976$ at $h/a=3$ and $1.025$ at $h/a=4$ (\Fig{fig:kernelalong}).  The curves lie on the exact mode
+  (\Fig{fig:c4lines}), and the owner accepts the shear along the flow as it is (2026-11-30).
 \end{itemize}
 \begin{figure}[p]
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_convergence.png}\end{center}
