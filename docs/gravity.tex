@@ -1673,13 +1673,13 @@ $\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gam
   scheme.  The exact start of \App{app:moving} removes it (\Fig{fig:exactsheartrans}).
 \item \emph{Over six e-folds the second component does not decay} (\Fig{fig:epsalong}, \Fig{fig:epstrans}, the lattice, C2).  Along
   the flow at $\eta/s=0.02$, after the zero, $|\delta M_y|$ settles at $0.08$ ($\epsilon=10^{-2}$) of the start and stays there to
-  $t\Gamma=6$; at $\eta/s=0.08$ the curves for $\epsilon=10^{-3}$ and $10^{-2}$ nearly coincide.  Transverse to the flow the curves for
+  $t\Gamma=6$; at $\eta/s=0.08$ the curves for $\epsilon=10^{-3}$ and $10^{-2}$ nearly coincide (\Fig{fig:epsalong08}).  Transverse to the flow the curves for
   $\epsilon=10^{-3}$ and $10^{-2}$ coincide: the beat of the start is linear, not noise; and after $t\Gamma\approx3$ the wave too
   leaves hydrodynamics for a plateau at $0.02$ of the start.  Both are a mode which the viscous step does not damp.
 \item \emph{The same failure is seen in the stochastic runs} (owner), with the default kernel C2.  They should be repeated with C4.
 \end{itemize}
 \paragraph{The kernel from here on} (owner, 2026-11-30).  A jitter of the lattice and the C4 kernel cure the wave along the flow about
-equally, and neither touches the wave transverse to it.  The jitter costs a start out of equilibrium (noise at $\epsilon=10^{-3}$, $\Delta
+equally, and neither touches the wave transverse to it (\Fig{fig:jittertrans}).  The jitter costs a start out of equilibrium (noise at $\epsilon=10^{-3}$, $\Delta
 H/H\sim10^{-5}$).  The moving fluid is continued with C4 on the lattice; whether a jitter is wanted at all is decided later (probably not).
 \begin{figure}[p]
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_kernel_along.png}\end{center}
@@ -1712,6 +1712,11 @@ hyd}$; right: against $t$.}
 other curve) and $10^{-2}$ (six).}
 \label{fig:epstrans}
 \end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_eps_along_08.png}\end{center}
+\caption{The shear wave along the flow with C2 at $\eta/s=0.08$, six e-folds: $\epsilon=10^{-3}$ and $10^{-2}$.}
+\label{fig:epsalong08}
+\end{figure}
 
 \subsection{The exact start and the projection}
 \label{sec:movingexact}
@@ -1735,7 +1740,7 @@ library without particles (\texttt{linear\_modes}, \texttt{mode\_amplitude}; \no
 \item \emph{Sound transverse to the flow} (\Fig{fig:exactsoundtrans}): the 3\% is the second order in the viscosity.  The measured
   $\omega=3.129$ is $0.7\%$ below the exact $3.153$ (it was $3.5\%$ below the first order); the damping is exact to $0.1\%$.  $\edense$, $M_x$
   and $M_y$ follow the exact mode in phase.
-\item \emph{Shear transverse to the flow} (\Fig{fig:exactsheartrans}): the modulation is gone; $\edense$ and $M_x$ are one exponential.  The
+\item \emph{Shear transverse to the flow} (\Fig{fig:exactsheartrans}, and \Fig{fig:minimalsheartrans} with the ideal start and projection): the modulation is gone; $\edense$ and $M_x$ are one exponential.  The
   damping is $4\%$ below the exact one at this $kh$ (at rest the same wave is $5\%$ above); its convergence in $kh$ with C4 is the test that the
   viscous step gives $\kappa^{ijmn}(v)$ at long wavelength.
 \item \emph{Sound against the flow} (\Fig{fig:exactcounter}), not measurable before: it follows the exact mode over two decades in
@@ -1770,6 +1775,17 @@ measured.  At rest the same SPH gives $\Gamma/\Gamma_{\rm hyd}=1.02$ (sound) and
 \begin{center}\includegraphics[width=0.7\textwidth]{figs/gravity_moving_exact_sheartrans.png}\end{center}
 \caption{The shear wave transverse to the flow, $v=0.8$, with the exact start: no modulation (compare \Fig{fig:kerneltrans}).}
 \label{fig:exactsheartrans}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=0.7\textwidth]{figs/gravity_moving_minimal_sheartrans.png}\end{center}
+\caption{The shear wave transverse to the flow, $v=0.8$, with the ideal start (\texttt{--level minimal}): the beat with the sound waves
+that the exact start removes (compare \Fig{fig:exactsheartrans}).}
+\label{fig:minimalsheartrans}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_jitter_trans.png}\end{center}
+\caption{The shear wave transverse to the flow with C2, the ideal start: the lattice and a jitter of $0.5a$ and $1a$.  The jitter leaves
+the modulation as it is; at $\epsilon=10^{-3}$ it adds noise.}
+\label{fig:jittertrans}
 \end{figure}
 \begin{figure}[p]
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_exact_counter.png}\end{center}
