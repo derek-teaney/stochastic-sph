@@ -1,4 +1,4 @@
-# moving.jl — plane waves in a fluid that moves at v along x, in flat space (docs/gravity.tex,
+# moving.jl — plane waves in a fluid that moves at v along x, in flat space (docs/moving.tex,
 # "The moving fluid"): d = 2, η/s = 0.02, kh = 0.5, h/a = 3.  Each wave is a run of
 # examples/sound.jl --v (lib/waves.jl).
 #
@@ -12,7 +12,7 @@
 # Also the prediction itself against the closed forms of Tab. tab:moving (arithmetic).
 #
 # Checked: ω0 of every wave; the damping of the sound waves transverse to the flow and oblique.
-# Printed, not checked (open, gravity.tex, The moving fluid, results): the damping of the
+# Printed, not checked (open, moving.tex, "Results of the scan"): the damping of the
 # shear waves and of sound along the flow, which at v = 0.6 is 1.5-6% (shear) and 30%
 # (sound along the flow) off Eq. mv:damp, the shear without converging in kh.
 #

@@ -5,6 +5,10 @@ From the owner and the desktop session, 2026-11-30.  Reference: `docs/moving_mod
 added the appendix "The linearized equations of the moving fluid" (app:moving) to
 `docs/gravity.tex` and one sentence pointing to it; the Julia and the rest of the note are yours.
 
+Since 2026-11-30 (later) the moving fluid is its own note, `docs/moving.tex`: the section "The moving fluid" of
+`gravity.tex`, its appendix app:moving and `eigenmodes.tex` were moved there.  The references to `gravity.tex` below are
+as written at the time.
+
 ## Why
 
 The prediction of the section "The moving fluid" (eq. `mv:damp`) is of first order in the

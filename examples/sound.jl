@@ -21,7 +21,7 @@
 #   --branch the sound wave of the moving fluid, +1 or −1: the root of Eq. mv:quadratic
 #            (+1 runs with the flow for k_x > 0; default +1)
 #
-# The moving fluid (docs/gravity.tex, "The moving fluid"): the background moves at v along
+# The moving fluid (docs/moving.tex): the background moves at v along
 # x, the wave starts as the eigenmode built in the rest frame of the fluid and boosted, and
 # the prediction is Eq. mv:damp (to first order in the viscosity; Tab. tab:moving).
 #
@@ -154,7 +154,7 @@ function wave_hydro(kind::Symbol, k, cs2, etas, zetas, d, T0)
     end
 end
 
-# The waves of the fluid moving at v along x (gravity.tex, "The moving fluid"), to first
+# The waves of the fluid moving at v along x (moving.tex), to first
 # order in the viscosity.  The phase φ = k·x − ωt is the same in the rest frame, where
 #   ω' = γ(ω − v k_x),  k'_x = γ(k_x − v ω),  k'_y = k_y            (Eq. mv:boost)
 # and the waves are those at rest (Eq. mv:rest).  The ideal frequency ω0: the shear wave is

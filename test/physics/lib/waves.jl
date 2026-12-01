@@ -17,7 +17,7 @@ const JULIA = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_pro
 # SR_ZETAHAT = (ζ/s)/c_s, docs/units_plan.tex).
 #
 # v, branch: the fluid moving at v along x and the sound wave of that branch
-# (docs/gravity.tex, "The moving fluid"); v = 0 is the fluid at rest, the call of before.
+# (docs/moving.tex); v = 0 is the fluid at rest, the call of before.
 function sound_run(kind::Symbol, kh; L=1.0, ha=3.0, nx=1, ny=1,
                    periods=(kind === :sound ? 2.0 : 1.0), etas=0.0, zetas=0.0, cs2=0.0,
                    d=2, v=0.0, branch=1, dir=mktempdir())

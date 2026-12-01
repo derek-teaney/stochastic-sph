@@ -1466,3 +1466,5 @@ note in `docs/` with the tables and figures.
   docs/figs/gravity_moving_c4_{convergence,decay,lines_*}.png.  Γ/Γ_exact at v = 0.8 goes to 1 like (kh)^2 for both sounds and the
   transverse shear (0.969, 1.029, 0.999, 1.002 at kh 0.25); the shear along the flow is 0.976 at all three kh (h/a fixed).
   Node-hours: about 0.7.  **Running total: about 11.0 of 100.**
+- The moving fluid is its own note (2026-11-30): docs/moving.tex holds what was the section "The moving fluid" of docs/gravity.tex,
+  its appendix app:moving and docs/eigenmodes.tex (removed).  The entries above that cite gravity.tex for the moving runs now mean moving.tex.

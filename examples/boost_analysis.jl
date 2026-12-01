@@ -24,7 +24,7 @@ const DIR = length(ARGS) > 0 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "boost"
 const FIGD = get(ENV, "SR_FIGDIR", joinpath(@__DIR__, "..", "docs", "figs"))
 
 # The prediction (BOOST_PREDICT), the linearized modes of the density frame
-# (src/linear_modes.jl, docs/gravity.tex app:moving) at an order: minimal (the ideal
+# (src/linear_modes.jl, docs/moving.tex app:moving) at an order: minimal (the ideal
 # eigenvectors, the frequencies to first order: the prediction before 2026-11-30), first
 # (eigenvectors and frequencies to first order), exact (the default, owner 2026-11-30), or
 # both (first and exact, drawn together).
@@ -332,7 +332,7 @@ function vel(U)                     # conformal: M = (ε + p) v, p = c_s²(ε �
     x = (lo + hi) / 2
     (M / m * x, CS2R[] * (ε - m * x))
 end
-# The linearized modes at the bath (src/linear_modes.jl; docs/gravity.tex app:moving): the
+# The linearized modes at the bath (src/linear_modes.jl; docs/moving.tex app:moving): the
 # conformal fluid of the runs, s = (1 + c_s²) e/T, η = (η/s) s, ζ = 0, d = 2, v along x.
 function bath_modes(Trel, v, etas, k)
     e = (Trel / TSCALER[])^((1 + CS2R[]) / CS2R[])

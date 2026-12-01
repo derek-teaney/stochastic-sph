@@ -1,7 +1,7 @@
 # testlinear_modes.jl — the exact linearized modes of the moving fluid (src/linear_modes.jl;
-# docs/gravity.tex, app:moving; docs/moving_modes.md):
+# docs/moving.tex, app:moving; docs/moving_modes.md):
 #   1. the frequencies against docs/moving_modes_ref.py (the numbers it prints);
-#   2. the first-order damping against Eq. mv:damp (gravity.tex, "The moving fluid");
+#   2. the first-order damping against Eq. mv:damp (moving.tex);
 #   3. at v = 0 the sound wave ω_R = √(c_s²k² − Γ²) and the shear rate ηk²/w, at w ≠ 1;
 #   4. a general v: the frequencies depend on |v|, |k| and the angle between them only;
 #   5. the eigenvectors are orthogonal in χ0 (transpose, no conjugation), and D ≥ 0;

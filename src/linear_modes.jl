@@ -1,5 +1,5 @@
 # linear_modes.jl — the exact linearized modes of density-frame hydrodynamics around a
-# uniform fluid moving at a velocity v (any direction), at one wave vector k (docs/gravity.tex,
+# uniform fluid moving at a velocity v (any direction), at one wave vector k (docs/moving.tex,
 # app:moving; docs/moving_modes.md; the reference docs/moving_modes_ref.py).  No particles.
 #
 # The variables are δβ_μ = (δβ_0, δβ_x, δβ_y), lower indices, metric (−,+,+), β^μ = u^μ/T.

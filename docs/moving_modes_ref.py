@@ -67,7 +67,7 @@ def modes(v, kx, ky, cs2, eta, zeta, d, T=1.0, s=1.0):
 
 
 def first_order(v, kx, ky, cs2, eta, zeta, d, w=1.0):
-    """gravity.tex eq. mv:damp: the ideal frequencies with the boosted rest-frame damping."""
+    """moving.tex eq. mv:damp: the ideal frequencies with the boosted rest-frame damping."""
     g = 1 / np.sqrt(1 - v * v)
     Gs = (2 * (1 - 1 / d) * eta + zeta) / w
     nu = eta / w
