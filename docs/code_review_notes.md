@@ -217,7 +217,7 @@ Liouville.  Pathways beyond those already listed above, with how often scripts, 
   `test/testneighbor.jl`; replace by a local `Xoshiro(params.seed)` (changes the jittered positions: not bit-identical).
 - Do not change the `Particle` struct now.
 - `energy_pressure` (measure.jl line 659) is NOT unused: `examples/eos_measure.jl` uses it to measure the energy
-  density and the mechanical pressure (kinetic m·v part + virial P V² Σ r D part, from docs/gravity.tex) against the
+  density and the mechanical pressure (kinetic m·v part + virial P V² Σ r D part, from docs/eos_metric.tex) against the
   target EOS.  Keep.  (Listed above by mistake.)
 - Drop the `:bonds` and `:even` votes; keep only `:star` (owner: no benefit from voting in parts, and the acceptance is
   high).  Goes: the `vote` argument and field of `StochOptions`, the σ_ab shares and the even split in `ask_star!`,

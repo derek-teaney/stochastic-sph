@@ -9,8 +9,9 @@ the `.tex`).  Owner: D. Teaney.
 - **Current work: weak gravity** (since 2026-11-30, integration branch `gravity`, from `main`): the particle model in a weak
   background in the Newtonian gauge (N = 1 + Φ, a transverse shift, g_ij = (1 + 2Ψ) δ_ij), the deterministic pathway first.
   `docs/gravity.tex`: the theory (Sects. "The equations of motion in the Newtonian gauge", "The dissipative step", "What each field
-  drives") and the plan (Sect. "Implementation: stages, code and drivers": the rules, the stages A1–E, the drivers, the budget, the
-  points marked **Ask**).  Read those sections first.  New drivers take their arguments with ArgParse.
+  drives"), the code (Sect. "The code": each equation and its function), the results of stages A1–D and what comes next (stage E),
+  the approximations and the dated decisions (appendices).  New drivers take their arguments with ArgParse.  The equation of state of
+  the model from the responses to a static metric (the campaign `eos_renorm`, S(k)) is `docs/eos_metric.tex`.
   The moving fluid (plane waves of `examples/sound.jl` at a velocity v, the exact linearized modes `src/linear_modes.jl`,
   the C4 campaign; branch `gravity-moving`) is its own note, `docs/moving.tex` (with the former `eigenmodes.tex` in its appendix).
 - **The code has one scheme** (since 2026-11-27, branch `focus`; `docs/focus_plan.tex`, its Results section, and

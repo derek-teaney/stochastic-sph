@@ -80,7 +80,7 @@ the counterterm between $s$ and $\bm m$ by itself, gives $\partial H/\partial s=
 non-conformal equation of state with no change.  Checked by the exact single-particle quadrature (\Sect{sec:refs}).
 
 \paragraph{The deliverable.}  When the owner comes back: the option implemented and tested, its speed measured, and the renormalization demonstrated by
-repeating the measurements of the campaign \texttt{eos\_renorm} at rest (\nolinkurl{gravity.tex}, ``Results'': $E$, $P$, the trace, $dE/dT$, $dP/dT$, $c_s^2$,
+repeating the measurements of the campaign \texttt{eos\_renorm} at rest (\nolinkurl{eos_metric.tex}, ``Results'': $E$, $P$, the trace, $dE/dT$, $dP/dT$, $c_s^2$,
 $S(k)$), now for the Legendre Hamiltonian and for $c_s^2=1/2$ and $1/4$, and by the same measurements at $v=0.8$ together with the momentum and the
 density-frame relation $R$ (\Sect{sec:campaign}).
 
@@ -254,7 +254,7 @@ state; take the first Newton step analytically from the closed-form target solut
 
 \begin{enumerate}
 \item Hybrid Monte Carlo at rest, \nolinkurl{examples/eos_measure.jl}, $L=0.45$, $h/a=2$, $s_a=54$, 200 updates, for $c_s^2=1/2$: \texttt{SPH\_RENORM=legendre}
-  against \texttt{SPH\_RENORM=1} (\nolinkurl{gravity.tex}, ``Results''): $E/e-1$ and $P/p-1$ should agree to the single-particle residual
+  against \texttt{SPH\_RENORM=1} (\nolinkurl{eos_metric.tex}, ``Results''): $E/e-1$ and $P/p-1$ should agree to the single-particle residual
   ($\sim7\times10^{-3}$ at $s_a=54$, \Sect{sec:refs}), both being dominated by the correction of the positions.  Acceptance of the trajectories unchanged.
 \item The same for $c_s^2=1/4$ (needs \nolinkurl{examples/eos_measure.jl} to take $c_s^2$ from an environment variable, e.g.\ \texttt{SR\_CS2}, and its
   targets $de/dT$, $dp/dT$ to be general, $n\,e/T$ and $n\,p/T$).
@@ -363,7 +363,7 @@ changing \texttt{Particle} in a way that breaks reading old \texttt{.jls} files.
 \item \nolinkurl{examples/renorm_velocity.py} — the velocity of a particle near the light cone for the schemes.
 \item \nolinkurl{partition.tex}, Appendix ``Notes from discussion'': the derivation (``The label $s_{\rm eff}$\ldots'', ``The procedure'', ``Constant speed of sound'',
   ``Implementation plan for the root finding'').
-\item \nolinkurl{gravity.tex}, ``Results'': the campaign \texttt{eos\_renorm} (tree and \texttt{SPH\_RENORM=1} at rest, $c_s^2=1/2$), the baseline.
+\item \nolinkurl{eos_metric.tex}, ``Results'': the campaign \texttt{eos\_renorm} (tree and \texttt{SPH\_RENORM=1} at rest, $c_s^2=1/2$), the baseline.
 \end{itemize}
 
 %=============================================================================

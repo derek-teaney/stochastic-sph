@@ -1,5 +1,5 @@
 # gravity.jl — the weak background in the Newtonian gauge (docs/gravity.tex, Sects.
-# "The equations of motion in the Newtonian gauge" and "Implementation").
+# "The equations of motion in the Newtonian gauge" and "The code").
 #
 #   N = 1 + Φ,   N^i = ε^{ij} ∂_j χ,   g_ij = (1 + 2Ψ) δ_ij .
 #
@@ -95,7 +95,7 @@ function mode_gradient_rate(f::FieldMode, x::SVector{2,Float64}, t::Float64)
     return f.amp * sin(θ) * f.omega * sin(f.omega * t) * f.k
 end
 
-# Everything the steps use at one point (gravity.tex, "The pieces of the design").
+# Everything the steps use at one point (gravity.tex, "The code").
 struct GravityFields
     N::Float64                       # the lapse 1 + Φ
     dN::SVector{2,Float64}           # ∂_i N
@@ -258,7 +258,7 @@ function psi_time(g::NewtonianGravity, t)
 end
 
 # The coordinate cutoff of the neighbour search, over 2h: a bond of proper length 2h is at
-# most 2h/√(1 − 2|Ψ|max) long in the coordinates (gravity.tex, rule "Smooth fields").
+# most 2h/√(1 − 2|Ψ|max) long in the coordinates (gravity.tex, "Approximations in the code").
 cutoff_scale(::NoGravity) = 1.0
 cutoff_scale(g::NewtonianGravity) = has_psi(g) ? 1 / sqrt(1 - 2 * g.psimax) : 1.0
 

@@ -46,20 +46,17 @@
 
 \begin{document}
 
-\title{The particle model in a weak gravitational field:\\ the energy density, the pressure and the equation of state}
+\title{The particle model in a weak gravitational field: the dynamics in the Newtonian gauge and its implementation}
 \author{D.~Teaney}
 \affiliation{Department of Physics and Astronomy, Stony Brook University,
 Stony Brook, New York 11794, USA}
 \date{\today}
 
 \begin{abstract}
-The energy density and the pressure of the particle model are defined, without ambiguity, as the responses of its partition function to small changes of the
-metric: the energy density to the lapse, the stress to the spatial metric.  For the particle model the responses are exact microscopic expressions, the energy of
-the particles and their kinetic plus virial stress, the quantities the code measures.  With them the equation of state of the model can be measured in canonical
-runs and compared with the target, with the tree-level Hamiltonian and with the renormalized one.  A lapse that varies in space spans a range of temperatures in one
-run.  The second part of the note sets up the dynamics in a weak background in the Newtonian gauge: the Hamiltonian and the ideal step with a
-lapse, a shift and a volume factor, and the dissipative step from a dissipative function with covariant bond differences, in which the transport of
-the tractions between particles produces the terms with the extrinsic curvature.  It ends with the plan for the code, in stages, and the drivers.
+The dynamics of the particle model in a weak background in the Newtonian gauge, with a lapse, a transverse shift and a volume factor: the
+Hamiltonian and the ideal step, and the dissipative step from a dissipative function with covariant bond differences, in which the transport of
+the tractions between particles produces the terms with the extrinsic curvature.  What each field drives in linearized hydrodynamics, how the
+code implements the theory, and the results of stages A1 to D with the deterministic code.
 \end{abstract}
 
 \maketitle
@@ -68,288 +65,62 @@ the tractions between particles produces the terms with the extrinsic curvature.
 %=============================================================================
 \section{Introduction}
 \label{sec:intro}
+A weak gravitational field is a controlled way to drive the particle model: a potential drives sound, a transverse shift drives shear, and a
+volume factor that changes in time drives a uniform expansion, each with a response known from linearized hydrodynamics.  The note has three
+parts.
+\begin{itemize}
+\item \emph{The theory}: the equations of motion in the Newtonian gauge (\Sect{sec:eom}), the dissipative step (\Sect{sec:dissipative}), and
+  what each field drives (\Sect{sec:drives}).
+\item \emph{The code}: where each equation is implemented, and the drivers (\Sect{sec:implementation}).
+\item \emph{The results} of stages A1 to D, which run the deterministic code (\Sect{sec:stages}), and what comes next (\Sect{sec:next}).
+\end{itemize}
+The formulas of the $3+1$ split are in \App{app:adm}, the approximations that the code makes in \App{app:choices}, and the decisions, with their
+dates, in \App{app:decisions}.  \Tab{tab:notation} lists the symbols.
 
-The equation of state of the particle model is not that of the fluid put in: the particles are an ideal gas of labels, and each carries the energy and the pressure
-of its own fluctuations (\texttt{partition\_v2.tex}).  To check this, and to check the renormalized Hamiltonian that removes it, we need definitions of the energy
-density and of the pressure of the model that are unambiguous and measurable.  Gravity provides them: the energy density is what couples to the lapse, the stress is
-what couples to the spatial metric.  Small, static changes of the metric are enough; no curvature of the slices is needed.
+The equation of state of the model, defined by the responses of the partition function to a static metric, and its measurement are in
+\texttt{eos\_metric.tex}.  The plane waves of a moving fluid are in \texttt{moving.tex}.
 
-\paragraph{Notation.}  As in the Density Frame paper \cite{densityframe} (\texttt{theory.tex}, Section ``The Metropolis algorithm in general coordinates''):
-\begin{center}
-\begin{tabular}{ll}
+\begin{table}[h]
+\caption{The symbols of the note.}
+\label{tab:notation}
+\begin{center}\small
+\begin{tabular}{lp{0.72\textwidth}}
 \toprule
 symbol & meaning \\
 \midrule
-$N=e^{\sigma}$, $N^i=0$, $g_{ij}$ & lapse, shift and spatial metric \\
-$n^\mu$, $\ve{i}{\mu}$ & normal (fiducial observer), spatial basis \\
-$\edense$, $\pdense^i$, $\Sstress^{ij}$ & fiducial energy, momentum, stress densities \\
-$\er(T)$, $\pr(T)$, $s(T)$ & rest-frame energy density, pressure, entropy density \\
-$P^\mu=E\,n^\mu+p^i\,\ve{i}{\mu}$ & four-momentum of a particle \\
+$\Phi$, $N=1+\Phi$ & the Newtonian potential and the lapse \\
+$\chi$, $N^i=\epsilon^{ij}\partial_j\chi$ & the stream function of the transverse shift, and the shift \\
+$\Psi$, $g_{ij}=(1+2\Psi)\,\delta_{ij}$ & the volume factor and the spatial metric \\
+$n^\mu$, $\ve{i}{\mu}$ & the normal to the slices (the fiducial observer) and the spatial basis \\
+$x^i$, $p_i$ & the canonical pair of a particle; $p_i$ is \texttt{pa.m} \\
+$E$, $|p|$, $V$ & the fiducial energy, the magnitude of the momentum, and the proper volume of a particle \\
+$s$ & the label (the entropy of a particle) \\
+$T=\partial E/\partial s$, $\beta^\tau=1/T$ & the fiducial temperature and its inverse \\
+$v^i=\partial E/\partial p_i$, $\vec\beta^{\,i}=\beta^\tau v^i$ & the fiducial velocity (\texttt{pa.v}) and the spatial thermal vector \\
+$H$ & the Hamiltonian, the Killing energy $\sum_a(N_aE_a-N^i_ap_{a,i})$ \\
+$\bm r_{ab}$, $\ell_{ab}$ & the coordinate bond $\bm x_b-\bm x_a$ and its proper length \\
+$\tilde{\bm r}_{ab}$ & the tangent of the bond at $\bm x_a$, in the orthonormal frame \\
+$\ell_a=\one-\bm v_a\bm v_a^T$ & the comoving metric of a particle \\
+$K_{ij}$, $K_{ab}$ & the extrinsic curvature of the slices, and its value at the midpoint of a bond \\
+$K$ & (no indices) the dissipative function \\
+${}^{(3)}\Gamma^i_{jk}$ & the connection of the spatial metric \\
+$\mathcal D_{ab}\beta$ & the covariant bond difference \\
+$(\nabla\beta)_a$, $\delta_{ab}\beta$ & the fitted gradient and the residual of a bond \\
+$\mathring S_a$, $\theta_a$ & the traceless strain and the dilation of the fit \\
+$\pf_{ab}$, $\Pi_a$ & the traction (the momentum that $a$ gives to $b$) and the viscous stress of a particle \\
+$\Omega$ & the rotation of the shift, $\tfrac12(\nabla\bm N-\nabla\bm N^T)$ \\
+$w$, $c_s$, $\Gamma_s$, $\Gamma_\eta$ & the enthalpy density, the speed of sound, and the damping constants of sound and shear \\
 \bottomrule
 \end{tabular}
 \end{center}
-The lapse is $N$; the number of particles is $N_p$, with mean density $\bar n=N_p/L^d$.  Particle $a$ has the position $\bm x_a$, the entropy $s_a$, the energy $E_a$ and
-the momentum $p_a^i$ measured by the fiducial observer, the velocity $v_a^i=\partial E_a/\partial p_{a,i}$, and the volume $V_a=1/n_a$.  $T$ is the bare temperature at
-rest, and $\sigma_{\rm p}=\pr\bar V/T$ the fluid's pressure in one particle volume over $T$ (written $\sigma$ in \texttt{partition\_v2.tex}).
-
-%=============================================================================
-\section{The background}
-\label{sec:background}
-
-We use a static metric without shift,
-\begin{keyeq}
-\st
-\dd s^2=-e^{2\sigma(\bm x)}\,\dd t^2+g_{ij}(\bm x)\,\dd x^i\dd x^j,\qquad |\sigma|\ll1,\qquad |g_{ij}-\delta_{ij}|\ll1 ,
-\label{metric}
-\stp
-\end{keyeq}
-the Kaluza--Klein form of Jensen \emph{et al.}\ \cite{Jensen:2012jh} with no Kaluza--Klein field, and in the language of the $3+1$ split a lapse $N=e^\sigma$ and a spatial
-metric $g_{ij}$.  Both vary slowly, on scales long compared with the kernel size $h$.  The extrinsic curvature of the slices vanishes, $K_{ij}=0$.
-
-The lapse sets the rate of the clocks, $\dd\tau=N\,\dd t$, and is the Newtonian potential: a slow particle falls with $\ddot{\bm x}\simeq-\nabla\sigma$.  A uniform change of
-the spatial metric changes the proper volume of the box at fixed coordinates, $\sqrt g\,L^d$.  With $g_{ij}=\delta_{ij}$ the conservation laws of the Density Frame
-paper reduce to
-\st
-\partial_t\big(N\edense\big)+\partial_i\big(N^2\pdense^i\big)=0,\qquad
-\partial_t\pdense^i+\partial_j\big(N\Sstress^{ij}\big)+\edense\,\partial_iN=0 :
-\label{conservation}
-\stp
-the Killing energy $N\edense$ is conserved, and gravity pulls on the energy density.
-
-%=============================================================================
-\section{The particle model on the background}
-\label{sec:model}
-
-The generator of the time translations of a static spacetime is the Killing energy, so the particle model on the background has the Hamiltonian
-\begin{keyeq}
-\st
-H[\sigma,g]=\sum_ae^{\sigma(\bm x_a)}\,E_a\big(s_a,\ |\bm p_a|_g,\ V_a\big),\qquad |\bm p|_g^2=g^{ij}p_ip_j ,
-\label{H}
-\stp
-\end{keyeq}
-with $E_a$ the flat-space energy of a particle, and the volume from the kernel density at proper distances,
-\st
-V_a=\frac1{n_a},\qquad n_a=\sum_bW\big(|\bm x_a-\bm x_b|_g\big),\qquad |\bm r|_g^2=g_{ij}r^ir^j .
-\stp
-The positions $x^i$ and the momenta $p_i$ are a canonical pair, so the Liouville measure $\prod_a\dd^dx_a\,\dd^dp_a\,\dd s_a$ does not depend on the metric, and the
-canonical ensemble at the temperature $T_0$ is
-\st
-\mathcal Z_{N_p}[\sigma,g]=\frac1{N_p!}\int\prod_a\dd^dx_a\,\dd^dp_a\,\dd s_a\;\exp\Big[\sum_as_a-\frac{H[\sigma,g]}{T_0}\Big] .
-\label{Z}
-\stp
-Hamilton's equations give $\dot{\bm x}_a=N_a\bm v_a$, the geodesic coordinate velocity, and the force $-E_a\nabla N$ plus the pressure forces weighted by the lapse, the
-discrete form of \Eq{conservation}.  The stochastic step, at fixed positions and energies, keeps $H$ fixed; its time is the proper time $N_a\Delta t$.
-
-%=============================================================================
-\section{The energy density and the stress}
-\label{sec:defs}
-
-\paragraph{Definitions.}  The energy density and the stress of the model are the responses of $\ln\mathcal Z$ to the lapse and to the spatial metric,
-\begin{keyeq}
-\st
-E(\bm x)\equiv-T(\bm x)\,\frac{\delta\ln\mathcal Z}{\delta\sigma(\bm x)},\qquad
-\Sstress^{ij}(\bm x)\equiv\frac{2T(\bm x)}{\sqrt g}\,\frac{\delta\ln\mathcal Z}{\delta g_{ij}(\bm x)},\qquad T(\bm x)=T_0\,e^{-\sigma(\bm x)} ,
-\label{defs}
-\stp
-\end{keyeq}
-evaluated at the flat background.  This is the standard definition of the stress tensor as the response to the metric, applied to the equilibrium
-partition function \cite{Jensen:2012jh,Banerjee:2012iz}.  The pressure is $\pr_{\rm model}=\Sstress^{ii}/d$.
-
-\paragraph{The energy density.}  Only $H$ depends on $\sigma$, so
-\begin{keyeq}
-\st
-E(\bm x)=\Big\langle\sum_aE_a\,\delta(\bm x-\bm x_a)\Big\rangle ,
-\label{Eop}
-\stp
-\end{keyeq}
-the energy of the particles measured by the fiducial observer, their rest energy and the kinetic energy of their momenta.
-
-\paragraph{The stress.}  Only $H$ depends on $g_{ij}$, through the momenta and through the distances in the kernel, $\partial\ln\mathcal Z/\partial g_{ij}=-\avg{\partial H/\partial g_{ij}}/T_0$.
-At $g=\delta$,
-\st
-\frac{\partial E_a}{\partial g_{ij}}\Big|_{\bm p}=-\tfrac12\,v_a^i\,p_a^j,\qquad
-\frac{\partial E_a}{\partial g_{ij}}\Big|_{V}=\frac{\partial E_a}{\partial V_a}\,\frac{\partial V_a}{\partial g_{ij}}=-\tfrac12\,\pr_aV_a^2\,Q_a^{ij},
-\stp
-with $\pr_a=-\partial E_a/\partial V_a$ the mechanical pressure of a particle and
-\st
-Q_a^{ij}=\sum_br_{ab}^i\,D_{ab}^j,\qquad D_{ab}=-W'(r_{ab})\,\hat{\bm r}_{ab},\qquad Q_a^{ii}\simeq d\,n_a ,
-\stp
-the anisotropy of the star of neighbours of $a$, whose trace is $d\,n_a$ for a dense neighbourhood.  For a uniform metric change, then,
-\begin{keyeq}
-\st
-\Sstress^{ij}=\frac1{L^d}\Big\langle\sum_a\Big(v_a^i\,p_a^j+\pr_aV_a^2\,Q_a^{ij}\Big)\Big\rangle ,
-\label{Sop}
-\stp
-\end{keyeq}
-the kinetic stress plus the virial stress, the per-particle stress $V_aT_a^{ij}=v_a^ip_a^j+\pr_aV_a^2Q_a^{ij}$ that the code measures (\texttt{statics.tex}, ``The stress
-of a particle'').  Its trace over $d$ is the mechanical pressure,
-\st
-\pr_{\rm model}=\frac1{dL^d}\Big\langle\sum_a\Big(\bm v_a\cdot\bm p_a+\pr_aV_a^2\,Q_a^{ii}\Big)\Big\rangle\simeq\bar nT+\avg{\pr_a} ,
-\stp
-using equipartition, $\avg{\bm v_a\cdot\bm p_a}=d\,T$, and $Q_a^{ii}\simeq dn_a$.
-
-\paragraph{Which pressure.}  A uniform change $g_{ij}=(1+2\epsilon)\delta_{ij}$ changes the proper volume by $\delta\ln(\sqrt gL^d)=d\,\epsilon$ at fixed $N_p$, so
-\st
-\pr_{\rm model}=T\,\frac{\partial\ln\mathcal Z}{\partial(\sqrt gL^d)}\Big|_{T,N_p} ,
-\stp
-the mechanical pressure: the derivative with respect to the volume at a fixed number of particles, the one in the momentum flux.  It differs from the ``Euler''
-pressure $T\ln\mathcal Z/L^d$ by the chemical potential of the labels times their density, which depends on the normalization of the measure; the metric picks the
-mechanical one.  Likewise $E$ of \Eq{defs} is $T^2\partial_T\ln\mathcal Z/L^d$ at fixed volume.
-
-\subsection{The pressure of a particle: a Legendre transform at tree level, an average exactly}
-\label{sec:particlepressure}
-
-The stress \Eq{Sop} contains, particle by particle, the mechanical pressure of a particle, a function of its microcanonical variables,
-\st
-\pr_a(s,\bm p,V)=-\frac{\partial E_a}{\partial V}\Big|_{s,\bm p} .
-\stp
-The thermodynamics, on the other hand, gives the pressure of a particle at fixed temperature, $\pr_1(T,\bm v,V)=-\partial F_1/\partial V$, with $F_1=-T\ln Z_1$ the free
-energy of one particle at fixed volume.  How are the two related?
-
-\paragraph{At tree level: a Legendre transform.}  The tree-level free energy is the Legendre transform of the energy over the entropy and the momentum,
-\st
-F^{\rm tree}(T,\bm v,V)=\min_{s,\bm p}\big[E_a(s,\bm p,V)-Ts-\bm v\cdot\bm p\big] ,
-\stp
-and by the envelope theorem its $V$-derivative at fixed $(T,\bm v)$ is that of $E_a$ at fixed $(s,\bm p)$, at the corresponding point:
-\st
-\pr_1^{\rm tree}(T,\bm v,V)=\pr_a\big(s_*,\bm p_*,V\big),\qquad \frac{\partial E_a}{\partial s}\Big|_*=T,\qquad \frac{\partial E_a}{\partial\bm p}\Big|_*=\bm v ,
-\stp
-the familiar $(\partial E/\partial V)_S=(\partial F/\partial V)_T$.  At rest $\bm p_*=0$, $s_*=s(T)V$, and $\pr_1^{\rm tree}=\pr(T)$.
-
-\paragraph{Exactly: an average.}  $F_1$ is an integral over the entropy and the momentum, not a maximum.  The average over one particle at fixed volume is
-\st
-\avg{\,\cdot\,}_{T,\bm v,V}=\frac1{Z_1}\int ds\,d^d\bm p\;(\,\cdot\,)\;e^{\,s-E_a(s,\bm p,V)/T+\bm v\cdot\bm p/T},\qquad Z_1=\int ds\,d^d\bm p\;e^{\,s-E_a/T+\bm v\cdot\bm p/T} ,
-\stp
-and differentiating under the integral,
-\begin{keyeq}
-\st
-\pr_1(T,\bm v,V)=T\,\frac{\partial\ln Z_1}{\partial V}\Big|_{T,\bm v}=\avg{\pr_a}_{T,\bm v,V} .
-\label{p1avg}
-\stp
-\end{keyeq}
-This needs the measure $ds\,d^d\bm p$ and the limits of integration not to depend on $V$, which holds for the Liouville measure, flat in $s$ and $\bm p$.  A measure that
-depends on $V$ breaks it: the Einstein measure, flat in $E$, carries the Jacobian $1/T_a(s,\bm p,V)$, and then $\pr_1=\avg{\pr_a}+T\avg{\partial\ln(1/T_a)/\partial V}$, a
-difference of order $1/s_a$.
-
-\paragraph{The fluctuation share.}  The average differs from the value at the saddle point by the fluctuations of the particle; at one loop, at rest,
-\st
-\pr_1=\pr(T)+\mathcal K_0\,\frac TV+O\Big(\frac T{Vs_a}\Big),\qquad \mathcal K_0=\frac{d+1}2 ,
-\stp
-the $d+1$ conserved densities of a particle each adding $T/2V$.  This is the difference between the average (a Laplace transform) and the Legendre transform; it
-vanishes relative to $\pr$ as $s_a\to\infty$.
-
-\paragraph{In the full ensemble} the volume of a particle fluctuates as well.  \Eq{p1avg} is exact conditionally, at fixed volume, and the ensemble average is
-\st
-\avg{\pr_a}_{\rm ens}=\big\langle\pr_1(T,V_a)\big\rangle_{V_a}\simeq\pr_1(T,\bar V)+\tfrac12\,\frac{\partial^2\pr_1}{\partial V^2}\,\avg{\delta V_a^2}+\dots ,
-\stp
-while the stress operator carries the factor $V_a^2Q_a^{ii}$, correlated with $V_a$.  So, from \Eq{Sop} with equipartition,
-\begin{keyeq}
-\st
-\pr_{\rm model}=\bar nT+\avg{\pr_a}=\bar nT+\pr_1(T,\bar V)
-\label{pmodel}
-\stp
-\end{keyeq}
-holds up to the fluctuations of the volumes, which add the correction of the positions, of order $1/(\bar nh^2)$.  The measured pressure therefore contains both
-one-loop pieces, the label gas $\bar nT$ (the kinetic stress) and the fluctuation share $\mathcal K_0\bar nT$, which are the pieces the renormalized Hamiltonian
-removes.
-
-%=============================================================================
-\section{What to expect}
-\label{sec:expect}
-
-\paragraph{Uniform equilibrium.}  At uniform $T$ the definitions give the thermodynamics of \texttt{partition\_v2.tex}:
-\st
-\pr_{\rm model}=\bar nT+\pr_1(T,\bar V),\qquad E=\bar n\,\avg{E_a}_{\bar V} ,
-\stp
-with $\pr_1=\avg{\pr_a}$ the pressure of one particle at fixed volume (\Sect{sec:particlepressure}), plus the correction of the positions, of order $1/(\bar nh^2)$.
-
-\paragraph{Tree-level and renormalized.}  For the conformal fluid in $d=2$, at one loop in the entropy per particle:
-\begin{center}
-\begin{tabular}{lcc}
-\toprule
- & $\pr_{\rm model}$ & $E$ \\
-\midrule
-tree-level Hamiltonian & $\pr(T)+\tfrac52\,\bar nT$ & $\er(T)+5\,\bar nT$ \\
-renormalized Hamiltonian ($\klab=0$) & $\pr(T)$ & $\er(T)$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-Relative to the target, the tree-level terms are $2.5/\sigma_{\rm p}$ for both.  The correction of the positions adds to both Hamiltonians (\texttt{partition\_v2.tex},
-``The positions back in the thermodynamics'').  At $h/a=2$ ($\bar nh^2=4.62$), with Wendland C2:
-\begin{center}
-\begin{tabular}{ccccc}
-\toprule
- & \multicolumn{2}{c}{tree level} & \multicolumn{2}{c}{renormalized} \\
-$\sigma_{\rm p}$ & $\pr_{\rm model}/\pr-1$ & $E/\er-1$ & $\pr_{\rm model}/\pr-1$ & $E/\er-1$ \\
-\midrule
-3.89 & $+0.56$ & $+0.62$ & $-0.067$ & $-0.039$ \\
-16.4 & $+0.11$ & $+0.14$ & $-0.040$ & $-0.016$ \\
-179  & $+0.002$ & $+0.010$ & $-0.012$ & $-0.004$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-The tree-level entries are $2.5/\sigma_{\rm p}$ plus the correction of the positions; the renormalized entries are that correction alone, which falls as $1/(\bar nh^2)$.
-At $\sigma_{\rm p}=3.9$ the exact single particle changes the tree-level entries by about $10\%$.  The trace $\pr_{\rm model}-E/2$ vanishes at one loop for both, and the
-correction of the positions makes it $-0.11$, $-0.39$, $-1.44$ in units of $\bar nT$: the kernel is a scale.
-
-%=============================================================================
-\section{The measurement}
-\label{sec:measurement}
-
-\begin{algobox}{The equation of state of the model}
-\begin{algorithmic}[1]
-\State For each temperature $T$ in a scan, sample the canonical ensemble of the flat-space Hamiltonian, tree-level or renormalized (hybrid Monte Carlo).
-\State Measure $E=\avg{\sum_aE_a}/L^d$, \Eq{Eop}, and $\pr_{\rm model}$, the trace of \Eq{Sop} over $d$.
-\State Plot $E/\er(T)$, $\pr_{\rm model}/\pr(T)$ and $\pr_{\rm model}-E/2$ against $T$, for both Hamiltonians, against the table of \Sect{sec:expect}.
-\State Repeat at two values of $h/a$ to separate the correction of the positions, $\propto1/(\bar nh^2)$, from the single-particle terms.
-\end{algorithmic}
-\end{algobox}
-
-\paragraph{One run with a lapse.}  A lapse that varies in space, $\sigma(\bm x)=\Phi_0\cos(2\pi x/L)$, puts each particle in a local bath at the Tolman temperature
-$T_0e^{-\sigma(\bm x_a)}$: the weight of \Eq{Z} is $\prod_a\exp[s_a-E_a/T(\bm x_a)]$.  Binned in slabs of constant $\sigma$, $E(\bm x)$ and the stress \Eq{Sop} give the
-equation of state at the temperatures $T_0e^{\mp\Phi_0}$ in one run, and test the hydrostatic equation of the model,
-\st
-\nabla\pr_{\rm model}=-\big(E+\pr_{\rm model}\big)\,\nabla\sigma .
-\stp
-The density of particles is a second diagnostic.  The model conserves the number of particles, and in the field they redistribute so that the chemical potential of the
-labels over the temperature is uniform.  With the tree-level Hamiltonian this pulls them downhill, $\bar n\propto e^{-d\sigma}$ for the conformal fluid; with the
-renormalized one, whose $\mu/T$ does not depend on $T$, they stay uniform.  The field must be weak enough that $T$ varies little across a kernel and strong enough that
-the variation across the box is measurable; gradients enter at relative order $(h\nabla\sigma)^2$.
-
-%=============================================================================
-\section{Measurement plan: flat space first}
-\label{sec:plan}
-
-No field is needed to test the renormalization: in flat space, $\sigma=0$ and $g_{ij}=\delta_{ij}$, the definitions \Eq{defs} give the operators \Eq{Eop} and \Eq{Sop}, and
-the canonical ensemble at a known temperature gives the equation of state of the model directly.  A static metric comes later.
-
-\paragraph{The code.}
-\begin{enumerate}
-\item \emph{The measurement}: a function returning, for a configuration, the energy density $\sum_aE_a/L^d$ and the stress \Eq{Sop}, its trace over $d$ the mechanical pressure,
-  with the kinetic and virial parts separately.
-\item \emph{The renormalized Hamiltonian} as an option, off by default: the energy of each particle evaluated at the shifted entropy
-  \st
-  u_a=s_a+\Delta s_a,\qquad \Delta s_a=\tfrac52\ln s_a+1+c_\chi\qquad(d=2,\ \klab=0),
-  \stp
-  with the temperature, the forces and the entropy function of the stochastic step all following from the same $H$ (\nolinkurl{partition_v2.tex}, ``A Hamiltonian that
-  does it'').  With the option off the regression against \texttt{main} must be bit-identical.
-\end{enumerate}
-
-\paragraph{The runs.}  Canonical ensembles (hybrid Monte Carlo) at the three temperatures of the existing runs, $\sigma_{\rm p}=3.89$, $16.4$, $179$, at $h/a=2$ and $3$, with
-the tree-level and the renormalized Hamiltonian: twelve runs, on the scale of the nine runs of \texttt{partition.tex}.
-
-\paragraph{The comparison.}  $E/\er(T)-1$, $\pr_{\rm model}/\pr(T)-1$ and $\pr_{\rm model}-E/2$ against the table of \Sect{sec:expect}; the two values of $h/a$ separate the
-correction of the positions ($\propto1/\bar nh^2$) from the single-particle terms.  With the renormalized Hamiltonian, also $S(k)$, which should rise at small $k$ towards
-$1/\delta\klab$ (\nolinkurl{partition_v2.tex}, ``The positions back in the thermodynamics'').
+\end{table}
 
 %=============================================================================
 \section{The equations of motion in the Newtonian gauge}
 \label{sec:eom}
 
-The sections above use a static lapse to define and measure the equation of state.  From here on the note sets up the dynamics of the particle
-model in a weak background with all three fields of the Newtonian gauge (\App{app:newtonian}).  This section and the next are the theoretical
-setup, without regard to numerics.  \Sect{sec:drives} lists what each field drives, and \Sect{sec:implementation} is the plan for the code.
-(Added 2026-11-30.)
+This section sets up the dynamics of the particle model in a weak background with all three fields of the Newtonian gauge
+(\App{app:newtonian}).  It and the next are the theoretical setup, without regard to numerics.
 
 \paragraph{The fields.}  We work in the Newtonian gauge.  The three fields are the potential $\Phi$, the volume factor $\Psi$ and the stream
 function $\chi$ of the transverse shift,
@@ -360,8 +131,7 @@ N=1+\Phi,\qquad N^i=\epsilon^{ij}\partial_j\chi,\qquad g_{ij}=(1+2\Psi)\,\delta_
 \stp
 \end{keyeq}
 In two dimensions this is the general weak field, because the spatial metric has no transverse-traceless part.  The fields are weak and they are
-smooth on the scale of the box $L$, which is long compared with the kernel size $h$.  Each of them may depend on time.  The lapse of the earlier
-sections is $N=e^\sigma$, so that $\Phi=\sigma$ to first order.
+smooth on the scale of the box $L$, which is long compared with the kernel size $h$.  Each of them may depend on time.
 
 \paragraph{The canonical pair and the indices.}  The index positions matter once the metric is not flat, so we fix them here.  The coordinates
 are $x^i$ and the canonical momenta are $p_i$, with the index down.  They are the covariant spatial components of the four-momentum of the
@@ -406,8 +176,7 @@ The volume is the proper volume, from the kernel density at proper distances,
 V_a=\frac1{n_a},\qquad n_a=\sum_bW(\ell_{ab}),\qquad \ell_{ab}=\sqrt{1+2\Psi_{ab}}\;|\bm r_{ab}| ,
 \label{proper}
 \stp
-where $\Psi_{ab}$ is the value at the midpoint of the bond.  The square root is the exact length of a bond in a uniform $\Psi$ (its first
-order, $(1+\Psi_{ab})|\bm r_{ab}|$, was the form of the first draft; \Sect{sec:weakchoices}).  The three fields thus enter in three places.  The lapse multiplies the energy, the
+where $\Psi_{ab}$ is the value at the midpoint of the bond.  The square root is the exact length of a bond in a uniform $\Psi$.  The three fields thus enter in three places.  The lapse multiplies the energy, the
 shift contracts with $p_i$, and $\Psi$ sits inside $|p|$ and inside the distances.  We keep this functional form as it stands and do not expand
 it in the fields, so that the equations below are Hamilton's equations of an exact Hamiltonian at any amplitude.  To first order \Eq{Hfull} is
 the flat Hamiltonian with the fields as sources of the components of the stress tensor,
@@ -543,23 +312,19 @@ $n^\mu{}_{;\nu}\ve{i}{\nu}=-K_i{}^j\,\ve{j}{\mu}$ for the normal.  With them the
 \label{covdiff}
 \stp
 \end{keyeq}
-with the connection and the extrinsic curvature at the star centre $\bm x_a$.  For a smooth field this is $r^j\beta^i{}_{;j}$, and the symmetric part of
+with the connection and the extrinsic curvature placed on the bond as described next.  For a smooth field this is $r^j\beta^i{}_{;j}$, and the symmetric part of
 $\beta_{i;j}$ is the strain of \Eq{Kcont}.
 
-\paragraph{The geometry of the star centre.}  The stress of a particle is proposed at the centre of its star and transported along its limbs.
-The geometry that goes with it is therefore that of the centre.  The connection and the extrinsic curvature in \Eq{covdiff}, and in the
-transport of the tractions below, are taken at $\bm x_a$ for every bond of the star of $a$.  Each bond is visited twice, once from each end,
-with the geometry of that end.  Each visit is one-sided, and the two together are symmetric, as in the trapezoidal rule, so the pair is second
-order in the bond.  A construction that is symmetric from the start would define everything at the midpoint of the bond and carry it half-way
-to each end, as in Schild's ladder, and as the Density Frame paper does at a cell wall.  We try the star centre first (owner, 2026-11-30),
-because the weights, the fit and the stress already belong to the centre.
 
-\emph{Decided at stage B (owner, 2026-11-30): the extrinsic curvature is taken at the midpoint of the bond.}  The star centre was tried and
-measured (\Tab{tab:Bgeom}).  For the equilibrium at coordinate rest the covariant difference is then a rotation at the centre plus the change
-of $K$ across the bond, which the residual sees: it dissipates three times as much as with the midpoint, and the Killing energy, which the
-midpoint keeps up to the curvature of the fields across a bond, changes at a rate of a few per cent of $2K$ at $kh\simeq1$.  The temperature in
-the covariant difference stays that of the vector transported, $\beta^\tau_b$; the average $\tfrac12(\beta^\tau_a+\beta^\tau_b)$ gives the same
-results to the accuracy of the tests.  The connection of stage D is to be decided the same way.
+\paragraph{The geometry of a bond.}  The covariant difference needs the connection and the extrinsic curvature somewhere on the bond, and
+the transport of the tractions below uses the same geometry.  The extrinsic curvature is taken at the midpoint of the bond, $K_{ab}$, and for
+a shift in the discrete form \Eq{Kdiscrete} of \Sect{sec:Bderiv}, which keeps the Killing energy exactly.  The temperature in the difference is
+that of the vector transported, $\beta^\tau_b$.  The weights, the fit and the stress belong to the star centre $\bm x_a$.  Each bond is
+visited twice, once from each end, and the two visits together are symmetric, as in the trapezoidal rule.  The midpoint was chosen over the
+star centre by measurement at stage B (\Tab{tab:Bgeom}): with the geometry of the star centre the equilibrium at coordinate rest dissipates
+three times as much, and the Killing energy changes at a few per cent of $2K$ at $kh\simeq1$.  The connection of a static $\Psi$, which the code
+leaves out (\App{app:choices}), is to be placed in the same way.
+
 
 \paragraph{The fit with the tangents.}  The fitted gradient is the linear map that best reproduces the covariant differences from the tangents.
 In the orthonormal frame at $\bm x_a$, with $\tilde{\mathcal D}_{ab}\beta$ the covariant difference in that frame,
@@ -597,7 +362,7 @@ and the viscous stress of a particle is
 
 \paragraph{Tractions and their transport.}  The traction $\pf_{ab}=-\partial K_a/\partial\Delta\beta_{ab}$ is the momentum that $a$ gives to $b$
 along the bond.  It is a covector in the tangent space at $\bm x_a$.  Particle $a$ gives it up as it is.  Particle $b$ receives it after parallel
-transport along the whole bond from $a$ to $b$, with the geometry of the star centre.  The transport changes its spatial components through the connection of the slice, and it gives
+transport along the whole bond from $a$ to $b$, with the geometry of the bond.  The transport changes its spatial components through the connection of the slice, and it gives
 it a component along the normal through the extrinsic curvature, which is an energy.  To first order in the bond the increments from one traction
 are
 \begin{keyeq}
@@ -686,40 +451,121 @@ order of the midpoint rule.
 \stp
 The lapse is inside $K$, so no separate factor multiplies $\Delta t$.
 
-\paragraph{Open points of the setup.}  Motion is left out for now (owner, 2026-11-30).  Every test through stage C is a linear perturbation of a
-fluid at rest, so the comoving metric $\ell^{ij}=\delta^{ij}-v^iv^j$, which differs from the identity at second order in the velocity, plays no
-role in them.  The code keeps its comoving construction, and the fitted gradient is shifted by the extrinsic curvature before that construction
-acts on it.  Whether this is the correct covariant rule for a fast fluid is open, and it needs a stage of its own with a moving fluid (the plane waves in flat space are in \texttt{moving.tex}), for
-instance a static potential with the fluid flowing through it, whose linear response has not been worked out.  The second open point is the
-statement that the fit \Eq{fit} reproduces a field of constant covariant gradient exactly, which should be verified numerically at stage D.
+\subsection{A shift alone: the explicit form}
+\label{sec:Bderiv}
 
-\subsection{Weak-field and near-rest choices}
-\label{sec:weakchoices}
-The rule (owner, 2026-11-30): the code is written as if gravity were strong, with the exact metric, unless that makes it significantly harder.
-The fields of \Eq{fields} and the Hamiltonian \Eq{Hfull} are exact at any amplitude ($|\Phi|<1$, $|\Psi|<\tfrac12$), and so are, in the code, the
-proper length \Eq{proper}, the orthonormal momentum $|p|=|\bm m|/\sqrt{1+2\Psi}$, the neighbour cutoff, the Tolman state $T=T_0/N$, and the
-extrinsic curvature with its connection terms and the index raised by $g^{ij}$.  Every shortcut is listed here with its date, so that it can
-be revisited; a new one is added when it is made.
+With a static shift and, optionally, a static lapse, $\Psi=0$, the slices are flat and ${}^{(3)}\Gamma=0$, and the construction above becomes
+explicit.  This is the form of the code for the lapse and the shift.  The extrinsic curvature of a static shift is
+\st
+K_{ij}=\frac1{2N}\big(\partial_iN_j+\partial_jN_i\big) ,
+\label{Kshift}
+\stp
+the value for which the strain $\sigma_{ij}$ of \Eq{Kcont} vanishes on the Killing vector $\beta^\mu=(\partial_t)^\mu/T_0$.
+
+\paragraph{The comoving construction.}  A bond joins two particles at the same coordinate time, so its separation
+$(0,\bm r_{ab})$ lies in the slice and is orthogonal to $n^\mu$.  Its length in the rest frame of $a$ is that of its projection orthogonal to
+$u_a^\mu$, which the fiducial observer at $a$ writes with the fiducial velocity,
+\st
+\rho_{ab}^2=\bm r_{ab}^T\,\ell_a^{-1}\,\bm r_{ab},\qquad \ell_a=\one-\bm v_a\bm v_a^T ,
+\stp
+as in flat space (\nolinkurl{bond_dissipation.tex}, Eq.~(comovingdist)).  The same holds for the scalar projector $P_a$.  Here $\bm v_a$ is the
+fiducial velocity $\partial E/\partial p_i$, which is what \texttt{pa.v} stores; the coordinate velocity $N_a\bm v_a-\bm N_a$ is used only by the
+leapfrog.  So the comoving construction does not change with the shift.  The shift enters the dissipative step only through the
+covariant difference.
+
+\paragraph{The covariant bond difference.}  With ${}^{(3)}\Gamma=0$, \Eq{covdiff} is
+\begin{keyeq}
+\st
+\mathcal D_{ab}\beta=\vec\beta_b-\vec\beta_a-\beta^\tau_b\,K_{ab}\,\bm r_{ab} ,
+\label{covdiffB}
+\stp
+\end{keyeq}
+with $K_{ab}$ the extrinsic curvature at the midpoint of the bond.  The temperature is that of $b$ by the protocol of
+\Sect{sec:dissipative}: $\mathcal D_{ab}\beta$ compares $\beta_b$, parallel transported along the bond to $a$, with $\beta_a$, and the
+spatial term is what the transport makes of the normal part $\beta^\tau_b\,n^\mu$ of the vector transported.  The adjoint statement is that
+the traction of $a$ reaches $b$ after the transport, so the energy it carries is delivered to $b$, \Eq{incrB}.
+The flat construction is then applied to $\mathcal D_{ab}\beta$ in place of $\Delta\beta_{ab}$: the fit $(\nabla\beta)_a$, its rotation
+and comoving dilation, the residual $\delta_{ab}\beta=\mathcal D_{ab}\beta-X_a\bm r_{ab}$ and \Eq{Kpart}.  To leading order the fit absorbs the
+term in $K$, so $\mathring S_a\to\mathring S_a-\beta^\tau_a\mathring K_a$ and $\theta_a\to\theta_a-\beta^\tau_a\tr K_a$ as in \Sect{sec:dissipative},
+and the residual is unchanged.  In flat space $\mathcal D_{ab}\beta=\Delta\beta_{ab}$ exactly.
+
+\paragraph{The increments.}  Write $K=\sum_aK_a$, with $K_a$ a function of the differences $\mathcal D_{ab}\beta$ of its bonds, and define the
+total traction of a bond, resolved and residual, as
+\st
+\pf_{ab}=-\frac{\partial K_a}{\partial(\mathcal D_{ab}\beta)} .
+\stp
+Since $\mathcal D_{ab}\beta$ depends on $\vec\beta_a$, $\vec\beta_b$ and $\beta^\tau_b$ only, \Eq{disseom} gives, for each traction,
+\begin{keyeq}
+\st
+\dot p_a=-\pf_{ab},\qquad \dot p_b=\pf_{ab},\qquad \dot E_a=0,\qquad
+\dot E_b=\frac{\partial K_a}{\partial\beta^\tau_b}=\pf_{ab}\cdot K_{ab}\,\bm r_{ab} ,
+\label{incrB}
+\stp
+\end{keyeq}
+which is \Eq{transport} with ${}^{(3)}\Gamma=0$.  The labels change by $\Delta s_a=\beta^\tau_a\Delta E_a-\vec\beta_a\cdot\Delta p_a$.  The
+momenta are those of flat space with $\mathcal D_{ab}\beta$ for $\Delta\beta_{ab}$; the energies are the new part.
+
+\paragraph{What follows.}
 \begin{itemize}
-\item \emph{Expansions in the exposition only} (the setup): \Tab{tab:fields}, the first order of \Eq{Hfull}, and \App{app:newtonian} are to first
-  order in the fields.  They explain; the code does not use them.
-\item \emph{The proper length} (2026-11-30, stage D): first $(1+\Psi_{ab})|\bm r_{ab}|$, now exact, $\sqrt{1+2\Psi_{ab}}\,|\bm r_{ab}|$.  Closed.
-\item \emph{The metric of a bond at its midpoint} (stages B, D): the proper length, $K_{ab}$ and its connection are taken at the midpoint.  This
-  is exact for a uniform field and the error is in the change of the field across a bond, $(h/L)^2$: a choice of smoothness, not of weakness,
-  and it stays as long as $h\ll L$.
-\item \emph{The connection of a static $\Psi$ in the dissipative step} (2026-11-30, stage D): the tangents \Eq{tangentframe}, the fit in the
-  orthonormal frame and the transport of the spatial components of the tractions are left out.  At rest $\vec\beta=0$ and they vanish at any
-  field strength; they enter at second order in the perturbation (a gradient of $\Psi$ times a gradient of $\beta$).  A near-rest choice, to be
-  revisited with the moving fluid.
-\item \emph{The discrete $K\bm r$ \Eq{Kdiscrete}} (2026-11-30, the default after stage C): exact for the energy of a shift at any amplitude, but
-  not yet written with $\Psi$, where the step takes $K$ at the midpoint.  To be extended.
-\item \emph{The comoving metric and motion} (owner, 2026-11-30): the tests through stage D are linear perturbations of a fluid at rest; the open
-  point above.
-\item \emph{The start of a wave in the moving fluid} (2026-11-30, \nolinkurl{examples/sound.jl}): first the ideal eigenmode, without its
-  terms in the viscosity, which excites a small sound wave.  Now the exact linearized mode, with the prediction and the projection of the
-  measured mode (\texttt{moving.tex}).  Closed.
+\item \emph{The entropy.}  $\mathcal D_{ab}\beta$ is linear in the pair $(\beta^\tau,\vec\beta)$ and $K$ is quadratic in it, with the
+  coefficients held at the start of the step.  By Euler's theorem the entropy produced is exactly
+  \st
+  \sum_a\dot s_a=\sum_a\Big(\beta^\tau_a\frac{\partial K}{\partial\beta^\tau_a}+\vec\beta_a\cdot\frac{\partial K}{\partial\vec\beta_a}\Big)=2K\ge0 .
+  \stp
+\item \emph{The heating.}  The energies delivered by the bonds of $a$ add up to $\sum_b\pf_{ab}\cdot K_{ab}\bm r_{ab}=V_aK_{ij}\Pi_a^{ij}$,
+  \Eq{heating}, with $K$ at $\bm x_a$ to leading order.  The residual tractions do not contribute to the sum, because their virial
+  $\sum_b\pf^{\rm res}_{ab}\bm r_{ab}^T$ vanishes (the residual is orthogonal to the fit), but they do deliver energy bond by bond.
+\item \emph{The Killing energy.}  Each traction changes $H=\sum_a(N_aE_a-\bm N_a\cdot p_a)$ by
+  \st
+  N_b\,\pf_{ab}\cdot K_{ab}\bm r_{ab}-\pf_{ab}\cdot(\bm N_b-\bm N_a)
+  =-\tfrac12\,\pf_{ab}\cdot\big(\nabla\bm N-\nabla\bm N^T\big)\bm r_{ab}+O(r^3) ,
+  \stp
+  to first order in the fields.  The right-hand side is a torque.  Summed over the star of $a$ it is
+  $-\tfrac12\,(\nabla\bm N-\nabla\bm N^T):V_a\Pi_a=0$, since $\Pi_a$ is symmetric.  So $H$ is conserved by the step up to the curvature of
+  the fields across a bond, $O(r^3)$, and the error of the time step.
+\item \emph{The equilibrium at coordinate rest.}  For $\beta^\mu=(\partial_t)^\mu/T_0$, \Eq{covdiffB} is
+  \st
+  \mathcal D_{ab}\beta=\frac1{T_0}\Big[\bm N_b-\bm N_a-\tfrac12\big(\nabla\bm N+\nabla\bm N^T\big)_{ab}\bm r_{ab}\Big]
+  =\frac1{T_0}\,\Omega_{ab}\,\bm r_{ab}+O(r^3),\qquad \Omega=\tfrac12\big(\nabla\bm N-\nabla\bm N^T\big) ,
+  \stp
+  a rotation at the midpoint.  The fit removes the rotation at $\bm x_a$, so the strain vanishes, but the residual keeps the change of the
+  rotation across the star, $\tfrac12(\bm r\cdot\nabla)\Omega\,\bm r$.  The equilibrium dissipates at a rate smaller than that of the flat
+  shear flow of the same amplitude by a factor $O((kh)^2)$.  It is a discretization error, which the test of the equilibrium measures.
 \end{itemize}
 
+\paragraph{The discrete $K\bm r$.}  With $K_{ab}$ at the midpoint the viscous step keeps $H$ only up to a term in each traction,
+\st
+\Delta H=\sum_{\rm bonds}\pf_{ab}\cdot\big[K_{ab}\bm r_{ab}-(\bm N_b-\bm N_a)\big]=-\sum_{\rm bonds}\pf_{ab}\cdot\Omega_{ab}\bm r_{ab}+O(r^3),
+\stp
+with $\Omega_{ab}$ the rotation of the shift at the midpoint.  The rotation at the star centre sums to zero, because the stress is symmetric,
+but its change across the bond does not, and the residual tractions carry it.  A discrete form of the term removes it exactly,
+\begin{keyeq}
+\st
+(K\bm r)_{ab}=\frac{\bm N_b-\bm N_a-\Omega_a\bm r_{ab}}{N_b} ,
+\label{Kdiscrete}
+\stp
+\end{keyeq}
+with $\Omega_a$ the rotation of the shift at $\bm x_a$ and the lapse of the particle whose $\beta^\tau$ enters, $b$.  It equals $K_{ab}\bm r_{ab}$
+up to the change of the rotation across the bond, a term of second order.  Each traction then changes $H$ by $-\pf_{ab}\cdot\Omega_a\bm r_{ab}$
+exactly, which the star sums to zero, and on the equilibrium at coordinate rest the covariant difference is exactly the rotation
+$\Omega_a\bm r_{ab}/T_0$, which the fit removes, so the equilibrium does not dissipate.  This is the default (\texttt{DISCRETE\_SHIFT\_KR} in
+\nolinkurl{src/gravity.jl}; turned off, it gives $K_{ab}$ at the midpoint).  With $\Psi$ the step takes $K$ at the midpoint
+(\App{app:choices}).  The measurements are in \Sect{sec:C}.
+
+\subsection{Open points}
+\label{sec:open}
+Two points of the setup are not settled.
+
+\paragraph{Motion.}  Every test of the stages is a linear perturbation of a fluid at rest, where the comoving metric
+$\ell^{ij}=\delta^{ij}-v^iv^j$ differs from the identity only at second order in the velocity.  The code keeps its comoving construction, and
+the fitted gradient is shifted by the extrinsic curvature before that construction acts on it.  Whether this is the covariant rule for a fast
+fluid needs a moving fluid in a field, for instance a static potential with the fluid flowing through it, whose linear response has not been
+worked out.  The plane waves of a moving fluid in flat space are in \texttt{moving.tex}.
+
+\paragraph{The connection of $\Psi$.}  The tangents \Eq{tangentframe}, the fit \Eq{fit} in the orthonormal frame and the transport of the
+spatial components of the tractions are not in the code.  Around a fluid at rest each of them is a gradient of $\Psi$ times a gradient of
+$\beta$, of second order, so no test of the stages can see them.  They matter for a fluid that moves through a static $\Psi$.  The statement
+that the fit reproduces a field of constant covariant gradient exactly is therefore not yet verified numerically.
 %=============================================================================
 \section{What each field drives}
 \label{sec:drives}
@@ -781,263 +627,67 @@ $N_y=-(\dot h_{xy}/k)\sin kx$.  A uniform $h_{xy}(t)$ changes the shape of the t
 distances.  A $\Psi(t)\cos kx$ compresses the fluid locally and drives the longitudinal channel, as $\Phi$ does.  The two responses are tied to
 each other by the conservation laws, so the second is a check of the code and not a new measurement.  The shear viscosity comes from the shift
 alone, and the bulk viscosity from the damping of sound together with it.
-
 %=============================================================================
-\section{Implementation: stages, code and drivers}
+\section{The code}
 \label{sec:implementation}
 
-This section is the plan for the code.  It is written for a Claude session at NERSC, which should read \nolinkurl{CLAUDE.md} and
-\nolinkurl{nersc/LOG.md} first, then \Sect{sec:eom} to \Sect{sec:drives} of this note.  The work is done in stages.  Each stage adds one
-piece of the theory, has its own tests, and is recorded in \Sect{sec:stages} when it is complete.  The present goal is stage C.
+The theory is implemented in the deterministic code: the tree-level Hamiltonian with the generalized leapfrog and the deterministic viscous
+step.  The stochastic step and hybrid Monte Carlo in a background are stage E (\Sect{sec:next}); the code stops with a message if they are asked
+for (\nolinkurl{src/sph.jl}).  With no field the code is that of flat space, bit for bit.
 
-\subsection{Rules for the session}
-
+\sloppy
+\paragraph{Gravity in one file.}  \nolinkurl{src/gravity.jl} owns everything gravitational.  It is the only file that knows the gauge and the form
+of the fields; the ideal and the viscous step ask it for geometric ingredients and never see $\Phi$, $\Psi$ or $\chi$.  Each field is one plane
+wave, $A\cos(\bm k\cdot\bm x+\varphi)\cos\omega t$ (\texttt{FieldMode}), and a static field has $\omega=0$.  The background is
+\texttt{NewtonianGravity(phi, psi, chi)}, or \texttt{NoGravity()} for flat space, for which every function returns its flat value.  It is a
+field of \texttt{SimParams} with its type as a parameter, so a flat run compiles to the code of flat space.  A driver builds the background from
+its arguments, and the run record writes it.  The functions come in three layers:
 \begin{enumerate}
-\item \textbf{The deterministic pathway first.}  All stages A to D run with \texttt{SPH\_MODE=deterministic}, the tree-level Hamiltonian with
-  the ideal step and the deterministic viscous step.  The stochastic step, hybrid Monte Carlo and the renormalized schemes are stage E and are
-  not part of the present goal.
-\item \textbf{Branches.}  The integration branch is \texttt{gravity}, made from \texttt{main} after the merge of the module work
-  (\texttt{4423ea6}, 2026-11-30).  Each stage is a feature branch
-  (\texttt{gravity-A1}, \texttt{gravity-A2}, \ldots) that is merged into \texttt{gravity} when its tests pass.  Commit on the feature branch as the work
-  proceeds, and push the branches of this plan when a stage is complete, so that the owner can follow.
-\item \textbf{Nothing changes when the fields are off.}  With a flat background the regression of \nolinkurl{test/run.sh} must be bit-identical
-  at every merge.
-\item \textbf{The full functional form.}  The code carries general fields $N$, $N^i$, $\Psi$ in the exact Hamiltonian \Eq{Hfull}.  It does not
-  expand in the fields.  Weak fields are small values of them.
-\item \textbf{Smooth fields.}  The fields vary on the scale $L$.  The proper length of a bond is taken with the metric at its midpoint, the geometry of the
-  dissipative step is that of the star centre, and the kernel keeps its flat normalization.  The cell lists stay in coordinates, with cells of size $2h\,(1+\Psi_{\max})$, where $\Psi_{\max}$ is the largest $|\Psi|$
-  of the run, and the pair loop rejects on the proper distance.
-\item \textbf{New drivers use ArgParse.}  A new driver takes its arguments through \texttt{ArgParse}, which gives the help text and the
-  defaults in one place.  Add the package to \nolinkurl{Project.toml} and to \nolinkurl{nersc/Project.toml}.  The settings of the library
-  (\texttt{SPH\_*}, \texttt{SR\_*} of \nolinkurl{src/settings.jl}) stay as they are, and the run record lists the parsed arguments.  Existing
-  drivers are not converted.
-\item \textbf{Readability and the formatter.}  The code style of \nolinkurl{CLAUDE.md} holds for all new code.  After new code, run the
-  formatter of \nolinkurl{dev/Project.toml} on the files touched, then the readability pass by hand, and check with
-  \nolinkurl{test/regress/astcmp.jl} that the pass changed nothing.  The outputs policy of \nolinkurl{CLAUDE.md} holds for the new drivers.
-\item \textbf{Budget.}  The owner allows up to 100 node-hours in total for stages A to C.  Report the estimate before each submission and keep
-  a running total in \nolinkurl{nersc/LOG.md}.  \textbf{Ask} before going beyond the total.  Most of the tests below are small enough for a
-  debug or interactive job.
-\item \textbf{Check-ins.}  Stop and show the owner the result at each point marked \textbf{Ask}.
+\item the fields and their derivatives at a point and a time (\texttt{gravity\_fields}, \texttt{lapse}, \texttt{shift}, \texttt{psi} and their
+  gradients);
+\item the geometry at a point (\texttt{extrinsic\_curvature}, \texttt{metric\_scale}), the Killing energy and its rate $\partial H/\partial t$;
+\item the geometry of a bond (\texttt{proper\_length}, \texttt{covariant\_difference}, \texttt{discrete\_shift\_Kr}).
 \end{enumerate}
 
-\subsection{The pieces of the design}
+\paragraph{The time is an argument} of every function that evaluates the force, the velocity, the volumes and the dissipative function,
+including the calls inside the implicit iterations of the generalized leapfrog.  There is no hidden clock.  The leapfrog from $t$ to
+$t+\Delta t$ takes the fields at $t$ in its first half and at $t+\Delta t$ in its second (\Sect{sec:C}).
 
-Six pieces carry all the stages.  Each is independent of which fields are on.
-\begin{itemize}
-\item \emph{Gravity in one file.}  A new file \nolinkurl{src/gravity.jl} owns everything gravitational.  It is the only file that knows the
-  gauge and the form of the fields.  The ideal step and the viscous step never see $\Phi$, $\Psi$ or $\chi$.  They ask this file for geometric
-  ingredients.  The parameters are in a struct.  Each field is one plane wave with one frequency, and a static field has $\omega=0$.  One mode
-  for each field is enough for every test of this plan (owner).  A field that is switched on at $t=0$ is a static field with the fluid started
-  at rest, which is the driver's choice of start and not a property of the field.
-\begin{verbatim}
-abstract type AbstractGravity end
-struct NoGravity <: AbstractGravity end     # flat space
-
-# one field: amp * cos(k.x + phase) * cos(omega * t)
-struct FieldMode
-    amp::Float64
-    k::SVector{2,Float64}
-    phase::Float64
-    omega::Float64
-end
-
-# N = 1 + Phi,  N^i = eps^{ij} d_j chi,  g_ij = (1 + 2 Psi) delta_ij
-struct NewtonianGravity <: AbstractGravity
-    phi::FieldMode
-    psi::FieldMode
-    chi::FieldMode
-    psimax::Float64    # the largest |Psi|, for the size of the cells
-end
-\end{verbatim}
-  The functions come in three layers.  The first evaluates the fields at a point and a time and returns, in one small struct, the values and the
-  derivatives that the steps use: $N$, $\partial_iN$, $N^i$, $\partial_iN^j$, $\Psi$, $\partial_i\Psi$ and $\partial_t\Psi$.  The second gives
-  the geometry at a point, built from the first: the extrinsic curvature, the factor of the inverse metric in $|p|$, and the rate
-  $\partial H/\partial t$ for the energy balance.  The third gives the geometry of a bond, described in the next item.  The gravity object is a
-  field of \texttt{SimParams} with its type as a parameter, and the default is \texttt{NoGravity()}, for which every function returns its flat
-  value, so that the present code results.  A driver builds a \texttt{NewtonianGravity} from its arguments and passes it to the setup.  No new
-  \texttt{SPH\_*} settings are needed, and the run record writes the struct.
-\item \emph{The time is an argument.}  The functions that evaluate the force, the velocity and the dissipative function take the time
-  explicitly, from stage A1 on (owner).  This includes the calls inside the implicit iterations of the generalized leapfrog.  There is no hidden
-  clock, and stage C changes no signature.
-\item \emph{The geometry of a bond.}  The third layer of \nolinkurl{gravity.jl}.  Given two positions and the time it returns the proper
-  length $\ell_{ab}$ and the tangent $\hat{\bm r}_{ab}$ of \Eq{tangent}, and it transports a traction from $a$ to $b$, returning
-  $\delta p_{b,i}$ and $\delta E_b$ of \Eq{transport}.  The force loop, the volumes and the viscous step call nothing else
-  for the metric.  It is trivial until stage D.
-\item \emph{The ideal step.}  \Eq{xdot} and \Eq{pdot}, in \nolinkurl{src/ideal.jl} (\texttt{hamiltonian\_force!}) and
-  \nolinkurl{src/hmc.jl} (\texttt{hmc\_velocity!}, which the generalized leapfrog reads).  The meaning of the stored fields is fixed:
-  \texttt{pa.m} is $p_i$, \texttt{pa.v} is the fiducial velocity $v^i$, and the coordinate velocity $Nv^i-N^i$ exists only where the leapfrog
-  uses it.
-\item \emph{The dissipative step.}  \Eq{Kpart} and \Eq{transport}, in \nolinkurl{src/viscous.jl} (\texttt{\_bond\_dissipation!} and
-  \texttt{viscous\_step\_energy!}).  The update of the label becomes that of \Eq{disseom}.
-\item \emph{The diagnostics.}  The Killing energy and its balance when the fields depend on time, and the Fourier modes of $p_i$ and of
-  the energy density at the wave vector of a field.
-\end{itemize}
-
-\subsection{The stages}
-
-\Tab{tab:stages} lists the stages.  The paragraphs after it say what each one changes in the code.
+\paragraph{The stored fields.}  \texttt{pa.m} is $p_i$ and \texttt{pa.v} is the fiducial velocity $v^i$ (with $\Psi$, in the orthonormal frame at
+the particle).  The coordinate velocity $N_av^i_a-N^i_a$ exists only in the leapfrog.  \Tab{tab:code} lists where each equation is.
 \begin{table}[h]
-\caption{The stages.  Each is tested by the drivers of \Sect{sec:drivers}, and the earlier tests are rerun at each later stage.}
-\label{tab:stages}
+\caption{The equations and the functions that implement them.}
+\label{tab:code}
 \begin{center}\small
-\begin{tabular}{lllp{0.5\textwidth}}
+\begin{tabular}{p{0.3\textwidth}p{0.6\textwidth}}
 \toprule
-stage & fields & steps (ideal, or both) & tests \\
+equation & functions (file) \\
 \midrule
-A1 & static $\Phi$ & ideal & Hamilton's equations; conservation; a constant lapse; \Eq{release} with $\Gamma=0$; the hydrostatic start \\
-A2 & static $\Phi$ & both & \Eq{release} with its damping; the hydrostatic start with the viscosity \\
-B & static shift & both & \Eq{shear}; the equilibrium at coordinate rest; the Killing energy \\
-C & $\Phi(t)$, shift$(t)$ & both & \Eq{driven}; the energy balance \\
-D1 & static $\Psi$ & ideal & a uniform $\Psi$ against a rescaled box; Hamilton's equations \\
-D2 & $\Psi(t)$ & both & the longitudinal response; consistency with stage C \\
-E & all & stochastic & later: the heat bath, the votes with $\delta E$, the renormalized schemes \\
+the fields \Eq{fields} & \texttt{FieldMode}, \texttt{NewtonianGravity}, \texttt{gravity\_fields} (\nolinkurl{gravity.jl}) \\
+the Hamiltonian \Eq{Hfull} & \texttt{killing\_energy}, \texttt{total\_energy} (\nolinkurl{gravity.jl}) \\
+the proper volume \Eq{proper} & \texttt{proper\_length}, \texttt{proper\_length\_gradient} (\nolinkurl{gravity.jl}); \texttt{particle\_volumes\_psi!} (\nolinkurl{ideal.jl}) \\
+the velocity \Eq{xdot} & \texttt{coordinate\_velocities!} (\nolinkurl{hmc.jl}) \\
+the force \Eq{pdot} & \texttt{hamiltonian\_force!}, \texttt{hamiltonian\_force\_psi!} (\nolinkurl{ideal.jl}); \texttt{gravity\_force} (\nolinkurl{gravity.jl}) \\
+the leapfrog with fields in time & \texttt{generalized\_leapfrog!} (\nolinkurl{hmc.jl}) \\
+$\partial H/\partial t$ & \texttt{energy\_rate} (\nolinkurl{gravity.jl}, \nolinkurl{ideal.jl}) \\
+$K_{ij}$, \Eq{Kshift} and with $\Psi(t)$ & \texttt{extrinsic\_curvature}, \texttt{extrinsic\_curvature\_psi} (\nolinkurl{gravity.jl}) \\
+the bond difference \Eq{covdiffB}, \Eq{Kdiscrete} & \texttt{covariant\_difference}, \texttt{discrete\_shift\_Kr} (\nolinkurl{gravity.jl}) \\
+$K$ and the tractions \Eq{Kpart}, \Eq{incrB} & \texttt{\_bond\_dissipation!} (\nolinkurl{viscous.jl}) \\
+the labels \Eq{disseom} & \texttt{viscous\_step\_energy!} (\nolinkurl{viscous.jl}) \\
+the time step & \texttt{compute\_dt} (\nolinkurl{ideal.jl}): the largest coordinate speed $N_{\max}c_s+|\bm N|_{\max}$, the viscous rates times $N_{\max}$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 \end{table}
 
-\paragraph{Stage A1: a static lapse in the ideal step.}  The file \nolinkurl{src/gravity.jl}, its struct in \texttt{SimParams}, and the time argument of the calls.  In \texttt{hamiltonian\_force!} the pressure
-factors $P_aV_a^2$ carry the lapse of their particle, and each particle feels $-E_a\,\partial_iN$.  In \texttt{hmc\_velocity!} the velocity is
-$N_av^i_a$.  The energy of the diagnostics is $\sum_aN_aE_a$.  \texttt{compute\_dt} uses the largest coordinate speed.  A helper for the
-hydrostatic start.  \textbf{Ask}: show the owner the tests of A1 before A2.
-
-\paragraph{Stage A2: the proper time in the viscous step.}  Each particle's term of the dissipative function carries $N_a$.  In
-\texttt{\_bond\_dissipation!} the volume and the temperature enter only as the product \texttt{Va * Ta}, in \texttt{Ka}, in \texttt{E} and in
-\texttt{cbond}, and multiplying that product by $N_a$ is the whole change.  The step already uses the fiducial $\beta=\bm v_a/T_a$, which is the
-correct one.  The header of \nolinkurl{src/viscous.jl} says $b_a=\dot x_a/T_a$; correct it to the fiducial velocity, so that it is not later
-changed to the coordinate velocity.  Nothing else changes, since $K_{ij}=0$ and the slices are flat.
-
-\paragraph{Stage B: the shift.}  In the ideal step the Hamiltonian gains $-N^i_ap_{a,i}$, so the velocity loses $N^i_a$ and the force gains
-$p_{a,j}\,\partial_iN^j$.  The viscous step follows the procedure of \Sect{sec:dissipative}, and \texttt{\_bond\_dissipation!} is already
-organized in that way.  Three places change.  After the fit, one line shifts the fitted gradient, \texttt{G -= K\_a / Ta} (since $\beta^\tau_a=1/T_a$), with $K_a$ the
-extrinsic curvature at $\bm x_a$.  The residual fit absorbs the same linear term, so the residual loop is not changed.  At the two places where
-a traction is handed to a neighbour, the resolved \texttt{q} and the residual \texttt{t}, an accumulator receives the energy
-$K_a{}^i{}_j\,\pf_{ab,i}\,r^j_{ab}$.  In \texttt{viscous\_step\_energy!} the update of the label becomes that of \Eq{disseom}.  The shift of
-\texttt{G} is applied before the comoving construction of the code, which is the rule for a fluid at rest (see the open points of
-\Sect{sec:dissipative}).  Extend \nolinkurl{test/testdissipative.jl} with a finite-difference check of
-$\dot E_a=\partial K/\partial\beta^\tau_a$, with $\sum_a\Delta s_a=2K\,\Delta t$, and with the conservation of the Killing energy in the step.
-\textbf{Ask}: show the owner these tests and the result of the driver before stage C.
-
-\paragraph{Stage C: fields that depend on time.}  The fields are evaluated at the time of each substep, through the time argument that the calls carry since stage A1.  State in the code at which times
-the generalized leapfrog evaluates the fields, and check that the scheme stays time reversible.  The conservation test is replaced by the
-energy balance, $\dd H/\dd t=\partial H/\partial t$.
-
-\paragraph{Stage D: the volume factor.}  The bond helper becomes active.  The volumes, the kernel gradients in the force and the cell size use
-the proper distance.  The magnitude $|p|$ in the solve of the equation of state uses $g^{ij}$.  The force gains the kinetic term of \Eq{pdot}.
-The viscous step uses the tangents \Eq{tangent} and the transport of the spatial components in \Eq{transport}, and for $\Psi(t)$ the trace of
-the extrinsic curvature.
-
-\subsection{Stage B: the derivation and the plan}
-\label{sec:Bderiv}
-
-This subsection settles the first open point of \Sect{sec:dissipative} and gives the plan for the energy increments, for the owner to check
-before stage B is coded (2026-11-30).  The fields are a static shift and, optionally, a static lapse; $\Psi=0$, so the slices are flat and
-${}^{(3)}\Gamma=0$.  The extrinsic curvature of a static shift is
-\st
-K_{ij}=\frac1{2N}\big(\partial_iN_j+\partial_jN_i\big) ,
-\label{Kshift}
-\stp
-the value for which the strain $\sigma_{ij}$ of \Eq{Kcont} vanishes on the Killing vector $\beta^\mu=(\partial_t)^\mu/T_0$.
-
-\paragraph{The comoving distance (the first open point).}  A bond joins two particles at the same coordinate time, so its separation
-$(0,\bm r_{ab})$ lies in the slice and is orthogonal to $n^\mu$.  Its length in the rest frame of $a$ is that of its projection orthogonal to
-$u_a^\mu$, which the fiducial observer at $a$ writes with the fiducial velocity,
-\st
-\rho_{ab}^2=\bm r_{ab}^T\,\ell_a^{-1}\,\bm r_{ab},\qquad \ell_a=\one-\bm v_a\bm v_a^T ,
-\stp
-as in flat space (\nolinkurl{bond_dissipation.tex}, Eq.~(comovingdist)).  The same holds for the scalar projector $P_a$.  Here $\bm v_a$ is the
-fiducial velocity $\partial E/\partial p_i$, which is what \texttt{pa.v} stores; the coordinate velocity $N_a\bm v_a-\bm N_a$ is used only by the
-leapfrog (stage A1).  So the comoving construction does not change with the shift.  The shift enters the dissipative step only through the
-covariant difference.
-
-\paragraph{The covariant bond difference.}  With ${}^{(3)}\Gamma=0$, \Eq{covdiff} is
-\begin{keyeq}
-\st
-\mathcal D_{ab}\beta=\vec\beta_b-\vec\beta_a-\beta^\tau_b\,K_{ab}\,\bm r_{ab} ,
-\label{covdiffB}
-\stp
-\end{keyeq}
-with $K_{ab}$ the extrinsic curvature at the midpoint of the bond.  The temperature is that of $b$ by the protocol of
-\Sect{sec:dissipative}: $\mathcal D_{ab}\beta$ compares $\beta_b$, parallel transported along the bond to $a$, with $\beta_a$, and the
-spatial term is what the transport makes of the normal part $\beta^\tau_b\,n^\mu$ of the vector transported.  The adjoint statement is that
-the traction of $a$ reaches $b$ after the transport, so the energy it carries is delivered to $b$, \Eq{incrB}.
-The flat construction is then applied to $\mathcal D_{ab}\beta$ in place of $\Delta\beta_{ab}$: the fit $(\nabla\beta)_a$, its rotation
-and comoving dilation, the residual $\delta_{ab}\beta=\mathcal D_{ab}\beta-X_a\bm r_{ab}$ and \Eq{Kpart}.  To leading order the fit absorbs the
-term in $K$, so $\mathring S_a\to\mathring S_a-\beta^\tau_a\mathring K_a$ and $\theta_a\to\theta_a-\beta^\tau_a\tr K_a$ as in \Sect{sec:dissipative},
-and the residual is unchanged.  In flat space $\mathcal D_{ab}\beta=\Delta\beta_{ab}$ exactly.
-
-\paragraph{The increments.}  Write $K=\sum_aK_a$, with $K_a$ a function of the differences $\mathcal D_{ab}\beta$ of its bonds, and define the
-total traction of a bond, resolved and residual, as
-\st
-\pf_{ab}=-\frac{\partial K_a}{\partial(\mathcal D_{ab}\beta)} .
-\stp
-Since $\mathcal D_{ab}\beta$ depends on $\vec\beta_a$, $\vec\beta_b$ and $\beta^\tau_b$ only, \Eq{disseom} gives, for each traction,
-\begin{keyeq}
-\st
-\dot p_a=-\pf_{ab},\qquad \dot p_b=\pf_{ab},\qquad \dot E_a=0,\qquad
-\dot E_b=\frac{\partial K_a}{\partial\beta^\tau_b}=\pf_{ab}\cdot K_{ab}\,\bm r_{ab} ,
-\label{incrB}
-\stp
-\end{keyeq}
-which is \Eq{transport} with ${}^{(3)}\Gamma=0$.  The labels change by $\Delta s_a=\beta^\tau_a\Delta E_a-\vec\beta_a\cdot\Delta p_a$.  The
-momenta are those of the present code with $\mathcal D_{ab}\beta$ for $\Delta\beta_{ab}$; the energies are new.
-
-\paragraph{What follows.}
-\begin{itemize}
-\item \emph{The entropy.}  $\mathcal D_{ab}\beta$ is linear in the pair $(\beta^\tau,\vec\beta)$ and $K$ is quadratic in it, with the
-  coefficients held at the start of the step.  By Euler's theorem the entropy produced is exactly
-  \st
-  \sum_a\dot s_a=\sum_a\Big(\beta^\tau_a\frac{\partial K}{\partial\beta^\tau_a}+\vec\beta_a\cdot\frac{\partial K}{\partial\vec\beta_a}\Big)=2K\ge0 .
-  \stp
-\item \emph{The heating.}  The energies delivered by the bonds of $a$ add up to $\sum_b\pf_{ab}\cdot K_{ab}\bm r_{ab}=V_aK_{ij}\Pi_a^{ij}$,
-  \Eq{heating}, with $K$ at $\bm x_a$ to leading order.  The residual tractions do not contribute to the sum, because their virial
-  $\sum_b\pf^{\rm res}_{ab}\bm r_{ab}^T$ vanishes (the residual is orthogonal to the fit), but they do deliver energy bond by bond.
-\item \emph{The Killing energy.}  Each traction changes $H=\sum_a(N_aE_a-\bm N_a\cdot p_a)$ by
-  \st
-  N_b\,\pf_{ab}\cdot K_{ab}\bm r_{ab}-\pf_{ab}\cdot(\bm N_b-\bm N_a)
-  =-\tfrac12\,\pf_{ab}\cdot\big(\nabla\bm N-\nabla\bm N^T\big)\bm r_{ab}+O(r^3) ,
-  \stp
-  to first order in the fields.  The right-hand side is a torque.  Summed over the star of $a$ it is
-  $-\tfrac12\,(\nabla\bm N-\nabla\bm N^T):V_a\Pi_a=0$, since $\Pi_a$ is symmetric.  So $H$ is conserved by the step up to the curvature of
-  the fields across a bond, $O(r^3)$, and the error of the time step.
-\item \emph{The equilibrium at coordinate rest.}  For $\beta^\mu=(\partial_t)^\mu/T_0$, \Eq{covdiffB} is
-  \st
-  \mathcal D_{ab}\beta=\frac1{T_0}\Big[\bm N_b-\bm N_a-\tfrac12\big(\nabla\bm N+\nabla\bm N^T\big)_{ab}\bm r_{ab}\Big]
-  =\frac1{T_0}\,\Omega_{ab}\,\bm r_{ab}+O(r^3),\qquad \Omega=\tfrac12\big(\nabla\bm N-\nabla\bm N^T\big) ,
-  \stp
-  a rotation at the midpoint.  The fit removes the rotation at $\bm x_a$, so the strain vanishes, but the residual keeps the change of the
-  rotation across the star, $\tfrac12(\bm r\cdot\nabla)\Omega\,\bm r$.  The equilibrium dissipates at a rate smaller than that of the flat
-  shear flow of the same amplitude by a factor $O((kh)^2)$.  It is a discretization error, which the test of the equilibrium measures.
-\end{itemize}
-
-\paragraph{The plan for the code.}
-\begin{itemize}
-\item \nolinkurl{src/gravity.jl}: the shift $\bm N(\bm x)$ and its gradient (layer 1 has them), the extrinsic curvature \Eq{Kshift} at a
-  point, and the Killing energy $N_aE_a-\bm N_a\cdot\bm m_a$.  \texttt{check\_gravity} lets a static shift through.
-\item The ideal step: the velocity $N_a\bm v_a-\bm N_a$ (\texttt{hmc\_velocity!}), the force gains $m_{a,j}\nabla N^j$
-  (\texttt{hamiltonian\_force!}); \texttt{compute\_dt} uses the largest coordinate speed, $N_{\max}c_s+|\bm N|_{\max}$.
-\item The viscous step (\texttt{\_bond\_dissipation!}): each bond computes $\mathcal D_{ab}\beta$ by \Eq{covdiffB}, with $\beta^\tau_b=1/T_b$
-  and $K_{ab}$ at the midpoint, and the fits and the residual use it in place of $\Delta\beta_{ab}$.  In flat space the bond difference is
-  computed as now, by dispatch on the type of the background, so the regression stays bit-identical.  The total traction of each bond,
-  $\pf_{ab}=\bm p^{\rm res}_{ab}-\bm q_{ab}$ in the names of the code (\texttt{pab} the residual traction, \texttt{q} the mean-field one),
-  delivers $\pf_{ab}\cdot K_{ab}\bm r_{ab}$ to an array $\dot E$.  \texttt{viscous\_step\_energy!} updates the labels by
-  $\Delta s_a=\Delta E_a/T_a-\beta_a\cdot\Delta\bm m_a$; the first term is absent in flat space.
-\item The unit tests (\nolinkurl{test/testgravity.jl}): the force and the velocity of the ideal step against differences of $H$ with a shift;
-  $\partial K/\partial\vec\beta$ and $\partial K/\partial\beta^\tau$ against differences of $K$ (a test entry that takes $\beta^\tau$ as an
-  input); the identity $\sum_a\dot s_a=2K$; the heating against $V_aK{:}\Pi_a$ summed; the Killing energy kept by the viscous step to
-  $O(\Delta t^2)$; the dissipation of the equilibrium at coordinate rest falling as $(kh)^2$.
-\item The driver \nolinkurl{examples/shear\_shift.jl}: $N^x=A\sin ky$, the fluid at fiducial rest; the rise of $v_x$ to $A$, \Eq{shear}; and the
-  equilibrium at coordinate rest, $\bm v=\bm N$, which should stay.  Then a physics test, as for stage A.
-\end{itemize}
-
-\subsection{The drivers}
+\fussy
+\subsection{The drivers and the tests}
 \label{sec:drivers}
-
 The drivers are in \nolinkurl{examples/}.  Each driver does one experiment.  It has one prediction and one set of figures, and it takes only
 the arguments of its experiment, with ArgParse.  A driver writes a run record and its figures where it is run.  The figures are meant to be
 looked at, and the ones worth keeping are copied into \nolinkurl{docs/figs} and into \Sect{sec:stages} of this note as they are produced.  When
 a case is settled it is turned into a physics test, a file in \nolinkurl{test/physics} that runs the driver and compares its record with
-tolerances, as the wave tests run \nolinkurl{sound.jl} (owner).  \Tab{tab:drivers} lists the drivers.  The names are placeholders.
+tolerances, as the wave tests run \nolinkurl{sound.jl}.  \Tab{tab:drivers} lists the drivers.
 \begin{table}[h]
 \caption{The drivers.  Each is run again at the later stages, to show that nothing has changed.}
 \label{tab:drivers}
@@ -1057,29 +707,48 @@ driver & stages & experiment & prediction and figures \\
 \end{center}
 \end{table}
 
-What the drivers share is in one small file beside them, \nolinkurl{examples/gravity_response.jl}: the formulas of \Sect{sec:drives}, the
-recorder of the Fourier modes and of the Killing energy, and the fits of amplitude, phase and rate.  Each driver is then short.  It sets up the
-fluid and the field, runs, compares, and writes the record and the figures.
+Each driver is self-contained: it sets up the fluid and the field, runs, compares with its prediction, and writes the record and the
+figures.  Each test is run at several $kh$, to separate the physics from the error of the discretization, and at two amplitudes of the field,
+to check that the response is linear.  The amplitudes are a few percent, and the boxes are those of the wave tests.
 
-The library itself has unit tests from the start, in a new \nolinkurl{test/testgravity.jl}: the force and the velocity against finite
-differences of $H$ on a jittered lattice, the conservation of $H$ and of the labels in static fields, and that \texttt{NoGravity} gives the
-present results.  The uniform static $\Psi$ against a rescaled box, at stage D1, is a comparison of two runs with one number as its result, so
-it is a test and not a driver.
-
-\subsection{The runs}
-
-Each test is run at several $kh$, to separate the physics from the error of the discretization, and at two amplitudes of the field, to check
-that the response is linear.  The amplitudes are a few percent.  The boxes are those of the wave tests.  For the oscillating fields of stage C
-the frequency is scanned across the resonance of sound and across $\Gamma_\eta$ for shear.  None of this needs long runs, and the total for
-stages A to C should be well inside the budget.
-
-\subsection{Results of the stages}
+The library has unit tests in \nolinkurl{test/testgravity.jl}: the force and the velocity against finite differences of $H$ on a jittered
+lattice, the derivatives of $K$ against finite differences, Euler's identity, the conservation of $H$ and of the labels in static fields, the
+reversibility of the step and the energy balance in fields that depend on time, the uniform $\Psi$ against a rescaled box, and that
+\texttt{NoGravity} gives the flat results.  The settled drivers are the physics tests \nolinkurl{test/physics/hydrostatic.jl},
+\nolinkurl{shear_shift.jl} and \nolinkurl{driven.jl}.
+%=============================================================================
+\section{Results of the stages}
 \label{sec:stages}
 
-To be filled by the session, stage by stage.  For each stage give the commits, the tests with their numbers, the node-hours used, and what
-was learned.
+The stages A1 to D ran on 2026-11-29 and 30, each on its own branch, all merged into \texttt{gravity}; the gates and the node-hours are in
+\nolinkurl{nersc/LOG.md}.  \Tab{tab:stages} summarizes them, and the subsections give the tests with their numbers.
+\begin{table}[h]
+\caption{The stages and their results.  The numbers are at the smallest $kh$ of each test; the earlier tests are rerun at each later stage.}
+\label{tab:stages}
+\begin{center}\small
+\begin{tabular}{lp{0.13\textwidth}p{0.3\textwidth}p{0.36\textwidth}}
+\toprule
+stage & fields, steps & test & result \\
+\midrule
+A1 & static $\Phi$, ideal & Hamilton's equations; the release \Eq{release} with $\Gamma=0$; the hydrostatic start &
+  the derivatives of $H$ to $3\times10^{-7}$; acceleration 0.999 and $\omega/c_sk=1.001$ at $kh=0.125$; the Tolman residual falls as $(kh)^2$ \\
+A2 & static $\Phi$, both & \Eq{release} with its damping; the hydrostatic start with the viscosity &
+  the damping equals that of the flat viscous sound wave to $2\times10^{-3}$ at every $kh$ \\
+B & static shift, both & \Eq{shear}; the equilibrium at coordinate rest; the Killing energy &
+  $\Gamma/\Gamma_\eta=1.008$, $B/wA=0.994$ at $kh=0.25$; the equilibrium dissipation falls as $(kh)^2$ (zero with \Eq{Kdiscrete}) \\
+C & $\Phi(t)$, shift$(t)$, both & \Eq{driven}; the energy balance &
+  sound: the phase to $4\times10^{-3}$ rad, the modulus $1.000\pm0.005$ against SPH sound; shear: $1.001$, $1.003$; the balance to a few $10^{-3}$ \\
+D1 & static $\Psi$, ideal & a uniform $\Psi$ against a rescaled box; Hamilton's equations &
+  the same run to $2\times10^{-14}$; the derivatives of $H$ to $2\times10^{-7}$ \\
+D2 & $\Psi(t)$, both & \Eq{drivenpsi} at $d=3$; the energy balance &
+  the phase to $0.017$ rad, off by $0.14$--$0.25$ rad without $\kappa_\Psi$; the balance to $10^{-4}$ \\
+E & all, stochastic & later (\Sect{sec:next}) & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
 
-\subsubsection{Stage A1: a static lapse in the ideal step}
+\subsection{Stage A1: a static lapse in the ideal step}
 \label{sec:A1}
 (2026-11-30, branch \texttt{gravity-A1}.)  Commits \texttt{be252fd} (the code),
 \texttt{6435ee5} (the driver and the tests), \texttt{07459b2} (the format pass).  \nolinkurl{src/gravity.jl} holds the fields and their
@@ -1089,7 +758,7 @@ geometry; \texttt{SimParams} carries the background, \texttt{NoGravity()} by def
 \stp
 and the velocity of \Eq{xdot} is $N_a\bm v_a$.  The time of the fields is an argument of the force, the velocity, the generalized leapfrog and
 the steps; the leapfrog from $t$ to $t+\Delta t$ evaluates the fields at $t$ in its first half and at $t+\Delta t$ in its second, so that the
-step run backwards is the same step (to be checked with fields that depend on time, stage C).
+step run backwards is the same step (checked at stage C).
 
 The unit tests (\nolinkurl{test/testgravity.jl}), on a jittered lattice with $\Phi_0=0.05$:
 \begin{itemize}
@@ -1139,9 +808,8 @@ without viscosity.  The SPH wave is slower by the dispersion of SPH sound (1\% a
 \label{fig:A1kh}
 \end{figure}
 
-The gate (\nolinkurl{test/run.sh all -r gravity}): see \nolinkurl{nersc/LOG.md}.  Node-hours: see the running total there.
 
-\subsubsection{Stage A2: the proper time in the viscous step}
+\subsection{Stage A2: the proper time in the viscous step}
 \label{sec:A2}
 (2026-11-30, branch \texttt{gravity-A2}.)  Each particle's term of the dissipative function carries its lapse, \Eq{Kpart} with $K_{ij}=0$,
 \st
@@ -1186,7 +854,7 @@ $kh$ & $\omega/\omega_R$ & $\Gamma/\Gamma_{\rm hyd}$ & Tolman residual & flat so
 \label{fig:A2release}
 \end{figure}
 
-\subsubsection{Stage B: a static shift}
+\subsection{Stage B: a static shift}
 \label{sec:B}
 (2026-11-30, branch \texttt{gravity-B}.)  The code follows \Sect{sec:Bderiv}.  In the ideal step the velocity is $N_a\bm v_a-\bm N_a$ and
 the force gains $m_{a,j}\nabla N^j$; the Hamiltonian is $H=\sum_a(N_aE_a-\bm N_a\cdot\bm m_a)$.  In the viscous step every bond uses
@@ -1241,12 +909,10 @@ $kh$ & $\Gamma/\Gamma_\eta$ & $B/wA$ & drift at rest & flat shear wave, $\Gamma/
 \label{fig:Brest}
 \end{figure}
 
-\paragraph{The geometry of the bond.}  The derivation of \Sect{sec:Bderiv} takes $K_{ab}$ at the midpoint, the code merged as stage B did the
-same, and the note was then revised to the geometry of the star centre (``The geometry of the star centre'').  Both were measured, with the
-temperature of the transported vector or the average of the two, on the lapse and shift of the unit tests (\Tab{tab:Bgeom};
+\paragraph{The geometry of the bond.}  The extrinsic curvature at the star centre and at the midpoint of the bond were both measured, each with
+the temperature of the transported vector or the average of the two, on the lapse and shift of the unit tests (\Tab{tab:Bgeom};
 \nolinkurl{$SCRATCH/sph/gravity/b/variants.jl}).  All four keep $\sum_a\Delta s_a=2K\Delta t$ to $10^{-15}$ and the derivatives of $K$.  The
-midpoint is better by a factor of three in the equilibrium and by one to three orders in the Killing energy, and the code takes it (owner,
-2026-11-30).  The average of the temperatures changes nothing visible at $\Phi_0=0.05$: the temperature varies by 5\% across the box, so its
+midpoint is better by a factor of three in the equilibrium and by one to three orders in the Killing energy, and the code takes it.  The average of the temperatures changes nothing visible at $\Phi_0=0.05$: the temperature varies by 5\% across the box, so its
 effect is of second order in the fields.
 \begin{table}[h]
 \caption{Stage B, the geometry of the bond.  The rate of change of the Killing energy in the viscous step, over $2K$, and the dissipation of
@@ -1267,9 +933,9 @@ midpoint & average & $1.8\times10^{-3}$ & $5.9\times10^{-5}$ & $3.8\times10^{-4}
 \end{center}
 \end{table}
 
-\subsubsection{Stage C: fields that depend on time}
+\subsection{Stage C: fields that depend on time}
 \label{sec:C}
-(2026-11-30, branch \texttt{gravity-C}; not merged.)  The lapse and the shift may oscillate.  The fields are evaluated at the time of each
+(2026-11-30, branch \texttt{gravity-C}.)  The lapse and the shift may oscillate.  The fields are evaluated at the time of each
 substep through the time argument.  The generalized leapfrog takes them at $t$ in its first half and at $t+\Delta t$ in its second: it is the
 generalized leapfrog of the extended phase space in which $t$ is one more position, so it is symplectic there and symmetric.  The energy is
 no longer conserved; the code computes $\partial H/\partial t=\sum_a[\partial_tN\,E_a-\partial_tN^i\,m_{a,i}]$ at fixed state, and the drivers
@@ -1295,33 +961,16 @@ balance, however, misses by $3.6\times10^{-2}$ at $\omega=\Gamma_\eta$ and $0.26
 the amplitude.  At $kh=0.25$ the response is $1.001$ and $1.003$ with phases right to $4\times10^{-3}$ rad, and the balance misses by
 $9\times10^{-3}$ and $1.4\times10^{-3}$ at $\omega=\Gamma_\eta$ and $3\Gamma_\eta$: the miss converges with $kh$.
 
-\paragraph{The energy of the viscous step in a shift.}  The miss is made by the viscous step, which with $K$ at the midpoint keeps $H$ only up
-to a term in each traction,
-\st
-\Delta H=\sum_{\rm bonds}\pf_{ab}\cdot\big[K_{ab}\bm r_{ab}-(\bm N_b-\bm N_a)\big]=-\sum_{\rm bonds}\pf_{ab}\cdot\Omega_{ab}\bm r_{ab}+O(r^3),
-\stp
-with $\Omega_{ab}$ the rotation of the shift at the midpoint.  The rotation at the star centre sums to zero, because the stress is symmetric,
-but its change across the bond does not, and the residual tractions carry it.  At the start of the run, with the fluid at rest, the change of $H$
-in a viscous step is $10^{-3}$ of the heat; after 50 steps, when the lattice has sheared, it is 10\% of the heat at $kh=0.5$ and 98\% at $kh=1$.
-A discrete form of the term removes it exactly,
-\begin{keyeq}
-\st
-(K\bm r)_{ab}=\frac{\bm N_b-\bm N_a-\Omega_a\bm r_{ab}}{N_b} ,
-\label{Kdiscrete}
-\stp
-\end{keyeq}
-with $\Omega_a$ the rotation of the shift at $\bm x_a$ and the lapse of the particle whose $\beta^\tau$ enters, $b$.  It equals $K_{ab}\bm r_{ab}$
-up to the change of the rotation across the bond, a term of second order.  Each traction then changes $H$ by $-\pf_{ab}\cdot\Omega_a\bm r_{ab}$
-exactly, which the star sums to zero, and on the equilibrium at coordinate rest the covariant difference is exactly the rotation
-$\Omega_a\bm r_{ab}/T_0$, which the fit removes.  Measured (\Tab{tab:Cdisc}): the equilibrium does not dissipate at all, the change of $H$
-after 50 steps falls to $10^{-3}$ of the heat, and the driven shift balances to $4\times10^{-3}$ at $\omega=\Gamma_\eta$ and $5\times10^{-3}$
-at $0.3\,\Gamma_\eta$ (midpoint: $3.6\times10^{-2}$ and $0.26$).  It is the default since 2026-11-30 (owner; \texttt{DISCRETE\_SHIFT\_KR} in
-\nolinkurl{src/gravity.jl}, which turned off gives $K$ at the midpoint); with the averaged temperatures the denominator is the averaged lapse.
-With $\Psi$ the step still takes $K$ at the midpoint (\Sect{sec:weakchoices}).  It keeps $H$ exactly for a shift alone; with a lapse and a shift
-together on a jittered lattice (check 12 of \nolinkurl{test/testgravity.jl}) $\Delta H/(2K\Delta t)$ is $2.2\times10^{-3}$ and $6.3\times10^{-4}$ at
-$kh=1.07$ and $0.53$, falling as $(kh)^2$ (midpoint: $1.6\times10^{-3}$ and $-1.5\times10^{-5}$).  In \nolinkurl{shear_shift.jl} the amplitude
-of the rest start is $wA$ to $1.6\times10^{-3}$ at every $kh$ from 1 to 0.5, and the equilibrium drifts by $8\times10^{-5}$ over three e-folds at every
-$kh$ (midpoint: $0.10$ at $kh=1$, $0.03$ at $0.5$).
+\paragraph{The energy of the viscous step in a shift.}  The miss is made by the viscous step with $K_{ab}$ at the midpoint, by the term of
+\Sect{sec:Bderiv}.  At the start of the run, with the fluid at rest, the change of $H$ in a viscous step is $10^{-3}$ of the heat; after 50
+steps, when the lattice has sheared, it is 10\% of the heat at $kh=0.5$ and 98\% at $kh=1$.  With the discrete form \Eq{Kdiscrete}
+(\Tab{tab:Cdisc}) the equilibrium does not dissipate at all, the change of $H$ after 50 steps falls to $10^{-3}$ of the heat, and the driven
+shift balances to $4\times10^{-3}$ at $\omega=\Gamma_\eta$ and $5\times10^{-3}$ at $0.3\,\Gamma_\eta$ (midpoint: $3.6\times10^{-2}$ and
+$0.26$).  With the averaged temperatures the denominator of \Eq{Kdiscrete} is the averaged lapse.  The discrete form keeps $H$ exactly for a
+shift alone; with a lapse and a shift together on a jittered lattice (check 12 of \nolinkurl{test/testgravity.jl}) $\Delta H/(2K\Delta t)$ is
+$2.2\times10^{-3}$ and $6.3\times10^{-4}$ at $kh=1.07$ and $0.53$, falling as $(kh)^2$ (midpoint: $1.6\times10^{-3}$ and $-1.5\times10^{-5}$).
+In \nolinkurl{shear_shift.jl} the amplitude of the rest start is $wA$ to $1.6\times10^{-3}$ at every $kh$ from 1 to 0.5, and the equilibrium
+drifts by $8\times10^{-5}$ over three e-folds at every $kh$ (midpoint: $0.10$ at $kh=1$, $0.03$ at $0.5$).
 \begin{table}[h]
 \caption{Stage C, the viscous step in a shift, with $K$ at the midpoint and with the discrete form \Eq{Kdiscrete}.  The rows: the dissipation of
 the equilibrium at coordinate rest over the flat flow; the change of $H$ in one viscous step in the state of \nolinkurl{shear_shift.jl} after
@@ -1350,11 +999,11 @@ $\omega/c_sk$, at $kh=0.5$ and $0.25$.}
 \label{fig:Cres}
 \end{figure}
 
-\subsubsection{Stage D: the volume factor $\Psi$}
+\subsection{Stage D: the volume factor $\Psi$}
 \label{sec:D}
-(2026-11-30, branch \texttt{gravity-D}, made from \texttt{gravity-C}; not merged.)
+(2026-11-30, branch \texttt{gravity-D}.)
 
-\paragraph{D1, a static $\Psi$ in the ideal step.}  The proper length of a bond is taken with the metric at its midpoint, as the rules say, in its
+\paragraph{D1, a static $\Psi$ in the ideal step.}  The proper length of a bond is taken with the metric at its midpoint, in its
 exact form for a uniform $\Psi$, \Eq{proper} with $\Psi_{ab}=\Psi_{\rm mid}$; with it a uniform $\Psi$ is exactly a rescaled box (below),
 which the first order $(1+\Psi_{\rm mid})|\bm r_{ab}|$ would make true only to first order.  The volumes are $V_a=1/n_a$ with $n_a=\sum_bW(\ell_{ab})$, and the solve of the equation of state sees the momentum in
 the orthonormal frame at $a$, $|p|=|\bm m_a|/\sqrt{1+2\Psi_a}$, so that \texttt{pa.v} is the velocity $\hat{\bm v}_a$ in that frame and the
@@ -1421,327 +1070,20 @@ $\omega/c_sk$ & modulus, phase & without $\kappa_\Psi$ & balance & $W_{\rm visc}
 \end{center}
 \end{table}
 
-\paragraph{Not done at stage D.}  The connection of a static $\Psi$ in the dissipative step, the tangents \Eq{tangentframe}, the fit \Eq{fit} in the
-orthonormal frame and the transport of the spatial components of the tractions: around a fluid at rest each of them is a gradient of $\Psi$
-times a gradient of $\beta$, of second order, so none of the tests above can see them, and the code leaves them out (the comments of
-\nolinkurl{src/gravity.jl} say so).  They matter for a fluid that moves through a static $\Psi$, which belongs with the open point on motion.
-The second open point of \Sect{sec:dissipative}, that the fit with the tangents reproduces a field of constant covariant gradient, is
-therefore not yet verified.  There is no physics test for $\Psi$: one driven run takes 20 minutes, because $\partial H/\partial t$ re-smooths
-the volumes twice a step.  The uniform $\Psi$ and the derivatives are unit tests.
-
+\paragraph{Not done at stage D.}  The connection of a static $\Psi$ in the dissipative step (\Sect{sec:open}; the comments of
+\nolinkurl{src/gravity.jl} say so).  There is no physics test for $\Psi$: one driven run takes 20 minutes, because $\partial H/\partial t$
+re-smooths the volumes twice a step.  The uniform $\Psi$ and the derivatives are unit tests.
 %=============================================================================
-\section{A static lapse in the stochastic code: the earlier plan}
-\label{sec:lapse_stochastic}
-
-This section was written on 2026-11-22, before the plan of \Sect{sec:implementation}, for the stochastic code of that date.  It is kept because
-its measurements, the equilibrium in a lapse by hybrid Monte Carlo and the relaxation to the profile of Tolman, are the content of stage E for the
-lapse.  The names of the functions are those of that date, and the equations are \Eq{xdot} and \Eq{pdot} with a lapse alone.
-
-The point: the flat-space runs test the equation of state in uniform equilibrium.  A static lapse tests the dynamics and the inhomogeneous equilibrium: whether
-the ideal and stochastic steps relax to Tolman's profile, how the particles distribute themselves, and the gradient corrections that no counterterm in $F_1$ can
-capture.  The field is the lapse alone, with flat slices, \Eq{metric} with $g_{ij}=\delta_{ij}$:
-\st
-N(\bm x)=1+\Phi_0\cos\frac{2\pi m_\Phi x}{L},\qquad |\Phi_0|\ll1 ,
-\stp
-with $m_\Phi$ the number of wavelengths in the box.  The option is off by default, and with it off the code must be unchanged (bit-identical regression), as for
-\texttt{SPH\_RENORM}.
-
-\subsection{The equations}
-\label{sec:impl_eqs}
-
-\paragraph{The ideal step.}  With $H=\sum_aN_ae_a(s_a,\bm m_a,V_a)$, $N_a=N(\bm x_a)$, and the number volume $V_a=1/n_a$,
-\st
-\dot{\bm x}_a=\frac{\partial H}{\partial\bm m_a}=N_a\,\bm v_a,\qquad
-\dot{\bm m}_a=-\frac{\partial H}{\partial\bm x_a}=-e_a\,\nabla N\big|_{\bm x_a}-\sum_b\big(N_a\,p_aV_a^2+N_b\,p_bV_b^2\big)\,\nabla_aW_{ab} ,
-\label{lapseforce}
-\stp
-using $\partial e_b/\partial V_b=-p_b$ and $\partial V_b/\partial\bm x_a=-V_b^2\,\partial n_b/\partial\bm x_a$.  So the flat-space loop changes in two places: the pressure factors
-$p_aV_a^2$ are weighted by the lapse at each particle, and each particle feels the gravitational force $-e_a\nabla N$.  $H$ depends on both $\bm x$ and $\bm m$, as it
-already does, so the generalized leapfrog applies unchanged; it conserves $H$, the Killing energy, to its tolerance.
-
-\paragraph{The stochastic step.}  Its moves hold the energies $e_a$ fixed, so they hold $H$ fixed, and their acceptance is unchanged.  Its time is the proper time: the
-noise and the drift of a star centred on $a$ use $N_a\Delta t$ in place of $\Delta t$.  With flat slices the parallel transport of a momentum transfer is trivial.
-
-\paragraph{Hybrid Monte Carlo.}  The canonical weight is $\prod_a\exp[s_a-N_ae_a/T_0]$: each particle is in a bath at its own Tolman temperature $T_0/N_a$.  The heat
-bath of particle $a$ uses $\beta_0N_a$ in place of $\beta_0$ (and a proposal centred on the most probable state at that temperature); the trajectory is accepted on
-$-\beta_0\Delta H$ with the $H$ above.
-
-\subsection{Where it goes in the code}
-\label{sec:impl_code}
-
-\begin{center}
-\small
-\begin{tabular}{p{0.38\textwidth}p{0.58\textwidth}}
-\toprule
-piece & place \\
-\midrule
-the lapse $N(\bm x)$, $\nabla N$, the settings & \texttt{src/sph.jl} (\texttt{SPH\_LAPSE\_PHI0}, \texttt{SPH\_LAPSE\_MODE}; off when $\Phi_0=0$) \\
-$\dot{\bm m}_a$, \Eq{lapseforce} & \texttt{hamiltonian\_force\_energy!} (\texttt{src/ideal.jl}) \\
-$\dot{\bm x}_a=N_a\bm v_a$ & \texttt{update\_velocities\_energy!} (\texttt{src/ideal.jl}), read by the leapfrogs \\
-$H=\sum_aN_ae_a$ & \texttt{hmc\_measure!} (\texttt{src/hmc.jl}) and the energy diagnostics \\
-heat bath at $\beta_0N_a$ & \texttt{hmc\_heatbath!} (\texttt{src/hmc.jl}) \\
-proper time $N_a\Delta t$ & the star coefficients of the stochastic step (\texttt{src/stochastic.jl}) \\
-time step & \texttt{compute\_dt}: the largest coordinate speed is $(1+|\Phi_0|)$ times the flat one \\
-profiles in slabs of constant $N$ & a new \texttt{lapse\_profiles} in \texttt{src/measure.jl} \\
-\bottomrule
-\end{tabular}
-\end{center}
-As for \texttt{SPH\_RENORM}, the lapse-aware methods are chosen at load time, so that with the option off the compiled code is exactly the present one.  One caution:
-\texttt{pa.dotx} becomes the coordinate velocity $N_a\bm v_a$; code that reads it as the fluid velocity (the deterministic viscous step, $\beta=\dot{\bm x}/T$) must use
-$\bm v_a$ instead.
-
-\subsection{The measurements}
-\label{sec:impl_meas}
-
-\begin{algobox}{Static lapse: equilibrium and relaxation}
-\begin{algorithmic}[1]
-\State \textbf{Equilibrium (HMC).}  Sample the canonical ensemble of $H=\sum_aN_ae_a$ at $T_0$, for the tree-level and the renormalized Hamiltonian.
-\State Bin the particles in slabs of constant $N$; in each slab record the density of particles $\bar n$, the energy density $\sum_ae_a$ per area, the stress
-  $\sum_aV_aT_a^{ij}$ per area (kinetic and virial), the mean entropy per particle, and the mean temperature that the code reads, $T_{\rm eos}$.
-\State Compare with Tolman, $T(\bm x)=T_0/N$: $E$ against $e(T(\bm x))$ and $\pr_{\rm model}$ against $\pr(T(\bm x))$ slab by slab; the hydrostatic equation
-  $\nabla\pr_{\rm model}=-(E+\pr_{\rm model})\nabla\ln N$; and the density of particles, $\bar n\propto N^{-d}$ at tree level, nearly uniform renormalized (held only by
-  $\delta\klab$ from the positions).
-\State \textbf{Relaxation (dynamics).}  Start from flat-space equilibrium, switch the lapse on over a time long compared with the sound crossing time, and run the ideal and
-  stochastic steps.  Record the same profiles against time: the approach to Tolman, the redistribution of the particles, and the entropy per particle.
-\State \textbf{Gradient corrections.}  Repeat at two wavenumbers $m_\Phi$; the departures from the local equation of state scale as $(kh)^2$ and measure the hydrostatic
-  coefficient of $(\nabla T)^2$ (\Sect{sec:jensen}).
-\end{algorithmic}
-\end{algobox}
-
-\paragraph{Sizes.}  $\Phi_0=0.05$ spans $\pm5\%$ in $T$ and $\pm15\%$ in $\pr\propto T^3$, against slab errors of order $10^{-3}$; at $L=18h$ and $m_\Phi=1$, $kh=0.35$, so the
-gradient corrections are of order $10^{-1}$ of the variation, and at $m_\Phi=2$ four times larger.  The renormalized model's particle density is nearly a flat direction,
-so in the relaxation run it should change only slowly.
-
-\subsection{Tests}
-\label{sec:impl_tests}
-
+\section{What comes next}
+\label{sec:next}
 \begin{itemize}
-\item Hamilton's equations: on a jittered lattice with $\Phi_0\neq0$, the force and the velocity against finite differences of $H$.
-\item The ideal step alone: $H$ conserved to the leapfrog tolerance; at $\Phi_0=0$ bit-identical to the present code.
-\item Hybrid Monte Carlo in a lapse: the slab temperatures from the single-particle distribution reproduce $T_0/N$.
-\item \texttt{test/run.sh all}: unchanged with the option off.
+\item \emph{Stage E, the stochastic pathway}: the stochastic step in a background (the heat bath and the votes with the energy increments of
+  \Eq{transport}), hybrid Monte Carlo in static fields, and the renormalized schemes.  Its first measurements are those of the earlier plan in
+  \texttt{eos\_metric.tex} (``A static lapse in the stochastic code''): the equilibrium in a lapse by hybrid Monte Carlo against the profile of
+  Tolman, and the relaxation to it.
+\item \emph{The connection of a static $\Psi$} in the dissipative step, with the numerical check of the fit (\Sect{sec:open}).
+\item \emph{Motion in a field}: a fluid flowing through a static potential, after the plane waves of \texttt{moving.tex} (\Sect{sec:open}).
 \end{itemize}
-
-%=============================================================================
-\section{Results}
-\label{sec:results}
-
-These are the results of the static lapse in the stochastic code (\Sect{sec:lapse_stochastic}).  The results of the stages of
-\Sect{sec:implementation} are in \Sect{sec:stages}.
-
-Campaign \texttt{eos\_renorm} (NERSC jobs 61748587, 61751343, 61751345, \texttt{nersc/LOG.md}); figures and \texttt{docs/figs/eos\_table.csv} from
-\texttt{examples/eos\_measure.py}.  Complete: both Hamiltonians at the lattice starts $s_a=16$, $54$, $541$ and $h/a=2$, $3$, $4$ in the box $L=9h$, sixteen seeds of
-400 hybrid Monte Carlo updates each (one third discarded); the runs at $s_a\times0.9$, $1.1$ at $h/a=2$ for finite differences; and the boxes $L=18h$ at $h/a=2$, $3$
-for $S(k)$, eight seeds each.  The statistical errors of $E/\er-1$ and $\pr_{\rm model}/\pr-1$ are $1$--$5\times10^{-4}$ (between seeds).  Extension: the boxes
-$L=36h$ at $h/a=2$ ($N=6048$, sixteen seeds each) for $S(k)$ at small $k$ (job 61762047).  The renormalized Hamiltonian shifts the temperature of a lattice start, so its $\sigma_{\rm p}$ are $5.16$, $18.0$ and
-$180$ in place of $3.89$, $16.4$ and $179$.
-
-\paragraph{The predictions at $\sigma_{\rm p}=3.89$.}  At this small entropy per particle the one-loop values are not enough, and the exact single particle
-(quadrature of $F_1$, \texttt{partition.tex}, ``Small entropy per particle'') gives $\Pi-\sigma_{\rm p}=1.35$ in place of $\mathcal K_0=3/2$ and $\Delta e=4.7\,T$ in place of $5\,T$.
-With the correction of the positions at $h/a=2$ ($\delta p=-0.32\,\bar nT$, $\delta e_a=-0.20\,T$, \texttt{partition\_v2.tex}),
-\st
-\frac{\pr_{\rm model}}{\pr}-1=\frac{1+(\Pi-\sigma_{\rm p})+\delta p/\bar nT}{\sigma_{\rm p}},\qquad
-\frac{E}{\er}-1=\frac{\Delta e/T+\delta e_a/T}{2\sigma_{\rm p}} .
-\stp
-
-\begin{center}
-\begin{tabular}{lccc}
-\toprule
-quantity & one loop & exact single particle $+$ positions & measured (tree level) \\
-\midrule
-$E/\er(T_0)-1$ & $0.643$ & $0.578$ & $0.5762\pm0.0005$ \\
-$\pr_{\rm model}/\pr(T_0)-1$ & $0.643$ & $0.522$ & $0.5203\pm0.0005$ \\
-kinetic stress $/\bar nT$ & $1$ & $1$ & $1.0001\pm0.0007$ \\
-(virial $-\pr$)$/\bar nT$ & $1.5$ & $1.03$ & $1.026\pm0.002$ \\
-$(\pr_{\rm model}-E/2)/\bar nT$ & $0$ & $-0.22$ & $-0.2179\pm0.0004$ \\
-$(\partial E/\partial T)/(de/dT)-1$ & $0.214$ & & $0.21\pm0.03$ \\
-$(\partial\pr/\partial T)/(dp/dT)-1$ & $0.214$ & & $0.17\pm0.03$ \\
-$c_s^2$ at fixed $\bar n$ & $0.5$ & & $0.4837\pm0.0014$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-At $h/a=3$ and $4$ the two entries rise to $0.593$, $0.598$ ($E$) and $0.568$, $0.584$ ($\pr_{\rm model}$); linear in $1/(\bar nh^2)$ both extrapolate to $0.604$, which is
-the exact single particle alone, $(1+1.35)/3.89=4.7/(2\times3.89)=0.604$.
-
-\paragraph{The equation of state at $\sigma_{\rm p}=16$--$180$.}  Against \Sect{sec:expect}: the predictions (in brackets) are the table there at $h/a=2$, with the
-correction of the positions scaled by $4.62/(\bar nh^2)$ at $h/a=3$, $4$ ($\bar nh^2=10.4$, $18.5$); for the renormalized runs, the entries at $\sigma_{\rm p}=16.4$ and
-$179$.  Trace in units of $\bar nT$.
-\begin{center}
-\small
-\begin{tabular}{lcccccc}
-\toprule
- & $\sigma_{\rm p}$ & $h/a$ & $E/\er-1$ & $\pr_{\rm model}/\pr-1$ & $(\pr_{\rm model}-E/2)/\bar nT$ & $\times\,\bar nh^2$ \\
-\midrule
-tree & 16.4 & 2 & $+0.135$ ($+$0.140) & $+0.107$ ($+$0.110) & $-0.463$ ($-$0.390) & $-2.14$ \\
-tree & 16.4 & 3 & $+0.144$ ($+$0.147) & $+0.131$ ($+$0.134) & $-0.202$ ($-$0.173) & $-2.09$ \\
-tree & 16.4 & 4 & $+0.147$ ($+$0.149) & $+0.140$ ($+$0.142) & $-0.113$ ($-$0.098) & $-2.08$ \\
-tree & 179 & 2 & $+0.0099$ ($+$0.0100) & $+0.0009$ ($+$0.0020) & $-1.595$ ($-$1.440) & $-7.37$ \\
-tree & 179 & 3 & $+0.0123$ ($+$0.0122) & $+0.0086$ ($+$0.0086) & $-0.671$ ($-$0.640) & $-6.97$ \\
-tree & 179 & 4 & $+0.0130$ ($+$0.0130) & $+0.0109$ ($+$0.0110) & $-0.371$ ($-$0.360) & $-6.85$ \\
-renorm. & 18 & 2 & $-0.015$ ($-$0.016) & $-0.039$ ($-$0.040) & $-0.437$ ($-$0.390) & $-2.02$ \\
-renorm. & 18 & 3 & $-0.006$ ($-$0.007) & $-0.017$ ($-$0.018) & $-0.190$ ($-$0.173) & $-1.97$ \\
-renorm. & 18 & 4 & $-0.003$ ($-$0.004) & $-0.009$ ($-$0.010) & $-0.106$ ($-$0.098) & $-1.96$ \\
-renorm. & 180 & 2 & $-0.0041$ ($-$0.0040) & $-0.0129$ ($-$0.0120) & $-1.588$ ($-$1.440) & $-7.33$ \\
-renorm. & 180 & 3 & $-0.0017$ ($-$0.0018) & $-0.0054$ ($-$0.0053) & $-0.668$ ($-$0.640) & $-6.95$ \\
-renorm. & 180 & 4 & $-0.0009$ ($-$0.0010) & $-0.0030$ ($-$0.0030) & $-0.370$ ($-$0.360) & $-6.83$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\paragraph{Temperature derivatives: finite differences.}  The runs at $s_a\times0.9$ and $1.1$ have the same lattice, hence the same density, at temperatures $\pm5\%$ apart;
-$\partial E/\partial T\simeq\Delta E/\Delta T$ and $c_s^2=\Delta\pr_{\rm model}/\Delta E$ at fixed $\bar n$ are fifteen times more precise than the canonical fluctuations
-(\Fig{fig:derivs}, in brackets), with which they agree.  At fixed density $\sigma_{\rm p}\propto T^2$, so a term $c/\sigma_{\rm p}$ in $E/\er-1$ adds $c/(3\sigma_{\rm p})$ to
-$(\partial E/\partial T)/(d\er/dT)-1$: the one-loop $5/(6\sigma_{\rm p})$ at tree level.
-\begin{center}
-\small
-\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
-\toprule
- & $\sigma_{\rm p}$ & $(\partial E/\partial T)/(d\er/dT)-1$ & $(\partial\pr_{\rm model}/\partial T)/(d\pr/dT)-1$ & $c_s^2$ at fixed $\bar n$ \\
-\midrule
-tree & 16.4 & $+0.042\pm0.001$ ($+0.07\pm0.02$) & $+0.023\pm0.001$ ($+0.05\pm0.02$) & $0.4906\pm0.0008$ ($0.4900\pm0.0013$) \\
-tree & 179 & $+0.0004\pm0.0003$ ($-0.03\pm0.02$) & $-0.0056\pm0.0003$ ($-0.04\pm0.02$) & $0.4970\pm0.0002$ ($0.4963\pm0.0008$) \\
-renorm. & 18.0 & $-0.011\pm0.001$ ($-0.03\pm0.02$) & $-0.030\pm0.001$ ($-0.05\pm0.02$) & $0.4906\pm0.0009$ ($0.4892\pm0.0010$) \\
-renorm. & 180 & $-0.0043\pm0.0003$ ($-0.02\pm0.02$) & $-0.0102\pm0.0003$ ($-0.02\pm0.02$) & $0.4970\pm0.0002$ ($0.4964\pm0.0005$) \\
-\bottomrule
-\end{tabular}}
-\end{center}
-
-\paragraph{What it shows.}
-\begin{itemize}
-\item \emph{The renormalization works.}  The renormalized Hamiltonian removes the tree-level excess $2.5/\sigma_{\rm p}$ (\Fig{fig:EP}): what remains is the correction of the
-  positions, as predicted to $10\%$ or better at $\sigma_{\rm p}=18$ and $180$ and every $h/a$, and it falls as $1/(\bar nh^2)$ (at $\sigma_{\rm p}=18$,
-  $\bar nh^2(\pr_{\rm model}/\pr-1)=-0.180$, $-0.172$, $-0.161$ at $h/a=2$, $3$, $4$).
-\item The tree-level entries are $2.5/\sigma_{\rm p}$ plus the same correction, to $\pm0.005$ at $\sigma_{\rm p}=16.4$ and $\pm0.001$ at $179$.  At $\sigma_{\rm p}=3.9$ the
-  exact single particle is needed (above).
-\item The kinetic stress is $\bar nT$ to $0.1\%$ in every run (equipartition).
-\item \emph{The trace is the positions'.}  $\pr_{\rm model}-E/2$ is nearly the same for both Hamiltonians ($6\%$ at $\sigma_{\rm p}\approx17$, $1\%$ at $180$), and $\bar nh^2(\pr_{\rm model}-E/2)/\bar nT$ collapses across
-  $h/a$ (\Fig{fig:trace}): $-2.0$ to $-2.1$ at $\sigma_{\rm p}\approx17$, $-6.8$ to $-7.4$ at $\sigma_{\rm p}\approx180$.  It is larger than the one-loop
-  correction of the positions ($-1.80$, $-6.65$), by $9$--$19\%$ at $\sigma_{\rm p}\approx17$ and $3$--$11\%$ at $180$, most at $h/a=2$: the next order in $1/(\bar nh^2)$.
-\item \emph{So is the departure of $c_s^2$ from $1/2$.}  The finite differences give the same $c_s^2$ for both Hamiltonians, $0.4906$ at $\sigma_{\rm p}\approx17$ and $0.4970$ at
-  $180$, and the fluctuation values approach $1/2$ as $1/(\bar nh^2)$ ($1/2-c_s^2=0.016$, $0.007$, $0.005$ at $s_a=16$, $h/a=2$, $3$, $4$, tree level): the labels
-  contribute nothing to it, the kernel does.  The slopes are additive: the tree-level $+0.042$ at $\sigma_{\rm p}=16.4$ is the one-loop $5/(6\sigma_{\rm p})=0.051$ plus the
-  positions' $-0.011$ (the renormalized value).
-\item \emph{Renormalized at small entropy per particle} ($s_a=16$, $\sigma_{\rm p}=5.16$): $E/\er-1=+0.026$, $+0.038$, $+0.042$ and $\pr_{\rm model}/\pr-1=-0.009$,
-  $+0.023$, $+0.034$ at $h/a=2$, $3$, $4$, both extrapolating to $+0.048$ at $\bar nh^2\to\infty$, with the trace going to zero.  The one-loop counterterm leaves
-  a single-particle remainder of about $0.25/\sigma_{\rm p}$ here, the counterpart of the tree level's $-0.038$ at $\sigma_{\rm p}=3.9$ (above); it is not in the
-  predictions of \Sect{sec:expect}, and a quadrature of the renormalized single particle at $\sigma_{\rm p}=5.2$ would check it.  The temperature derivatives
-  there, $-0.11$, $-0.07$, $-0.08$ (canonical fluctuations, $\pm0.02$), carry the same remainder.
-\end{itemize}
-
-\begin{figure}[h]
-\includegraphics[width=\textwidth]{figs/eos_EP.png}
-\caption{$E/\er(T_0)-1$ (left) and $\pr_{\rm model}/\pr(T_0)-1$ (right) against $\sigma_{\rm p}$; filled, tree level; open, renormalized; colours by $h/a$.  Dashed: the
-one-loop tree-level value $2.5/\sigma_{\rm p}$.}
-\label{fig:EP}
-\end{figure}
-
-\begin{figure}[h]
-\includegraphics[width=\textwidth]{figs/eos_derivs.png}
-\caption{$\partial E/\partial T$ and $\partial\pr/\partial T$ at fixed density over the target, and $c_s^2$ at fixed density, from the canonical fluctuations; black diamonds,
-finite differences from the runs at $s_a\times0.9$, $1.1$ ($h/a=2$; filled, tree; open, renormalized).  Dashed: one loop, tree level.}
-\label{fig:derivs}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.55\textwidth]{figs/eos_trace.png}
-\caption{The trace times the number of neighbours, $\bar nh^2(\pr_{\rm model}-E/2)/\bar nT$, which collapses the correction of the positions across $h/a$; filled, tree level; open, renormalized.}
-\label{fig:trace}
-\end{figure}
-
-\paragraph{The structure factor.}  In the boxes $L=0.9=18h$ at $h/a=2$ and $3$ ($N=1512$ and $3402$, eight seeds each), $S(k)$ of the positions, averaged over shells of $|\bm k|$, against
-the Ornstein--Zernike form of \texttt{partition\_v2.tex},
-\st
-S(k)\simeq\frac1{\klab+\delta\klab+\sigma_{\rm p}\mu_2k^2/2},\qquad \mu_2=\tfrac59h^2\ \ \text{(Wendland C2)},
-\label{SkOZ}
-\stp
-with $\klab=5/2$ at tree level and $0$ renormalized, and $\delta\klab$ the bulk modulus supplied by the positions ($0.36$ at $\sigma_{\rm p}=16.4$, $0.95$ at $179$ for
-$h/a=2$, \texttt{partition\_v2.tex}, scaled by $4.62/(\bar nh^2)$ at $h/a=3$): no free parameter.
-\begin{center}
-\resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
-\toprule
- & $\sigma_{\rm p}$ & $S(0)$ theory & $kh=0.35$ & $kh=0.49$ & $kh=0.70$ \\
-\midrule
-\multicolumn{6}{l}{$h/a=2$} \\
-tree, $s_a=54$ & 16.4 & 0.35 & $0.316\pm0.012$ (0.293) & $0.271\pm0.014$ (0.253) & $0.209\pm0.005$ (0.196) \\
-renormalized, $s_a=54$ & 18.0 & 2.6 & $1.05\pm0.04$ (1.00) & $0.67\pm0.04$ (0.63) & $0.390\pm0.013$ (0.353) \\
-tree, $s_a=541$ & 179 & 0.29 & $0.101\pm0.006$ (0.105) & $0.066\pm0.004$ (0.065) & $0.040\pm0.003$ (0.036) \\
-renormalized, $s_a=541$ & 180 & 1.05 & $0.123\pm0.010$ (0.141) & $0.085\pm0.006$ (0.077) & $0.044\pm0.002$ (0.039) \\
-\multicolumn{6}{l}{$h/a=2$, $L=36h$: $kh=0.175$, $0.246$, $0.35$} \\
-renormalized, $s_a=54$ & 18.0 & 2.6 & $1.89\pm0.18$ (1.87) & $1.34\pm0.07$ (1.46) & $1.02\pm0.04$ (1.01) \\
-tree, $s_a=541$ & 179 & 0.29 & $0.202\pm0.019$ (0.202) & $0.139\pm0.010$ (0.155) & $0.099\pm0.005$ (0.106) \\
-renormalized, $s_a=541$ & 180 & 1.05 & $0.302\pm0.025$ (0.405) & $0.232\pm0.022$ (0.251) & $0.136\pm0.007$ (0.143) \\
-\multicolumn{6}{l}{$h/a=3$} \\
-tree, $s_a=54$ & 16.4 & 0.38 & $0.312\pm0.011$ (0.311) & $0.276\pm0.013$ (0.266) & $0.223\pm0.003$ (0.204) \\
-renormalized, $s_a=54$ & 18.0 & 5.9 & $1.39\pm0.12$ (1.28) & $0.685\pm0.025$ (0.730) & $0.423\pm0.013$ (0.382) \\
-tree, $s_a=541$ & 179 & 0.34 & $0.112\pm0.012$ (0.111) & $0.067\pm0.004$ (0.067) & $0.041\pm0.001$ (0.037) \\
-renormalized, $s_a=541$ & 180 & 2.4 & $0.159\pm0.012$ (0.152) & $0.078\pm0.007$ (0.080) & $0.042\pm0.003$ (0.040) \\
-\bottomrule
-\end{tabular}}
-\end{center}
-(in brackets, \Eq{SkOZ}).
-\begin{itemize}
-\item At $s_a=54$ the renormalized $S(k)$ rises at small $k$ as predicted: three times the tree-level value at $kh=0.35$, on the curve \Eq{SkOZ} with
-  $\klab=\delta\klab$ to $5\%$; at $h/a=3$, where $\delta\klab$ is smaller, it rises further ($1.39\pm0.12$, predicted $1.28$).  The labels of the renormalized Hamiltonian are neutral, and the positions are held at long wavelength only by the pressure through
-  the kernel and by $\delta\klab$; the correlation length is $\xi=3.6h$ ($5.4h$ at $h/a=3$) against $1.3h$ at tree level.
-\item In the boxes $L=36h$ ($kh_{\rm min}=0.175$) at $s_a=54$ the renormalized $S(k)$ continues on the curve, $1.89\pm0.18$ against $1.87$, two thirds of the way to its
-  plateau $S(0)=2.6$; a fit of \Eq{SkOZ} with the $k^2$ term fixed at $kh\le0.25$ gives $\klab+\delta\klab=0.42\pm0.03$, against $\delta\klab=0.38$.
-\item At $s_a=541$ the two Hamiltonians differ only below $kh\approx0.3$ ($\xi=7.3h$ against $3.8h$).  The box $L=18h$ does not reach it; in the box $L=36h$ the tree
-  level is on the curve ($0.202\pm0.019$ against $0.202$ at $kh=0.175$), and the renormalized $S(k)$ rises above it, $0.30\pm0.03$, but less than predicted, $0.40$.
-  The same fit gives $\klab+\delta\klab=3.8\pm0.3$ at tree level and $1.65\pm0.23$ renormalized, against $3.45$ and $0.95$: their difference, $2.2\pm0.4$, is the label
-  modulus $5/2$, and the modulus supplied by the positions, $\delta\klab\approx1.6$, is above the one-loop $0.95$, as the trace is (above), by more.  So $S(0)\approx0.6$
-  at $\sigma_{\rm p}=180$, $h/a=2$, and the turnover itself is below $kh\approx0.15$.
-\item The tree-level $S(k)$ is below $1$ everywhere, $S(0)=1/(\klab+\delta\klab)$: the counting term holds the particles at the preferred density.
-\item Above $kh\approx0.8$ the data lie above \Eq{SkOZ} by $10$--$30\%$, as expected of a small-$k$ form; the full $S(k)=1/(1+A(k))$ is not compared here.
-\end{itemize}
-
-\begin{figure}[h]
-\includegraphics[width=\textwidth]{figs/eos_Sk.png}
-\caption{$S(k)$ of the positions in the boxes $L=18h$ (circles, squares) and $L=36h$ (triangles), averaged over shells of $|\bm k|$; filled, tree level; open, renormalized.  Lines: Ornstein--Zernike,
-\Eq{SkOZ}, with $\delta\klab$ from \texttt{partition\_v2.tex} (solid, tree level; dashed, renormalized).  Left $s_a=54$, right $s_a=541$; colours by $h/a$.}
-\label{fig:Sk}
-\end{figure}
-
-%=============================================================================
-\section{Boosted equilibrium: measurement plan}
-\label{sec:boost}
-
-The theory of the model in uniform motion (the boosted single particle, the determinant of the boosted susceptibility, the momentum, and the violation of the
-Lorentz identity $\pdense=v(T^{00}+T^{yy})$ that the lab foliation produces) is in \nolinkurl{partition_v2.tex}, ``Equilibrium in motion''.  The
-measurement at $v=0.8$:
-\begin{enumerate}
-\item \emph{Code} (small): \texttt{energy\_pressure} also returns $\pdense=\sum_a\bm m_a/L^d$ and the components $\Sstress^{xx}$, $\Sstress^{yy}$; \texttt{eos\_measure.jl} gets a
-  boost (\texttt{SR\_BOOST}), drawing the initial state at the total momentum of the boosted fluid and passing its $\beta$ to hybrid Monte Carlo, as
-  \texttt{examples/equilibrium.jl} does.
-\item \emph{Runs}: $v=0.8$, both Hamiltonians, $s_a=54$ and $541$, $h/a=2$ and $3$, with the $\pm10\%$ runs for $\partial\pdense/\partial T$ at fixed $v$.
-\item \emph{Observables}: $\pdense/(w\gamma^2v)-1$ at $T_{\rm rel}=\gamma T_0$; the identity, $\pdense/[v(E+\Sstress^{yy})]-1$; the anisotropy $\Sstress^{xx}-\Sstress^{yy}-\pdense v$
-  (zero in the model, exactly); and $\partial\pdense/\partial T$ at fixed $v$ from the fluctuations, $A\,\mathrm{Cov}(\pdense,E-v\pdense)/T_0^2$ (the weight is
-  $e^{-(H-vP)/T_0}$).
-\end{enumerate}
-
-%=============================================================================
-\section{The equilibrium partition function as a generating functional}
-\label{sec:jensen}
-
-Jensen \emph{et al.}\ \cite{Jensen:2012jh} and Banerjee \emph{et al.}\ \cite{Banerjee:2012iz} showed that in a stationary background $\ln Z$ is a local functional of the
-metric, organized in derivatives, whose variations are the equilibrium densities.  For a fluid without a conserved charge, at zeroth order,
-\st
-W_0[\sigma,g]=\int\dd^dx\,\sqrt g\;\frac{e^{\sigma}}{T_0}\,\pr\big(T_0e^{-\sigma}\big) ,
-\stp
-with Tolman's law built in, and \Eq{defs} applied to it gives $E=\er(T)$ and $\Sstress^{ij}=\pr(T)\,\delta^{ij}$.  The equation of state is the one function of the zeroth
-order.  At second order, with flat slices and no shift, one more function appears, the coefficient of $(\nabla T)^2$, an equilibrium (hydrostatic) coefficient rather than
-a transport coefficient; for the particle model it is generated by the kernel at order $h^2$, and a field of wavenumber $k$ measures it through corrections of relative
-order $(kh)^2$.  The dissipative coefficients do not appear in $W$.
-
-%=============================================================================
-\section{Out of equilibrium: an outline}
-\label{sec:outofeq}
-
-A metric that changes in time drives the system out of equilibrium.  The fields, their responses in linearized hydrodynamics and the
-order in which they are implemented are in \Sect{sec:drives} and \Sect{sec:implementation}.  All of the drives are at a finite wave vector.  A
-uniform strain $h_{xy}(t)$, whose response $\Sstress^{xy}=-\pr\,h_{xy}-\eta\,\dot h_{xy}$ is the Kubo formula with \Eq{Sop} as the operator, is not used,
-because a uniform stress moves no momentum between the particles and because it changes the shape of the torus.
-
 %=============================================================================
 \appendix
 
@@ -1797,7 +1139,7 @@ partition function plays the role of $S_{\rm m}$ over the thermal circle, $W=\ln
 \edense=-\frac{T}{\sqrt g}\,\frac{\delta W}{\delta\ln N},\qquad \pdense_i=\frac{T_0}{\sqrt g}\,\frac{\delta W}{\delta N^i},\qquad
 \Sstress^{ij}=\frac{2T}{\sqrt g}\,\frac{\delta W}{\delta g_{ij}} ,
 \stp
-the definitions \Eq{defs} of the main text.  A variation of $g_{ij}$ alone, at fixed lapse and shift, gives the stress.
+the definitions of the energy density and the stress as responses to the metric (\texttt{eos\_metric.tex}, ``The energy density and the stress'').  A variation of $g_{ij}$ alone, at fixed lapse and shift, gives the stress.
 
 \subsection{Weak fields}
 
@@ -1910,13 +1252,13 @@ $\partial_xN_y-\partial_yN_x=-\nabla^2\chi$, is the gravitomagnetic field.
 
 \paragraph{The roles of the three fields.}
 \begin{itemize}
-\item $\Phi$, the Newtonian potential: the force $-\edense\nabla N$ and the clocks.  Static, it sets the Tolman temperature $T_0/N$ (the thermometer of \Sect{sec:measurement}); in
+\item $\Phi$, the Newtonian potential: the force $-\edense\nabla N$ and the clocks.  Static, it sets the Tolman temperature $T_0/N$ (the thermometer of the measurement of the equation of state, \texttt{eos\_metric.tex}); in
   time, it drives longitudinal motion (sound).
-\item $\Psi$, the volume: a constant $\Psi$ is the uniform metric change that defines the pressure (\Sect{sec:defs}); $\partial_t\Psi$ is a uniform expansion, $K=-d\,\partial_t\Psi$,
+\item $\Psi$, the volume: a constant $\Psi$ is the uniform metric change that defines the pressure (\texttt{eos\_metric.tex}, ``The energy density and the stress''); $\partial_t\Psi$ is a uniform expansion, $K=-d\,\partial_t\Psi$,
   whose response is the bulk viscosity: with the expansion rate $\theta=\partial_t\ln\sqrt g=d\,\partial_t\Psi=-K$, $\Sstress^{ii}/d=\pr-\zeta\,\theta$ to first order.
 \item $\bm N$, the transverse shift: its symmetric gradient is a shear strain.  For example $\bm N=(A\sin ky,0)$, periodic on the torus, has
   $K_{xy}=\tfrac12kA\cos ky$ and a vanishing trace; the response $\Sstress^{xy}$ at low frequency gives the shear viscosity at the wavenumber $k$ (a Kubo formula with the
-  operator \Eq{Sop}).
+  stress operator of \texttt{eos\_metric.tex}).
 \end{itemize}
 
 \paragraph{Slow geodesics.}
@@ -1931,14 +1273,51 @@ H=\sum_a\Big[N(\bm x_a)\,e_a\big(s_a,|\bm p_a|_g,V_a\big)-N^i(\bm x_a)\,p_{a,i}\
 \stp
 with $\Psi$ entering only through $g_{ij}$: in the norm of the momentum, in the proper distances of the kernel, and in the proper volumes.  The static lapse of
 \Sect{sec:implementation} is the first of the three pieces; the shift (for $\eta$) and $\Psi$ (for the volume and $\zeta$) have the same structure.
-
-\begin{thebibliography}{9}
-\bibitem{densityframe} J.~Bhambure, R.~Singh and D.~Teaney, \emph{Stochastic relativistic viscous hydrodynamics from the Metropolis algorithm} (the Density Frame
-  paper, \texttt{theory.tex}).
-\bibitem{Jensen:2012jh} K.~Jensen, M.~Kaminski, P.~Kovtun, R.~Meyer, A.~Ritz and A.~Yarom, \emph{Towards hydrodynamics without an entropy current},
-  Phys.\ Rev.\ Lett.\ \textbf{109}, 101601 (2012), arXiv:1203.3556.
-\bibitem{Banerjee:2012iz} N.~Banerjee, J.~Bhattacharya, S.~Bhattacharyya, S.~Jain, S.~Minwalla and T.~Sharma, \emph{Constraints on fluid dynamics from equilibrium
-  partition functions}, JHEP \textbf{09}, 046 (2012), arXiv:1203.3544.
-\end{thebibliography}
+%=============================================================================
+\section{Approximations in the code}
+\label{app:choices}
+\label{sec:weakchoices}
+The rule: the code is written as if gravity were strong, with the exact metric, unless that makes it significantly harder.  The fields of
+\Eq{fields} and the Hamiltonian \Eq{Hfull} are exact at any amplitude ($|\Phi|<1$, $|\Psi|<\tfrac12$), and so are, in the code, the proper
+length \Eq{proper}, the orthonormal momentum $|p|=|\bm m|/\sqrt{1+2\Psi}$, the neighbour cutoff, the Tolman state $T=T_0/N$, and the extrinsic
+curvature with its connection terms and the index raised by $g^{ij}$.  The approximations that remain:
+\begin{itemize}
+\item \emph{Expansions in the exposition only.}  \Tab{tab:fields}, the first order of \Eq{Hfull} and \App{app:newtonian} are to first order in
+  the fields.  They explain; the code does not use them.
+\item \emph{The metric of a bond at its midpoint.}  The proper length, $K_{ab}$ and its connection are taken at the midpoint.  This is exact for
+  a uniform field, and the error is in the change of the field across a bond, $(h/L)^2$: a choice of smoothness, not of weakness, which stays
+  as long as $h\ll L$.
+\item \emph{The discrete $K\bm r$ for a shift only.}  \Eq{Kdiscrete} keeps the energy of a shift exactly at any amplitude; with $\Psi$ the step
+  takes $K$ at the midpoint.  To be extended.
+\item \emph{The connection of a static $\Psi$ in the dissipative step} is left out (\Sect{sec:open}).  At rest it vanishes at any field
+  strength; it enters at second order in the perturbation.  A near-rest choice, to be revisited with motion.
+\item \emph{Motion.}  The comoving construction acts after the shift of the fitted gradient by the extrinsic curvature, the rule for a fluid at
+  rest (\Sect{sec:open}).
+\end{itemize}
+%=============================================================================
+\section{Decisions}
+\label{app:decisions}
+The decisions of the owner and the choices made by measurement, with their dates, so that each can be revisited.
+\begin{itemize}
+\item \emph{The deterministic pathway first} (owner, 2026-11-30).  Stages A to D run with the tree-level Hamiltonian, the ideal step and the
+  deterministic viscous step; the stochastic step, hybrid Monte Carlo and the renormalized schemes are stage E.  The integration branch
+  \texttt{gravity} was made from \texttt{main} at \texttt{4423ea6}, with one feature branch for each stage.  Budget: 100 node-hours for stages
+  A to C, the running total in \nolinkurl{nersc/LOG.md}.
+\item \emph{The full functional form} (owner, 2026-11-30).  The code carries general fields in the exact Hamiltonian \Eq{Hfull} and does not
+  expand in them; it is written as if gravity were strong unless that makes it significantly harder (\App{app:choices}).
+\item \emph{One plane wave for each field} (owner, 2026-11-30), enough for every test of the stages.  A field switched on at $t=0$ is a static
+  field with the fluid started at rest, the driver's choice of start.
+\item \emph{The time as an argument} (owner, 2026-11-30, from stage A1), so that stage C changed no signature.
+\item \emph{New drivers take their arguments with ArgParse}, and a settled case becomes a physics test (owner, 2026-11-30).
+\item \emph{The geometry of a bond: the midpoint} (stage B, owner, 2026-11-30).  The note first proposed the star centre, because the weights,
+  the fit and the stress already belong to it; the symmetric alternative defines everything at the midpoint and carries it half-way to each
+  end, as in Schild's ladder and as the Density Frame paper does at a cell wall.  Both were measured (\Tab{tab:Bgeom}), and the code takes
+  $K_{ab}$ at the midpoint with the temperature of the transported vector, $\beta^\tau_b$; the average of the temperatures gives the same
+  results to the accuracy of the tests.
+\item \emph{The discrete $K\bm r$} \Eq{Kdiscrete} is the default (stage C, owner, 2026-11-30).
+\item \emph{The proper length exact} (stage D, 2026-11-30): $\sqrt{1+2\Psi_{ab}}\,|\bm r_{ab}|$, in place of the first order
+  $(1+\Psi_{ab})|\bm r_{ab}|$ of the first draft, so that a uniform $\Psi$ is exactly a rescaled box.
+\item \emph{The connection of a static $\Psi$ left out} (stage D, 2026-11-30): a near-rest choice (\App{app:choices}).
+\end{itemize}
 
 \end{document}

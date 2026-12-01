@@ -1,4 +1,4 @@
-# eos_measure.jl — the equation of state of the model (docs/gravity.tex, "Measurement plan:
+# eos_measure.jl — the equation of state of the model (docs/eos_metric.tex, "Measurement plan:
 # flat space first"): hybrid Monte Carlo from the hexagonal lattice, as
 # examples/volume_fluctuations.jl, recording after every update the energy density and the
 # mechanical pressure (kinetic and virial parts, src/measure.jl energy_pressure), against
@@ -166,7 +166,7 @@ tr = P .- E ./ 2
 mT, dT = mean_err(tr)
 
 # temperature derivatives at fixed volume and number of particles from the canonical
-# fluctuations (docs/gravity.tex):
+# fluctuations (docs/eos_metric.tex):
 #   T² ∂E/∂T = A Var(E),  T² ∂P/∂T = A Cov(P, E),  c_s²|_n = Cov(P, E)/Var(E),  A the area;
 # errors by the jackknife over 8 blocks.
 #

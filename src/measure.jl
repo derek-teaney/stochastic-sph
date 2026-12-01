@@ -595,7 +595,7 @@ function read_equilibrium(path::AbstractString)
 end
 
 # ── Energy density and pressure of the model ─────────────────────────────────
-# (docs/gravity.tex, "The energy density and the stress")
+# (docs/eos_metric.tex, "The energy density and the stress")
 # The responses of ln Z to the lapse and to the spatial metric: the energy density
 # E = Σ_a e_a / L^d, and the stress
 #   S^{ij} = (1/L^d) Σ_a (v_a^i m_a^j + P_a V_a² Q_a^{ij}),

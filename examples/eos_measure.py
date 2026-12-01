@@ -1,4 +1,4 @@
-"""eos_measure.py — campaign eos_renorm (docs/gravity.tex, "Measurement plan: flat space first"): combine the seeds of
+"""eos_measure.py — campaign eos_renorm (docs/eos_metric.tex, "Measurement plan: flat space first"): combine the seeds of
 examples/eos_measure.jl and plot the equation of state of the model with the tree-level and the renormalized Hamiltonian.
 
     python3 examples/eos_measure.py <root> [figdir]

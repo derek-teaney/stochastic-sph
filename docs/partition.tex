@@ -978,7 +978,7 @@ p_1=\underbrace{p_a(s_*,0,V)}_{p(T)}+\mathcal K_0\,\frac TV+O\Big(\frac T{V s_a}
 from \Eq{lnZ1} and \Eq{PiK}.  The fluctuation share $\mathcal K_0T/V$ is the difference between the Laplace and the Legendre transforms, and it vanishes relative to
 $p$ as $s_a\to\infty$, where the saddle point becomes exact.
 
-\paragraph{What is measured.}  The stress the code measures (\texttt{gravity.tex}) contains $p_a$ particle by particle, $V_aT_a^{ij}=v_a^im_a^j+p_aV_a^2Q_a^{ij}$.  Its
+\paragraph{What is measured.}  The stress the code measures (\texttt{eos\_metric.tex}) contains $p_a$ particle by particle, $V_aT_a^{ij}=v_a^im_a^j+p_aV_a^2Q_a^{ij}$.  Its
 average is $\avg{p_a}=p_1$ (with the closure $Q_a^{ii}\simeq d\,n_a$), and the kinetic stress adds the label term,
 \st
 p_{\rm model}=\bar nT+\avg{p_a}=\bar nT+p_1 ,
@@ -1345,7 +1345,7 @@ code.  Its equilibrium is that of Step 5 at one loop.  The differences:
 \item \emph{The approximation.}  Moving a weight into $H$ replaces the bath temperature by the particle's, exact only at the saddle.  For the label part Step 5 needs no such
   step (it is the change of variables of Step 2, exact); for $\Delta s^{\rm dyn}$ both need it.
 \item \emph{The reported energy and pressure.}  The energy that couples to the lapse is the generator of time translations, $H_{\rm eff}$.  With $N=e^\sigma$ the static weight is
-  $\exp\big[\sum_as_a-\sum_aN(\bm x_a)H_{{\rm eff},a}/T\big]$, and $E=-T\,\delta\ln Z/\delta\sigma$ (\nolinkurl{gravity.tex}) gives
+  $\exp\big[\sum_as_a-\sum_aN(\bm x_a)H_{{\rm eff},a}/T\big]$, and $E=-T\,\delta\ln Z/\delta\sigma$ (\nolinkurl{eos_metric.tex}) gives
   \st
   E(\bm x)=\Big\langle\sum_a\delta(\bm x-\bm x_a)\,H_{{\rm eff},a}\Big\rangle,\qquad H_{{\rm eff},a}=e_{\rm t}(s_a,\bm m_a,V_a)+T_a\big(\Delta s_a-\ln J_a\big) .
   \stp

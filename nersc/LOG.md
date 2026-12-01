@@ -1468,3 +1468,6 @@ note in `docs/` with the tables and figures.
   Node-hours: about 0.7.  **Running total: about 11.0 of 100.**
 - The moving fluid is its own note (2026-11-30): docs/moving.tex holds what was the section "The moving fluid" of docs/gravity.tex,
   its appendix app:moving and docs/eigenmodes.tex (removed).  The entries above that cite gravity.tex for the moving runs now mean moving.tex.
+- The gravity note split (2026-11-30): docs/gravity.tex is now the dynamics in the Newtonian gauge alone (theory, code, results of
+  stages A1-D; restructured); the equation of state from the metric (the eos_renorm results above, S(k)) and the earlier lapse plan
+  are docs/eos_metric.tex.  Entries above that cite gravity.tex for eos_renorm now mean eos_metric.tex.
