@@ -1461,3 +1461,8 @@ note in `docs/` with the tables and figures.
   debug 62327917, 62328458): exact and first differ by < 0.4% there (T_rel = 140, nu k ~ 0.02); the numbers unchanged.  --level first
   smoke (first1, 62328512).  Gate gateX5 (62328637): pass but for the new section of testlinear_modes (expected).
   Node-hours: about 0.6 (gates, analysis, smoke).  **Running total: about 10.3 of 100** (C4 campaign 62327661 queued).
+- C4 campaign (owner, 2026-11-30; $SCRATCH/sph/gravity/moving/c4.sh, 62327661, 1 node, 41 min, 27 runs): Wendland C4 on the
+  lattice, h/a = 3, eta/s = 0.02, eps = 1e-3, --level exact, kh = 0.5, 0.35, 0.25, v = 0 and 0.8, five waves.  Figures
+  docs/figs/gravity_moving_c4_{convergence,decay,lines_*}.png.  Γ/Γ_exact at v = 0.8 goes to 1 like (kh)^2 for both sounds and the
+  transverse shear (0.969, 1.029, 0.999, 1.002 at kh 0.25); the shear along the flow is 0.976 at all three kh (h/a fixed).
+  Node-hours: about 0.7.  **Running total: about 11.0 of 100.**
