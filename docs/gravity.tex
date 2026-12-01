@@ -1805,13 +1805,61 @@ start) and the exact mode.}
 \label{fig:exactcounter}
 \end{figure}
 
-\paragraph{Next} (owner, 2026-11-30): the four waves with C4 on the lattice, against the same at rest, at $kh=0.5$, $0.35$, $0.25$.
+\paragraph{Next} (owner, 2026-11-30): the four waves with C4 on the lattice, against the same at rest, at $kh=0.5$, $0.35$, $0.25$;
+done in \Sect{sec:movingc4}.
 
 \paragraph{The physics test.}  \nolinkurl{test/physics/moving.jl}, at $d=2$ and $kh=0.5$: the prediction against \Tab{tab:moving}; the
 waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are the frequency of every wave against the
 exact mode (3\%; $1.2\%$ measured), the damping transverse
 to the flow and oblique (3\%), the momentum and $H$.  The damping of the shear waves and of sound along the flow is printed and not checked
 until the first point above is understood.
+
+\subsection{The C4 campaign: convergence in $kh$}
+\label{sec:movingc4}
+Wendland C4 on the lattice, $h/a=3$, $\eta/s=0.02$, $\epsilon=10^{-3}$, the exact start and projection, at $kh=0.5$, $0.35$,
+$0.25$ and $v=0$, $0.8$ (\nolinkurl{$SCRATCH/sph/gravity/moving/c4.sh}, 27 runs, 0.7 node-hours).  Refining $kh$ at fixed $h/a$ refines
+the wave against the kernel, not the lattice against the kernel.
+\begin{center}
+\begin{tabular}{lccc}
+wave at $v=0.8$ & \multicolumn{3}{c}{$\Gamma/\Gamma_{\rm exact}$ at $kh=0.5,\ 0.35,\ 0.25$}\\\hline
+shear along the flow & 0.976 & 0.976 & 0.976\\
+shear transverse to the flow & 0.890 & 0.941 & 0.969\\
+sound along the flow & 1.114 & 1.057 & 1.029\\
+sound against the flow & 0.960 & 0.997 & 0.999\\
+sound transverse to the flow & 1.006 & 1.003 & 1.002
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Four of the five waves go to the exact mode roughly like $(kh)^2$, in the damping and the frequency (\Fig{fig:c4conv}).  The
+  line plots (\Fig{fig:c4lines}) follow the exact mode in phase and envelope; the transverse shear no longer beats.
+\item The shear along the flow is $2.4\%$ slow at every $kh$.  At fixed $h/a$ this is the kernel on the lattice: at $kh=0.35$ it is
+  $0.976$ at $h/a=3$ and $1.025$ at $h/a=4$ (\Fig{fig:kernelalong}).  A scan in $h/a$ would tell whether it dies out.
+\end{itemize}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_convergence.png}\end{center}
+\caption{The C4 campaign: $\Gamma/\Gamma_{\rm exact}$ at $v=0.8$ (filled) and $\Gamma/\Gamma_{\rm hydro}$ at $v=0$ (open), their ratio,
+and $\omega/\omega_{\rm exact}$, against $kh$ at $h/a=3$.}
+\label{fig:c4conv}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_lines_hx.png}\end{center}
+\caption{The shear wave along the flow, C4: $\mathrm{Re}\,c(t)/c(0)$ at $v=0.8$ (top) and $v=0$ (middle) with the exact mode dotted, and
+$|c(t)/c(0)|e^{\Gamma t}$ (bottom); the columns are $kh=0.5$, $0.35$, $0.25$.  The bottom curves at $v=0.8$ do not move with $kh$.}
+\label{fig:c4lines}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_lines_hy.png}\end{center}
+\caption{As \Fig{fig:c4lines}, the shear wave transverse to the flow: the deficit in the damping goes away with $kh$.}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_lines_sxplus.png}\end{center}
+\caption{As \Fig{fig:c4lines}, the sound wave along the flow.}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_lines_sxminus.png}\end{center}
+\caption{As \Fig{fig:c4lines}, the sound wave against the flow (no run at rest).}
+\vspace{1em}
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_c4_lines_sy.png}\end{center}
+\caption{As \Fig{fig:c4lines}, the sound wave transverse to the flow.}
+\end{figure}
 \clearpage
 
 %=============================================================================
