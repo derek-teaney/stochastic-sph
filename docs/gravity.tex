@@ -715,10 +715,9 @@ be revisited; a new one is added when it is made.
   not yet written with $\Psi$, where the step takes $K$ at the midpoint.  To be extended.
 \item \emph{The comoving metric and motion} (owner, 2026-11-30): the tests through stage D are linear perturbations of a fluid at rest; the open
   point above.
-\item \emph{The start of a wave in the moving fluid} (2026-11-30, \nolinkurl{examples/sound.jl}): the ideal eigenmode, boosted exactly,
-  without its terms of first order in the viscosity.  In the lab the missing viscous stress is part of $M$, and the start excites a small
-  sound wave (\Sect{sec:movingshear}).  A near-rest choice of the test, not of the scheme; to be closed by starting from the first-order
-  eigenmode.
+\item \emph{The start of a wave in the moving fluid} (2026-11-30, \nolinkurl{examples/sound.jl}): first the ideal eigenmode, without its
+  terms in the viscosity, which excites a small sound wave (\Sect{sec:movingshear}).  Now the exact linearized mode of \App{app:moving},
+  with the prediction and the projection of the measured mode.  Closed.
 \end{itemize}
 
 %=============================================================================
@@ -1502,17 +1501,14 @@ $v=c_s$ it decays in the lab without oscillating.
 the density frame and the boost of the rest-frame equations agree to this order only.  At $v=0$ the driver uses the damped wave of the
 rest-frame equations exactly, $\omega_R=\sqrt{c_s^2k^2-\Gamma^2}$, and it keeps doing so, so that the tests at rest do not change.  The two differ
 by $(\Gamma/c_sk)^2/2$ in the frequency, which is $10^{-3}$ or less in the runs so far.  Whether the code at $v\neq0$ follows \Eq{mv:damp} to
-better than this is not predicted here; it would need the linearized equations of the density frame around the moving state.
+better than this is answered by the linearized equations of the density frame around the moving state, \App{app:moving}, which
+\texttt{sound.jl} now uses at $v\neq0$ (\Sect{sec:movingexact}); \Eq{mv:damp} stays in the record as their first order.
 
-\paragraph{The eigenmode.}  The run starts in one eigenmode, so that $c(t)$ is one exponential.  The start is built in the rest frame and
-boosted.  For the sound wave the entropy is conserved to this order, which fixes the velocity of the rest frame from $\delta s/s_0$,
-\st
-\frac{\delta s}{s_0}=\epsilon\,e^{i\varphi},\qquad \delta\bm v'=\epsilon\,\frac{\omega'\,\bm k'}{\bm k'\cdot\bm k'}\,e^{i\varphi},
-\stp
-with the complex $\omega'$ and $\bm k'$ of \Eq{mv:boost} at $\omega=\omega_0-i\Gamma$, and the real part taken.  At $v=0$ this is the start the
-driver has now.  For the shear wave $\delta s=0$ and $\delta\bm v'=\epsilon\,(-k'_y,k'_x)\,e^{i\varphi}/k'$.  At $t=0$ the phase is
-$\bm k\cdot\bm x$.  The velocity of the lab is the relativistic sum of $\bm v$ and $\delta\bm v'$, taken exactly, and the densities
-$S=\gamma s$ and $\bm M=Ts\gamma^2\bm v$ follow with the full velocity and are handed to \texttt{setup\_ic} as now.
+\paragraph{The eigenmode.}  The run starts in one linearized mode of the moving fluid, so that its amplitude is one exponential.  The
+start of the first version, the rest-frame mode at the complex $\omega'$ and $\bm k'$ boosted, was of first order only and carried part of the
+viscous correction without the change of frame; against the flow at $v=0.8$ it put more than half of the start in the wave with the flow.  It
+is replaced by the exact mode of \App{app:moving}: the state at $\beta_\mu+\mathrm{Re}[\delta\beta_\mu e^{i\bm k\cdot\bm x}]$, with
+$\delta\beta$ the eigenvector of \Eq{lin:eig}, normalized by its projection on the ideal eigenmode of amplitude $\epsilon$ (\Sect{sec:movingexact}).
 
 \subsection{The changes to \texttt{sound.jl}}
 \begin{itemize}
@@ -1645,9 +1641,9 @@ damping ($\Gamma=0.521$ against $0.515$) and fall behind in phase, $\omega=3.13$
   $kh=0.25$.  The prediction is small here ($1/18$ of the damping at rest at $v=0.8$), so a numerical damping of about 4\% of the
   rest-frame value, which the boost does not reduce, is a large fraction of it.  It converges, slowly.  The mode decays by only 6\% over the
   run, so the excess is 1--2\% in amplitude at the end; $E$ and $M_x$ lie on the prediction (\Fig{fig:fieldsrest}).
-\item \emph{The wave against the flow at $v=0.6$ and $0.8$ is not measured}: at $\eta/s=0.02$ it damps nearly as fast as it turns
-  ($\Gamma/|\omega_0|=0.8$--$0.9$), the start, an eigenmode only to first order, leaves some of the wave with the flow, and the fit
-  follows that.  It needs $\eta/s$ about ten times smaller.
+\item \emph{The wave against the flow at $v=0.6$ and $0.8$ was not measured}: at $\eta/s=0.02$ it damps nearly as fast as it turns
+  ($\Gamma/|\omega_0|=0.8$--$0.9$), and the start of first order left some of the wave with the flow, which the fit followed.  With the exact
+  start it is measured (\Sect{sec:movingexact}).
 \end{itemize}
 
 \subsection{The shear wave in the moving fluid: kernel, lattice and amplitude}
@@ -1656,9 +1652,10 @@ Runs at $kh=0.35$, $\eta/s=0.02$, $v=0.8$, over three e-folds (2026-11-30, \noli
 \nolinkurl{cmp}).  The figures show the measured Fourier mode of the momentum density, $|\delta M(\bm k,t)|$ and
 $\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gamma_{\rm hyd}$, with hydrodynamics, $e^{-\Gamma t}$, dashed.
 \begin{itemize}
-\item \emph{Along the flow, the failure is the Wendland C2 kernel} (\Fig{fig:kernelalong}).  With C4 at the same $h/a=3$ the wave lies on
-  hydrodynamics for three e-folds: $\Gamma=0.1655$ against $0.1696$, $\omega_0$ to $10^{-5}$.  With C2, $\delta M_y$ falls away, passes
-  through zero at $t\Gamma\approx1.9$ and returns with the opposite phase.
+\item \emph{Along the flow, the failure is the Wendland C2 kernel} (\Fig{fig:kernelalong}).  With C4 the wave lies on hydrodynamics for
+  three e-folds at $h/a=3$ and $4$: $\Gamma=0.1655$ and $0.1738$ against $0.1696$, $\omega_0$ to $10^{-5}$.  With C2 at $h/a=3$, $\delta M_y$
+  falls away, passes through zero at $t\Gamma\approx1.9$ and returns with the opposite phase; at $h/a=4$ it decays too slowly,
+  $\Gamma=0.123$.  C2 does not converge in $h/a$ here; C4 does.
 \item \emph{It is linear in $\epsilon$, and an effect of the ordered lattice} (\Fig{fig:latticealong}, C2).  $\epsilon=10^{-3}$ and
   $5\times10^{-4}$ give the same curve, so it is not noise.  At $\epsilon=10^{-2}$ the curve changes (the zero moves to $t\Gamma\approx2.6$):
   in the rest frame the shear wave does not oscillate and moves the particles by about $\epsilon/\Gamma'$, $0.6a$ at $\epsilon=10^{-2}$, so the
@@ -1673,7 +1670,7 @@ $\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gam
   is not SPH.  Its period, $t\Gamma\approx0.95$, is that of the sound wave transverse to the flow ($\omega_0=3.24$, period $1.94$).  The start is the
   ideal eigenmode, without its terms of first order in the viscosity; in the lab the viscous stress $\pi^{\mu\nu}$ of the rest frame has a part
   in $M$, which the start lacks, so the start excites a small sound wave which beats with the shear wave.  A defect of the start, not of the
-  scheme (a near-rest choice, \Sect{sec:weakchoices}).
+  scheme.  The exact start of \App{app:moving} removes it (\Fig{fig:exactsheartrans}).
 \item \emph{Over six e-folds the second component does not decay} (\Fig{fig:epsalong}, \Fig{fig:epstrans}, the lattice, C2).  Along
   the flow at $\eta/s=0.02$, after the zero, $|\delta M_y|$ settles at $0.08$ ($\epsilon=10^{-2}$) of the start and stays there to
   $t\Gamma=6$; at $\eta/s=0.08$ the curves for $\epsilon=10^{-3}$ and $10^{-2}$ nearly coincide.  Transverse to the flow the curves for
@@ -1681,10 +1678,12 @@ $\mathrm{Re}[\delta M(\bm k,t)e^{i\omega_0t}]/\delta M(\bm k,0)$, against $t\Gam
   leaves hydrodynamics for a plateau at $0.02$ of the start.  Both are a mode which the viscous step does not damp.
 \item \emph{The same failure is seen in the stochastic runs} (owner), with the default kernel C2.  They should be repeated with C4.
 \end{itemize}
-Open: $h/a=4$ along the flow (C2 and C4) is running; C4 over six e-folds is not yet run.
+\paragraph{The kernel from here on} (owner, 2026-11-30).  A jitter of the lattice and the C4 kernel cure the wave along the flow about
+equally, and neither touches the wave transverse to it.  The jitter costs a start out of equilibrium (noise at $\epsilon=10^{-3}$, $\Delta
+H/H\sim10^{-5}$).  The moving fluid is continued with C4 on the lattice; whether a jitter is wanted at all is decided later (probably not).
 \begin{figure}[p]
 \begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_kernel_along.png}\end{center}
-\caption{The shear wave along the flow, $\bm k=2\pi(1,0)$, $v=0.8$, $kh=0.35$, $h/a=3$, $\epsilon=10^{-3}$: Wendland C2 and C4.  Left: the
+\caption{The shear wave along the flow, $\bm k=2\pi(1,0)$, $v=0.8$, $kh=0.35$, $\epsilon=10^{-3}$: Wendland C2 and C4 at $h/a=3$ and $4$.  Left: the
 modulus of $\delta M_y(\bm k)$; right: its real part with the ideal frequency taken out.}
 \label{fig:kernelalong}
 \vspace{1em}
@@ -1714,8 +1713,76 @@ other curve) and $10^{-2}$ (six).}
 \label{fig:epstrans}
 \end{figure}
 
+\subsection{The exact start and the projection}
+\label{sec:movingexact}
+\texttt{sound.jl} at $v\neq0$ (2026-11-30) takes the modes of \App{app:moving} from \nolinkurl{src/linear_modes.jl}, a helper of the
+library without particles (\texttt{linear\_modes}, \texttt{mode\_amplitude}; \nolinkurl{test/testlinear_modes.jl} checks it against
+\nolinkurl{docs/moving_modes_ref.py} to $3\times10^{-15}$ and against \Eq{mv:damp}).
+\begin{itemize}
+\item \emph{The mode} of the wave is picked by its ideal limit: the shear mode at $\omega_0=\bm v\cdot\bm k$, the sound modes by the branch.
+\item \emph{The start} is the state at $\beta_\mu+\mathrm{Re}[\delta\beta_\mu e^{i\bm k\cdot\bm x}]$, exactly: $T$ and $u^\mu$ from $\beta_\mu$, then
+  $S=su^0$, $M^i=Tsu^0u^i$.  $\delta\beta=c\,\delta\beta_n$, with $c$ the projection \Eq{lin:project} of the ideal eigenmode of amplitude
+  $\epsilon$, so that the normalization is that of before.
+\item \emph{The measurement} is the projection $c_n(t)$ of \Eq{lin:project} on the measured modes of $\edense$, $M_x$, $M_y$, which takes the
+  other two modes out, fitted down to 1\% of its start.  The momenta along $\bm e$ of before are kept in the record.
+\item \emph{Two levels}, \texttt{--level exact} (the default) and \texttt{minimal}: the start and the projection with the exact eigenvector,
+  compared with the exact $\omega$, or with the ideal one, compared with the first order.  The record has the exact $\omega$, the first order
+  and \Eq{mv:damp}.  At $v=0$ the driver is unchanged and its record bit-identical.
+\end{itemize}
+
+\paragraph{Results} at $kh=0.35$, $h/a=3$, C2, $\epsilon=10^{-3}$, $\eta/s=0.02$ (\Tab{tab:movingexact}; \nolinkurl{$SCRATCH/sph/gravity/moving/exact2}).
+\begin{itemize}
+\item \emph{Sound transverse to the flow} (\Fig{fig:exactsoundtrans}): the 3\% is the second order in the viscosity.  The measured
+  $\omega=3.129$ is $0.7\%$ below the exact $3.153$ (it was $3.5\%$ below the first order); the damping is exact to $0.1\%$.  $\edense$, $M_x$
+  and $M_y$ follow the exact mode in phase.
+\item \emph{Shear transverse to the flow} (\Fig{fig:exactsheartrans}): the modulation is gone; $\edense$ and $M_x$ are one exponential.  The
+  damping is $4\%$ below the exact one at this $kh$ (at rest the same wave is $5\%$ above); its convergence in $kh$ with C4 is the test that the
+  viscous step gives $\kappa^{ijmn}(v)$ at long wavelength.
+\item \emph{Sound against the flow} (\Fig{fig:exactcounter}), not measurable before: it follows the exact mode over two decades in
+  amplitude, to the level where the rest of the start remains ($10^{-2}$).  The damping is right to $0.2\%$ ($v=0.8$) and $2.5\%$ ($v=0.6$),
+  the frequency $4$--$6\%$ off.
+\item \emph{Along the flow} the shear mode is exact already and the C2 failure is unchanged; sound with the flow still damps too fast, as in
+  \Sect{sec:movingres}.
+\end{itemize}
+\begin{table}
+\begin{center}
+\begin{tabular}{lcccccc}
+\hline
+wave, $v$ & $\omega$ exact & first order & measured & $\Gamma$ exact & first order & measured \\ \hline
+sound $\perp$, $0.8$ & $3.153$ & $3.242$ & $3.129$ & $0.508$ & $0.515$ & $0.508$ \\
+shear $\perp$, $0.8$ & $0$ & $0$ & $0$ & $0.491$ & $0.477$ & $0.473$ \\
+sound against, $0.8$ & $1.345$ & $1.340$ & $1.395$ & $1.036$ & $1.035$ & $1.034$ \\
+sound against, $0.6$ & $-1.155$ & $-1.166$ & $-1.090$ & $1.055$ & $1.054$ & $1.028$ \\
+sound with, $0.8$ & $6.027$ & $6.032$ & $6.024$ & $0.0211$ & $0.0221$ & $0.0313$ \\
+shear $\parallel$, $0.8$ & $5.013$ & $5.013$ & $5.013$ & $0.170$ & $0.170$ & $0.208$ \\
+\hline
+\end{tabular}
+\end{center}
+\caption{The exact start and projection at $kh=0.35$, $h/a=3$, C2: the frequency and the damping of the exact mode, of first order, and
+measured.  At rest the same SPH gives $\Gamma/\Gamma_{\rm hyd}=1.02$ (sound) and $1.05$ (shear).}
+\label{tab:movingexact}
+\end{table}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=0.7\textwidth]{figs/gravity_moving_exact_soundtrans.png}\end{center}
+\caption{The sound wave transverse to the flow, $v=0.8$, with the exact start: the measured modes against the exact mode (dashed).}
+\label{fig:exactsoundtrans}
+\vspace{1em}
+\begin{center}\includegraphics[width=0.7\textwidth]{figs/gravity_moving_exact_sheartrans.png}\end{center}
+\caption{The shear wave transverse to the flow, $v=0.8$, with the exact start: no modulation (compare \Fig{fig:kerneltrans}).}
+\label{fig:exactsheartrans}
+\end{figure}
+\begin{figure}[p]
+\begin{center}\includegraphics[width=\textwidth]{figs/gravity_moving_exact_counter.png}\end{center}
+\caption{The sound wave against the flow, $v=0.8$, $\bm k=2\pi(1,0)$, with the exact start: the projection $c_n(t)$, the fit (to 1\% of the
+start) and the exact mode.}
+\label{fig:exactcounter}
+\end{figure}
+
+\paragraph{Next} (owner, 2026-11-30): the four waves with C4 on the lattice, against the same at rest, at $kh=0.5$, $0.35$, $0.25$.
+
 \paragraph{The physics test.}  \nolinkurl{test/physics/moving.jl}, at $d=2$ and $kh=0.5$: the prediction against \Tab{tab:moving}; the
-waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are $\omega_0$ of every wave (3\%), the damping transverse
+waves at $v=0.6$ and the wave along the flow at $v=0.8$ against the same at rest; checked are the frequency of every wave against the
+exact mode (3\%; $1.2\%$ measured), the damping transverse
 to the flow and oblique (3\%), the momentum and $H$.  The damping of the shear waves and of sound along the flow is printed and not checked
 until the first point above is understood.
 \clearpage
@@ -2229,7 +2296,7 @@ with $\Psi$ entering only through $g_{ij}$: in the norm of the momentum, in the 
 The prediction \Eq{mv:damp} is of first order in the viscosity, and so is the start of \texttt{sound.jl} at $v\neq0$.  This appendix gives the
 linearized equations of the density frame around a fluid in uniform motion, which have neither limit.  They are solved numerically as a
 generalized eigenvalue problem of three variables.  The reference is \texttt{docs/moving\_modes\_ref.py}, and the steps for the code are in
-\texttt{docs/moving\_modes.md}.  The equations were checked numerically as described below; they have not yet been compared with a run.
+\texttt{docs/moving\_modes.md}; the code is \nolinkurl{src/linear_modes.jl}, and the comparison with the runs is \Sect{sec:movingexact}.
 
 \paragraph{The variables.}  The strains of the viscous stress are $\partial_{(m}\beta_{n)}$, so the natural variables are the three components
 $\beta_\mu=(\beta_0,\beta_x,\beta_y)$, with lower indices, the metric $(-,+,+)$ and $\beta^\mu=\gamma(1,\bm v)/T$.  The component $\beta_0$ is needed, since
@@ -2304,8 +2371,8 @@ is the modulation at the period of sound, and the exact eigenvector removes it.
 \item Along the flow the shear wave decouples exactly, with $\delta\beta_y$ only, and the ideal start is the exact eigenmode.  The second
 component seen there with the C2 kernel is therefore not touched by any of this.
 \end{itemize}
-One point is open.  The viscous step of the particles uses the comoving form of \texttt{bond\_dissipation.tex}, and it has not been checked
-that this is $\kappa^{ijmn}(v)$ at long wavelength.  The runs with the exact start will test it.
+The runs (\Sect{sec:movingexact}) confirm the first two points: the sound wave transverse to the flow is $0.7\%$ from the exact frequency, and
+the modulation is gone.  The viscous step is built to give $\kappa^{ijmn}(v)$ at long wavelength; the waves at several $kh$ with C4 test it.
 
 \begin{thebibliography}{9}
 \bibitem{densityframe} J.~Bhambure, R.~Singh and D.~Teaney, \emph{Stochastic relativistic viscous hydrodynamics from the Metropolis algorithm} (the Density Frame
