@@ -1559,3 +1559,12 @@ C4 on the laptop.  Order:
   (4-5.5x at s16, 3-4.3x at s54); sound speed 1-3 % high at s16, within 0.5 % at s54 except C4 no omega (-0.9 %); in motion no
   gamma^2 law; the late tail of the shear along the flow at v0 = 0.8 is above noise at s54 only (C2 0.21(6), C4 0.15(6)), not
   significant between kernels with 16 runs.
+
+## 2026-12-02 — C4 with ω, h/a = 2: the fits and the dispersion (analysis only)
+
+`examples/mode_fits.jl C4` (login node, 2 min): the fits of the three modes for `hs<sa>_k4w_v<v>` (41c98ba) as figures, the
+dispersion at rest (Γ_shear/q² = a + b ln(qh), Γ_sound likewise, c = c0 + c2 (qh)²), and the moving fluid against the rest boosted.
+Outputs `$SCRATCH/sph/hastings_kernel/modes/{fits_C4_*,boost_C4.png,mode_fits_C4.csv,mode_fits_C4_log.txt}`; in the doc
+`docs/kernel_dynamics.tex` sec:c4fits, table `docs/kernel_dynamics_c4fits.csv`.  At rest Γ_sound/Γ_shear = 1/2 at the smallest k
+(η renormalized, no bulk); δη ≈ 6–8 T/h at both s_a.  In motion the frequencies are those of the boosted rest; the damping is
+not: shear and fast sound along the flow as boosted, every other mode 15–40% less (the renormalization is anisotropic).

@@ -495,17 +495,150 @@ $s_a=54$.}
 \clearpage
 
 %=============================================================================
+\section{C4 with $\omega$, $h/a=2$: the fits and the dispersion (2026-12-02)}
+\label{sec:c4fits}
+
+The excess $\Gamma>\Gamma^{\rm exact}$ is the expected renormalization of the viscosity by the fluctuations, and its dependence on $h$ is
+expected too (the owner, 2026-12-02).  So the question here is not its size but its form: is the fluid at rest a fluid with
+renormalized coefficients, and is the moving fluid that fluid, boosted?  One line only: C4 with $\omega$ at $h/a=2$ (\texttt{hs<sa>\_k4w\_v<v>},
+commit \texttt{41c98ba}, 16 runs per set, $h=0.05$ at both $s_a$).
+
+\paragraph{The code.}  \nolinkurl{examples/mode_fits.jl} (\texttt{julia --project examples/mode\_fits.jl C4}, login node, 2 minutes): the
+projections and fits of \Sect{sec:modes}, the figures of the fits, and the test of the boost below.  The table:
+\nolinkurl{docs/kernel_dynamics_c4fits.csv} (the fits; the prediction of the boost in the comment lines at the end).
+
+\paragraph{The fits} (\Fig{fig:c4fits16}, \Fig{fig:c4fits54}).  Each projection is shown multiplied by $e^{i{\rm Re}\,\omega\,\tau}$,
+the exact frequency removed, so hydrodynamics is the real $e^{-\Gamma^{\rm exact}\tau}$ and an error of the frequency shows as a slow
+rotation into the imaginary part.  One complex exponential describes every projection in the window, and at rest beyond it, down to
+$|c/c(0)|\approx0.05$.  The intercept is 1 within a few per cent; at the largest $k$ the first points ($\tau\lesssim0.05$) decay more slowly than the
+exponential (the short-time rounding).  At $v_0=0.8$ the transverse sounds and the slow sound at $kh\ge1$ have a beat in $|c|$, a
+second frequency weakly mixed into the projection; the fit follows the mean.
+
+\paragraph{The dispersion at rest} (\Fig{fig:c4boost}, left panels).  The directions $\bm k\parallel x$ and $\parallel y$ agree within the
+errors.  Fitted on the six (shear) and twelve (sound) points at rest, weighted, with the jackknife:
+\st
+\Gamma_{\rm shear}(q)=q^2\,[a+b\ln(qh)],\qquad
+\omega'_\pm(q)=\pm c(q)\,q-i\,q^2\,[a_s+b_s\ln(qh)],\qquad c(q)=c_0+c_2(qh)^2,
+\label{eq:restdisp}
+\stp
+with hydrodynamics $a=\nu$, $a_s=\nu/2$ (conformal, $d=2$, $\zeta=0$), $b=b_s=0$, $c=c_s=0.7071$:
+\begin{center}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & $a/\nu$ & $b/\nu$ & $a_s/\nu$ & $b_s/\nu$ & $c_0$ & $c_2$ \\ \midrule
+$s_a=16$ ($\nu=1.425\times10^{-3}$) & 4.04(6) & $-0.79(13)$ & 1.82(2) & $-0.76(6)$ & 0.7212(12) & $-0.0083(6)$ \\
+$s_a=54$ ($\nu=7.755\times10^{-4}$) & 3.00(8) & $\phantom{-}0.10(19)$ & 1.59(2) & $-0.46(6)$ & 0.7135(9) & $-0.0204(5)$ \\
+hydrodynamics & 1 & 0 & 1/2 & 0 & 0.7071 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item \emph{The shear viscosity is renormalized, the bulk is not (at small $k$).}  The ratio of the damping of the sounds to that of the shear,
+  $1/2$ in hydrodynamics with $\zeta=0$, is at $kh=0.52$, 1.05, 1.57
+  \st
+  \frac{\Gamma_{\rm sound}}{\Gamma_{\rm shear}}=
+  \begin{cases}0.53(3),\ 0.43(1),\ 0.41(1) & s_a=16,\\ 0.66(6),\ 0.52(2),\ 0.45(2) & s_a=54.\end{cases}
+  \stp
+  At the smallest $k$ the sounds are damped as a fluid with the renormalized $\eta$ and no bulk viscosity (within 1 and 2.7 standard
+  deviations); at larger $k$ the sound damping falls faster with $k$ than the shear damping.
+\item \emph{The $k$ dependence.}  At $s_a=16$ the renormalized $\nu_R(q)=\Gamma_{\rm shear}/q^2$ falls with $q$, logarithmically within the
+  errors ($b/\nu=-0.79(13)$: $\nu_R/\nu=4.5$ at $qh=0.52$, 3.6 at 1.57).  At $s_a=54$ it is flat, $\nu_R/\nu=3.0$.  The sound has a
+  logarithm at both ($b_s/\nu=-0.76$ and $-0.46$).
+\item \emph{The two $s_a$.}  $h$ and the particle density are the same at $s_a=16$ and 54; $T_{\rm rel}$ is 171.9 and 315.9, so
+  $\eta=(\eta/s)\,s\propto T^2$.  The shift of the viscosity in units of $T/h$,
+  \st
+  \delta\eta\,\frac{h}{T}=(\nu_R-\nu)\,\frac{w\,h}{T}=7.4,\ 6.7,\ 5.8\quad(s_a=16),\qquad 6.7,\ 8.3,\ 7.8\quad(s_a=54)
+  \stp
+  at the three $k$, $w=e+p$: nearly the same.  The relative shift $\delta\eta/\eta$ is smaller at $s_a=54$ mostly because $\eta$ there is
+  larger (by $T^2$) and $\delta\eta$ larger only by $T$.
+\item \emph{The sound speed.}  $c_0$ is above $c_s$ by 2.0\% at $s_a=16$ and 0.9\% at $s_a=54$ (from the fit; at the smallest $k$ alone
+  1.2\% and 0.1\%): the equation-of-state error of \Fig{fig:hk_eos}.  The dispersion $c_2/c_0$ is $-1.2\%$ and $-2.9\%$ per $(qh)^2$;
+  at $kh=1.57$ the sound is 6\% slow at $s_a=54$.
+\end{enumerate}
+
+\paragraph{The moving fluid against the fluid at rest, boosted} (\Fig{fig:c4boost}, right panels).  For a lab wave vector $\bm k$ at
+velocity $v$ along $x$ the rest-frame frequency and wave vector are
+\st
+\omega'=\gamma(\omega-vk_x),\qquad q_x=\gamma(k_x-v\omega),\qquad q_y=k_y,
+\label{eq:boostk}
+\stp
+and the lab frequency $\omega$ (complex) of each mode solves $\omega'=\omega'(q)$, with $q=\sqrt{q_x^2+q_y^2}$ and the measured dispersion at rest
+\Eq{eq:restdisp} (Newton, from the exact $\omega$; the jackknife of the runs at rest gives the error).  With the hydrodynamic coefficients this
+reproduces the first-order modes of the moving fluid: $\Gamma$ to 0.5\%, ${\rm Re}\,\omega$ to 0.1\%, except the slow sound at $kh\ge1$
+($\Gamma$ to 1.6\%, ${\rm Re}\,\omega$ to 3\%; second order in the viscosity).  The rest-frame wave numbers are $qh=0.2$--0.6 for the fast sound along the flow ($q=k/[\gamma(1+vc_s)]$), 0.31--0.94 for the shear
+along it ($q=k/\gamma$), 0.72--2.17 for the slow sound ($q=k/[\gamma(1-vc_s)]$), $q=k$ for the transverse shear and $q\approx1.2k$ for the
+transverse sounds.
+\begin{enumerate}
+\item \emph{The frequencies are those of the boosted fluid.}  The advection of the shear is exact ($\Omega/k=0.800\pm0.002$).  The sound
+  frequencies follow the boosted rest dispersion to 0.5\% of $k$ for $qh<1.3$, and to 1--3\% at $qh=1.5$--2.2.  The large shift of the slow sound
+  ($\Omega/k=0.26$ and 0.30 at $kh=1.57$ against the exact 0.214) is mostly the rest dispersion seen in the lab (the boost gives 0.27 and 0.33).
+\item \emph{The damping is not.}  $\Gamma/\Gamma_{\rm boost}$:
+  \begin{center}\footnotesize
+  \begin{tabular}{lcc}
+  \toprule
+  & $s_a=16$ & $s_a=54$ \\ \midrule
+  shear along the flow & 0.96(14), 1.00(7), 0.99(5) & 1.71(36), 1.29(13), 1.04(6) \\
+  fast sound along the flow & 1.00(34), 1.06(14), 1.17(12) & 1.82(40), 1.19(27), 1.55(16) \\
+  slow sound along the flow & 0.62(5), 0.72(3), 0.74(3) & 0.62(6), 0.67(5), 0.73(3) \\
+  shear transverse & 0.85(8), 0.83(3), 0.82(3) & 0.80(10), 0.85(5), 0.84(4) \\
+  sounds transverse & 0.69--0.80 & 0.60--0.73 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The shear and the fast sound along the flow are damped as the boosted fluid at $s_a=16$, and more at $s_a=54$ (2--3.4 standard
+  deviations).  Every other mode is damped 15--40\% \emph{less} than the boosted fluid, at both $s_a$, 4--12 standard deviations.
+  The transverse shear needs no model: $\omega'=0$ and $q=k$, so the boost is the rest value at the same $kh$ (3.0 at $s_a=54$, measured 2.3--2.5).
+\item \emph{So the renormalized viscosity of the moving fluid is anisotropic.}  The shear along the flow and the transverse shear are, in the
+  rest frame, the same component $\sigma_{xy}$ of the strain at the same $q$, rotated; isotropy at rest makes them equal, and the
+  moving fluid damps the second by 0.83 of the first.  The renormalization depends on the direction of $\bm k$ relative to the flow, not on
+  $q$ alone: it is not Lorentz covariant.  A natural cause is that the cutoff (the kernel of width $h$, the time step) is defined in the
+  lab and not in the rest frame of the fluid; not yet tested.  A set at another $v_0$ (0.4 or 0.6) would give the dependence on $\gamma$.
+\end{enumerate}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s16_v0.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s16_v08.png}
+\caption{Campaign \texttt{hastings\_kernel}, C4 with $\omega$, $h/a=2$ (\texttt{hs16\_k4w\_v0}, \texttt{hs16\_k4w\_v0.8}, commit
+\texttt{41c98ba}, 16 runs each), $s_a=16$; top $v_0=0$, bottom $v_0=0.8$.  The projections on the exact modes (rows: shear, sound $+$,
+sound $-$; columns: the three $k$ along $x$ or the flow, then along $y$ or transverse), multiplied by $e^{i{\rm Re}\,\omega\tau}$: the real part
+(blue), the imaginary part (green), the modulus (grey), jackknife bands; the fit (black dashed) on the window (shaded); hydrodynamics
+$e^{-\Gamma^{\rm exact}\tau}$ (red dotted).  The fitted and exact $\Gamma$ and $\Omega/k$ above each panel.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:c4fits16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s54_v0.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s54_v08.png}
+\caption{As \Fig{fig:c4fits16}, $s_a=54$ (\texttt{hs54\_k4w\_v<v>}).}
+\label{fig:c4fits54}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4boost.png}
+\caption{C4 with $\omega$, $h/a=2$ (\texttt{hs<sa>\_k4w\_v<v>}, \texttt{41c98ba}); top $s_a=16$, bottom $s_a=54$.  First: at rest
+$\Gamma/(\nu q^2)$ of the shear (blue circles) and the sounds (red, green triangles), $\bm k\parallel x$ open, $\parallel y$ filled, with the fits
+\Eq{eq:restdisp} and hydrodynamics (dotted: 1 and 1/2).  Second: the sound speed $|\Omega|/(c_sq)$ and the fit $c_0+c_2(qh)^2$.  Third and
+fourth: at $v_0=0.8$, $\Gamma/\Gamma_{\rm boost}$ and $(\Omega-\Omega_{\rm boost})/k$ against the rest-frame $qh$, \Eq{eq:boostk}, the
+fluid at rest boosted; along the flow open, transverse filled.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:c4boost}
+\end{figure}
+\clearpage
+
+%=============================================================================
 \section{The figures}
 \label{sec:figs}
 \begin{enumerate}
 \item \emph{Fig.~24, redone} (\texttt{hastings\_kernel\_fit\_s<sa>.png}).  The right panel of Fig.~24 of \texttt{split\_dynamics.tex}:
-  $\Gamma/\Gamma^{\rm exact}$ of the shear mode against $v_0$, along (circles) and across (squares) the flow, for \texttt{ssmw} (old), C2 and C4 at $h/a=2$ and C4 at $h/a=3$ (new); the old first-order ratios as open symbols.  The same for the advection speed.
+  $\Gamma/\Gamma^{\rm exact}$ of the shear mode against $v_0$, along (circles) and transverse to (squares) the flow, for \texttt{ssmw} (old), C2 and C4 at $h/a=2$ and C4 at $h/a=3$ (new); the old first-order ratios as open symbols.  The same for the advection speed.
 \item \emph{The two shear channels at $v_0=0.8$} (\texttt{hastings\_kernel\_shear\_s<sa>.png}).  $\Gamma/\Gamma^{\rm exact}$ against $kh$, along
   and transverse to the flow, one colour per line (C2, C4, C4 at $h/a=3$); the rest values beside them, and \Eq{eq:lab} as a dashed band.
 \item \emph{The complete set} (\texttt{hastings\_kernel\_modes\_s<sa>.png}).  $\Gamma/\Gamma^{\rm exact}$ and $\Omega/{\rm Re}\,\omega$ for the shear
-  and the two sounds, along and across, at the smallest $k$, one row per line.
+  and the two sounds, along and transverse to the flow, at the smallest $k$, one row per line.
 \item \emph{The correlators} (\texttt{hastings\_kernel\_corr\_<channel>\_s<sa>.png}), as Figs.~16--21 of \texttt{split\_dynamics.tex}, one panel per line, the exact mode dashed: at rest the shear and the sound; at $v_0=0.8$ along the flow the advected shear, $C_{xx}$, $C_{EE}$, the two
-  projected sounds; across it the sound and the shear with sound.
+  projected sounds; transverse to it the sound and the shear with sound.
 \item \emph{The checks}: the spectra of the dynamics over its own hybrid Monte Carlo per line; $\Delta H/H$ against $t$; $C_{AA}(\bm k,0)/\chi_{AA}$.
 \end{enumerate}
 
