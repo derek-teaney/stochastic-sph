@@ -241,6 +241,156 @@ node-hours.  In all about 11.5 node-hours, interactive nodes with \texttt{nersc/
 \end{enumerate}
 
 %=============================================================================
+\section{First look at the campaign (2026-12-01)}
+\label{sec:firstlook}
+
+\paragraph{What this is.}  The campaign ran in full (\texttt{nersc/LOG.md}: job 62391963, 448/448 tasks, 6.5 node-hours; runs at commit
+\texttt{41c98ba}, output \nolinkurl{$SCRATCH/sph/hastings_kernel}).  This section is a quick look with the present
+\nolinkurl{examples/boost_analysis.jl} (commit \texttt{aa2129b}, \texttt{BOOST\_GROUP=HK16}, \texttt{HK54}), not the analysis A1--A3:
+only the shear mode is fitted, at the two smallest $k$, with one exponential $A\,e^{-i\Omega\tau-\Gamma\tau}$ on the window where the mean
+$|c|>0.25$; errors by jackknife over the 16 runs.  The old \texttt{ssmw} (\texttt{hastings\_compare}) is in the old units
+($T_{\rm scale}=1$) and is analysed apart (\texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}); its $\Gamma/\Gamma^{\rm exact}$ is comparable,
+its time axis is not.  The hydrodynamics in every figure is the exact mode at the bath with $\eta/s$ of the run; for the shear at
+$kh=0.52$ it equals the first order to three digits, $\nu k^2/\gamma^3$ along the flow and $\nu k^2/\gamma$ transverse to it.
+
+\begin{table}[h]
+\footnotesize
+\begin{tabular}{l cc cc cc cc}
+\toprule
+ & \multicolumn{4}{c}{$s_a=16$ ($T_{\rm rel}=171.9$)} & \multicolumn{4}{c}{$s_a=54$ ($T_{\rm rel}=315.9$)} \\
+ & \multicolumn{2}{c}{$v_0=0$} & \multicolumn{2}{c}{$v_0=0.8$} & \multicolumn{2}{c}{$v_0=0$} & \multicolumn{2}{c}{$v_0=0.8$} \\
+line & $\parallel$ & $\perp$ & $\parallel$ & $\perp$ & $\parallel$ & $\perp$ & $\parallel$ & $\perp$ \\ \midrule
+old \texttt{ssmw} (C2)  & 5.82(34) & 4.95(24) & 5.65(52) & 4.63(25) & 3.63(30) & 4.19(36) & 3.74(68) & 3.59(55) \\
+C2                      & 5.65(24) & 5.32(26) & 4.68(47) & 4.78(32) & 3.43(21) & 3.91(39) & 4.88(120) & 3.25(20) \\
+C4                      & 4.51(24) & 4.47(26) & 4.74(64) & 3.88(35) & 2.72(27) & 3.02(38) & 4.92(91) & 2.34(23) \\
+C4, $h/a=3$             & 10.14(41) & 10.36(50) & 9.56(72) & 8.72(56) & 6.18(37) & 5.47(39) & 5.68(78) & 6.39(78) \\
+C4, no $\omega$         & 5.11(24) & 4.89(22) & 5.06(53) & 4.27(35) & 3.22(31) & 3.31(34) & 3.19(66) & 3.33(35) \\
+\bottomrule
+\end{tabular}
+\caption{$\Gamma/\Gamma^{\rm exact}$ of the shear mode at $kh=0.52$, $\bm k$ along ($\parallel$) and transverse to ($\perp$) the flow; at
+rest $\parallel$ and $\perp$ are $\bm k$ along $x$ and $y$.  The fits of \Fig{fig:hk_shearfit16}--\Fig{fig:hk_shearfit_old}.}
+\label{tab:hk_gamma}
+\end{table}
+
+\paragraph{Reading.}
+\begin{enumerate}
+\item \emph{The bridge holds.}  C2 at the present code agrees with the old \texttt{ssmw} within the errors at rest; the damping excess is
+  not new.
+\item \emph{The excess.}  $\Gamma/\Gamma^{\rm exact}\approx5$ at $s_a=16$ and 3--4 at $s_a=54$, for every kernel at $h/a=2$; it falls with
+  $s_a$ as before.  C4 is lower than C2 by about 20\% at rest; $\omega$ lowers C4 by 10--15\%.
+\item \emph{$h/a=3$.}  The ratio doubles, but $\Gamma^{\rm exact}$ is 2.3 times smaller there ($\Gamma^{\rm exact}=0.069$ against 0.156 at
+  $s_a=16$ at rest); the fitted $\Gamma$ itself is about that of $h/a=2$ (0.70 against 0.70 for C4).  The excess is roughly a fixed rate at
+  fixed $kh$, not a multiple of $\nu k^2$.
+\item \emph{$v_0=0.8$.}  Along the flow the ratio is about that at rest (no $\gamma^2=2.78$ of \Eq{eq:lab}); the errors there are large.
+  The fit follows the first damping times; the data then keep an oscillating tail of amplitude $\approx0.1$--0.2 out to the end of the
+  record (\Fig{fig:hk_shearfit16}, left, rows 5--8), which one exponential does not describe.  To look at.
+\item \emph{The fits at rest} follow the data over the window and after it; the data are a single exponential down to the noise.
+\item \emph{The sounds} (\Fig{fig:hk_corr16}) are damped well beyond hydrodynamics at rest and follow it closely at $v_0=0.8$ over
+  $\tau\le15$; C4 at $h/a=3$ is the closest at rest.  Not fitted yet (A1).
+\item \emph{The equal-time correlators} are within 5--15\% of the target susceptibilities (\Fig{fig:hk_equal}); C4 without $\omega$ is the
+  closest to 1 at rest.
+\end{enumerate}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_shearfit_s16.png}
+\caption{Campaign \texttt{hastings\_kernel} (runs \texttt{41c98ba}, analysis \texttt{aa2129b}); $s_a=16$, $T_{\rm rel}=171.9$; run sets
+\texttt{hs16\_k2w}, \texttt{hs16\_k4w}, \texttt{hs16\_k4h3w}, \texttt{hs16\_k4} (rows, at $v_0=0$ then $v_0=0.8$), 16 runs each.  The shear
+projection $\mathrm{Re}\,c(\bm k,\tau)/c(\bm k,0)$ at $kh=0.52$ (blue), the fit $e^{-i\Omega\tau-\Gamma\tau}$ (black dashed; the window
+shaded) and the exact hydrodynamic mode $e^{-i\omega\tau}$ (red dotted); the fitted and exact $\Gamma$ in the legend.  Left $\bm k$ along
+the flow, right transverse to it.}
+\label{fig:hk_shearfit16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_shearfit_s54.png}
+\caption{As \Fig{fig:hk_shearfit16}, $s_a=54$, $T_{\rm rel}=315.9$; run sets \texttt{hs54\_<line>\_v<v>}.}
+\label{fig:hk_shearfit54}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_shearfit_old_s16.png}
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_shearfit_old_s54.png}
+\caption{As \Fig{fig:hk_shearfit16} for the old lines of campaign \texttt{hastings\_compare} (commits \texttt{d3aacca}, \texttt{d7d26ad}; old
+units, $T_{\rm scale}=1$), analysed with the present code: run sets \texttt{hs<sa>\_<H>\_v<v>}, $H\in\{$sp, spw, ssm, ssmw$\}$; left
+$s_a=16$, right $s_a=54$.  \texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}.}
+\label{fig:hk_shearfit_old}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_fit_s16.png}
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_fit_s54.png}
+\caption{Campaign \texttt{hastings\_kernel}; left $s_a=16$, right $s_a=54$.  In each, left: the advection speed $\Omega/k$ of the shear mode
+along the flow against $v_0$; right: $\Gamma/\Gamma^{\rm exact}$ at the smallest $k$, $\bm k$ along the flow (circles) and transverse to it
+(squares), one colour per line.  The numbers are \Tab{tab:hk_gamma}.}
+\label{fig:hk_fit}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.0_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.0_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.8_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.8_s16.png}
+\caption{Campaign \texttt{hastings\_kernel}, $s_a=16$; in each block the four lines C2, C4, C4 at $h/a=3$, C4 without $\omega$.  The
+correlators at $kh=0.52$ normalized at $\tau=0$ (blue) against the exact mode (red dotted), top to bottom: at rest the shear
+$\mathrm{Re}\,C_{yy}(k\hat x)$ and the sound $\mathrm{Re}\,C_{xx}(k\hat x)$; at $v_0=0.8$ along the flow the advected shear and the sound.}
+\label{fig:hk_corr16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_EEpar_v0.8_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundperp_v0.8_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shearperp_v0.8_s16.png}
+\caption{As \Fig{fig:hk_corr16}, $s_a=16$, $v_0=0.8$: $\mathrm{Re}\,C_{EE}$ along the flow; transverse to the flow the sound and the shear
+with sound.}
+\label{fig:hk_corr16b}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.0_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.0_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.8_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.8_s54.png}
+\caption{As \Fig{fig:hk_corr16}, $s_a=54$.}
+\label{fig:hk_corr54}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_EEpar_v0.8_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundperp_v0.8_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shearperp_v0.8_s54.png}
+\caption{As \Fig{fig:hk_corr16b}, $s_a=54$.}
+\label{fig:hk_corr54b}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_equaltime_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_equaltime_s54.png}
+\caption{Campaign \texttt{hastings\_kernel}; top $s_a=16$, bottom $s_a=54$.  $C_{AA}(\bm k,0)/\chi_{AA}$ for $A=E,M_x,M_y$ (rows) against $kh$; columns: at rest $\bm k$ along $x$
+and $y$, at $v_0=0.8$ along and transverse to the flow; $\chi$ of the target equation of state ($c_s^2=1/2$) at the bath; one colour per line.}
+\label{fig:hk_equal}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_eos_c4.png}
+\caption{Campaign \texttt{eos\_positional\_k} (W4; commit \texttt{41c98ba}, job 62390156); S-scheme (measure form), C4, $c_s^2=1/2$, $L=0.45$,
+8 seeds of 300 hybrid Monte Carlo updates.  The raw error of the pressure (left) and the energy density (right) against $s_a$, $h/a=2$ (blue)
+and 3 (red), with $\omega$ (solid) and without (dashed); the single-particle error not subtracted.  With $\omega$ the error is below
+0.4\% at $s_a\ge54$.}
+\label{fig:hk_eos}
+\end{figure}
+\clearpage
+
+%=============================================================================
 \section{The figures}
 \label{sec:figs}
 \begin{enumerate}
