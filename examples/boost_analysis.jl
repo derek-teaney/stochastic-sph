@@ -15,6 +15,7 @@
 #   boost_par.png      k ∥ v: Re C_xx and Re C_EE normalized (Doppler-shifted sound)
 #   boost_perp.png     k ⊥ v: Re C_yy (sound across the flow) and Re C_xx (shear + sound)
 #   boost_fit.png      fitted advection speed Ω/k and damping Γ of the shear modes against v
+#   boost_gamma.png    the fitted Γ of the shear mode and the hydrodynamic Γ, not as a ratio
 #
 # Run (login node):  julia --project examples/boost_analysis.jl [dir]
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, HDF5, Serialization, TOML
@@ -935,5 +936,30 @@ axs[2].legend(; fontsize=8)
 
 tight_layout()
 savefig_s(joinpath(FIGD, "boost_fit" * SUFFIX * ".png"); dpi=100)
+close()
+
+# the same damping, not as a ratio: the fitted Γ (filled, errors) and the hydrodynamic Γ
+# (horizontal bar, same colour) at the smallest k, along and transverse to the flow
+fig, axs = subplots(1, 2; figsize=(13, 4.8), sharey=true)
+for (mi, m) in enumerate(fmeths)
+    rr = [r for r in fitruns if fmethod(r) == m]
+    vs = [res[r].v for r in rr] .+ 0.025 * (mi - (length(fmeths) + 1) / 2)
+    col = length(fmeths) > 1 ? "C$(mi-1)" : "C0"
+    for (ia, (j, mk)) in enumerate(((1, "o"), (2, "s")))
+        axs[ia].errorbar(vs, [fit[r][j].Γ for r in rr]; yerr=[fit[r][j].dΓ for r in rr],
+                         fmt=mk, ms=8, color=col, capsize=2, label="$m: fit")
+        axs[ia].plot(vs, [fit[r][j].Γth for r in rr], "_"; ms=18, mew=2.5, color=col,
+                     label="$m: hydrodynamics")
+    end
+end
+for (ia, s) in enumerate(("k ∥ v (hydro νk²/γ³)", "k ⊥ v (hydro νk²/γ)"))
+    axs[ia].set_xlabel("v")
+    axs[ia].set_title("shear mode, smallest k: " * s; fontsize=10)
+    axs[ia].set_ylim(bottom=0)
+end
+axs[1].set_ylabel("Γ")
+axs[1].legend(; fontsize=7, ncol=2)
+tight_layout()
+savefig_s(joinpath(FIGD, "boost_gamma" * SUFFIX * ".png"); dpi=100)
 close()
 println("figures written to $FIGD")

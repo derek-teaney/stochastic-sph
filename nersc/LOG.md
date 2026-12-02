@@ -1545,7 +1545,7 @@ C4 on the laptop.  Order:
   | C4        | 4.51±0.24, 4.47±0.26 | 2.72±0.27, 3.02±0.38 |
   | C4 h/a 3  | 10.14±0.41, 10.36±0.50 | 6.18±0.37, 5.47±0.39 |
   | C4 no ω   | 5.11±0.24, 4.89±0.22 | 3.22±0.31, 3.33±0.35 |
-  The bridge holds (C2 = old ssmw within errors).  At h/a = 3 the hydrodynamic Gamma is 2.3x smaller (smaller nu, smaller k at
+  The bridge holds (C2 = old ssmw within errors).  At h/a = 3 the hydrodynamic Gamma is 2.3x smaller (the same nu; k smaller by 2/3 at
   the same kh); the fitted Gamma is similar to h/a = 2.  At v = 0.8 along the flow the data keep an oscillating tail (~0.2) that one
   exponential does not follow.  The figures with this table were put on a private page for the owner (the claude.ai artifact
   "hastings_kernel first look").

@@ -278,9 +278,11 @@ rest $\parallel$ and $\perp$ are $\bm k$ along $x$ and $y$.  The fits of \Fig{fi
   not new.
 \item \emph{The excess.}  $\Gamma/\Gamma^{\rm exact}\approx5$ at $s_a=16$ and 3--4 at $s_a=54$, for every kernel at $h/a=2$; it falls with
   $s_a$ as before.  C4 is lower than C2 by about 20\% at rest; $\omega$ lowers C4 by 10--15\%.
-\item \emph{$h/a=3$.}  The ratio doubles, but $\Gamma^{\rm exact}$ is 2.3 times smaller there ($\Gamma^{\rm exact}=0.069$ against 0.156 at
-  $s_a=16$ at rest); the fitted $\Gamma$ itself is about that of $h/a=2$ (0.70 against 0.70 for C4).  The excess is roughly a fixed rate at
-  fixed $kh$, not a multiple of $\nu k^2$.
+\item \emph{$h/a=3$.}  The ratio doubles, but $\Gamma^{\rm exact}=\nu k^2$ is $(3/2)^2=2.25$ times smaller there
+  ($\Gamma^{\rm exact}=0.069$ against 0.156 at $s_a=16$ at rest): $\nu$ is the same (same $a$, $s_a$, $T$, $\eta/s$; \Sect{sec:campaign}),
+  but $kh=0.52$ with $h=0.075$ is $k=2\pi/0.9$ in place of $2\pi/0.6$.  The fitted $\Gamma$ itself is that of C4 at $h/a=2$ (0.70 and
+  0.70; \Fig{fig:hk_gamma}), although $k$ is $2/3$ of it.  So the excess is not a multiple of $\nu k^2$; at fixed $a$ it is about a
+  fixed rate at fixed $kh$.
 \item \emph{$v_0=0.8$.}  Along the flow the ratio is about that at rest (no $\gamma^2=2.78$ of \Eq{eq:lab}); the errors there are large.
   The fit follows the first damping times; the data then keep an oscillating tail of amplitude $\approx0.1$--0.2 out to the end of the
   record (\Fig{fig:hk_shearfit16}, left, rows 5--8), which one exponential does not describe.  To look at.
@@ -327,6 +329,17 @@ $s_a=16$, right $s_a=54$.  \texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}.}
 along the flow against $v_0$; right: $\Gamma/\Gamma^{\rm exact}$ at the smallest $k$, $\bm k$ along the flow (circles) and transverse to it
 (squares), one colour per line.  The numbers are \Tab{tab:hk_gamma}.}
 \label{fig:hk_fit}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_gamma_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_gamma_s54.png}
+\caption{Campaign \texttt{hastings\_kernel}; top $s_a=16$, bottom $s_a=54$.  The damping of the shear mode at the smallest $k$ ($kh=0.52$),
+not as a ratio: the fitted $\Gamma$ (filled, jackknife errors) and the hydrodynamic $\Gamma$ (horizontal bar, same colour), against $v_0$
+(the lines shifted in $v_0$ for legibility); left $\bm k$ along the flow, right transverse to it.  C4 at $h/a=3$ (green) has $k$ smaller
+by $2/3$, so its hydrodynamic $\Gamma$ is lower by $4/9$.  \texttt{examples/boost\_analysis.jl}, figure \texttt{boost\_gamma}.}
+\label{fig:hk_gamma}
 \end{figure}
 
 \begin{figure}[p]
