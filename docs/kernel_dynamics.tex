@@ -233,6 +233,7 @@ node-hours.  In all about 11.5 node-hours, interactive nodes with \texttt{nersc/
 \begin{enumerate}
 \item[S0.] Check the old data on scratch (\Sect{sec:data}).
 \item[A.] A1--A3 on the old runs: the new Fig.~24 (exact modes, C2 only) and the tables of the three modes.  Login node.
+  (Done 2026-12-02 on the old and new runs together, after the campaign: \Sect{sec:modes}.)
 \item[W.] W1--W3, then W4 (\texttt{eos\_positional\_k}, about 1 node-hour).  On the owner's word (\nolinkurl{src/}).
 \item[S.] Smoke: one run and one chain per kernel at $s_a=16$, $v_0=0.8$, $t=5$ (debug queue): acceptances, $\Delta H/H$, the time per step;
   the cost above recomputed (the $h/a=3$ line most of all) and recorded in \texttt{nersc/LOG.md}.
@@ -249,8 +250,8 @@ node-hours.  In all about 11.5 node-hours, interactive nodes with \texttt{nersc/
 \nolinkurl{examples/boost_analysis.jl} (commit \texttt{aa2129b}, \texttt{BOOST\_GROUP=HK16}, \texttt{HK54}), not the analysis A1--A3:
 only the shear mode is fitted, at the two smallest $k$, with one exponential $A\,e^{-i\Omega\tau-\Gamma\tau}$ on the window where the mean
 $|c|>0.25$; errors by jackknife over the 16 runs.  The old \texttt{ssmw} (\texttt{hastings\_compare}) is in the old units
-($T_{\rm scale}=1$) and is analysed apart (\texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}); its $\Gamma/\Gamma^{\rm exact}$ is comparable,
-its time axis is not.  The hydrodynamics in every figure is the exact mode at the bath with $\eta/s$ of the run; for the shear at
+($T_{\rm scale}=1$) and is analysed apart (\texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}); its $\nu$, and so its time axis and its
+exact modes, are those of C2 (\Sect{sec:modes}, A3).  The hydrodynamics in every figure is the exact mode at the bath with $\eta/s$ of the run; for the shear at
 $kh=0.52$ it equals the first order to three digits, $\nu k^2/\gamma^3$ along the flow and $\nu k^2/\gamma$ transverse to it.
 
 \begin{table}[h]
@@ -400,6 +401,96 @@ and $y$, at $v_0=0.8$ along and transverse to the flow; $\chi$ of the target equ
 and 3 (red), with $\omega$ (solid) and without (dashed); the single-particle error not subtracted.  With $\omega$ the error is below
 0.4\% at $s_a\ge54$.}
 \label{fig:hk_eos}
+\end{figure}
+\clearpage
+
+%=============================================================================
+\section{The analysis A1--A3 (2026-12-02)}
+\label{sec:modes}
+
+\paragraph{The code.}  \nolinkurl{examples/mode_analysis.jl} (A1), with the run sets from the manifest
+\nolinkurl{docs/kernel_dynamics_sets.toml} (A2): seven lines, each at $s_a=16$, 54 and $v_0=0$, 0.8, 28 sets of 16 runs.  The old lines
+are \texttt{ssmw}, \texttt{spw} (commit \texttt{d3aacca}) and \texttt{ssxw} (\texttt{93e01a2}) of \texttt{hastings\_compare}; the new
+are the four of \texttt{hastings\_kernel} (\texttt{41c98ba}); the commits of the run records are checked against the manifest.  The
+correlators, the state and the jackknife are those of \nolinkurl{examples/boost_analysis.jl}, moved to \nolinkurl{examples/corr_lib.jl}
+(the output of \texttt{boost\_analysis.jl} is unchanged, checked on \texttt{HK16}).  For every set, both directions, the three recorded
+$kh\le1.6$ and the three modes: \Eq{eq:proj} with the exact $\delta\beta_n$, the fits \Eq{eq:ratios} on $|c_n/c_n(0)|>0.25$, the purity,
+and the \emph{tail} $\sqrt{\avg{|c_n/c_n(0)|^2}}$ over the second half of the lags (about $\tau\in[24,47]$; $[40,80]$ at $h/a=3$) with the same
+for $e^{-\Gamma\tau}$ of the fit and of hydrodynamics beside it.  The table, 504 rows: \nolinkurl{docs/kernel_dynamics_modes.csv}
+(columns: set, line, kernel, $H$, $h/a$, $s_a$, $v_0$, the measured $T_{\rm rel}$, $v$, $\eta/s$, $\nu$, $c_s^2$, $T_{\rm scale}$, commit,
+direction, $kh$, mode, $\Omega$, $\Gamma$ and errors, the exact and first-order $\omega$, the window, the purity, the tails).  Login
+node, about 3 minutes per $s_a$.
+
+\paragraph{A3: the state and the units.}  Read from the runs: $T_{\rm rel}=140.38$ (old) and $171.93$ (new) at $s_a=16$, $\eta/s=0.2$
+and $0.24495$, so $\nu=\eta/(sT_{\rm rel})=1.4247\times10^{-3}$ for both; the exact $\omega$ of old \texttt{ssmw} and new C2 agree to
+$5\times10^{-9}$ at every $k$, mode and $v_0$.  The old and new runs share the time axis and the modes; only the labels of $T$ differ.
+(This corrects the first look, which said the time axes differ.)
+
+\paragraph{Reading} (\Fig{fig:modes16}--\Fig{fig:modestail}).
+\begin{enumerate}
+\item \emph{The projection is clean.}  The cross terms are at most 0.11 at $\tau=0$ and 0.18 in the window (both at $kh=1.55$,
+  $v_0=0.8$, transverse); at the smallest $k$ at most 0.04 and 0.13.  Each $c_n$ is one mode.
+\item \emph{The sounds are damped as much as the shear.}  At rest, $\Gamma/\Gamma^{\rm exact}=4$--5.5 at $s_a=16$ and 3--4.3 at
+  $s_a=54$ for both sounds, every line at $h/a=2$; 6.6--7.5 and 4.1--5.7 at $h/a=3$.  The excess falls with $kh$ (about 3 at $kh=1.6$)
+  for every mode, as for the shear.  The kernels and Hamiltonians differ less for the sounds than for the shear.
+\item \emph{The sound speed.}  At $s_a=16$ the phase velocity at rest is 1--3\% above $c_s$ (0.715--0.722 for $h/a=2$, 0.728 at $h/a=3$;
+  $c_s=0.707$); at $s_a=54$ it is within 0.5\% (0.704--0.710), except C4 without $\omega$ (0.701, $-0.9\%$).  The pattern is that of the
+  equation of state of W4 (\Fig{fig:hk_eos}): errors of a few per cent at $s_a=16$, gone at 54 with $\omega$, not without.  Not yet a
+  quantitative comparison ($c_s^2=\partial p/\partial e$ against the raw $P/p-1$).
+\item \emph{In motion.}  The advection speeds are right ($\Omega/k=0.798$--0.804 for the shear along the flow; the sounds within 1--2\%).
+  Along the flow the shear excess is that at rest (no factor $\gamma^2=2.78$, \Eq{eq:lab}); the slow sound against the flow (sound $-$,
+  $\Omega/k=0.21$) has 1.9--3.5, \emph{less} than at rest, and the transverse sounds 2.7--3.5 at $s_a=16$, 1.8--3.0 at $s_a=54$ ($h/a=2$), also less.
+  The fast sound along the flow is barely damped in hydrodynamics ($\Gamma^{\rm exact}$ small): its window is the whole record and its
+  ratio is not determined ($\pm2$).
+\item \emph{$\omega$ and the kernel.}  C4 with $\omega$ has the smallest shear excess at $h/a=2$ (4.5 against 5.1 without $\omega$ and 5.6 for
+  C2 at $s_a=16$); for the sounds the lines agree within the errors.
+\item \emph{The late ringing of the shear along the flow} (\Fig{fig:modestail}, third panel).  The tail at $v_0=0.8$, $kh=0.52$:
+  \begin{center}\footnotesize
+  \begin{tabular}{lccccccc}
+  \toprule
+  & old \texttt{ssmw} & old \texttt{spw} & old \texttt{ssxw} & C2 & C4 & C4, $h/a=3$ & C4, no $\omega$ \\ \midrule
+  $s_a=16$ & 0.054(37) & 0.055(21) & 0.056(40) & 0.055(39) & 0.039(19) & 0.064(28) & 0.050(29) \\
+  $s_a=54$ & 0.151(63) & 0.121(62) & 0.096(32) & 0.208(59) & 0.148(59) & 0.122(40) & 0.172(62) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The noise (the tail of the modes at the smallest $k$ for which both the fit and hydrodynamics leave less than 0.05) is
+  0.02--0.08, median 0.04, at $s_a=16$ and 0.04--0.08, median 0.06, at $s_a=54$; the fitted exponential leaves below 0.01 at $s_a=16$ and
+  0.03--0.14 at $s_a=54$ (0.06 for C2 and C4); hydrodynamics would leave 0.32 and 0.53.  At $s_a=16$ there is no tail above the noise on any line.  At $s_a=54$
+  the new lines have one above the noise and the fit, below hydrodynamics: a second, slower decay after the fast one.  C2 has the largest (0.21) and C4 less
+  (0.15), as the correlators suggest, but the difference is one standard deviation; with 16 runs the kernels are not told apart.  Whether
+  the slow part decays at the hydrodynamic rate is the next fit (a late window, or two exponentials).
+\end{enumerate}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_gamma_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_gamma_s54.png}
+\caption{Campaigns \texttt{hastings\_compare} (old lines; commits \texttt{d3aacca}, \texttt{93e01a2}) and \texttt{hastings\_kernel}
+(\texttt{41c98ba}); the sets of \nolinkurl{docs/kernel_dynamics_sets.toml}; top $s_a=16$, bottom $s_a=54$.  $\Gamma_n/\Gamma_n^{\rm exact}$
+of the projections on the exact modes, against $kh$: rows the shear, the sound with the flow (+) and against it ($-$); columns at rest $\bm k$
+along $x$ and $y$, at $v_0=0.8$ along and transverse to the flow; one colour per line, jackknife errors over 16 runs.
+\texttt{examples/mode\_analysis.jl}.}
+\label{fig:modes16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_omega_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_omega_s54.png}
+\caption{As \Fig{fig:modes16}: the phase velocity $\Omega_n/k$ of each mode, the exact ${\rm Re}\,\omega_n/k$ dashed in the colour of the
+line.}
+\label{fig:modesomega}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_tail_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_tail_s54.png}
+\caption{As \Fig{fig:modes16}, the smallest $k$ ($kh=0.52$): the tail $\sqrt{\avg{|c_n/c_n(0)|^2}}$ over the second half of the lags (bars,
+jackknife errors), the same for the fitted exponential (black) and for hydrodynamics (red), per mode, one bar per line; top $s_a=16$, bottom
+$s_a=54$.}
+\label{fig:modestail}
 \end{figure}
 \clearpage
 

@@ -1,0 +1,96 @@
+# kernel_dynamics_sets.toml — the run sets of docs/kernel_dynamics.tex (A2): read by
+# examples/mode_analysis.jl.  Each [[line]] is one dynamics (kernel, h/a, Hamiltonian) run at
+# every s_a and v0 listed; its directory is root/dir with {sa} and {v} filled in, root under
+# $SCRATCH/sph.  commits: the commits the runs were made at (checked against the run records).
+# The state (T_rel, v), η/s, c_s² and T_scale are read from the runs, not from here (A3).
+
+[[line]]
+label = "old ssmw"
+campaign = "hastings_compare"
+root = "hastings_compare"
+dir = "hs{sa}_ssmw_v{v}"
+kernel = "wc2"
+ha = 2
+H = "S-scheme+omega"
+commits = ["d3aacca"]
+colour = "0.45"
+sa = [16, 54]
+v = ["0", "0.8"]
+
+[[line]]
+label = "old spw"
+campaign = "hastings_compare"
+root = "hastings_compare"
+dir = "hs{sa}_spw_v{v}"
+kernel = "wc2"
+ha = 2
+H = "split+omega"
+commits = ["d3aacca"]
+colour = "0.7"
+sa = [16, 54]
+v = ["0", "0.8"]
+
+[[line]]
+label = "old ssxw"
+campaign = "hastings_compare"
+root = "hastings_compare"
+dir = "hs{sa}_ssxw_v{v}"
+kernel = "wc2"
+ha = 2
+H = "exact S-scheme+omega"
+commits = ["93e01a2"]
+colour = "C5"
+sa = [16, 54]
+v = ["0", "0.8"]
+
+[[line]]
+label = "C2"
+campaign = "hastings_kernel"
+root = "hastings_kernel"
+dir = "hs{sa}_k2w_v{v}"
+kernel = "wc2"
+ha = 2
+H = "S-scheme+omega"
+commits = ["41c98ba"]
+colour = "C0"
+sa = [16, 54]
+v = ["0", "0.8"]
+
+[[line]]
+label = "C4"
+campaign = "hastings_kernel"
+root = "hastings_kernel"
+dir = "hs{sa}_k4w_v{v}"
+kernel = "wc4"
+ha = 2
+H = "S-scheme+omega"
+commits = ["41c98ba"]
+colour = "C1"
+sa = [16, 54]
+v = ["0", "0.8"]
+
+[[line]]
+label = "C4 h/a=3"
+campaign = "hastings_kernel"
+root = "hastings_kernel"
+dir = "hs{sa}_k4h3w_v{v}"
+kernel = "wc4"
+ha = 3
+H = "S-scheme+omega"
+commits = ["41c98ba"]
+colour = "C2"
+sa = [16, 54]
+v = ["0", "0.8"]
+
+[[line]]
+label = "C4 no omega"
+campaign = "hastings_kernel"
+root = "hastings_kernel"
+dir = "hs{sa}_k4_v{v}"
+kernel = "wc4"
+ha = 2
+H = "S-scheme"
+commits = ["41c98ba"]
+colour = "C3"
+sa = [16, 54]
+v = ["0", "0.8"]

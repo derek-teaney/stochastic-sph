@@ -1549,3 +1549,13 @@ C4 on the laptop.  Order:
   the same kh); the fitted Gamma is similar to h/a = 2.  At v = 0.8 along the flow the data keep an oscillating tail (~0.2) that one
   exponential does not follow.  The figures with this table were put on a private page for the owner (the claude.ai artifact
   "hastings_kernel first look").
+- 2026-12-02, analysis A1-A3 (docs/kernel_dynamics.tex, sec:modes), login node, ~3 min per s_a:
+  examples/mode_analysis.jl (new) with the manifest docs/kernel_dynamics_sets.toml (7 lines x s_a 16, 54 x v0 0, 0.8 = 28 sets:
+  old ssmw, spw (d3aacca), ssxw (93e01a2); new C2, C4, C4 h/a 3, C4 no omega (41c98ba)).  Shared code of boost_analysis.jl moved
+  to examples/corr_lib.jl (boost_analysis output unchanged, checked on HK16).  Output $SCRATCH/sph/hastings_kernel/modes
+  (per-set CSV, figures), log $SCRATCH/sph/hastings_kernel/modes_log_s<sa>.txt; the combined table docs/kernel_dynamics_modes.csv.
+  A3: nu is the same in the old and new units (1.4247e-3 at s16); exact omega of old ssmw and C2 agree to 5e-9.
+  Results: the projection is clean (cross terms <= 0.04 at tau = 0 at the smallest k); the sounds are damped like the shear
+  (4-5.5x at s16, 3-4.3x at s54); sound speed 1-3 % high at s16, within 0.5 % at s54 except C4 no omega (-0.9 %); in motion no
+  gamma^2 law; the late tail of the shear along the flow at v0 = 0.8 is above noise at s54 only (C2 0.21(6), C4 0.15(6)), not
+  significant between kernels with 16 runs.
