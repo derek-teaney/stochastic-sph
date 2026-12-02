@@ -1476,3 +1476,20 @@ note in `docs/` with the tables and figures.
 - The gravity note split (2026-11-30): docs/gravity.tex is now the dynamics in the Newtonian gauge alone (theory, code, results of
   stages A1-D; restructured); the equation of state from the metric (the eos_renorm results above, S(k)) and the earlier lapse plan
   are docs/eos_metric.tex.  Entries above that cite gravity.tex for eos_renorm now mean eos_metric.tex.
+
+### `hastings_kernel` — 2026-12-01, the S-scheme + omega for C2 and C4 against the exact modes — TO DO (note for the NERSC session)
+
+**Plan: docs/kernel_dynamics.tex (read it first).**  Campaign file nersc/campaign_hastings_kernel.txt (448 tasks of 4 cores, about
+11.5 node-hours; the owner approved the full campaign, 2026-12-01).  Lines k2w (C2, h/a = 2), k4w (C4, h/a = 2), k4h3w (C4, h/a = 3:
+SR_H = 0.075, L = 0.9, N = 1512, t = 225), k4 (C4 without omega); the seeds of hastings_compare.  New in the code: omega for C4
+(src/positional.jl, positional_kernel!; src/tables/i0_table_wc4.csv); testpositional.jl and testpositional_steps.jl pass for C2 and
+C4 on the laptop.  Order:
+1. Pull, precompile (julia --project=nersc).
+2. test/run.sh all on a compute node (debug): the regression against the previous commit must be bit-identical (C2 unchanged).
+3. Check that $SCRATCH/sph/hastings_compare/h{s,q}{16,54}_{ssmw,ssm,spw,sp,ssxw}_v{0,0.8} still exist (count .h5 per set; 16 each).
+   If purged, report before going on: the old reference is gone.
+4. Smoke (debug): one run and one chain of each line at s_a = 16, v0 = 0.8, t = 5: acceptances, dH/H, time per step.  Recompute the
+   cost, record it here; if over 20 node-hours, ask the owner.
+5. W4 of the plan: eos_positional_k (HMC, C4, h/a = 2 and 3, s_a = 16, 54, 180, with and without omega), about 1 node-hour.
+6. The campaign on interactive nodes (nersc/node.sh), output $SCRATCH/sph/hastings_kernel.  Record the job IDs here.
+7. Commit the campaign record and this log (no .h5/.jls) and push to gravity-moving.  The analysis (A1-A3 of the plan) is next.

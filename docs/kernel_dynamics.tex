@@ -1,0 +1,267 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{dsfont}
+\newcommand{\one}{\mathds{1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\def\Fig#1{Fig.~\ref{#1}}
+\def\Tab#1{Table~\ref{#1}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{The kernel in the equilibrium dynamics: the S-scheme with the positional counterterm for Wendland C2 and C4, and the fits
+against the exact modes of the moving fluid (plan, campaign \texttt{hastings\_kernel})}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The equilibrium dynamics of \texttt{split\_dynamics.tex} (campaign \texttt{hastings\_compare}) ran with Wendland C2 only, and its fits
+compared the damping with the first-order hydrodynamics.  The plane waves of \texttt{moving.tex} showed since that the kernel matters for
+the shear waves of a moving fluid (C2 on the lattice fails along the flow; C4 follows the exact mode) and gave the exact linearized modes
+of the moving fluid (\nolinkurl{src/linear_modes.jl}).  This note plans: (i) the positional counterterm $\omega$ for C4; (ii) a campaign with the S-scheme$+\omega$ for C2 and C4 at $h/a=2$, with the settings and seeds of \texttt{hastings\_compare}, and for C4 at $h/a=3$; (iii) one analysis of the
+old runs and the new ones, every correlator projected on the exact modes, and the damping of each mode against the exact mode, in particular
+at $v_0=0.8$.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{The question}
+\label{sec:question}
+
+\texttt{split\_dynamics.tex} found the shear damping of the equilibrium fluid at $\eta/s=0.2$, $c_s^2=1/2$, 3--6 times hydrodynamics, for every
+Hamiltonian, and traced it to the fluctuations (the bare viscosity is small; \texttt{damping\_scan}, \texttt{cs13}).  Its Fig.~24
+(\texttt{fig:xfit}, $s_a=54$ on the right) shows the damping at $v_0=0.8$ along the flow (circles) and across it (squares), each over the
+first-order damping,
+\st
+\Gamma_\parallel^{(1)}=\frac{\nu k^2}{\gamma^3},\qquad \Gamma_\perp^{(1)}=\frac{\nu k^2}{\gamma},\qquad \nu=\frac{\eta}{e+p}.
+\label{eq:first}
+\stp
+Three things have changed since:
+\begin{enumerate}
+\item \emph{The kernel.}  In the plane waves at $v=0.8$ (\texttt{moving.tex}, the C4 campaign) the shear wave along the flow with C2 on the
+  ordered lattice departs from hydrodynamics; with C4 it follows the exact mode (2.4\% slow at $h/a=3$), and so do the other four waves, like
+  $(kh)^2$.  The equilibrium fluid is disordered (the hybrid Monte Carlo start), so it is not known whether the kernel matters there.  The
+  campaign \texttt{hbya} (\texttt{hbya.tex}, $s_a=135$, older code) found an excess damping of about 10\% at $h/a=2$ for all three kernels at rest.
+\item \emph{The exact modes.}  \nolinkurl{src/linear_modes.jl} gives the exact frequencies $\omega_n$ and eigenvectors $\delta\beta_n$ of the
+  linearized density-frame hydrodynamics of the moving fluid, for the shear mode and the two sounds.  The fits of \texttt{split\_dynamics.tex}
+  projected on the first-order shear mode and divided by \Eq{eq:first}; the sound was measured by its zero crossings only.
+\item \emph{The code and the units.}  The runs of \texttt{hastings\_compare} are from \texttt{d3aacca} (split lines \texttt{d7d26ad}), before
+  the prune to one scheme, the module and the units.  A run of the present code reproduces them statistically with
+  $\hat\eta=0.2\sqrt3$ and the hybrid Monte Carlo trajectory $\sqrt3L$ (\texttt{units\_plan.tex}, campaign \texttt{units\_repro}).
+\end{enumerate}
+The questions:
+\begin{itemize}
+\item Does the damping of each mode, against its exact value, depend on the kernel?  In particular the two shear channels, along and
+  transverse to the flow, at $v_0=0.8$; then the sounds and the energy correlator.
+\item How does the right panel of Fig.~24 of \texttt{split\_dynamics.tex} change when the damping is measured against the exact mode
+  and the kernel is C4, at $h/a=2$ and 3?
+\item Does the excess at $v_0=0.8$ along the flow scale like $\gamma^2$ times the excess at rest (a dissipation fixed in the lab, as
+  \texttt{hbya.tex} found for C2), for each kernel?
+\end{itemize}
+
+%=============================================================================
+\section{The data}
+\label{sec:data}
+
+\paragraph{The old runs} (campaign \texttt{hastings\_compare}, \texttt{\$SCRATCH/sph/hastings\_compare}; \texttt{split\_dynamics.tex},
+Sects.\ ``Split and the S-scheme \dots'' and ``The exact form \dots'').  Wendland C2, $h/a=2$, $L=0.6$ ($N=672$), $c_s^2=1/2$, $\eta/s=0.2$ in the old units, the hybrid
+Monte Carlo start at the bath, $s_a=16$ and 54, $v_0=0$ and 0.8, 16 runs to $t=100$ and 16 chains of 300 updates per set:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+run sets & Hamiltonian & commit \\ \midrule
+\texttt{h<s,q><sa>\_ssmw\_v<v>} & S-scheme (measure form) $+\,\omega$ & \texttt{d3aacca} \\
+\texttt{h<s,q><sa>\_ssm\_v<v>}  & S-scheme (measure form) & \texttt{d3aacca} \\
+\texttt{h<s,q><sa>\_spw\_v<v>}  & split $+\,\omega$ & \texttt{d3aacca} \\
+\texttt{h<s,q><sa>\_sp\_v<v>}   & split & \texttt{d7d26ad} \\
+\texttt{h<s,q><sa>\_ssxw\_v<v>} & exact form $+\,\omega$ & \texttt{14ce681} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The reference of this note is \texttt{ssmw}; the others are reanalysed with it, at no cost.  Before anything else, check that the
+\texttt{.h5} and \texttt{.toml} of these sets are still on scratch (purged files are gone: \texttt{ls -lR} and the count of runs per set).
+
+\paragraph{The new runs} (\Sect{sec:campaign}).  The present code, the S-scheme$+\omega$ for C2 and C4 at $h/a=2$ with the settings and seeds of \texttt{hastings\_compare}, and C4 at $h/a=3$.  The C2 line is the bridge: it repeats \texttt{ssmw} at the present code, so that a difference between the
+kernels is not a difference between the codes.
+
+%=============================================================================
+\section{The positional counterterm for C4}
+\label{sec:omega}
+
+With $a_2=0$ (the default) the counterterm is the one loop of the positions alone,
+\st
+\begin{gathered}
+\omega(\bar\sigma,V)=-\frac{V}{2h^2}\,I_0(\bar\sigma),\qquad I_0(\sigma)=h^2\int\frac{d^2k}{(2\pi)^2}\,\ln S(k),\\
+\frac1{S(k)}=\bigl(1-\tilde W(k)\bigr)\bigl[1+(2\sigma-1)\tilde W(k)\bigr],
+\end{gathered}
+\label{eq:omega}
+\stp
+with $\bar\sigma=S_{\rm t}/n$ and $\tilde W$ the transform of the kernel (\texttt{sscheme\_plan.tex}, level 2; \nolinkurl{src/positional.jl}).  The
+kernel enters through $\tilde W$ only; $a_1=\pi/[2\sin(2\pi/n_W)]$ ($n_W=5$, 7, 9 for C2, C4, C6) enters only with $a_2\ne0$.  The work:
+\begin{enumerate}
+\item[W1.] The table: \texttt{python3 examples/i0\_table.py wc4} (the script has the kernel already; it prints $\int W=1$ and the
+  tail $\tilde W x^{n_W}$ as checks) $\to$ \nolinkurl{src/tables/i0_table_wc4.csv}.
+\item[W2.] \nolinkurl{src/positional.jl}: the table and $a_1$ chosen from the kernel of the run in \texttt{positional\_set!}, in place of the
+  constants \texttt{I0\_WC2} and \texttt{POS\_A1}; the hard stop for C4 removed (kept for C6).  For C2 bit-identical
+  (\texttt{test/run.sh regress}).
+\item[W3.] Tests: the forces as derivatives of $H$ (the existing tests of $\omega$ at C2, repeated at C4, $h/a=2$ and 3); $I_0$ of the table
+  against a direct quadrature at a few $\sigma$; the slopes $\omega_\sigma$, $\omega_V$ against central differences.
+\item[W4.] The equation of state (campaign \texttt{eos\_positional\_k}, hybrid Monte Carlo, as \texttt{eos\_positional} for C2): the raw errors
+  $E/e-1$ and $P/p-1$ at $s_a=16$, 54, 180, $h/a=2$ and 3, with and without $\omega$, for C4, as the tables \texttt{tab:eoserrmw} of
+  \texttt{sscheme\_plan.tex}.  Expected: at $s_a\ge54$ the positional error is removed, as for C2.
+\end{enumerate}
+Status (2026-12-01, on the owner's word): W1 done (the script reproduces the C2 table to $10^{-7}$; for C4 $\int W=1$, $a_1=2.0091$, $I_0'$
+against a central difference to $10^{-8}$; $I_0=-1.187$, $-4.275$, $-8.482$, $-13.505$ at $\sigma=3.89$, 16.4, 60, 179, against $-0.979$, $-3.648$,
+$-7.755$, $-13.324$ for C2).  W2 done: \texttt{positional\_kernel!} sets the table and $a_1$ from the kernel.  W3: \nolinkurl{test/testpositional.jl}
+takes \texttt{SPH\_KERNEL} and passes for C2 and C4 with both schemes.  To do: \nolinkurl{test/testpositional_steps.jl} at C4, \texttt{test/run.sh all}
+(at NERSC), W4.
+
+%=============================================================================
+\section{The analysis against the exact modes}
+\label{sec:analysis}
+
+\paragraph{The projection.}  For a wave vector $\bm k$ the measured correlator is the $3\times3$ matrix
+\st
+C(\bm k,\tau)=\avg{U_{\bm k}(t+\tau)\,U_{\bm k}^\dagger(t)},\qquad U=(E,M_x,M_y).
+\stp
+Linearized hydrodynamics at the bath $(T_{\rm rel},\bm v_0)$ gives $C(\bm k,\tau)=\chi_0R\,e^{-i\Omega\tau}(\chi_0R)^{-1}C(\bm k,0)$, with $R$ the
+eigenvectors $\delta\beta_n$ in columns and $\Omega={\rm diag}(\omega_n)$.  The matrices are complex symmetric, so the left eigenvector of
+mode $n$ is $\delta\beta_n^T$, and the projected correlator
+\st
+c_n(\bm k,\tau)=\delta\beta_n^T\,C(\bm k,\tau)\,\delta\beta_n^*,\qquad \frac{c_n(\bm k,\tau)}{c_n(\bm k,0)}=e^{-i\omega_n\tau}\quad\text{(hydrodynamics)},
+\label{eq:proj}
+\stp
+is a single exponential for each of the three modes ($n=$ shear, sound with the flow, sound against it), whatever the right vector.
+
+\paragraph{The fits.}  On the window where the mean over the runs has $|c_n/c_n(0)|>0.25$, the same window for every jackknife sample,
+\st
+\Omega_n=-\frac{d\arg c_n}{d\tau},\qquad \Gamma_n=-\frac{d\ln|c_n|}{d\tau},
+\stp
+reported as
+\st
+\frac{\Gamma_n}{\Gamma_n^{\rm exact}},\quad \Gamma_n^{\rm exact}=-{\rm Im}\,\omega_n,\qquad\qquad \frac{\Omega_n}{{\rm Re}\,\omega_n},
+\label{eq:ratios}
+\stp
+for the three modes, $\bm k$ along and across the flow, at every $kh\le1.6$ recorded (not only the two smallest).  The first-order ratio
+$\Gamma_n/\Gamma_n^{(1)}$ of \Eq{eq:first} is printed too, so the old figures can be read against the new.  For the sounds the zero-crossing
+frequency of \texttt{split\_dynamics.tex} is kept as a check of $\Omega_n$.
+
+\paragraph{The purity of the projection.}  The cross terms $\delta\beta_m^TC(\bm k,\tau)\delta\beta_n^*$, $m\ne n$, over
+$\sqrt{|c_m(0)c_n(0)|}$, at $\tau=0$ and along the window: small if the bath and the modes are right.  A large cross term flags a set
+whose state is not the bath.
+
+\paragraph{The excess and the lab frame.}  With $\Gamma/\Gamma^{\rm exact}=1+\delta$, the law of an extra dissipation fixed in the lab
+(\texttt{hbya.tex}) is
+\st
+\delta_\parallel(v_0)=\gamma^2\,\delta(0),\qquad \delta_\perp(v_0)=\delta(0),
+\label{eq:lab}
+\stp
+tested for each kernel at $v_0=0.8$ ($\gamma^2=2.78$) for the shear and, with the exact modes, for the sounds.
+
+\paragraph{The code} (\nolinkurl{examples/boost_analysis.jl}; it predicts with the exact modes since 2026-11-30 and prints
+$\Gamma/\Gamma^{\rm exact}$ for the shear mode, but its fit figure is over \Eq{eq:first}).
+\begin{enumerate}
+\item[A1.] The projection \Eq{eq:proj} and the fits \Eq{eq:ratios} for the three modes at every recorded $k$, into a table per set
+  (\texttt{<tag>\_modes.csv}: set, kernel, Hamiltonian, $s_a$, $v_0$, direction, $kh$, mode, $\Omega$, $\Gamma$, errors, exact and first
+  order, the window, the purity).
+\item[A2.] The sets from a manifest (a TOML file: label, directories, kernel, Hamiltonian, commit, colour) in place of a new branch of the
+  \texttt{BOOST\_GROUP} chain; the manifest is committed with the note, so the figures say which runs they read.
+\item[A3.] The state and the viscosity read from each run's record, for the old units and the new alike ($T_{\rm scale}$, $c_s^2$; $\eta/s$
+  from \texttt{SR\_ETAS} in the old records, from $\hat\eta$ in the new, $\eta/s=c_s\hat\eta$ at $T_{\rm scale}$ of the run).  Check: the
+  bridge line C2 at the present code and \texttt{ssmw} give the same exact modes at the bath (the bath $T_{\rm rel}$ differs by
+  $\sqrt{3/2}$, $\nu$ does not).
+\item[A4.] The figures (\Sect{sec:figs}); names begin with the campaign, \texttt{hastings\_kernel\_<what>\_s<sa>.png}, and each caption
+  gives the campaign, the run sets and the commits.
+\end{enumerate}
+A1--A3 change only \nolinkurl{examples/}; they are done and tested on the old runs first (the reanalysis of \texttt{ssmw}, \texttt{spw},
+\texttt{ssxw}), before the campaign is submitted.
+
+%=============================================================================
+\section{The campaign}
+\label{sec:campaign}
+
+\paragraph{Settings} (\texttt{nersc/campaign\_hastings\_kernel.txt}, written).  As \texttt{hastings\_compare}, in the present units: $L=0.6$, $h/a=2$
+($N=672$), $c_s^2=1/2$, $\hat\eta=0.2\sqrt3=0.34641016$ (\texttt{SR\_ETAHAT}; the $\nu$ of the old $\eta/s=0.2$), \texttt{SPH\_RENORM=sscheme}
+(measure form) \texttt{SPH\_POSITIONAL=1}, the hmc start at the bath, $s_a=16$ (\texttt{SR\_SREL0=2.956e4}) and 54 (\texttt{9.977e4}), $v_0=0$
+and 0.8 (\texttt{SR\_DTFAC=0.6} in motion), \texttt{SR\_RECORD\_E=1}, \texttt{SR\_KHMAX=1.6}, the seed offsets of \texttt{hastings\_compare}
+(500, 600, 700, 800); 16 runs to $t=100$, and 16 chains of hybrid Monte Carlo of 300 updates (\texttt{SR\_HMC\_TAU} $=\sqrt3L=1.0392$,
+\texttt{SR\_HMC\_TAUJIT=0.5}, \texttt{SR\_HMC\_DTFAC=0.35}).
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+run sets & kernel & $\omega$ & purpose \\ \midrule
+\texttt{h<s,q><sa>\_k2w\_v<v>} & C2 & yes & the bridge: \texttt{ssmw} at the present code \\
+\texttt{h<s,q><sa>\_k4w\_v<v>} & C4 & yes & the reference of the new runs \\
+\texttt{h<s,q><sa>\_k4h3w\_v<v>} & C4, $h/a=3$ & yes & the width of the kernel; joins \texttt{moving.tex} \\
+\texttt{hs<sa>\_k4\_v<v>}      & C4 & no  & the effect of $\omega$ at C4 (can run before W2) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\texttt{SPH\_KERNEL=wc2}, \texttt{wc4}.  $4\times(16+16)\times3+4\times16=448$ tasks of 4 cores.
+
+\paragraph{C4 at $h/a=3$: fixed spacing, larger $h$.}  As in \texttt{hbya.tex}, the spacing $a$ and the entropy per particle are kept and $h$ is
+raised, with the box enlarged so that the wave vectors in units of $h$ are those of $h/a=2$:
+\st
+a=0.025,\qquad h=0.075\ (\texttt{SR\_H}),\qquad L=0.9\ (N=1512),\qquad kh=\frac{2\pi n\,h}{L}=0.52\,n .
+\stp
+The temperature, $\nu$, $s_a$ and \texttt{SR\_SREL0} are then those of $h/a=2$; only $h/a$ differs.  The damping times at $kh=0.52$ grow as
+$L^2$, so the runs go to $t=225$ (the same number of damping times); \texttt{SR\_HMC\_TAU} $=\sqrt3L=1.5588$.  The other choice, fixed $h$
+and $L$ with $a=h/3$, keeps the box but at fixed $s_a$ raises the entropy density and with it $T$: $\nu$ falls by $3/2$, and the fluctuation
+correction of the damping changes with it.
+
+\paragraph{Cost.}  \texttt{hastings\_compare} took 35 minutes on 4 nodes for 384 tasks, about 0.006 node-hours a task.  C4 has the support $2h$ of C2, so at $h/a=2$ the same neighbours and a few more operations: $320\times0.006\times1.3\approx2.5$ node-hours.
+At $h/a=3$ the number of particles, the neighbours per particle and $t$ each grow by $9/4$, about 11 times a task: $128\times0.07\approx9$
+node-hours.  In all about 11.5 node-hours, interactive nodes with \texttt{nersc/node.sh}; the running total is 11.4 of 100.  The smoke test (S below) measures the time per step of each kernel first.
+
+\paragraph{Order of the work.}
+\begin{enumerate}
+\item[S0.] Check the old data on scratch (\Sect{sec:data}).
+\item[A.] A1--A3 on the old runs: the new Fig.~24 (exact modes, C2 only) and the tables of the three modes.  Login node.
+\item[W.] W1--W3, then W4 (\texttt{eos\_positional\_k}, about 1 node-hour).  On the owner's word (\nolinkurl{src/}).
+\item[S.] Smoke: one run and one chain per kernel at $s_a=16$, $v_0=0.8$, $t=5$ (debug queue): acceptances, $\Delta H/H$, the time per step;
+  the cost above recomputed (the $h/a=3$ line most of all) and recorded in \texttt{nersc/LOG.md}.
+\item[C.] The campaign, all four lines (the owner, 2026-12-01: no cuts).
+\item[R.] The analysis of old and new together; a Results section here, the figures into \texttt{docs/figs}.
+\end{enumerate}
+
+%=============================================================================
+\section{The figures}
+\label{sec:figs}
+\begin{enumerate}
+\item \emph{Fig.~24, redone} (\texttt{hastings\_kernel\_fit\_s<sa>.png}).  The right panel of Fig.~24 of \texttt{split\_dynamics.tex}:
+  $\Gamma/\Gamma^{\rm exact}$ of the shear mode against $v_0$, along (circles) and across (squares) the flow, for \texttt{ssmw} (old), C2 and C4 at $h/a=2$ and C4 at $h/a=3$ (new); the old first-order ratios as open symbols.  The same for the advection speed.
+\item \emph{The two shear channels at $v_0=0.8$} (\texttt{hastings\_kernel\_shear\_s<sa>.png}).  $\Gamma/\Gamma^{\rm exact}$ against $kh$, along
+  and transverse to the flow, one colour per line (C2, C4, C4 at $h/a=3$); the rest values beside them, and \Eq{eq:lab} as a dashed band.
+\item \emph{The complete set} (\texttt{hastings\_kernel\_modes\_s<sa>.png}).  $\Gamma/\Gamma^{\rm exact}$ and $\Omega/{\rm Re}\,\omega$ for the shear
+  and the two sounds, along and across, at the smallest $k$, one row per line.
+\item \emph{The correlators} (\texttt{hastings\_kernel\_corr\_<channel>\_s<sa>.png}), as Figs.~16--21 of \texttt{split\_dynamics.tex}, one panel per line, the exact mode dashed: at rest the shear and the sound; at $v_0=0.8$ along the flow the advected shear, $C_{xx}$, $C_{EE}$, the two
+  projected sounds; across it the sound and the shear with sound.
+\item \emph{The checks}: the spectra of the dynamics over its own hybrid Monte Carlo per line; $\Delta H/H$ against $t$; $C_{AA}(\bm k,0)/\chi_{AA}$.
+\end{enumerate}
+
+%=============================================================================
+\section{Open points for the owner}
+\label{sec:open}
+\begin{enumerate}
+\item \emph{Fig.~4 or Fig.~24.}  The plan reads ``the rightmost panel of Fig.~4'' as the right panel of Fig.~24 of \texttt{split\_dynamics.tex}
+  (\texttt{fig:xfit}, $s_a=54$, the damping against $v_0$).  Fig.~4 there is the campaign \texttt{cs13} ($c_s^2=1/3$).
+\item \emph{The old lines.}  Reanalyse all five Hamiltonians of \texttt{hastings\_compare}, or \texttt{ssmw} alone?
+\end{enumerate}
+
+\end{document}

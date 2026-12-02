@@ -1,0 +1,40 @@
+# Campaign `hastings_kernel` (2026-12-01; docs/kernel_dynamics.tex): the S-scheme with the positional counterterm
+# (SPH_RENORM=sscheme, measure form, SPH_POSITIONAL=1, a_2 = 0) for Wendland C2 and C4, against the old lines
+# hastings_compare/h<s,q><sa>_ssmw_v<v> (C2, commit d3aacca).  The settings and seeds of hastings_compare, in the present
+# units: c_s^2 = 1/2, eta-hat = 0.2 sqrt 3 (the nu of the old eta/s = 0.2; docs/units_plan.tex), HMC start at the bath,
+# s_a = 16, 54, v0 = 0, 0.8, 16 runs to t = 100 and 16 HMC chains of 300 updates, SR_HMC_TAU = sqrt3 L (as the old runs).
+#   k2w    C2, h/a = 2 (L = 0.6, N = 672): the old ssmw at the present code (the bridge)
+#   k4w    C4, h/a = 2: the kernel
+#   k4h3w  C4, h/a = 3 at the spacing of h/a = 2 (h = 0.075, L = 0.9, N = 1512; kh = 0.52 n as at h/a = 2), t = 225
+#   k4     C4, h/a = 2, without omega (dynamics only): the effect of omega
+# Needs the C4 table of omega (src/positional.jl, src/tables/i0_table_wc4.csv).
+# Analysis: examples/boost_analysis.jl against the exact modes, examples/positional_dyn.jl (dynamics / own HMC).
+# 448 tasks of 4 cores; about 11.5 node-hours (the k4h3w line about 9), to be checked by the smoke test.
+hs16_k2w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=500  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k2w_v0
+hs16_k2w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=600  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k2w_v0.8
+hs54_k2w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=700  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k2w_v0
+hs54_k2w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=800  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k2w_v0.8
+hq16_k2w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq16_k2w_v0
+hq16_k2w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq16_k2w_v0.8
+hq54_k2w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq54_k2w_v0
+hq54_k2w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc2 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq54_k2w_v0.8
+hs16_k4w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=500  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4w_v0
+hs16_k4w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=600  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4w_v0.8
+hs54_k4w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=700  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4w_v0
+hs54_k4w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=800  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4w_v0.8
+hq16_k4w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq16_k4w_v0
+hq16_k4w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq16_k4w_v0.8
+hq54_k4w_v0        16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq54_k4w_v0
+hq54_k4w_v0.8      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_HMC_TAU=1.0392 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.6 2 300 0 hq54_k4w_v0.8
+hs16_k4h3w_v0      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=500  -- examples/equilibrium.jl 0.9 3 225 1 4 hs16_k4h3w_v0
+hs16_k4h3w_v0.8    16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=600  -- examples/equilibrium.jl 0.9 3 225 1 4 hs16_k4h3w_v0.8
+hs54_k4h3w_v0      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=700  -- examples/equilibrium.jl 0.9 3 225 1 4 hs54_k4h3w_v0
+hs54_k4h3w_v0.8    16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=800  -- examples/equilibrium.jl 0.9 3 225 1 4 hs54_k4h3w_v0.8
+hq16_k4h3w_v0      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_HMC_TAU=1.5588 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.9 3 300 0 hq16_k4h3w_v0
+hq16_k4h3w_v0.8    16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_HMC_TAU=1.5588 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.9 3 300 0 hq16_k4h3w_v0.8
+hq54_k4h3w_v0      16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_HMC_TAU=1.5588 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.9 3 300 0 hq54_k4h3w_v0
+hq54_k4h3w_v0.8    16  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_H=0.075 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_HMC_TAU=1.5588 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35  -- examples/hmc_positions.jl 0.9 3 300 0 hq54_k4h3w_v0.8
+hs16_k4_v0         16  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=500  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4_v0
+hs16_k4_v0.8       16  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=600  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4_v0.8
+hs54_k4_v0         16  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=700  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4_v0
+hs54_k4_v0.8       16  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=800  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4_v0.8
