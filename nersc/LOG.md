@@ -1520,3 +1520,15 @@ C4 on the laptop.  Order:
   overlap steps; use sacct -j <job>.  (3) Two Claude sessions worked this entry at once on the same allocation and directories; one
   killed the other's smoke runs as leftovers.  Check ListAgents / ps on the node before cleaning up.  (4) Launch node.sh with
   setsid nohup so it outlives the shell that started it.
+- W4 done (62390156, 20:00-20:28, 28 min on 1 node; allocation released at 1:03 elapsed, 1.05 node-h in all with the gate and smoke): 96/96
+  tasks, 8 .h5 + .txt per line, HMC acceptance 0.98.  The raw error, column (0) of tab:eoserrmw (mean of 8 seeds, %; single-particle
+  error not yet subtracted, the analysis is next):
+  | C4, c_s^2 = 1/2 | P/p-1 with omega | E/e-1 with omega | P/p-1 without | E/e-1 without |
+  | s16 h/a 2  | +2.92 ± 0.07 | +4.47 ± 0.07 | -2.96 ± 0.03 | +1.33 ± 0.03 |
+  | s16 h/a 3  | +3.55 ± 0.03 | +4.15 ± 0.04 | +0.87 ± 0.03 | +2.72 ± 0.04 |
+  | s54 h/a 2  | -0.38 ± 0.06 | +0.02 ± 0.06 | -4.58 ± 0.05 | -1.70 ± 0.05 |
+  | s54 h/a 3  | -0.06 ± 0.02 | +0.06 ± 0.02 | -1.97 ± 0.02 | -0.73 ± 0.02 |
+  | s180 h/a 2 | -0.16 ± 0.04 | -0.01 ± 0.04 | -2.35 ± 0.03 | -0.72 ± 0.03 |
+  | s180 h/a 3 | -0.02 ± 0.01 | +0.02 ± 0.01 | -1.01 ± 0.02 | -0.31 ± 0.02 |
+  As expected: with omega the positional error is gone at s_a >= 54 (C2, column (0): -0.28, +0.04 at s54 h/a 2), without it it is
+  1-5 %.  Note: no C2 line at s_a = 180 exists (C2 used 541).
