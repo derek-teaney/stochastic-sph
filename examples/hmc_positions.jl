@@ -8,7 +8,7 @@
 # update number times the trajectory length, so that examples/pair_analysis.jl reads it.
 #   julia -t 4 --project examples/hmc_positions.jl L h/a nupdates nsteps [tag]
 #
-# Environment: SR_SREL0 (s_rel,0, the rest-frame entropy density, default 1e6), SR_SEED0
+# Environment: SR_H (kernel scale, default 0.05), SR_SREL0 (s_rel,0, the rest-frame entropy density, default 1e6), SR_SEED0
 # (seed, default 1), SR_HMC_DTFAC (δt / acoustic step, default 0.5), SR_OUTDIR (default
 # the current directory), SR_KHMAX (wave vectors of N_k, default 1.5), SR_BOOST (fluid velocity along x,
 # default 0: the rest-frame entropy density is SREL0, the lab one γS0 and M = w0 γ² v, as in
@@ -46,7 +46,7 @@ const RECORD_E = setting("SR_RECORD_E") || BOOST != 0   # the energy modes E_k t
 eos = conformal_eos(default_phys_dim(); η_by_s=0.2)
 const TGT = target_state(SREL0, BOOST, eos)
 const TREL0 = TGT.Trel0      # the target state (src/measure.jl; as equilibrium.jl)
-params, ps, cl, _ = setup_ic(0.05, HA, eos, (x, y) -> TGT.S, (x, y) -> TGT.M0; L=LBOX,
+params, ps, cl, _ = setup_ic(setting("SR_H"), HA, eos, (x, y) -> TGT.S, (x, y) -> TGT.M0; L=LBOX,
                              lattice=:hex, seed=stream_seed(SEED, :lattice))
 
 # the first draw of the chain: the stream :hmc_draw (until the units, :hot, the script's old
