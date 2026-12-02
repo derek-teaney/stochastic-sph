@@ -1493,3 +1493,30 @@ C4 on the laptop.  Order:
 5. W4 of the plan: eos_positional_k (HMC, C4, h/a = 2 and 3, s_a = 16, 54, 180, with and without omega), about 1 node-hour.
 6. The campaign on interactive nodes (nersc/node.sh), output $SCRATCH/sph/hastings_kernel.  Record the job IDs here.
 7. Commit the campaign record and this log (no .h5/.jls) and push to gravity-moving.  The analysis (A1-A3 of the plan) is next.
+
+#### `hastings_kernel` at NERSC — 2026-12-01 (record)
+- Pulled gravity-moving at 5582304 (worktree ~/gGrav); precompiled nersc/ and the repository environment.  Run checkout ~/hkRun
+  (detached; df09668 for the smoke, 41c98ba for W4 and the campaign: same code).
+- **Fix (df09668): examples/hmc_positions.jl took h = 0.05 fixed and ignored SR_H**, so the hq*_k4h3w chains would have run at
+  N = 3348, s_a = 11.85 instead of N = 1512, s_a = 16.  It now reads SR_H (default 0.05: every other line unchanged).
+- Gate (interactive 62390156, nid200034; test/run.sh all -r 53d5fc5, SR_TESTPROJECT=~/gGrav; $SCRATCH/sph/tests/hastings_kernel/gate):
+  unit, physics (11), load (93) pass; regression: step.jl and the 14 driver runs bit-identical (C2 unchanged).  The only failure is the
+  unit-output diff of testpositional, its header line now names the kernel and a_1 ("kernel wc2, a₁ = 1.651633"): no numerics.
+- Old data: all 40 sets hastings_compare/h{s,q}{16,54}_{ssmw,ssm,spw,sp,ssxw}_v{0,0.8} present, 16 .h5 each.
+- Smoke (s_a = 16, v0 = 0.8; $SCRATCH/sph/hastings_kernel/smoke, scripts/smoke*.sh, 4 cores each, taskset-pinned):
+  | line | run t=5 (after the 200-update HMC start) | chain (10 updates) |
+  | k2w   | 32 s (start ~300 s); acc (0.967, 0.590), dH/H -2.8e-7 | 1.5 s/update, acc 1.00, dH/H 4e-7 |
+  | k4w   | 29 s (start 341 s); acc (0.960, 0.553), dH/H +1.5e-8 | 1.6 s/update, acc 1.00, dH/H 5e-7 |
+  | k4h3w | 70 s (start 1192 s); acc (0.974, 0.488), dH/H +1.0e-6 | 5.4 s/update, acc 1.00, dH/H 2e-7 (N = 1512) |
+  | k4    | 29 s; acc (0.960, 0.549), dH/H -4.6e-7 | — |
+  Cost recomputed: per task 16 min (h/a = 2 run), 8 min (h/a = 2 chain), 72 min (h/a = 3 run), 27 min (h/a = 3 chain) on 4 cores:
+  1.6 + 0.5 + 2.4 + 0.9 = **about 5.5 node-hours** (the plan's 11.5 overestimated the h/a = 3 line).
+- W4: nersc/campaign_eos_positional_k.txt (41c98ba; 96 tasks, 2 threads), interactive 62390156 via node.sh, output
+  $SCRATCH/sph/eos_positional/eosK_* (log node_eosK_62390156.out).
+- Campaign: interactive 62391963 (4 nodes, nid[200059-200062]), node.sh with TASKS = 257-384 (k4h3w) first, then 1-256, 385-448;
+  output $SCRATCH/sph/hastings_kernel (log node_62391963.out).
+- Lessons: (1) `srun --overlap` steps are not given their own cores: seven 4-core smoke tasks and the gate all landed on cores 0-3 / 0-31
+  and the times were void; pin with taskset inside one step, or run node.sh (srun --exact, no --overlap).  (2) squeue -s does not list
+  overlap steps; use sacct -j <job>.  (3) Two Claude sessions worked this entry at once on the same allocation and directories; one
+  killed the other's smoke runs as leftovers.  Check ListAgents / ps on the node before cleaning up.  (4) Launch node.sh with
+  setsid nohup so it outlives the shell that started it.
