@@ -184,6 +184,15 @@ const SETS = GROUP == "L24" ?
                ("exact+ω v=0", ["hs$(sa)_ssxw_v0"], 0.0, "C4"),
                ("split+ω v=0.8", ["hs$(sa)_spw_v0.8"], 0.8, "C1"),
                ("exact+ω v=0.8", ["hs$(sa)_ssxw_v0.8"], 0.8, "C4")]) :
+             # campaign hastings_kernel (kernel_dynamics.tex): the S-scheme+ω at the present code
+             # for C2, C4 (h/a = 2), C4 at h/a = 3, and C4 without ω (the old ssmw is in other
+             # units, T_scale = 1: group CMP16/54); DIR = $SCRATCH/sph/hastings_kernel
+             GROUP in ("HK16", "HK54") ?
+             (sa=GROUP[3:4];
+              [(lab * " v=$v", [d * "_v$v"], parse(Float64, v), "C0")
+               for v in ("0", "0.8")
+               for (lab, d) in (("C2", "hs$(sa)_k2w"), ("C4", "hs$(sa)_k4w"),
+                                ("C4 h/a=3", "hs$(sa)_k4h3w"), ("C4 no ω", "hs$(sa)_k4"))]) :
              # campaign damping_scan (split_dynamics.tex): tree at rest, η/s = 0.2
              # (hastings_bath), 1.0, none; DIR = $SCRATCH/sph/damping_scan
              GROUP in ("DS16", "DS54") ?
@@ -675,7 +684,7 @@ end
 if GROUP in
    ("HD", "HL", "HL2", "HB2", "HB3", "HB4", "MO", "MOA", "MOA4", "MOB", "HS16", "HS54",
     "HS12", "HS8", "HS4", "SP16", "SP54", "DS16", "DS54", "OLD16", "OLD54", "CS16", "CS54",
-    "CMP16", "CMP54", "XCMP16", "XCMP54")
+    "CMP16", "CMP54", "XCMP16", "XCMP54", "HK16", "HK54")
     # equal time: rows E, M_x, M_y; columns (v, direction); the methods overlaid, jackknife
     # errors
     cols = [(v, dir) for v in sort(unique(res[r].vreq for r in runs))
@@ -746,9 +755,17 @@ if GROUP in
     end
 end
 
+# BOOST_NOFIT=1: the correlator figures only, no fits
+if get(ENV, "BOOST_NOFIT", "0") == "1"
+    println("BOOST_NOFIT=1: stopping before the fits")
+    exit()
+end
+
 # ── fits of the shear modes: C ≈ A e^{−iΩτ − Γτ} on the early part ────────────────────────
 println("shear modes (two smallest k): fitted Ω/k and Γ against hydrodynamics")
 fit = Dict{String,Any}()
+# the projected correlator, the fit and the nominal mode, for the figure boost_shearfit
+curves = Dict{String,Any}()
 for run in runs
     r = res[run]
     out = []
@@ -787,6 +804,11 @@ for run in runs
         Γth = -imag(ω1)
         Ωth = real(ω1)
         j == 1 && push!(out, (; dir, Ω, Γ, dΩ, dΓ, Ωth, Γth, k))
+        if j == 1
+            ωn = PREDICT in (:exact, :both) ?
+                 shear_left(r.Trel, r.v, r.etas, c.k; order=:exact)[2] : ω1
+            push!(get!(curves, run, []), (; dir, τ=c.τ, y=y0, Ω, Γ, ωn, τw=τ[end], k))
+        end
         @printf("  %-15s kh=%.2f %-4s  Ω/k = %+.3f±%.3f (hydro %+.3f)   Γ/hydro = %.2f±%.2f   window τ ≤ %.1f\n",
                 r.lab, k * r.h, dir,
                 Ω / k, dΩ / k, Ωth / k, Γ / Γth, dΓ / Γth, τ[end])
@@ -807,6 +829,35 @@ for run in runs
         end
     end
     fit[run] = out
+end
+
+# the shear mode at the smallest k: the projected correlator, the fit A e^{−iΩτ−Γτ}
+# (A = 1; its window shaded) and the nominal mode e^{−iωτ} of hydrodynamics
+let rr = [run for run in runs if haskey(curves, run)]
+    fig, axg = subplots(length(rr), 2; figsize=(13, 2.6 * length(rr)), squeeze=false)
+    for (i, run) in enumerate(rr), cv in curves[run]
+        ax = axg[i, cv.dir == :par ? 1 : 2]
+        Γn = -imag(cv.ωn)
+        τmax = min(cv.τ[end], 4 / max(Γn, cv.Γ / 4))
+        sel = cv.τ .<= τmax
+        τs = cv.τ[sel]
+        ax.axvspan(0, cv.τw; color="0.9")
+        ax.plot(τs, real.(cv.y[sel]), "C0-"; lw=1.2, label="measured (shear projection)")
+        ax.plot(τs, real.(exp.(-im * cv.Ω .* τs .- cv.Γ .* τs)), "k--"; lw=1,
+                label=@sprintf("fit: Γ = %.3g", cv.Γ))
+        ax.plot(τs, real.(exp.(-im * cv.ωn .* τs)), "C3:"; lw=1.2,
+                label=@sprintf("hydrodynamics (%s): Γ = %.3g", PREDICT == :first ? "first" : "exact", Γn))
+        ax.axhline(0; color="k", lw=0.5)
+        ax.set_ylim(-1.05, 1.05)
+        dl = cv.dir == :par ? "k ∥ v" : "k ⊥ v"
+        ax.set_title(@sprintf("%s:  Re C_shear(k,τ)/C(k,0),  %s,  kh = %.2f", run, dl,
+                              cv.k * res[run].h); fontsize=9)
+        ax.legend(fontsize=7, loc="upper right")
+        i == length(rr) && ax.set_xlabel("τ")
+    end
+    tight_layout()
+    savefig_s(joinpath(FIGD, "boost_shearfit" * SUFFIX * ".png"); dpi=90)
+    close()
 end
 
 # ── the phase of the sound modes ─────────────────────────────────────────────────────────

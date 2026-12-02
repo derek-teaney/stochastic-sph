@@ -1477,7 +1477,7 @@ note in `docs/` with the tables and figures.
   stages A1-D; restructured); the equation of state from the metric (the eos_renorm results above, S(k)) and the earlier lapse plan
   are docs/eos_metric.tex.  Entries above that cite gravity.tex for eos_renorm now mean eos_metric.tex.
 
-### `hastings_kernel` — 2026-12-01, the S-scheme + omega for C2 and C4 against the exact modes — TO DO (note for the NERSC session)
+### `hastings_kernel` — 2026-12-01, the S-scheme + omega for C2 and C4 against the exact modes — RUN (record below; analysis A1-A3 next)
 
 **Plan: docs/kernel_dynamics.tex (read it first).**  Campaign file nersc/campaign_hastings_kernel.txt (448 tasks of 4 cores, about
 11.5 node-hours; the owner approved the full campaign, 2026-12-01).  Lines k2w (C2, h/a = 2), k4w (C4, h/a = 2), k4h3w (C4, h/a = 3:
@@ -1532,3 +1532,20 @@ C4 on the laptop.  Order:
   | s180 h/a 3 | -0.02 ± 0.01 | +0.02 ± 0.01 | -1.01 ± 0.02 | -0.31 ± 0.02 |
   As expected: with omega the positional error is gone at s_a >= 54 (C2, column (0): -0.28, +0.04 at s54 h/a 2), without it it is
   1-5 %.  Note: no C2 line at s_a = 180 exists (C2 used 541).
+- Campaign done: 62391963, 20:01-21:38 (1:37:32 on 4 nodes, 6.5 node-h; the estimate 5.5 left out the tail of the last wave).
+  448/448 .h5, 16 per set, no errors, no .chk left.  **Node-hours, the whole entry: 6.5 + 1.05 = 7.6.**
+- Quick look (not the analysis of the plan): examples/boost_analysis.jl with BOOST_GROUP = HK16, HK54 (new; the old ssmw is in
+  other units, T_scale = 1, and cannot share a group: CMP16, CMP54 for it), SR_FIGDIR=$SCRATCH/sph/hastings_kernel/figs/<group>
+  ($SCRATCH/sph/hastings_kernel/scripts/figs.sh, ~2.5 min on the login node).  New: the figure boost_shearfit (the shear projection,
+  the fit A e^{-iOmega tau - Gamma tau} with its window, the exact mode) and BOOST_NOFIT=1 (stop before the fits).  Gamma/Gamma_hydro
+  of the shear mode at kh = 0.52 (first order nu k^2/gamma^3 along, nu k^2/gamma across), v = 0:
+  | line | s_a = 16 (par, perp) | s_a = 54 (par, perp) |
+  | old ssmw  | 5.82±0.34, 4.95±0.24 | 3.63±0.30, 4.19±0.36 |
+  | C2        | 5.65±0.24, 5.32±0.26 | 3.43±0.21, 3.91±0.39 |
+  | C4        | 4.51±0.24, 4.47±0.26 | 2.72±0.27, 3.02±0.38 |
+  | C4 h/a 3  | 10.14±0.41, 10.36±0.50 | 6.18±0.37, 5.47±0.39 |
+  | C4 no ω   | 5.11±0.24, 4.89±0.22 | 3.22±0.31, 3.33±0.35 |
+  The bridge holds (C2 = old ssmw within errors).  At h/a = 3 the hydrodynamic Gamma is 2.3x smaller (smaller nu, smaller k at
+  the same kh); the fitted Gamma is similar to h/a = 2.  At v = 0.8 along the flow the data keep an oscillating tail (~0.2) that one
+  exponential does not follow.  The figures with this table were put on a private page for the owner (the claude.ai artifact
+  "hastings_kernel first look").
