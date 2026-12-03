@@ -78,11 +78,19 @@ mutable struct RunState
     guards          :: NamedTuple
     start           :: NamedTuple                # the description of the start (record)
     ssref           :: Tuple{Float64,Float64}    # the S-scheme's reference state
+
+    # SR_RECORD_CHAN, with hastings: the channel counters of the stochastic step
+    # (color_sweep_hastings!, stochastic.jl), summed over each record window: 1:8 the stress
+    # sweep, 9:16 the residual sweep (proposed 1:4, accepted 5:8 of each)
+    recchan         :: Bool
+    chwin           :: Vector{Float64}
+    chan            :: Vector{Vector{Float64}}
 end
 #! format: on
 
 function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
-                  nsteps, dt, H0, V, w, T, Trel, start)
+                  nsteps, dt, H0, V, w, T, Trel, start, recchan::Bool=false)
+    check_records_flat(params, rec.tensor, recchan)
     f() = Float64[]
     dotm = zeros(SVector{2,Float64}, params.N)
     return RunState(seed, params, ps, cl, rngs, rng, dotm, rec, prec,
@@ -92,7 +100,8 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     zeros(2), zeros(4), zeros(4), StepMonitor(params.N),
                     0, nsteps, dt, H0,
                     V, w, T, Trel,
-                    0.0, guards(), start, (NaN, NaN))
+                    0.0, guards(), start, (NaN, NaN),
+                    recchan && opts.hastings, zeros(16), Vector{Float64}[])
 end
 
 # Save a run so that it can be resumed (resume_run, below): the step, the wall time, the
@@ -129,6 +138,18 @@ function resume_run(chk)
     return st
 end
 
+# The stress, the Helfand moments (SR_RECORD_T) and the channel counters (SR_RECORD_CHAN) are
+# those of flat space: in a background Ψ the momentum is not conserved, T^ij needs the
+# orthonormal frame and the proper volume, the bond directions the proper lengths, and the
+# refresh the time of Ψ (docs/kernel_dynamics.tex, sec:aniso, "Branches, and what gravity will
+# need").  Until that is done they stop a run with gravity.
+function check_records_flat(params, tensor::Bool, recchan::Bool)
+    (tensor || recchan) && !(params.gravity isa NoGravity) &&
+        error("SR_RECORD_T / SR_RECORD_CHAN are flat-space measurements; with gravity they are " *
+              "not yet defined (docs/kernel_dynamics.tex, sec:aniso)")
+    return nothing
+end
+
 # ── The records of a run ─────────────────────────────────────────────────────
 # One record, every recn steps:
 #   the Fourier modes and the pair observables, H, KE, the spreads of s_a and V_a;
@@ -154,7 +175,16 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
 
     # pair separation, Bragg peak, g(r), ψ6, N_k; then the Fourier modes
     u = record!(st.prec, ps, n * dt; cl)
-    record!(st.rec, ps, n * dt, eos; u)
+    # SR_RECORD_T: the stress needs v_a, p_a, V_a of the present momenta; after a stochastic
+    # step they are those before it, so a copy is brought up to date (the run is untouched)
+    tps = ps
+    st.rec.tensor && check_records_flat(params, true, false)
+    if st.rec.tensor && !refresh
+        tps = deepcopy(ps)
+        particle_volumes!(tps, params, cl)
+        update_thermodynamics!(tps, eos)
+    end
+    record!(st.rec, ps, n * dt, eos; u, tps)
 
     push!(st.Ht, sum(q.H for q in ps) / H0 - 1)
     if SSCHEME && isnan(st.Ht[end])
@@ -183,6 +213,10 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
         push!(st.lqr_rms, sqrt(lqwin[4] / recn))
         lqwin .= 0
     end
+    if st.recchan
+        push!(st.chan, copy(st.chwin))
+        st.chwin .= 0
+    end
 
     push!(st.vmax, maximum(norm(q.v) for q in ps))
     observe_particles!(st.mon, ps)
@@ -200,6 +234,10 @@ function run_series(st::RunState)
         hastings = (hast_lq_stress_mean = st.lqs_mean, hast_lq_stress_rms = st.lqs_rms,
                     hast_lq_resid_mean  = st.lqr_mean, hast_lq_resid_rms  = st.lqr_rms)
         series = merge(series, hastings)
+    end
+    if st.recchan
+        series = merge(series, (hast_chan = isempty(st.chan) ? zeros(16, 0) :
+                                            reduce(hcat, st.chan),))
     end
 
     return series
@@ -248,6 +286,10 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
             win .+= (a.stress, a.resid, a.gstress, a.gresid)
             if hast
                 lqwin .+= (a.lq_stress[1], a.lq_stress[2]^2, a.lq_resid[1], a.lq_resid[2]^2)
+                if st.recchan
+                    st.chwin[1:8] .+= a.chan_stress
+                    st.chwin[9:16] .+= a.chan_resid
+                end
             end
             observe_step!(mon, a)
         end

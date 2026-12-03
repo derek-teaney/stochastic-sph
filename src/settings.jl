@@ -71,6 +71,8 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_DTFAC"          => spec(Float64, 1.0, "Δt / the default time step"),
     "SR_KHMAX"          => spec(Float64, nothing, "the largest kh recorded (equilibrium.jl, hmc_positions.jl 1.5; eos_measure.jl, volume_fluctuations.jl 3)"),
     "SR_RECORD_E"       => spec(Bool, false, "record the energy modes E_k (always in motion)"),
+    "SR_RECORD_CHAN"    => spec(Bool, false, "with SPH_HASTINGS: record the channel counters of the stochastic step, proposed and accepted noise per stress channel and residual direction (stochastic.jl, color_sweep_hastings!; .h5 hast_chan, 16 × records)"),
+    "SR_RECORD_T"       => spec(Bool, false, "record the stress T^ij_k, T^ij at k = 0 and the Helfand moments G^ij = Σ x^i m^j (measure.jl, record_tensor!; docs/kernel_dynamics.tex sec:aniso)"),
     "SR_NOVISC"         => spec(Bool, false, "test: no stochastic step (ideal SPH only)"),
     "SR_NOHAM"          => spec(Bool, false, "test: no ideal step (positions frozen)"),
     "SR_HFIX"           => spec(Bool, false, "stability.jl: rescale the s_a after each stochastic step to restore H"),

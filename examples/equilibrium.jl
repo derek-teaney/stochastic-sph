@@ -46,6 +46,9 @@ using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
 # numerics  the box L and h/a (arguments), Δt / default (SR_DTFAC), t_end, the record
 #           interval (steps), the largest kh recorded (SR_KHMAX), the energy modes E_k
 #           (SR_RECORD_E; always in motion), the kernel (SPH_KERNEL).
+#           SR_RECORD_T: the stress T^ij_k and the Helfand moments (src/measure.jl,
+#           record_tensor!); SR_RECORD_CHAN: the channel counters of the stochastic step
+#           (src/stochastic.jl, color_sweep_hastings!).
 #
 # start     SR_START: cold | hot | hmc (default), at target_state(s_rel,0, v)
 #           (src/measure.jl, src/run.jl start_run!):
@@ -89,6 +92,7 @@ function RunConfig(argv)
 
     numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),
                 record_E=setting("SR_RECORD_E") || boost != 0,
+                record_T=setting("SR_RECORD_T"), record_chan=setting("SR_RECORD_CHAN"),
                 kernel=setting("SPH_KERNEL"))
 
     st = setting("SR_START", :hmc)
@@ -257,9 +261,10 @@ function new_run(seed, eos)
             E_cold=cold.E, P_cold=collect(cold.P),
             streams=stream_list(seed, start_streams(CFG.start.start)))
     return RunState(seed, params, ps, cl, rngs, rng; opts,
-                    rec=Recorder(ks; energies=NU.record_E, x0, L=params.L),
+                    rec=Recorder(ks; energies=NU.record_E, x0, L=params.L, tensor=NU.record_T),
                     prec=ParticleRecorder(ps, params; ks, cl),   # + pair observables
-                    nsteps, dt, H0, V, w, T, Trel, start=merge(head, start))
+                    nsteps, dt, H0, V, w, T, Trel, start=merge(head, start),
+                    recchan=NU.record_chan)
 end
 
 function one_realization(seed)
