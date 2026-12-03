@@ -1579,3 +1579,21 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   SR_NOVISC=1 sets of C4 h/a = 2 (HMC start, η̂ kept, Hamiltonian evolution only; ≈ 1.2 node-hours); equilibrium T^{ij}
   fluctuations and Kubo tensor; h vs Δt separation; counterterms in the noise variances. Not started; next steps settled
   with the laptop session.
+
+## 2026-12-03 — campaign kernel_aniso submitted (branch kernel-aniso)
+
+- Code 5ddbfcd: SR_RECORD_CHAN (accepted/proposed noise per stress channel e_even, e_odd, bulk and per residual direction,
+  `hast_chan` 16 × records), SR_RECORD_T (T^ij_k, T0 at k = 0, Helfand moments G^ij = Σ x m with unwrapped x). Opt-in;
+  gate test/run.sh all vs 744735d: 55 pass, only the unit-test printout differs (record_T/record_chan in the config line,
+  38 settings instead of 36). check_records_flat (src/run.jl) errors if either record is asked for with gravity.
+- Branches: kernel-aniso cut from gravity-moving at a588b61; code and note (16cbb79) fast-forwarded into gravity-moving.
+  Gravity work continues on gravity-moving; kernel-aniso has no further gravity.
+- **The records are flat space.** Before stage E (stochastic step with gravity) they need: Helfand with the Ψ force removed
+  (momentum not conserved), T^ij in the orthonormal frame with proper volume and Tolman T, counters with proper lengths,
+  the refresh with Ψ's time, a local (by layer) Kubo form in a stratified fluid. Then remove the guard.
+  See docs/kernel_dynamics.tex sec:aniso, "Branches, and what gravity will need".
+- Run: ~/kaRun (detached worktree at 16cbb79). `sbatch -A m3722 -q regular -C cpu -N 4 -t 02:00:00
+  --export=ALL,SR_REPO=$HOME/kaRun,THREADS=4,TASKS=<d03 first> $HOME/kaRun/nersc/node.sh
+  $HOME/kaRun/nersc/campaign_kernel_aniso.txt kernel_aniso` → job 62534126 (≤ 8 node-hours). Output
+  $SCRATCH/sph/kernel_aniso/<tag>.
+- v0 = 12/13 not in the campaign: the HMC start fails (PosDefException in particle_moments, src/start.jl, |m|/e ≈ 0.97).
