@@ -653,6 +653,88 @@ fluid at rest boosted; along the flow open, transverse filled.  \texttt{examples
 \clearpage
 
 %=============================================================================
+\section{The anisotropy of the shear damping: what we know and what to do (2026-12-03)}
+\label{sec:aniso}
+A frame for the next steps.  The question: why is the transverse shear of the moving fluid damped as $\gamma^{-1.4}$ and not
+$\gamma^{-1}$, while the shear along the flow keeps $\gamma^{-3}$ (\Sect{sec:c4fits})?
+
+\paragraph{What we know.}
+\begin{enumerate}
+\item \emph{Every line.}  From the analysis A1--A3 (\Sect{sec:modes}), $n_\parallel=2.3$--3.3 on every line.  At $s_a=16$ the transverse
+  excess is on every line ($n_\perp=1.2$--1.5: C2, C4, C4 without $\omega$, the old \texttt{ssmw}, C4 at $h/a=3$).  At $s_a=54$ C4 at
+  $h/a=3$ is the one line without it, $n_\perp=0.84(26),\ 0.89(10),\ 1.09(6)$; at $h/a=2$ it is 1.36--1.42.
+\item \emph{$h$ and $\Delta t$ are not separated.}  $\Delta t\propto h$, and the moving runs use \texttt{SR\_DTFAC=0.6}:
+  \begin{center}\footnotesize
+  \begin{tabular}{lccc}
+  \toprule
+  set & $h$ & dtfac & $\Delta t$ \\ \midrule
+  C4, $h/a=2$, $v_0=0$ & 0.05 & 1.0 & 0.00707 \\
+  C4, $h/a=2$, $v_0=0.8$ & 0.05 & 0.6 & 0.00424 \\
+  C4, $h/a=3$, $v_0=0.8$ & 0.075 & 0.6 & 0.00636 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  So every power of $\gamma$ above also compares two $\Delta t$.  That alone acts on both directions, and cannot make the
+  difference $n_\parallel-n_\perp$.
+\item \emph{Not the statics.}  The equal-time amplitude of each mode, $c_n(0)/\delta\beta_n^\dagger\chi\,\delta\beta_n$, is 0.88--1.12 (mostly
+  within 5\%) for C4 at $h/a=2$ and 3, both $s_a$, both $v_0$, with no 20\% effect in the transverse shear.
+\item \emph{The two shears see one component.}  To first order $\Gamma=\delta\beta^\dagger D\,\delta\beta/\delta\beta^\dagger\chi_0\delta\beta$ with
+  \st
+  D^{in}=T\kappa^{ijmn}k_jk_m .
+  \stp
+  The shear along the flow ($\bm k\parallel x$, $\delta M_y$) sees $\kappa^{yxxy}$, the transverse one ($\bm k\parallel y$, $\delta M_x$) sees
+  $\kappa^{xyyx}$; with $\kappa^{ijmn}=\kappa^{jimn}=\kappa^{ijnm}$ both are $\kappa^{xyxy}$.  So for any local $\kappa^{ijmn}$ acting on the gradients
+  of $\beta^i$, bare or renormalized, $\Gamma_\parallel/\Gamma_\perp$ is fixed by $\chi_0$: the $1/\gamma^2$ of hydrodynamics.  The measured
+  $n_\parallel-n_\perp=1.4$--1.6 needs a dissipation that depends on $\hat{\bm k}\cdot\bm v$ beyond a local tensor: a non-local one at finite $kh$.
+  A candidate: the bond weights of the stochastic step are evaluated at the \emph{lab} distance (\texttt{bond\_weights\_lab},
+  \nolinkurl{src/stochastic.jl}), so in the rest frame of the fluid the kernel is stretched along the flow by $\gamma$.  The other candidate is
+  the ideal step itself, which damps through the mode coupling (\texttt{split\_dynamics.tex}, \texttt{eq:loop}).
+\item \emph{An old hint.}  The ideal step alone in campaign \texttt{boost} (\texttt{boost.tex}, \texttt{b\_nv\_v<v>}, $s_a=541$, older code,
+  started from the equilibrium draw and not in equilibrium at rest) damped at $0.19(2)$, $0.18(3)$ at rest and $0.37(7)$ along,
+  $0.28(4)$ transverse at $v=0.8$, in units of $\nu_0k^2/\gamma^n$: $n_\parallel\approx1.7$, $n_\perp\approx0.1$, so $n_\parallel-n_\perp\approx1.6$ there too.
+\end{enumerate}
+
+\paragraph{The tensors of the noise.}  With $\bm v$ along $x$ the noise $\xi^{ij}$ is built from $\delta^{ij}$ and $v^iv^j$, through
+$\ell=\one-\bm v\bm v^T$ and
+\st
+P=-c_s^2\gamma^2\bm v\bm v^T+\frac{\one+\gamma^2\bm v\bm v^T}{d},\qquad P\ell=1-c_s^2v^2 ,
+\stp
+and the only symmetry left is $y\to-y$.  In 2D the bulk-free tensors, $P_{ij}\xi^{ij}=0$, form a two-dimensional space, split by
+that reflection:
+\st
+e_{\rm odd}=\hat x\hat y+\hat y\hat x,\qquad e_{\rm even}=P_{yy}\,\hat x\hat x-P_{xx}\,\hat y\hat y
+\stp
+($e_{\rm odd}$ satisfies the constraint since $P$ is diagonal, and $\ell^{1/2}e_{\rm odd}\ell^{1/2}=e_{\rm odd}/\gamma$; at $c_s^2=1/2$, $P=\one/2$ and
+$e_{\rm even}\propto\hat x\hat x-\hat y\hat y$).  The most general bulk-free noise has two variances, $\kappa_{\rm odd}$ and $\kappa_{\rm even}$; covariant
+hydrodynamics fixes their ratio at each $v$.  The Metropolis--Hastings vote keeps the equilibrium for any symmetric proposal, so
+the variances can be changed (counterterms depending on $h$, $\Delta t$, $v$) without changing the statics; only the dynamics moves.
+By item 4, a change of $\kappa_{\rm odd}$ alone moves both shears together; a counterterm for the anisotropy has to depend on the bond
+direction, as the bond weights do.
+
+\paragraph{What to do.}
+\begin{enumerate}
+\item \emph{Collect the acceptances per tensor component.}  The stress move draws $\xi=\sqrt{2\Delta tT/V}\sum_kz_kB_k$ (two shear
+  tensors, one bulk) and the residual move a bond vector $y_{ab}$, each accepted or rejected as a whole; the run record keeps only the
+  total acceptances.  Add counters: $\sum{\rm acc}\,z_k^2$ and $\sum z_k^2$ for each $B_k$ (in the basis $e_{\rm odd}$, $e_{\rm even}$, bulk), and the
+  residual moves split along $\hat{\bm v}$ and transverse to it.  The ratio is the accepted fraction of the noise in each channel, the
+  effective bare $\kappa$ per component; compare $v_0=0$ with 0.8.  Counters only: \texttt{test/run.sh all} must stay bit-identical.
+\item \emph{No stochastic step.}  The C4, $h/a=2$ sets with \texttt{SR\_NOVISC=1} (\texttt{examples/equilibrium.jl}): the hybrid Monte Carlo
+  start as now, $\hat\eta$ kept in the settings (so $\Delta t$ is unchanged), then the Hamiltonian evolution only, which damps by itself
+  (the mode coupling; \texttt{damping\_scan}: 7.3--7.9 at $s_a=16$ and 5.8--6.2 at $s_a=54$ times the hydrodynamics of $\eta/s=0.2$, at the
+  old units).  $s_a=16$, 54, $v_0=0$, 0.8, 16 runs each, the seeds of \texttt{hs<sa>\_k4w\_v<v>}; analysis \texttt{examples/mode\_fits.jl}.  If
+  $n_\parallel-n_\perp\approx1.5$ remains, the anisotropy is in the ideal step; if it goes to 2, it is in the stochastic step.  Unlike the
+  old \texttt{b\_nv} runs these start in equilibrium.  Cost: at most the 0.3 node-hours of a set of the campaign, about 1.2 for four.
+\item \emph{The fluctuations of $T^{ij}$ in equilibrium.}  The equal-time $\avg{\delta T^{ij}(\bm k)\,\delta T^{mn}(-\bm k)}$ of the moving fluid
+  against the boosted rest tensor, and the Kubo integral of its time correlation, component by component: the effective
+  $\kappa^{ijmn}(\bm k)$ directly, in the odd and even channels and along and transverse to the flow.  This says which variance
+  (and which direction of $\bm k$) a counterterm must change.
+\item \emph{Separate $h$ and $\Delta t$.}  C4, $h/a=2$ at rest with \texttt{SR\_DTFAC=0.6} (the $\Delta t$ of the moving runs), and a $\Delta t$-only
+  scan at $v_0=0.8$ (dtfac 0.3); about 0.6 and 1.2 node-hours.
+\item \emph{Counterterms in the variances.}  With 1--4: $\kappa_{\rm odd}$, $\kappa_{\rm even}$ and the bond-direction weights as functions of $h$, $\Delta t$ and
+  $v$, tuned so that the measured Kubo tensor is the boosted one.
+\end{enumerate}
+
+%=============================================================================
 \section{The figures}
 \label{sec:figs}
 \begin{enumerate}

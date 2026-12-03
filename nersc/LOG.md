@@ -1568,3 +1568,14 @@ Outputs `$SCRATCH/sph/hastings_kernel/modes/{fits_C4_*,boost_C4.png,mode_fits_C4
 `docs/kernel_dynamics.tex` sec:c4fits, table `docs/kernel_dynamics_c4fits.csv`.  At rest Γ_sound/Γ_shear = 1/2 at the smallest k
 (η renormalized, no bulk); δη ≈ 6–8 T/h at both s_a.  In motion the frequencies are those of the boosted rest; the damping is
 not: shear and fast sound along the flow as boosted, every other mode 15–40% less (the renormalization is anisotropic).
+
+## 2026-12-03 — the shear anisotropy: framing the next steps (docs/kernel_dynamics.tex sec:aniso)
+
+- What we know: n_par = 2.3–3.3 on every line; n_perp = 1.2–1.5 on every line at s_a = 16, ≈ 1 only for C4 h/a = 3 at s_a = 54;
+  h and Δt change together (Δt ∝ h, dtfac 0.6 at v0 = 0.8); statics ruled out (c_n(0)/δβ†χδβ = 0.88–1.12); a local κ^{ijmn}
+  gives Γ_par/Γ_perp = 1/γ² whatever κ (both shears see κ^{xyxy}), so the anisotropy needs a direction-dependent non-local
+  dissipation (lab-distance bond weights, or the ideal step). Old boost b_nv runs (ideal only): n_par − n_perp ≈ 1.6 too.
+- Plan (owner): per-component acceptance counters (stress basis e_odd, e_even, bulk; residual along/transverse to v);
+  SR_NOVISC=1 sets of C4 h/a = 2 (HMC start, η̂ kept, Hamiltonian evolution only; ≈ 1.2 node-hours); equilibrium T^{ij}
+  fluctuations and Kubo tensor; h vs Δt separation; counterterms in the noise variances. Not started; next steps settled
+  with the laptop session.
