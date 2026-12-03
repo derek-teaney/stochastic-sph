@@ -1597,3 +1597,20 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   $HOME/kaRun/nersc/campaign_kernel_aniso.txt kernel_aniso` → job 62534126 (≤ 8 node-hours). Output
   $SCRATCH/sph/kernel_aniso/<tag>.
 - v0 = 12/13 not in the campaign: the HMC start fails (PosDefException in particle_moments, src/start.jl, |m|/e ≈ 0.97).
+
+## 2026-12-03 — kernel_aniso: first results (job 62534126, 256/256, 44 min on 4 nodes)
+
+- d10 v0 and d06 v0.8 reproduce hastings_kernel hs<sa>_k4w_v0/v0.8 to every digit (the records are passive).
+- n_par − n_perp (k combined): matched dt 0.6: 1.47(9) s16, 1.44(11) s54; dt 0.3: 1.54(10), 1.42(10). Not Δt. Matching dt
+  lowers both powers by 0.1–0.15 (old n_perp = 1.4 partly the dt mismatch).
+- nv (no stochastic step): n_par − n_perp = 1.07(9), 1.08(13): the anisotropy is in the Hamiltonian step, larger without
+  the noise. Rest Γ/(ν0 k²) = 7–8 at the smallest k (Γ ∝ k^1.5): the fluctuating ideal fluid damps by itself.
+- v0 = 0.6: n_par − n_perp = 2.04(16), 1.58(22); deficit (Γ⊥/Γ∥)/γ² = 0.97(4) at 0.6, 0.75(3) at 0.8.
+- Counters: f_odd = f_even to 0.002 in motion (and higher than at rest); residual along the flow accepted 2–5% less.
+  Not the cause.
+- T0: at rest var T^xy/(N T²) = 0.95 (s16), 1.00 (s54); isotropic; trace conserved.
+- **HG (Helfand) is wrong as built**: G = Σ x m with unwrapped x is a bounded state function in the periodic box (pairs across
+  the boundary have lever arm L); ⟨ΔG²⟩ saturates. Must be accumulated in the step (kinetic + min-image pair transfers of
+  the forces and the stochastic bonds). Code change in src/ + gate; not started.
+- Analysis scripts (scratchpad, not committed): ka_modes.jl, ka_records.jl; caches $SCRATCH/sph/kernel_aniso/ka_*.jls.
+- docs/kernel_dynamics.tex sec:aniso, "First results".

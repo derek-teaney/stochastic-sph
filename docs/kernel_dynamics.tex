@@ -790,8 +790,9 @@ boosted rest tensor give the effective $\kappa^{ijmn}(\bm k)$ by component, whic
 \emph{Caveats.}  $\mathcal T^{ij}$ is the ideal constitutive form; the true flux $\dot G$ differs from it by the pair virial against $pV$ and by
 the stochastic transfers, so the Kubo integral is taken from $G$, and $\mathcal T$ is for the statics.  With periodic boundaries $\dot G$
 from unwrapped positions is the flux only while every interacting pair keeps its minimum-image separation in unwrapped
-coordinates; the uniform advection at $v_0$ moves all particles alike, so only the relative diffusion matters (the MSD of the
-particle recorder bounds it).  With 4 steps between records ($4\Delta t\approx0.017$--0.028) against $\tau\sim h/c_s\approx0.07$, the short-time
+coordinates.  \emph{It does not} (corrected after the runs): $\bm x_{0a}$ are the positions in the box, so a pair interacting across the
+boundary is $\approx L$ apart in unwrapped coordinates from the start, and each transfer enters $G$ with the lever arm $L$ instead of
+$r_{ab}$; see the results below.  With 4 steps between records ($4\Delta t\approx0.017$--0.028) against $\tau\sim h/c_s\approx0.07$, the short-time
 limit of \Eq{eq:helfand} is resolved only coarsely; the long-time slope is not affected.
 
 \paragraph{The runs (campaign \texttt{kernel\_aniso}, \texttt{nersc/campaign\_kernel\_aniso.txt}).}  C4 with $\omega$, $h/a=2$, $s_a=16$ and 54,
@@ -896,6 +897,85 @@ redone with the metric, and the guard removed:
 \nolinkurl{~/kaRun} (a detached worktree at \texttt{16cbb79}); the 256 tasks of \texttt{campaign\_kernel\_aniso.txt} packed by
 \texttt{node.sh} on 4 CPU nodes, 2\,h, job \texttt{62534126}, the \texttt{d03} tasks first; output in
 \nolinkurl{$SCRATCH/sph/kernel_aniso/<tag>}.
+
+\paragraph{First results (2026-12-03, job 62534126: 256 of 256 complete, 44\,min on 4 nodes).}  Shear fits as in
+\Sect{sec:c4fits} (projection on the exact mode, window $|c|>0.25$, jackknife over the 16 runs); $n=-\ln[\Gamma(v_0)/\Gamma(0)]/\ln\gamma$
+with the rest $\Gamma/k^2$ averaged over both directions, as before.  The new \texttt{d10} at rest and \texttt{d06} at $v_0=0.8$ reproduce
+\texttt{hs<sa>\_k4w\_v0}, \texttt{\_v0.8} to every digit: the records do not touch the trajectories.  The three $k$ ($kh=0.52$, 1.05, 1.57)
+combined (as independent):
+\begin{center}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{$s_a=16$} & \multicolumn{3}{c}{$s_a=54$} \\
+rest / moving & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ \\ \midrule
+dtfac 1.0 / 0.6, $v_0=0.8$ (as before) & 2.87(7) & 1.40(5) & 1.47(9) & 2.80(9) & 1.35(7) & 1.45(12) \\
+dtfac 0.6 / 0.6, $v_0=0.8$ & 2.75(7) & 1.28(5) & 1.47(9) & 2.69(9) & 1.25(7) & 1.44(11) \\
+dtfac 0.3 / 0.3, $v_0=0.8$ & 2.72(8) & 1.18(6) & 1.54(10) & 2.55(9) & 1.13(6) & 1.42(10) \\
+dtfac 0.6 / 0.6, $v_0=0.6$ & 3.13(12) & 1.09(10) & 2.04(16) & 2.62(14) & 1.04(17) & 1.58(22) \\
+\texttt{nv}: dtfac 1.0 / 0.6, $v_0=0.8$ & 2.82(7) & 1.74(5) & 1.07(9) & 2.75(10) & 1.67(8) & 1.08(13) \\
+\quad hydrodynamics & 3 & 1 & 2 & 3 & 1 & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item \emph{$\Delta t$ is not the cause.}  At rest $\Gamma$ falls a little with $\Delta t$ ($s_a=16$, $\Gamma/\Gamma^{\rm exact}$ at $kh=1.57$: 3.66, 3.47, 3.39 at
+  dtfac 1.0, 0.6, 0.3; at $s_a=54$ flat, 3.03, 2.82, 2.87).  Comparing at one $\Delta t$ lowers both powers by 0.1--0.15 (the old
+  $n_\perp=1.4$ was partly the mismatch), but $n_\parallel-n_\perp$ stays 1.45--1.55 at dtfac 0.6 and at 0.3, at both $s_a$: $\Gamma_\perp/\Gamma_\parallel\approx\gamma^{1.5}$,
+  not $\gamma^2$, with $\Delta t$ halved.  The anisotropy is a property of $h$ (and the dynamics), not of the time step.
+\item \emph{The Hamiltonian step makes it} (\texttt{nv}).  With no stochastic step after the HMC start the shear is still damped, and
+  more strongly at small $k$: at rest $\Gamma/(\nu_0k^2)=7.1$--7.8, 5.0, 3.9--4.2 at $s_a=16$ (4.0, 3.4--3.7, 3.1 at 54), with $\nu_0$ the bare
+  value that is off here, against 4.5, 4.1, 3.7 with the noise on: $\Gamma\propto k^{1.5}$ rather than $k^2$, the mode coupling of the
+  fluctuating ideal fluid (a smaller bare $\eta$, a larger fluctuation part).  In motion $n_\parallel-n_\perp=1.1$ (the $\Delta t$ mismatch moves
+  both powers alike): the anisotropy is there without the noise and larger than with it.  The noise does not make it; with the noise
+  on, the bare part (isotropic, $1/\gamma^2$ between the two shears) moves the total toward 2.  A counterterm in the noise variances can
+  only compensate an anisotropy that the ideal step makes.
+\item \emph{The dependence on $\gamma$.}  At $v_0=0.6$ ($\gamma=5/4$) $n_\parallel-n_\perp=2.04(16)$ and 1.58(22), at 0.8 1.45(6) (both $s_a$): in the ratio
+  $(\Gamma_\perp/\Gamma_\parallel)/\gamma^2$ the deficit is $0.97(4)$ at 0.6 and 0.75(3) at 0.8.  Not a fixed power of $\gamma$: small at 0.6, growing fast
+  toward the light cone.
+\item \emph{The counters: the stochastic step treats the two shears alike} (pooled over the runs and the records).
+  \begin{center}\footnotesize
+  \begin{tabular}{lccccc}
+  \toprule
+  set & $f_{\rm even}$ & $f_{\rm odd}$ & $f_{\rm bulk}$ & residual along $x$ & along $y$ \\ \midrule
+  $s_a=16$, dtfac 1.0, rest & 0.8971 & 0.8971 & 0.9277 & 0.546 & 0.546 \\
+  $s_a=16$, dtfac 0.6, rest & 0.9163 & 0.9163 & 0.9415 & 0.623 & 0.623 \\
+  $s_a=16$, dtfac 0.6, $v_0=0.6$ & 0.9208 & 0.9202 & 0.9443 & 0.546 & 0.559 \\
+  $s_a=16$, dtfac 0.6, $v_0=0.8$ & 0.9477 & 0.9456 & 0.9639 & 0.566 & 0.594 \\
+  $s_a=16$, dtfac 0.3, rest & 0.9369 & 0.9369 & 0.9561 & 0.710 & 0.710 \\
+  $s_a=16$, dtfac 0.3, $v_0=0.8$ & 0.9616 & 0.9600 & 0.9735 & 0.670 & 0.694 \\
+  $s_a=54$, dtfac 0.6, rest & 0.9764 & 0.9764 & 0.9841 & 0.869 & 0.869 \\
+  $s_a=54$, dtfac 0.6, $v_0=0.8$ & 0.9784 & 0.9771 & 0.9851 & 0.795 & 0.811 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  Errors 0.001--0.002 on $f_k$ at $s_a=16$, $<10^{-4}$ at 54; 0.003--0.01 on the residual.  $f_{\rm odd}$ and $f_{\rm even}$ agree to 0.002 in motion,
+  and in motion they are \emph{higher} than at rest: the effective bare $\eta$ does not drop with $v$.  The residual is accepted less along
+  the flow than transverse to it, by 5\% ($s_a=16$) and 2\% (54); its proposed variance along $x$ is 0.41 and 0.37 of that along $y$
+  ($\approx1/\gamma^2=0.36$).  By bond direction the split is smaller (0.590 against 0.584 at $s_a=16$, $v_0=0.8$).  A 2--5\% difference in one
+  channel cannot make the 25\% of item 3; with \texttt{nv} this rules out the acceptances as the cause.
+\item \emph{The statics of $T^{ij}$ at $\bm k=0$} (\texttt{T0}, the first tenth dropped).  At rest
+  $\avg{(\delta\mathcal T^{xy}_{\bm 0})^2}/(NT^2)=0.95$ ($s_a=16$) and 1.00 (54), every $\Delta t$ and \texttt{nv} alike: the lowest order $NT^2$
+  holds, the collective part is small.  $\avg{(\delta\mathcal T^{xx})^2}=\avg{(\delta\mathcal T^{yy})^2}=-\avg{\delta\mathcal T^{xx}\delta\mathcal T^{yy}}$ to 0.5\%: the
+  trace $\mathcal T^{xx}+\mathcal T^{yy}=E$ is conserved (conformal, $c_s^2=1/2$), and $\avg{(\delta\mathcal T^{xx}-\delta\mathcal T^{yy})^2}/4=\avg{(\delta\mathcal T^{xy})^2}$: the
+  statics are isotropic.  In motion, in units of $NT_{\rm rest}^2$: 0.47--0.50 at $v_0=0.6$, 0.186--0.192 for $xy$ and 0.152--0.160 for $xx$, $yy$
+  at 0.8.  The collective part of $\delta\mathcal T^{xy}$ ($=v\,\delta T^{0y}$, linear in $\delta u^y$) is the total $P^y$, conserved, so the $k=0$
+  fluctuation is the particle part only; the boosted prediction is still to be worked out.
+\item \emph{The Helfand record is wrong as built} (\texttt{HG}).  $\avg{(\Delta G^{xy})^2}$ does not grow like $t$: it saturates by
+  $\tau\approx0.1$, so $\avg{(\Delta G)^2}/(2\tau VT\eta_0)$ falls as $1/\tau$ (3500 at $\tau=0.03$, 80 at 8.7, $s_a=16$, dtfac 0.3), and over one
+  record $\avg{(\Delta G)^2}$ is $10^3$--$10^4$ times $\Delta t_{\rm rec}^2\avg{(\mathcal T^{xy}_{\bm0})^2}$.  The cause is the caveat above: $G=\sum_a x_am_a$ is a
+  function of the state, the particles barely move off their sites, so $G$ is bounded; a transfer across the boundary enters with
+  the lever arm $L$ and cancels the flux.  The Helfand moment in a periodic box is not a function of the state; it has to be
+  \emph{accumulated} in the step,
+  \st
+  \Delta G^{ij}=\Delta t\sum_a v_a^im_a^j+\sum_{\rm pairs}r_{ab}^i\,\Delta m_{a\leftarrow b}^j\quad(\text{minimum image}),
+  \stp
+  the forces of the ideal step and the bond transfers of the stochastic step (Erpenbeck 1995; Viscardy and Gaspard 2003).  That
+  needs a hook in the force loop and in the stochastic sweep (\texttt{src/}, then the gate); the equal-time $\mathcal T^{ij}$ and the
+  counters are not affected.
+\end{enumerate}
+\emph{So far:} the anisotropy is in the Hamiltonian step, at fixed $h$, independent of $\Delta t$, and grows quickly with $v_0$ beyond 0.6;
+the noise is accepted alike in the two shear channels.  Next: the Helfand moment accumulated in the step (to get $\eta_{\rm eff}$ at $\bm
+k=0$ with and without the noise, along and transverse to the flow), and \texttt{nv} at matched $\Delta t$ and at $v_0=0.6$.
 
 %=============================================================================
 \section{The figures}
