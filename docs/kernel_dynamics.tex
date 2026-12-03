@@ -734,6 +734,138 @@ direction, as the bond weights do.
   $v$, tuned so that the measured Kubo tensor is the boosted one.
 \end{enumerate}
 
+\paragraph{The new measurements (code, 2026-12-03).}  Two records, each switched on by a setting, so that every run without them is
+unchanged (bit-identical, \texttt{test/run.sh all}).
+\begin{enumerate}
+\item \emph{The channel counters} (\texttt{SR\_RECORD\_CHAN=1}, with the Hastings correction; \texttt{color\_sweep\_hastings!},
+  \nolinkurl{src/stochastic.jl}).  The stress move of star $a$ draws
+  \st
+  \xi=\sqrt{\frac{2\Delta t\,T_a}{V_a}}\sum_{k=1}^3z_kB_k,\qquad B=\Big(\sqrt{2\kappa_s}\,E(e_1),\ \sqrt{2\kappa_s}\,E(e_2),\ \sqrt{\kappa_b}\,\frac{\ell}{P\ell}\Big),
+  \stp
+  \st
+  E(X)=\ell^{1/2}X\ell^{1/2}-\frac{P:\ell^{1/2}X\ell^{1/2}}{P\ell}\,\ell ,
+  \stp
+  with $e_1=(\hat x\hat x-\hat y\hat y)/\sqrt2$ and $e_2=(\hat x\hat y+\hat y\hat x)/\sqrt2$, in the frame of the particle's own velocity: for $\bm v\parallel x$
+  the channels are $e_{\rm even}$, $e_{\rm odd}$ and the bulk.  The whole move is accepted or rejected by one vote.  Summed over the stars of a
+  sweep, the counters are
+  \st
+  Z_k=\sum_{\rm proposed}z_k^2,\qquad Z_k^{\rm acc}=\sum_{\rm accepted}z_k^2,\qquad f_k=\frac{Z_k^{\rm acc}}{Z_k},
+  \stp
+  and $f_k$ is the accepted fraction of the noise in channel $k$: the variance the step actually injects in that channel is $f_k$ times
+  the bare one.  For the residual move (the bond vectors $\delta_{ab}$ after the zero-virial projection) the counters are the momentum
+  moved along $x$ (the flow) and along $y$, $\sum_b\delta_{ab,x}^2$ and $\sum_b\delta_{ab,y}^2$, and the same split by the direction of the bond,
+  $\sum_b|\delta_{ab}|^2\hat r_{ab,x}^2$ and $\sum_b|\delta_{ab}|^2\hat r_{ab,y}^2$, proposed and accepted.  The \texttt{.h5} gets \texttt{hast\_chan}, $16\times$ records,
+  summed over each record window: rows 1--3 $Z_k$ and 5--7 $Z_k^{\rm acc}$ of the stress sweep (4 and 8 unused), rows 9--12 the four
+  residual sums proposed and 13--16 accepted.  The questions: is $f_{\rm odd}$ the same at $v_0=0$ and 0.8, and at $\Delta t$ and $\Delta t/2$; is the
+  residual momentum along the flow accepted as often as transverse to it.
+\item \emph{The stress and the Helfand moments} (\texttt{SR\_RECORD\_T=1}; \texttt{record\_tensor!}, \nolinkurl{src/measure.jl}).  At each record,
+  on a copy of the particles with $V_a$, $v_a$, $p_a$ brought up to date (after a stochastic step they are those before it; the run is
+  untouched):
+  \st
+  \mathcal T^{ij}_{\bm k}=\sum_a\big(m_a^iv_a^j+p_aV_a\delta^{ij}\big)e^{-i\bm k\cdot\bm x_a}
+  \stp
+  (\texttt{TXX}, \texttt{TXY}, \texttt{TYY}, at the wave vectors of the correlators; \texttt{T0} at $\bm k=0$), the lab-frame stress of the
+  particle states in the ideal form, $\mathcal T^{ij}_{\bm 0}=VT^{ij}$; and with the unwrapped positions $\bm x_a=\bm x_{0a}+\bm u_a$ of the
+  particle recorder
+  \st
+  G^{ij}=\sum_ax_a^i\,m_a^j,\qquad X^i=\sum_ax_a^i,\qquad P^j=\sum_am_a^j
+  \stp
+  (\texttt{HG}, rows $G^{xx},G^{xy},G^{yx},G^{yy},X^x,X^y,P^x,P^y$).  $P$ is conserved.  $\dot G^{ij}$ is the \emph{whole} momentum flux through
+  the box: the kinetic part, the pair forces of the ideal step, and the bond transfers of the stochastic step ($\delta_{ab}$ moves
+  $r_{ab}^i\delta_{ab}^j$ into $G^{ij}$); no force is evaluated.
+\end{enumerate}
+\emph{What they give.}  At rest the Helfand form of the Kubo formula,
+\st
+\avg{\big[\Delta G^{xy}(t)\big]^2}\ \xrightarrow{\;t\gg\tau\;}\ 2VT\,\eta_{\rm eff}\,t,\qquad
+\avg{\big[\Delta G^{xy}(t)\big]^2}\ \xrightarrow{\;t\ll\tau\;}\ \avg{\big(\dot G^{xy}\big)^2}\,t^2 ,
+\label{eq:helfand}
+\stp
+$\Delta G=G(t)-G(0)$ (with $X^iP^j/N$ removed), $\tau$ the correlation time of the flux.  The equal-time fluctuation of the flux is the
+initial condition of the Helfand moment, and $\eta_{\rm eff}$ is the renormalized viscosity at $\bm k=0$, to compare with the $a/\nu$ of
+\Eq{eq:restdisp}.  The stochastic transfers alone make a random walk with $2VT\eta_0t$, the bare value; the ideal step adds the mode
+coupling.  The equal-time $\avg{\mathcal T^{xy}_{\bm 0}\mathcal T^{xy}_{\bm 0}}$ checks the statics of the stress: for independent particles at rest
+$m_a^xv_a^y=m_a^xm_a^y/(wV_a)$ and $\avg{(m^x)^2}=wV_aT$ give $\avg{(\mathcal T^{xy}_{\bm 0})^2}=NT^2$ at lowest order (the collective part is the
+mode-coupling sum).  In motion: the lab components $G^{xy}$, $G^{yx}$ and the $\mathcal T^{ij}_{\bm k}$ along and transverse to the flow against the
+boosted rest tensor give the effective $\kappa^{ijmn}(\bm k)$ by component, which item 4 above says is where the anisotropy must be.
+\emph{Caveats.}  $\mathcal T^{ij}$ is the ideal constitutive form; the true flux $\dot G$ differs from it by the pair virial against $pV$ and by
+the stochastic transfers, so the Kubo integral is taken from $G$, and $\mathcal T$ is for the statics.  With periodic boundaries $\dot G$
+from unwrapped positions is the flux only while every interacting pair keeps its minimum-image separation in unwrapped
+coordinates; the uniform advection at $v_0$ moves all particles alike, so only the relative diffusion matters (the MSD of the
+particle recorder bounds it).  With 4 steps between records ($4\Delta t\approx0.017$--0.028) against $\tau\sim h/c_s\approx0.07$, the short-time
+limit of \Eq{eq:helfand} is resolved only coarsely; the long-time slope is not affected.
+
+\paragraph{The runs (campaign \texttt{kernel\_aniso}, \texttt{nersc/campaign\_kernel\_aniso.txt}).}  C4 with $\omega$, $h/a=2$, $s_a=16$ and 54,
+16 runs to $t=100$ each, the seeds of \texttt{hs<sa>\_k4w\_v<v>}, all with \texttt{SR\_RECORD\_T=1} and (stochastic lines)
+\texttt{SR\_RECORD\_CHAN=1}:
+\begin{center}\footnotesize
+\begin{tabular}{llccp{0.45\textwidth}}
+\toprule
+set & & $v_0$ & dtfac & purpose \\ \midrule
+\texttt{nv} & \texttt{SR\_NOVISC=1} & 0, 0.8 & 1.0, 0.6 & no stochastic step after the HMC start: is $n_\parallel-n_\perp\approx1.5$ in the ideal step? \\
+\texttt{d10}, \texttt{d06} & & 0; 0.8 & 1.0; 0.6 & the present sets again (same trajectories), with the new records \\
+\texttt{d06} & & 0 & 0.6 & at rest at the $\Delta t$ of the moving fluid: the powers of $\gamma$ at one $\Delta t$ \\
+\texttt{d03} & & 0, 0.8 & 0.3 & $\Delta t$ halved, $h$ fixed: the $\Delta t$ dependence of the anisotropy \\
+\texttt{d06} & & 0.6 & 0.6 & $\gamma=5/4$: with rest and 0.8 at one $\Delta t$, a scan in $\gamma$ \\
+(test) & & 12/13 & 0.6, 0.3 & $\gamma=13/5$, strongly relativistic; first a smoke \\
+\bottomrule
+\end{tabular}
+\end{center}
+At $v_0=0.6$, 0.8, 12/13 ($\gamma=5/4$, 5/3, 13/5, the Pythagorean triples 3-4-5 and 5-12-13) hydrodynamics gives
+$\Gamma_\perp/\Gamma_\parallel=\gamma^2=25/16$, 25/9, 169/25, i.e.\ $n_\parallel-n_\perp=2$; measured at 0.8: $\gamma^{1.5}\approx2.15$ against $25/9\approx2.78$.  With two or
+three $\gamma$ the power is a test, not a name.  The first test at 12/13 is the equilibrium and the stability, before any damping: the
+fraction of proposals refused by the guard ($|v|<1$), $\Delta H/H$ and the leapfrog retries, the HMC acceptance, KE/eq and the
+equal-time amplitudes $c_n(0)/\delta\beta_n^\dagger\chi\delta\beta_n$, the stochastic acceptances, $v_{\max}$ and the fraction above 0.99; at dtfac 0.6 and
+0.3, the $\Delta t$ of \texttt{d06} and \texttt{d03}.  Along the flow $q=k/\gamma$ and $\Gamma_\parallel=0.057\,\nu k^2$: at $s_a=16$, $kh=0.52$ a decay time
+of about 28, so $t=100$ still holds 3.5 of them.
+Sixteen sets, 256 runs of 4 cores (and two at 12/13 if the smoke passes); about 2--3 node-hours (from the \texttt{hastings\_kernel} record: 16 min per run at dtfac 0.6, the
+start 5--6 min of it).  First the gate (\texttt{test/run.sh all} against \texttt{744735d}) and a smoke with both records.
+
+\paragraph{What each set is to tell us.}
+\begin{enumerate}
+\item \emph{\texttt{nv} (no stochastic step): which step makes the anisotropy?}  The shear $\Gamma$ along and transverse to the flow, $n_\parallel$
+  and $n_\perp$ from $v_0=0.8$ against 0.  If $n_\parallel-n_\perp\approx1.5$ as now, it is in the Hamiltonian step: the noise is not the cause and a
+  counterterm in it can only compensate.  If it is 2, the stochastic step makes it (the bond weights, the residual moves).  The
+  Helfand moment gives $\eta_{\rm eff}$ at $\bm k=0$ of the Hamiltonian alone: the mode-coupling part of the renormalization (the
+  $\delta\eta\,h/T\approx6$--8), with no bare part.
+\item \emph{\texttt{d10}, \texttt{d06} at $v_0=0.8$ (the present sets again): what does the stochastic step inject, by channel and
+  direction?}  $f_{\rm even}$, $f_{\rm odd}$, $f_{\rm bulk}$ at $v_0=0$ against 0.8, and the residual momentum along $x$ against $y$ and by bond direction.  A
+  smaller $f_{\rm odd}$ in motion means the effective bare $\eta$ depends on $v$ (both shears alike).  A residual that treats $x$ and $y$
+  differently means its stress is not isotropic in the rest frame: the candidate for a damping that depends on $\hat{\bm k}$.  The
+  Helfand $\eta_{\rm eff}$ with the noise on, less that of \texttt{nv}, is the share of the stochastic step.  Same trajectories, so the
+  mode fits of \Sect{sec:c4fits} stand beside the new numbers.
+\item \emph{\texttt{d06} at rest: how much of the $\gamma$ dependence is a $\Delta t$ dependence?}  $\Gamma$ at rest at dtfac 0.6 against 1.0, and
+  $n_\parallel$, $n_\perp$ again at one $\Delta t$.  If the rest $\Gamma$ does not move, $\Delta t$ does not matter here and the powers stand; if it
+  moves, the powers shift, by the same amount in both directions ($n_\parallel-n_\perp$ should not change).
+\item \emph{\texttt{d03} (dtfac 0.3, both $v_0$): is the anisotropy a finite-$\Delta t$ effect?}  $n_\parallel$, $n_\perp$ at matched $\Delta t$ against
+  dtfac 0.6; the $f_k$ should go toward 1 as $\Delta t\to0$.  If $n_\perp$ goes toward 1, it is $\Delta t$ and the counterterm depends on $\Delta t$;
+  if it stays at 1.4, it is $h$ (at fixed $s_a$), and the $h/a=3$ result (cured at $s_a=54$, not at 16) needs $h$ and $s_a$ together.
+\item \emph{All sets: the statics of $T^{ij}$ and the initial condition of the Helfand moment.}  The equal-time
+  $\avg{\mathcal T^{ij}\mathcal T^{mn}}$ at $\bm k=0$ and the small $\bm k$, at rest and in motion, against the boosted rest tensor; the short-time
+  $\avg{\dot G^2}$ against the fluctuation of the ideal form $\mathcal T$ (the share of the virial and of the stochastic transfers); in motion
+  $G^{xy}$, $G^{yx}$ by component, the effective $\kappa^{ijmn}$: which variance, and which direction of $\bm k$, a counterterm must change.
+\end{enumerate}
+In short: \texttt{nv} says which step, the counters say what shape the noise has, \texttt{d06}/\texttt{d03} separate $\Delta t$ from the boost
+and from $h$, and $T^{ij}$ with the Helfand moments give the statics and the effective viscosity tensor at $\bm k=0$ to fix
+counterterms against.
+
+\paragraph{The checks so far (2026-12-03).}
+\begin{enumerate}
+\item \emph{Smoke of the two records} (debug 62508084, $s_a=16$, one seed, $t=3$, working tree).  Both write; $P$ constant to $10^{-10}$.
+  At rest $f_{\rm even},f_{\rm odd},f_{\rm bulk}=0.90,0.90,0.93$, the residual along $x$ and $y$ both 0.553, $\avg{(\mathcal T^{xy}_{\bm0})^2}/(NT^2)=0.73$; at
+  $v_0=0.8$: 0.95, 0.95, 0.97, the residual 0.551 along $x$ and 0.583 along $y$, with the proposed $x$ variance 0.41 of the $y$ one.  The two
+  shear channels are accepted alike; the residual is the first place a direction shows.  One short seed: only a check that it works.
+\item \emph{Gate} (\texttt{test/run.sh all} against \texttt{744735d}, 62508085).  Physics, load and every bit-identical regression pass
+  (\texttt{step.jl}, the equilibrium driver at rest and boosted, tree and default, every start).  Two failures, no numerics:
+  \texttt{testrunrecord} (\texttt{SR\_RECORD\_CHAN} was read inside \texttt{RunState}, so a run record could miss it; now read by the
+  driver and passed in), and the unit-test output (the printed config now shows \texttt{record\_T}; cosmetic).  Rerun: 62511882.
+\item \emph{$v_0=12/13$ does not start} (debug 62511678, $s_a=16$, 54, dtfac 0.6, 0.3).  All four stop within 30\,s in the hybrid
+  Monte Carlo start: \texttt{particle\_moments} (\nolinkurl{src/start.jl}) builds the sampler's Gaussian from the finite-difference entropy
+  Hessian at the target state, and at $\gamma=13/5$ its inverse is not positive definite (Cholesky fails).  There the particle's
+  $|m|/e\approx0.97$ (0.91 at 0.8): the entropy is sharply curved toward the light cone.  Suspects: the step $0.02\sqrt{\bar e/\beta_0}$ against
+  that curvature, or the measure term of the S-scheme near the wall; not yet confirmed.  A fix changes the start (then the gate
+  again); 12/13 is left out of the campaign until then.
+\end{enumerate}
+
 %=============================================================================
 \section{The figures}
 \label{sec:figs}
