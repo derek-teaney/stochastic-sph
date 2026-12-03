@@ -866,6 +866,31 @@ counterterms against.
   again); 12/13 is left out of the campaign until then.
 \end{enumerate}
 
+\paragraph{Branches, and what gravity will need (owner, 2026-12-03).}  The measurements and the campaign are on the branch
+\texttt{kernel-aniso}, cut from \texttt{gravity-moving} at \texttt{a588b61}: it has the gravity code of that day (stages A1--D) but
+follows no later gravity work, and its runs are flat ($\texttt{NoGravity}$; the stochastic step refuses a background, stage E).
+The code of the two records (opt-in, bit-identical) is merged into \texttt{gravity-moving} at once, so that stage E starts from it;
+this note belongs to \texttt{kernel-aniso}, \texttt{gravity.tex} to \texttt{gravity-moving}.  \emph{The measurement code of
+\texttt{kernel-aniso} assumes flat space}: $G^{ij}$ treats the momentum as conserved, $\mathcal T^{ij}$ uses the coordinate frame and
+volume, the counters the coordinate bond directions, and the refresh the volumes without the time of $\Psi$.  A guard,
+\texttt{check\_records\_flat} (\nolinkurl{src/run.jl}), stops any run that asks for \texttt{SR\_RECORD\_T} or \texttt{SR\_RECORD\_CHAN}
+with gravity, at the start (\texttt{RunState}) and at each record.  When gravity reaches the stochastic step the records must be
+redone with the metric, and the guard removed:
+\begin{enumerate}
+\item \emph{The Helfand moment.}  In a background $\Psi$ the momentum is not conserved, $\partial_tT^{0i}=-\partial_jT^{ij}+{}$(the force of $\Psi$), so
+  $G^{ij}=\sum_ax_a^im_a^j$ drifts with the external force; that term must be removed (or the moment built from the flux alone)
+  before the slope of \Eq{eq:helfand} is a viscosity.  A static $\Psi$ keeps the energy (Killing time), the momentum only along a
+  direction in which $\Psi$ is uniform.
+\item \emph{Frames and volumes.}  $\mathcal T^{ij}$ in the orthonormal frame (the lapse, the proper volume, $M$ as in
+  \texttt{particle\_volumes\_psi!}); the normalization $2VT\eta$ with the proper volume and the local temperature (Tolman,
+  $T\sqrt{1+2\Psi}$ constant).
+\item \emph{The counters.}  The bond directions $\hat r_{ab}$ with proper lengths (\texttt{proper\_length}); the stress channels in the
+  particle's frame with the metric.
+\item \emph{The refresh} of \texttt{record\_state!} calls the volumes with the time of $\Psi$ (\texttt{particle\_volumes!(...; t)}).
+\item \emph{What is measured.}  In a stratified fluid the Kubo integral at $\bm k=0$ mixes heights; a local form (by layer, or at
+  small $\bm k$ transverse to the gradient) is likely the meaningful one.
+\end{enumerate}
+
 %=============================================================================
 \section{The figures}
 \label{sec:figs}
