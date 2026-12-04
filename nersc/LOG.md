@@ -1634,3 +1634,12 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
 - nhd06 (noise alone, frozen lattice): at rest η_H/η0 = 0.60, 0.83 = residual acceptance 0.62, 0.87. At v0.8 n∥ = 2.5, 3.2;
   k ⊥ flow not measurable (energy frozen, carries m_x in motion; the shear projection levels off at 0.67).
 - Written up in docs/kernel_dynamics.tex sec:aniso ("The reruns"). Scripts in the session scratchpad (ka2_modes.jl, ka_records.jl, hratio.jl, frz.jl).
+
+## 2026-12-03 — kernel_metric submitted: the kernel at the rest-frame distance of the mean flow (branch kernel-aniso)
+- Code: SR_KERNEL_METRIC=1 (cb4d6b9, 702075d): W_D = gamma0 W(d), d^2 = r^T (1 + u0 u0^T) r, in the volumes, forces, bond
+  weights, omega (I0 -> gamma0 I0) and the Helfand pair virial; flat space only. Setting off: bit-identical.
+- Smoke (debug 62574648, v0 = 0.8, both s_a, noise on/off, t = 3): HMC acc 0.97-0.99, |dH/H| <= 5e-6, no retries.
+- Gate test/run.sh all vs b8f12e2 (62575444: testrunrecord missed SR_BOOST, fixed in 702075d; 62577300): all pass, every
+  regression bit-identical; the unit-test printout differs only in the count of settings read.
+- Run: ~/kmRun (detached worktree at 702075d); campaign_kernel_metric.txt, 128 tasks (dm06, nvm06 at v0 = 0.6, 0.8; both s_a),
+  2 nodes, 1.5 h -> job 62579230. Output $SCRATCH/sph/kernel_metric/<tag>. kernel-aniso now diverges from gravity-moving (owner ok).
