@@ -674,6 +674,7 @@ $\gamma^{-1}$, while the shear along the flow keeps $\gamma^{-3}$ (\Sect{sec:c4f
   \bottomrule
   \end{tabular}
   \end{center}
+  \emph{The table} was to check whether the rest and moving runs share a time step.  They do not: rest at dtfac 1.0, motion at 0.6.
   So every power of $\gamma$ above also compares two $\Delta t$.  That alone acts on both directions, and cannot make the
   difference $n_\parallel-n_\perp$.
 \item \emph{Not the statics.}  The equal-time amplitude of each mode, $c_n(0)/\delta\beta_n^\dagger\chi\,\delta\beta_n$, is 0.88--1.12 (mostly
@@ -811,6 +812,8 @@ set & & $v_0$ & dtfac & purpose \\ \midrule
 \bottomrule
 \end{tabular}
 \end{center}
+\emph{The table} lists what each set was meant to separate: the ideal step from the noise (\texttt{nv}), the time step from $h$ (\texttt{d06},
+\texttt{d03}), and the dependence on $\gamma$ (0.6, 0.8, 12/13).  The answers are in ``First results'' and ``The reruns'' below; 12/13 did not start.
 At $v_0=0.6$, 0.8, 12/13 ($\gamma=5/4$, 5/3, 13/5, the Pythagorean triples 3-4-5 and 5-12-13) hydrodynamics gives
 $\Gamma_\perp/\Gamma_\parallel=\gamma^2=25/16$, 25/9, 169/25, i.e.\ $n_\parallel-n_\perp=2$; measured at 0.8: $\gamma^{1.5}\approx2.15$ against $25/9\approx2.78$.  With two or
 three $\gamma$ the power is a test, not a name.  The first test at 12/13 is the equilibrium and the stability, before any damping: the
@@ -917,6 +920,9 @@ dtfac 0.6 / 0.6, $v_0=0.6$ & 3.13(12) & 1.09(10) & 2.04(16) & 2.62(14) & 1.04(17
 \bottomrule
 \end{tabular}
 \end{center}
+\emph{The table} was to show whether the anisotropy $n_\parallel-n_\perp<2$ comes from the time step, from the noise, or from the speed.  It
+shows: not the time step (1.45--1.55 at dtfac 1.0, 0.6, 0.3); without the noise it is still there and larger (1.07); at $v_0=0.6$ it is close
+to the hydrodynamic 2 at $s_a=16$.
 \begin{enumerate}
 \item \emph{$\Delta t$ is not the cause.}  At rest $\Gamma$ falls a little with $\Delta t$ ($s_a=16$, $\Gamma/\Gamma^{\rm exact}$ at $kh=1.57$: 3.66, 3.47, 3.39 at
   dtfac 1.0, 0.6, 0.3; at $s_a=54$ flat, 3.03, 2.82, 2.87).  Comparing at one $\Delta t$ lowers both powers by 0.1--0.15 (the old
@@ -948,6 +954,9 @@ dtfac 0.6 / 0.6, $v_0=0.6$ & 3.13(12) & 1.09(10) & 2.04(16) & 2.62(14) & 1.04(17
   \bottomrule
   \end{tabular}
   \end{center}
+  \emph{The table} was to show whether the stochastic step accepts the noise differently in the shear along and transverse to the flow, which
+  would make a direction-dependent viscosity.  It shows: the two shear channels ($f_{\rm even}$, $f_{\rm odd}$) are accepted alike to 0.2\%; only the
+  residual differs, by 2--5\%, too little for the 25\% deficit.
   Errors 0.001--0.002 on $f_k$ at $s_a=16$, $<10^{-4}$ at 54; 0.003--0.01 on the residual.  $f_{\rm odd}$ and $f_{\rm even}$ agree to 0.002 in motion,
   and in motion they are \emph{higher} than at rest: the effective bare $\eta$ does not drop with $v$.  The residual is accepted less along
   the flow than transverse to it, by 5\% ($s_a=16$) and 2\% (54); its proposed variance along $x$ is 0.41 and 0.37 of that along $y$
@@ -1044,6 +1053,8 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
   \bottomrule
   \end{tabular}
   \end{center}
+  \emph{The table} was to check that the noiseless result of ``First results'' (1.07) was not caused by comparing two time steps.  It
+  shows: at one $\Delta t$ the ideal step alone gives $n_\parallel-n_\perp=1.05$, at $v_0=0.6$ as at 0.8 and at both $s_a$; with the noise, 1.45.
   Without the noise $n_\parallel-n_\perp=1.05$ at both $v_0$ and both $s_a$, as with the mismatched $\Delta t$: the Hamiltonian step on its own gives
   $\Gamma_\perp/\Gamma_\parallel\approx\gamma$, not $\gamma^2$, already at $v_0=0.6$.  The rest $\Gamma/\Gamma^{\rm exact}$ at matched $\Delta t$: 7.3, 5.1, 3.8 ($s_a=16$), 4.7,
   3.8, 3.1 (54), at $kh=0.52$, 1.05, 1.57.  By $k$ (\Fig{fig:anisonpow}): without the noise $n_\parallel-n_\perp=0.96(11)$, 1.16(17), 1.62(31) at
@@ -1072,6 +1083,9 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
   \bottomrule
   \end{tabular}
   \end{center}
+  \emph{The table} was to show whether the $\bm k=0$ viscosity for the shear along the flow is the rest value (a covariant $\eta$: 1 in the
+  middle columns), and whether the $\bm k=0$ Helfand moment agrees with the mode fits at finite $k$ (right columns).  It shows: with the noise
+  $\eta_\parallel$ is 12--27\% above the rest value at $v_0=0.8$ and the two methods agree; without the noise they do not ($s_a=16$: 0.61 against 1.15).
   at $\tau=2.2$ (the plateau; 1.1 and 4.3 agree within the errors).  At rest $\eta_H/\eta_0$ is the $k\to0$ end of the mode fits: \texttt{d06h} 4.0
   against $\Gamma/\Gamma^{\rm exact}=4.0$--4.5 at $kh=0.52$ ($s_a=16$), 3.0 against 2.5--3.0 (54); \texttt{nvd06} 9.0 against 7.1--7.5, larger at $k=0$, the
   logarithm.  With the noise the $\bm k=0$ value along the flow agrees with $n_\parallel$: $\eta$ for $\hat{\bm k}\parallel\bm v$ is 12--27\% above the
