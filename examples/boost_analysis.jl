@@ -4,8 +4,9 @@
 # and across it (k = k ŷ), against
 #   equal time: the susceptibilities χ_ij = ∂⟨U_i⟩/∂θ_j, θ = (−β⁰, β^x, β^y)
 #               (boost.tex, eq. chi)
-#   dynamics:   C(k,τ) = Σ_n P_n χ e^{−iω_n τ}, ω_n the eigenvalues of the ideal K(k), each
-#               damped by its boosted rest-frame damping (boost.tex, eq. damp).
+#   dynamics:   C(k,τ) = Σ_n P_n χ e^{−iω_n τ}, with the linearized modes of the density frame
+#               (src/linear_modes.jl) at the order of BOOST_PREDICT (minimal, first,
+#               exact: the default, both).
 #
 # Figures docs/figs/boost_*.png:
 #   boost_static.png   C_AA(k,0)/χ_AA against kh, A = E, M_x, M_y, both directions, each v
@@ -14,13 +15,25 @@
 #   boost_par.png      k ∥ v: Re C_xx and Re C_EE normalized (Doppler-shifted sound)
 #   boost_perp.png     k ⊥ v: Re C_yy (sound across the flow) and Re C_xx (shear + sound)
 #   boost_fit.png      fitted advection speed Ω/k and damping Γ of the shear modes against v
+#   boost_gamma.png    the fitted Γ of the shear mode and the hydrodynamic Γ, not as a ratio
 #
 # Run (login node):  julia --project examples/boost_analysis.jl [dir]
 using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, HDF5, Serialization, TOML
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: read_equilibrium, srel0_of
+using .StochSPH: read_equilibrium, srel0_of, linear_modes, mode_index
 const DIR = length(ARGS) > 0 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "boost")
-const FIGD = joinpath(@__DIR__, "..", "docs", "figs")
+const FIGD = get(ENV, "SR_FIGDIR", joinpath(@__DIR__, "..", "docs", "figs"))
+
+# The prediction (BOOST_PREDICT), the linearized modes of the density frame
+# (src/linear_modes.jl, docs/moving.tex app:moving) at an order: minimal (the ideal
+# eigenvectors, the frequencies to first order: the prediction before 2026-11-30), first
+# (eigenvectors and frequencies to first order), exact (the default, owner 2026-11-30), or
+# both (first and exact, drawn together).
+const PREDICT = Symbol(get(ENV, "BOOST_PREDICT", "exact"))
+PREDICT in (:minimal, :first, :exact, :both) ||
+    error("BOOST_PREDICT = $PREDICT: minimal, first, exact or both")
+# the order of the main curve and of the fits (exact alone: the exact curve only)
+const MAIN = PREDICT in (:minimal, :exact) ? PREDICT : :first
 
 # sets: (label, directories pooled, v, colour); BOOST_GROUP = L12 (default) or L24; figures
 # get the suffix
@@ -172,6 +185,15 @@ const SETS = GROUP == "L24" ?
                ("exact+ω v=0", ["hs$(sa)_ssxw_v0"], 0.0, "C4"),
                ("split+ω v=0.8", ["hs$(sa)_spw_v0.8"], 0.8, "C1"),
                ("exact+ω v=0.8", ["hs$(sa)_ssxw_v0.8"], 0.8, "C4")]) :
+             # campaign hastings_kernel (kernel_dynamics.tex): the S-scheme+ω at the present code
+             # for C2, C4 (h/a = 2), C4 at h/a = 3, and C4 without ω (the old ssmw is in other
+             # units, T_scale = 1: group CMP16/54); DIR = $SCRATCH/sph/hastings_kernel
+             GROUP in ("HK16", "HK54") ?
+             (sa=GROUP[3:4];
+              [(lab * " v=$v", [d * "_v$v"], parse(Float64, v), "C0")
+               for v in ("0", "0.8")
+               for (lab, d) in (("C2", "hs$(sa)_k2w"), ("C4", "hs$(sa)_k4w"),
+                                ("C4 h/a=3", "hs$(sa)_k4h3w"), ("C4 no ω", "hs$(sa)_k4"))]) :
              # campaign damping_scan (split_dynamics.tex): tree at rest, η/s = 0.2
              # (hastings_bath), 1.0, none; DIR = $SCRATCH/sph/damping_scan
              GROUP in ("DS16", "DS54") ?
@@ -247,324 +269,15 @@ const SETS = GROUP == "L24" ?
               ("v=0.8", ["b_v0.8", "b_v0.8_long"], 0.8, "C3"),
               ("v=0.8, Δt/2", ["b_v0.8_dt2"], 0.8, "C4")]
 
-# burn-in (BOOST_BURN): at least the slowest relaxation time
-const T0BURN = parse(Float64, get(ENV, "BOOST_BURN", "5.0"))
-const DTS = 0.05
-const TAUMAX = 100.0
-# with a burn-in other than 5 the figures get the suffix _burn<t>
+include(joinpath(@__DIR__, "corr_lib.jl"))
+
 const SUFFIX = (GROUP == "L12" ? "" : "_" * GROUP) *
                (T0BURN == 5.0 ? "" : "_burn$(round(Int, T0BURN))")
 
-# The equation of state of the runs, e = (T/T_scale)^((1+c_s²)/c_s²), read from the first
-# run of the group: c_s² = 1/3 for the runs before dimfix (8d50d04, e = T⁴), 1/2 after
-# (conformal in d = 2).
-#
-# T_scale = 1 for the runs before the units (docs/units_plan.tex; files without the
-# attribute); (3/2)^(1/3) after, s = T².
-#
-# The runs of one group must agree.
-const CS2R = Ref(NaN)
-const TSCALER = Ref(NaN)
-function set_eos(cs, Ts)
-    if isnan(CS2R[])
-        CS2R[] = cs
-        TSCALER[] = Ts
-    else
-        abs(cs - CS2R[]) < 1e-12 ||
-            error("runs with different cs² in one group: $(CS2R[]), $cs")
-        abs(Ts - TSCALER[]) < 1e-12 ||
-            error("runs with different T_scale in one group: $(TSCALER[]), $Ts")
-    end
-end
-mean_(v) = sum(v) / length(v)
-
-# ── thermodynamics of the boosted conformal fluid (e = (T/T_scale)^n) ─────────────────
-function Uof(θ)                     # θ = (−β⁰, β^x, β^y) → (ε, M_x, M_y)
-    β0 = -θ[1]
-    b = SVector(θ[2], θ[3])
-    T = 1 / sqrt(β0^2 - dot(b, b))
-    v = b / β0
-    γ2 = 1 / (1 - dot(v, v))
-    e = (T / TSCALER[])^((1 + CS2R[]) / CS2R[])
-    p = CS2R[] * e
-    w = e + p
-    SVector(w * γ2 - p, w * γ2 * v[1], w * γ2 * v[2])
-end
-function chi(Trel, v)               # susceptibilities per unit volume
-    γ = 1 / sqrt(1 - v^2)
-    θ = SVector(-γ / Trel, γ * v / Trel, 0.0)
-    J = zeros(3, 3)
-    for j in 1:3
-        d = 1e-6 * maximum(abs, θ)
-        e = SVector{3}(i == j ? d : 0.0 for i in 1:3)
-        J[:, j] = (Uof(θ + e) - Uof(θ - e)) / 2d
-    end
-    (J + J') / 2
-end
-# ideal fluxes F_j(U), U = (ε, M_x, M_y): F_j = (M_j, M_x v_j + p δ_jx, M_y v_j + p δ_jy)
-function vel(U)                     # conformal: M = (ε + p) v, p = c_s²(ε − M·v); solve |v|
-    ε = U[1]
-    M = SVector(U[2], U[3])
-    m = norm(M)
-    m == 0 && return (zero(M), CS2R[] * ε)
-    f(x) = (ε + CS2R[] * (ε - m * x)) * x - m
-    lo, hi = 0.0, 1.0
-    for _ in 1:200
-        mid = (lo + hi) / 2
-        if f(mid) > 0
-            hi = mid
-        else
-            lo = mid
-        end
-    end
-    x = (lo + hi) / 2
-    (M / m * x, CS2R[] * (ε - m * x))
-end
-function flux(U, j)
-    v = vel(U)
-    p = v[2]
-    vv = v[1]
-    return SVector(U[1 + j], U[2] * vv[j] + (j == 1 ? p : 0.0),
-                   U[3] * vv[j] + (j == 2 ? p : 0.0))
-end
-function Kmat(U, k)
-    K = zeros(3, 3)
-    for i in 1:3
-        d = 1e-7 * abs(U[1])
-        e = SVector{3}(l == i ? d : 0.0 for l in 1:3)
-        for j in 1:2
-            k[j] == 0 && continue
-            K[:, i] += k[j] * (flux(U + e, j) - flux(U - e, j)) / 2d
-        end
-    end
-    K
-end
-# predicted C(k,τ) (3×3 per τ): ideal modes of K, each damped by its boosted rest-frame
-# damping
-function predict(Trel, v, ν, k, τs)
-    γ = 1 / sqrt(1 - v^2)
-    U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
-    χ = chi(Trel, v)
-    F = eigen(Kmat(U, k))
-    ω0 = real.(F.values)
-    R = F.vectors
-    Rinv = inv(R)
-    ωs = ComplexF64[]
-    for ω in ω0
-        Ω = γ * (ω - v * k[1])
-        kx′ = γ * (k[1] - v * ω)
-        k2′ = kx′^2 + k[2]^2
-        if abs(Ω) < 1e-3 * norm(k)                        # shear
-            Γ′ = ν * k2′
-            dΩ = 0.0
-        else                                              # sound
-            Γ′ = (1 - CS2R[]) * ν * k2′
-            dΩ = CS2R[] * kx′ / Ω   # conformal, ζ = 0: (d−1)/d ν k², d = 1/c_s²
-        end
-        push!(ωs, ω - im * Γ′ / (γ * (1 + v * dΩ)))
-    end
-    [R * Diagonal(exp.(-im .* ωs .* τ)) * Rinv * χ for τ in τs], χ, ωs
-end
-# left eigenvector ℓ of K for the shear mode: ℓ·U is the shear amplitude (no sound in it)
-function shear_left(Trel, v, k)
-    γ = 1 / sqrt(1 - v^2)
-    U = Uof(SVector(-γ / Trel, γ * v / Trel, 0.0))
-    F = eigen(Kmat(U, k))
-    Rinv = inv(F.vectors)
-    i = argmin([abs(γ * (real(ω) - v * k[1])) for ω in F.values])
-    real.(Rinv[i, :])
-end
-
-# ── the state of the fluid, measured ─────────────────────────────────────────────────────
-# The hydrodynamic prediction is made at the state the run actually has.
-#
-# Runs with SR_BATH=nominal (since 2026-11-23): the β^μ of the HMC start and the draw,
-# recorded in [start] (T0, v0), which is the requested state.
-#
-# Earlier runs: the conserved totals (E, M) of the start (the run record <base>.toml,
-# [start] E_total, M_total; the dynamics conserves them), divided by the box volume N·vol
-# and inverted through the equation of state of the run (c_s² from the run) for (T_rel, v).
-#
-# The requested state (S0, SR_BOOST) is not used: the equilibrium start draws at the β^μ it
-# finds and that need not be the requested one (hastings_split, LOG.md).
-#
-# Runs without the totals (before the run records): the set-up values (meta Trel, the boost
-# of the run), flagged "set-up".
-function measured_state(f)
-    tf = replace(f, r"\.h5$" => ".toml")
-    isfile(tf) || return nothing
-    t = TOML.parsefile(tf)
-    st = get(t, "start", Dict())
-    haskey(st, "E_total") && haskey(st, "M_total") || return nothing
-    # HMC start and draw at the requested β^μ (SR_BATH=nominal): the state is that bath
-    if get(st, "bath", "") == "nominal"
-        vb = st["v0"]
-        return (Trel=st["T0"] / sqrt(1 - vb[1]^2 - vb[2]^2), v=vb[1], vy=vb[2], how="bath")
-    end
-    Vbox = t["sim"]["N"] * t["sim"]["vol"]
-    U = SVector(st["E_total"] / Vbox, st["M_total"][1] / Vbox, st["M_total"][2] / Vbox)
-    v, p = vel(U)
-    er = p / CS2R[]
-    (Trel=TSCALER[] * er^(CS2R[] / (1 + CS2R[])), v=v[1], vy=v[2], how="totals")
-end
-# ── measured correlators ─────────────────────────────────────────────────────────────────
-function files(d)
-    isdir(d) || return String[]
-    [joinpath(d, f)
-     for f in readdir(d) if endswith(f, ".h5") && startswith(f, "equilibrium_")]
-end
-# U_k(t) for one run and one wave vector index: (E, M_x, M_y) from (E, ML, MT)
-function useries(rec, i)
-    k = rec.ks[i]
-    kh = k / norm(k)
-    n = length(rec.t)
-    E = [rec.E[s][i] for s in 1:n]
-    ML = [rec.ML[s][i] for s in 1:n]
-    MT = [rec.MT[s][i] for s in 1:n]
-    Mx = kh[1] .* ML .- kh[2] .* MT
-    My = kh[2] .* ML .+ kh[1] .* MT
-    (E, Mx, My)
-end
-function corr_run(rec, i, NV; stride=nothing)
-    t = rec.t
-    dtr = t[2] - t[1]
-    stride = something(stride, max(1, round(Int, DTS / dtr)))
-    i0 = findfirst(>=(T0BURN), t)
-    sel = i0:stride:length(t)
-    us = [x[sel] for x in useries(rec, i)]
-    n = length(sel)
-    nl = min(round(Int, TAUMAX / (stride * dtr)), n ÷ 2)
-    C = zeros(ComplexF64, 3, 3, nl + 1)
-    for a in 1:3, b in 1:3, l in 0:nl
-        s = 0.0im
-        A = us[a]
-        B = us[b]
-        @inbounds for q in 1:(n - l)
-            s += A[q+l] * conj(B[q])
-        end
-        C[a, b, l+1] = s / (n - l) / NV
-    end
-    (C, collect(0:nl) .* stride .* dtr)
-end
-
-# C(τ) on the uniform lag grid of spacing δ (from 0), at the lags τs: cubic (Catmull–Rom)
-# interpolation in τ, elementwise
-function interp_lags(C, δ, τs)
-    n = size(C, 3)
-    out = zeros(ComplexF64, size(C, 1), size(C, 2), length(τs))
-    for (k, τ) in enumerate(τs)
-        u = τ / δ
-        i = clamp(floor(Int, u), 1, n - 3)
-        s = u - i       # C[:, :, i+1] is at lag i δ; points i−1 … i+2
-        w = (-s * (1 - s)^2 / 2, (2 - 5s^2 + 3s^3) / 2, s * (1 + 4s - 3s^2) / 2,
-             -s^2 * (1 - s) / 2)
-        if u < 1
-            # the first interval: points 0, 1, 2 (quadratic)
-            s = u
-            w2 = ((1 - s) * (2 - s) / 2, s * (2 - s), s * (s - 1) / 2)
-            out[:, :, k] = w2[1] .* C[:, :, 1] .+ w2[2] .* C[:, :, 2] .+ w2[3] .* C[:, :, 3]
-        else
-            out[:, :, k] = w[1] .* C[:, :, i] .+ w[2] .* C[:, :, i+1] .+
-                           w[3] .* C[:, :, i+2] .+ w[4] .* C[:, :, i+3]
-        end
-    end
-    out
-end
-
-function unwrap(p)
-    q = copy(p)
-    for i in 2:length(q)
-        d = q[i] - q[i-1]
-        q[i] -= 2π * round(d / 2π)
-    end
-    q
-end
-
-# jackknife over runs: f applied to the mean of all runs but one
-function jack(f, Cs)
-    n = length(Cs)
-    tot = sum(Cs)
-    vals = [f((tot - Cs[i]) / (n - 1)) for i in 1:n]
-    m = sum(vals) / n
-    (f(tot / n), sqrt((n - 1) / n * sum(abs2, vals .- m)))
-end
-
 res = Dict{String,Any}()
 for (run, dirs, v, col) in SETS
-    fs = vcat([files(joinpath(DIR, d)) for d in dirs]...)
-    isempty(fs) && continue
-    rs = [read_equilibrium(f) for f in fs]
-    keep = [r.rec.energies && length(r.rec.t) > 1000 && get(r.meta, :complete, true)
-            for r in rs]
-    rs = rs[keep]
-    fs = fs[keep]                    # complete runs only (not checkpoints of runs in progress)
-    isempty(rs) && continue
-    m = rs[1].meta
-    set_eos(get(m, :cs2, 1 / 3), get(m, :T_scale, 1.0))
-    ks = rs[1].rec.ks
-    NV = m.N * m.V
-    ipar = sort([i for i in eachindex(ks) if abs(ks[i][2]) < 1e-9 && ks[i][1] > 0];
-                by=i -> ks[i][1])
-    iperp = sort([i for i in eachindex(ks) if abs(ks[i][1]) < 1e-9 && ks[i][2] > 0];
-                 by=i -> ks[i][2])
-    C = Dict{Tuple{Symbol,Int},Any}()
-    for (dir, idx) in ((:par, ipar), (:perp, iperp)),
-        (j, i) in enumerate(idx[1:min(3, end)])
-
-        per = [corr_run(r.rec, i, NV) for r in rs]
-        # The runs of a set may have different time steps (the step is set at the start of
-        # each run), hence different lag spacings.
-        #
-        # All runs go on the grid of the most common spacing; a run with another spacing is
-        # correlated at every record and put on that grid by cubic interpolation.
-        #
-        # (Before 2026-11-26 the grid of the first run was used for all, which compressed or
-        # stretched the time axis of every run with another step.)
-        sp = [p[2][2] for p in per]
-        Δ = argmax(x -> count(y -> abs(y - x) < 1e-9 * x, sp), sp)
-        same = [abs(x - Δ) < 1e-9 * Δ for x in sp]
-        if j == 1 && dir === :par && !all(same)
-            println("  $run: $(count(!, same)) of $(length(rs)) runs with another lag spacing, interpolated onto Δτ = $(round(Δ, sigdigits = 4))")
-        end
-        for r in findall(!, same)
-            Cf, τf = corr_run(rs[r].rec, i, NV; stride=1)
-            nl = floor(Int, (τf[end] - τf[2]) / Δ)
-            per[r] = (interp_lags(Cf, τf[2] - τf[1], (0:nl) .* Δ), collect(0:nl) .* Δ)
-        end
-        nl = minimum(size(p[1], 3) for p in per)
-        Cs = [p[1][:, :, 1:nl] for p in per]
-        C[(dir, j)] = (C=mean_(Cs), Cs=Cs, τ=collect(0:(nl - 1)) .* Δ, k=ks[i])
-    end
-    vreq = get(m, :boost, v)
-    abs(vreq - v) < 1e-9 ||
-        error("$run: SETS says v = $v, the runs were made with SR_BOOST = $vreq")
-    sts = [measured_state(f) for f in fs]
-    if all(!isnothing, sts) && length(sts) == length(rs)
-        Trel = mean_([q.Trel for q in sts])
-        vm = mean_([q.v for q in sts])
-        how = join(unique(q.how for q in sts), "+")
-        dT = sqrt(mean_([(q.Trel - Trel)^2 for q in sts]))
-        dv = sqrt(mean_([(q.v - vm)^2 for q in sts]))
-        if maximum(abs(q.vy) for q in sts) > 0.05
-            @warn "$run: transverse velocity up to $(maximum(abs(q.vy) for q in sts))"
-        end
-    else
-        Trel = m.Trel
-        vm = v
-        how = "set-up"
-        dT = dv = NaN
-    end
-    ν = m.etas / Trel
-    nk = minimum(length(r.KE) for r in rs)
-    # entropy per particle, rest frame: S0 · vol, vol = a²√3/2 (hexagonal lattice)
-    sa = srel0_of(m) * m.a^2 * sqrt(3) / 2
-    res[run] = (; v=vm, vreq, col, C, lab=run * @sprintf(", s_a=%.0f", sa), sa, Trel, ν,
-                how, Trel_setup=m.Trel, h=m.h, n=length(rs), t=rs[1].rec.t[end],
-                KE=mean_([mean_(r.KE[(nk ÷ 2):nk]) for r in rs]),
-                dH=mean_([r.H[nk] for r in rs]))
-    @printf("%-15s SR_BOOST=%.1f  %2d runs  t=%.0f  state (%s): T_rel=%.1f±%.1f v=%.3f±%.3f  (set-up T_rel=%.1f)  KE(fluct)/(2VwT)=%.3f  ΔH/H=%+.2e\n",
-            run, vreq, length(rs), res[run].t, how, Trel, dT, vm, dv, m.Trel, res[run].KE,
-            res[run].dH)
+    r = load_set(run, dirs, v, col, DIR)
+    r === nothing || (res[run] = r)
 end
 runs = [s[1] for s in SETS if haskey(res, s[1])]
 fitruns = filter(r -> !occursin("Δt", r), runs)      # the Δt/2 set: in the tables only
@@ -626,11 +339,19 @@ function panel!(ax, r, dir, a, b; part=real, j=1, tmax=60.0)
     c = r.C[(dir, j)]
     it = findall(<=(tmax), c.τ)
     τ = c.τ[it]
-    pred, χ, _ = predict(r.Trel, r.v, r.ν, c.k, τ)
     y = part.(c.C[a, b, it]) ./ real(c.C[a, b, 1])
-    yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
     ax.plot(τ, y; color=r.col, lw=1.3, label="measured")
-    ax.plot(τ, yp; color="k", lw=0.9, ls="--", label="hydrodynamics")
+    if PREDICT !== :exact
+        pred, χ, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=MAIN)
+        yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
+        lab = PREDICT === :both ? "hydrodynamics, first order" : "hydrodynamics, $MAIN"
+        ax.plot(τ, yp; color="k", lw=0.9, ls="--", label=lab)
+    end
+    if PREDICT in (:exact, :both)
+        pred, χ, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=:exact)
+        yp = [part(p[a, b]) for p in pred] ./ χ[a, b]
+        ax.plot(τ, yp; color="C3", lw=1.1, ls=":", label="hydrodynamics, exact")
+    end
 end
 for (fname, specs) in (("boost_shear",
                         [(:par, 3, 3, real, "Re C_yy, k ∥ v (advected shear)", 80.0),
@@ -666,7 +387,7 @@ end
 if GROUP in
    ("HD", "HL", "HL2", "HB2", "HB3", "HB4", "MO", "MOA", "MOA4", "MOB", "HS16", "HS54",
     "HS12", "HS8", "HS4", "SP16", "SP54", "DS16", "DS54", "OLD16", "OLD54", "CS16", "CS54",
-    "CMP16", "CMP54", "XCMP16", "XCMP54")
+    "CMP16", "CMP54", "XCMP16", "XCMP54", "HK16", "HK54")
     # equal time: rows E, M_x, M_y; columns (v, direction); the methods overlaid, jackknife
     # errors
     cols = [(v, dir) for v in sort(unique(res[r].vreq for r in runs))
@@ -737,9 +458,17 @@ if GROUP in
     end
 end
 
+# BOOST_NOFIT=1: the correlator figures only, no fits
+if get(ENV, "BOOST_NOFIT", "0") == "1"
+    println("BOOST_NOFIT=1: stopping before the fits")
+    exit()
+end
+
 # ── fits of the shear modes: C ≈ A e^{−iΩτ − Γτ} on the early part ────────────────────────
 println("shear modes (two smallest k): fitted Ω/k and Γ against hydrodynamics")
 fit = Dict{String,Any}()
+# the projected correlator, the fit and the nominal mode, for the figure boost_shearfit
+curves = Dict{String,Any}()
 for run in runs
     r = res[run]
     out = []
@@ -747,7 +476,6 @@ for run in runs
         haskey(r.C, (dir, j)) || continue
         c = r.C[(dir, j)]
         k = norm(c.k)
-        γ = 1 / sqrt(1 - r.v^2)
         function sl(x, z)
             xm = mean_(x)
             return sum((x .- xm) .* (z .- mean_(z))) / sum(abs2, x .- xm)
@@ -756,8 +484,8 @@ for run in runs
         # project on the shear mode, ℓ C(τ) ℓᵀ with ℓ the left eigenvector of K (across the
         # flow C_xx alone also carries sound when v ≠ 0); fit window from the full mean
         # (|C/C0| > 0.25), then the same window for every jackknife sample
-        ℓ = shear_left(r.Trel, r.v, c.k)
-        proj(C) = [dot(ℓ, C[:, :, i] * ℓ) for i in axes(C, 3)]
+        ℓ, ω1 = shear_left(r.Trel, r.v, r.etas, c.k; order=MAIN)
+        proj(C) = [transpose(ℓ) * C[:, :, i] * conj(ℓ) for i in axes(C, 3)]
         y0 = proj(c.C) ./ proj(c.C)[1]
         iend = findfirst(i -> abs(y0[i]) < 0.25, eachindex(y0))
         it = 2:(iend === nothing ? length(y0) : iend - 1)
@@ -775,14 +503,64 @@ for run in runs
 
         Ω, dΩ = jack(fΩ, c.Cs)
         Γ, dΓ = jack(fΓ, c.Cs)
-        Γth = dir === :par ? r.ν * k^2 / γ^3 : r.ν * k^2 / γ
-        Ωth = dir === :par ? r.v * k : 0.0
+        # the first order: Γ = νk²/γ³ along the flow, νk²/γ transverse to it (Eq. mv:damp)
+        Γth = -imag(ω1)
+        Ωth = real(ω1)
         j == 1 && push!(out, (; dir, Ω, Γ, dΩ, dΓ, Ωth, Γth, k))
+        if j == 1
+            ωn = PREDICT in (:exact, :both) ?
+                 shear_left(r.Trel, r.v, r.etas, c.k; order=:exact)[2] : ω1
+            push!(get!(curves, run, []), (; dir, τ=c.τ, y=y0, Ω, Γ, ωn, τw=τ[end], k))
+        end
         @printf("  %-15s kh=%.2f %-4s  Ω/k = %+.3f±%.3f (hydro %+.3f)   Γ/hydro = %.2f±%.2f   window τ ≤ %.1f\n",
                 r.lab, k * r.h, dir,
                 Ω / k, dΩ / k, Ωth / k, Γ / Γth, dΓ / Γth, τ[end])
+
+        # the exact shear mode: its projection ℓ = δβ (the transpose of the right
+        # eigenvector) and its damping, in the same window
+        if PREDICT in (:exact, :both)
+            ℓx, ωx = shear_left(r.Trel, r.v, r.etas, c.k; order=:exact)
+            projx(C) = [transpose(ℓx) * C[:, :, i] * conj(ℓx) for i in axes(C, 3)]
+            function fΓx(C)
+                P = projx(C)
+                y = P[it] ./ P[1]
+                return -sl(τ, log.(abs.(y)))
+            end
+            Γx, dΓx = jack(fΓx, c.Cs)
+            @printf("  %-15s kh=%.2f %-4s  exact: Γ_exact/first = %.3f   the exact projection: Γ/Γ_exact = %.2f±%.2f\n",
+                    r.lab, k * r.h, dir, -imag(ωx) / Γth, Γx / -imag(ωx), dΓx / -imag(ωx))
+        end
     end
     fit[run] = out
+end
+
+# the shear mode at the smallest k: the projected correlator, the fit A e^{−iΩτ−Γτ}
+# (A = 1; its window shaded) and the nominal mode e^{−iωτ} of hydrodynamics
+let rr = [run for run in runs if haskey(curves, run)]
+    fig, axg = subplots(length(rr), 2; figsize=(13, 2.6 * length(rr)), squeeze=false)
+    for (i, run) in enumerate(rr), cv in curves[run]
+        ax = axg[i, cv.dir == :par ? 1 : 2]
+        Γn = -imag(cv.ωn)
+        τmax = min(cv.τ[end], 4 / max(Γn, cv.Γ / 4))
+        sel = cv.τ .<= τmax
+        τs = cv.τ[sel]
+        ax.axvspan(0, cv.τw; color="0.9")
+        ax.plot(τs, real.(cv.y[sel]), "C0-"; lw=1.2, label="measured (shear projection)")
+        ax.plot(τs, real.(exp.(-im * cv.Ω .* τs .- cv.Γ .* τs)), "k--"; lw=1,
+                label=@sprintf("fit: Γ = %.3g", cv.Γ))
+        ax.plot(τs, real.(exp.(-im * cv.ωn .* τs)), "C3:"; lw=1.2,
+                label=@sprintf("hydrodynamics (%s): Γ = %.3g", PREDICT == :first ? "first" : "exact", Γn))
+        ax.axhline(0; color="k", lw=0.5)
+        ax.set_ylim(-1.05, 1.05)
+        dl = cv.dir == :par ? "k ∥ v" : "k ⊥ v"
+        ax.set_title(@sprintf("%s:  Re C_shear(k,τ)/C(k,0),  %s,  kh = %.2f", run, dl,
+                              cv.k * res[run].h); fontsize=9)
+        ax.legend(fontsize=7, loc="upper right")
+        i == length(rr) && ax.set_xlabel("τ")
+    end
+    tight_layout()
+    savefig_s(joinpath(FIGD, "boost_shearfit" * SUFFIX * ".png"); dpi=90)
+    close()
 end
 
 # ── the phase of the sound modes ─────────────────────────────────────────────────────────
@@ -815,11 +593,17 @@ for run in runs
         c = r.C[(dir, 1)]
         it = findall(<=(15.0), c.τ)
         τ = c.τ[it]
-        pred, χ, _ = predict(r.Trel, r.v, r.ν, c.k, τ)
+        pred, χ, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=MAIN)
         ωh = zero_omega(τ, [real(p[a, a]) for p in pred] ./ χ[a, a])
         ω, dω = jack(C -> zero_omega(τ, real.(C[a, a, it]) ./ real(C[a, a, 1])), c.Cs)
         @printf("  %-15s %-11s kh=%.2f  ω/ω_hydro = %.4f ± %.4f   (ω_hydro/k = %.4f)\n",
                 r.lab, lab, norm(c.k) * r.h, ω / ωh, dω / ωh, ωh / norm(c.k))
+        if PREDICT in (:exact, :both)
+            predx, _, _ = predict(r.Trel, r.v, r.etas, c.k, τ; order=:exact)
+            ωx = zero_omega(τ, [real(p[a, a]) for p in predx] ./ χ[a, a])
+            @printf("  %-15s %-11s kh=%.2f  exact: ω/ω_exact = %.4f ± %.4f   (ω_exact/ω_first = %.4f)\n",
+                    r.lab, lab, norm(c.k) * r.h, ω / ωx, dω / ωx, ωx / ωh)
+        end
     end
 end
 
@@ -854,5 +638,30 @@ axs[2].legend(; fontsize=8)
 
 tight_layout()
 savefig_s(joinpath(FIGD, "boost_fit" * SUFFIX * ".png"); dpi=100)
+close()
+
+# the same damping, not as a ratio: the fitted Γ (filled, errors) and the hydrodynamic Γ
+# (horizontal bar, same colour) at the smallest k, along and transverse to the flow
+fig, axs = subplots(1, 2; figsize=(13, 4.8), sharey=true)
+for (mi, m) in enumerate(fmeths)
+    rr = [r for r in fitruns if fmethod(r) == m]
+    vs = [res[r].v for r in rr] .+ 0.025 * (mi - (length(fmeths) + 1) / 2)
+    col = length(fmeths) > 1 ? "C$(mi-1)" : "C0"
+    for (ia, (j, mk)) in enumerate(((1, "o"), (2, "s")))
+        axs[ia].errorbar(vs, [fit[r][j].Γ for r in rr]; yerr=[fit[r][j].dΓ for r in rr],
+                         fmt=mk, ms=8, color=col, capsize=2, label="$m: fit")
+        axs[ia].plot(vs, [fit[r][j].Γth for r in rr], "_"; ms=18, mew=2.5, color=col,
+                     label="$m: hydrodynamics")
+    end
+end
+for (ia, s) in enumerate(("k ∥ v (hydro νk²/γ³)", "k ⊥ v (hydro νk²/γ)"))
+    axs[ia].set_xlabel("v")
+    axs[ia].set_title("shear mode, smallest k: " * s; fontsize=10)
+    axs[ia].set_ylim(bottom=0)
+end
+axs[1].set_ylabel("Γ")
+axs[1].legend(; fontsize=7, ncol=2)
+tight_layout()
+savefig_s(joinpath(FIGD, "boost_gamma" * SUFFIX * ".png"); dpi=100)
 close()
 println("figures written to $FIGD")

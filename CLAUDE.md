@@ -17,6 +17,9 @@ the `.tex`).  Owner: D. Teaney.
   (default) and `exact`, `SPH_SSCHEME_FORM`; b_ρ `SPH_SSCHEME_BRHO`), `0` (the tree level).  The positional counterterm ω
   (`SPH_POSITIONAL=1`, the default; `src/positional.jl`; Wendland C2 and C4, one table of I₀ each).  Notes: `docs/sscheme_plan.tex`, `docs/renorm3.tex`,
   `docs/renorm2.tex`, `docs/split_dynamics.tex`.  `examples/sscheme_ref.py`, `examples/exact_count.py`: the reference values.
+- **The moving fluid** (from the branch gravity, 2026-12-04): plane waves of `examples/sound.jl` at a velocity v (`--v`, `--branch`),
+  the exact linearized modes (`src/linear_modes.jl`; the minimal, first and exact levels), `test/physics/moving.jl`, and the convergence
+  in kh `test/physics/slow/` (`test/run.sh slow`, before a merge).  The note: `docs/moving.tex`.
 - **The inputs**: `src/settings.jl`, `SETTING_SPECS`, the table of every setting (`julia src/settings.jl --list`).  An unknown
   `SR_*`/`SPH_*` name stops a run (with the nearest valid name), as does a bad value; the run record lists the settings set but
   never read (`[unused]`).  s_rel,0 is `SR_SREL0`, the lab S = γ s_rel,0 (`docs/inputs.tex`).
