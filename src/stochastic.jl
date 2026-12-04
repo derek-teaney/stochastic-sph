@@ -336,17 +336,33 @@ function ask_star!(m, Sc, e, V, a, st::Star, δ, eos, rng, Snew)
     return false
 end
 
+# The change of the Helfand moment G^ij = Σ_c x^i_c m^j_c by an accepted move of star a: b_k
+# gains δ_k, a loses Σ_k δ_k, so ΔG = Σ_k r_k ⊗ δ_k with r_k = x_{b_k} − x_a the minimum image
+# (st.r), the flux of the move (docs/kernel_dynamics.tex, sec:aniso).  (xx, xy, yx, yy).
+function helfand_move(st, δ, n)
+    g = zero(SVector{4,Float64})
+    for k in 1:n
+        r = st.r[k]
+        y = δ[k]
+        g += SVector(r[1] * y[1], r[1] * y[2], r[2] * y[1], r[2] * y[2])
+    end
+    return g
+end
+
 # One checkerboard sweep of the given kind (:stress or :resid).
 #
-# Returns the number accepted.
+# Returns the number accepted, and the change of the Helfand moment (helfand_move).
 function color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs, rng)
     nacc = Threads.Atomic{Int}(0)
+    hg = zeros(4)
+    hlock = ReentrantLock()
     for g in shuffle(rng, collect(eachindex(groups)))
         cg = groups[g]
         order = [shuffle(rng, cells[ix, iy]) for (ix, iy) in cg]
         Threads.@threads for ci in eachindex(cg)
             δ = sizehint!(SVector{2,Float64}[], 128)
             Snew = sizehint!(Float64[], 128)
+            gt = zero(SVector{4,Float64})
             for a in order[ci]
                 st = stars[a]
                 n = length(st.nb)
@@ -360,10 +376,14 @@ function color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs, rn
                 end
                 ok = ask_star!(m, Sc, e, V, a, st, δ, eos, rngs[a], Snew)
                 ok && Threads.atomic_add!(nacc, 1)
+                ok && (gt += helfand_move(st, δ, n))
+            end
+            lock(hlock) do
+                hg .+= gt
             end
         end
     end
-    return nacc[]
+    return nacc[], hg
 end
 
 # ── The Hastings correction (SPH_HASTINGS=1; inverse_moment.tex, stage 2) ──────────────
@@ -440,9 +460,12 @@ end
 
 # The stress move: δ[k] = ξ A_ab with ξ = Σ_k z_k J_k.
 # Returns ln q(m′→m)/q(m→m′) (inverse_moment.tex, eq. qstress2).
+#
+# zout: a Ref that receives z (the channel counters of color_sweep_hastings!).
 function propose_stress_hastings!(δ, st::Star, c::StarCoef, e, ma, V, dt, eos, d, rng;
-                                  guess=nothing)
+                                  guess=nothing, zout=nothing)
     z = SVector(randn(rng), randn(rng), randn(rng))
+    zout === nothing || (zout[] = z)
     J = stress_J(c, V, dt)
     xv = J * z
     ξ = SMatrix{2,2,Float64}(xv[1], xv[2], xv[2], xv[3])
@@ -533,9 +556,20 @@ function ask_star_hastings!(m, Sc, e, V, a, st::Star, δ, lq, eos, rng, Snew)
 end
 
 # One checkerboard sweep with the Hastings correction (as color_sweep!).
+#
+# The channel counters (docs/kernel_dynamics.tex, sec:aniso), proposed in 1:4 and accepted in
+# 5:8 (the same sums over the accepted moves):
+#   stress   z_1², z_2², z_3² of ξ = Σ_k z_k J_k, the channels of B (star_coef_at): the even
+#            and the odd bulk-free tensor of the particle's own frame, and the bulk; 4 unused;
+#   resid    Σ_k δ_kx², Σ_k δ_ky² (the momentum moved along x, the flow, and along y), and
+#            Σ_k |δ_k|² r̂_kx², Σ_k |δ_k|² r̂_ky² (by the direction of the bond).
+# Counters only: no random numbers, the moves unchanged.
 function color_sweep_hastings!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs, rng,
                                params)
     nacc = Threads.Atomic{Int}(0)
+    chan = zeros(8)
+    hg = zeros(4)
+    chlock = ReentrantLock()
     d = params.phys_dim
     lsum = Threads.Atomic{Float64}(0.0)
     lsq = Threads.Atomic{Float64}(0.0)
@@ -546,6 +580,9 @@ function color_sweep_hastings!(m, Sc, e, V, stars, groups, cells, kind, dt, eos,
         Threads.@threads for ci in eachindex(cg)
             δ = sizehint!(SVector{2,Float64}[], 128)
             Snew = sizehint!(Float64[], 128)
+            zr = Ref(zero(SVector{3,Float64}))
+            ch = zeros(8)
+            gt = zero(SVector{4,Float64})
             for a in order[ci]
                 st = stars[a]
                 n = length(st.nb)
@@ -556,10 +593,23 @@ function color_sweep_hastings!(m, Sc, e, V, stars, groups, cells, kind, dt, eos,
                 c === nothing && continue
                 if kind === :stress
                     lq = propose_stress_hastings!(δ, st, c, e[a], m[a], V[a], dt, eos, d,
-                                                  rngs[a]; guess=vg(a))
+                                                  rngs[a]; guess=vg(a), zout=zr)
+                    q = (zr[][1]^2, zr[][2]^2, zr[][3]^2, 0.0)
                 else
                     lq = propose_resid_hastings!(δ, st, c, e[a], m[a], V[a], dt, eos, d,
                                                  params, rngs[a]; guess=vg(a))
+                    qx = qy = bx = by = 0.0
+                    for k in 1:n
+                        y = δ[k]
+                        y2 = dot(y, y)
+                        r = st.r[k]
+                        r2 = dot(r, r)
+                        qx += y[1]^2
+                        qy += y[2]^2
+                        bx += y2 * r[1]^2 / r2
+                        by += y2 * r[2]^2 / r2
+                    end
+                    q = (qx, qy, bx, by)
                 end
                 if isfinite(lq)
                     Threads.atomic_add!(lsum, lq)
@@ -568,10 +618,19 @@ function color_sweep_hastings!(m, Sc, e, V, stars, groups, cells, kind, dt, eos,
                 end
                 ok = ask_star_hastings!(m, Sc, e, V, a, st, δ, lq, eos, rngs[a], Snew)
                 ok && Threads.atomic_add!(nacc, 1)
+                ok && (gt += helfand_move(st, δ, n))
+                for j in 1:4
+                    ch[j] += q[j]
+                    ok && (ch[4+j] += q[j])
+                end
+            end
+            lock(chlock) do
+                chan .+= ch
+                hg .+= gt
             end
         end
     end
-    return nacc[], lsum[], lsq[], lnum[]
+    return nacc[], lsum[], lsq[], lnum[], chan, hg
 end
 
 # ── The step ─────────────────────────────────────────────────────────────────
@@ -660,21 +719,29 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
     grj = Dict(:stress => 0.0, :resid => 0.0)
     # with hastings: mean and rms of ln q′/q
     lqs = Dict(:stress => (NaN, NaN), :resid => (NaN, NaN))
+    # with hastings: the channel counters of each sweep (color_sweep_hastings!)
+    chs = Dict(:stress => zeros(8), :resid => zeros(8))
+    # the change of the Helfand moment over both sweeps (helfand_move)
+    hg = zeros(4)
     for kind in kinds
         # random shift of the grid for each sweep
         u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
         cells = shifted_cells(particles, cl, u)
         g0 = GUARD_REJECTED[]
         if hastings
-            nh, ls, lq2, ln = color_sweep_hastings!(m, Sc, e, V, stars, groups, cells, kind,
-                                                    dt, eos, rngs, rng, params)
+            nh, ls, lq2, ln, ch, g = color_sweep_hastings!(m, Sc, e, V, stars, groups,
+                                                           cells, kind, dt, eos, rngs, rng,
+                                                           params)
+            chs[kind] = ch
+            hg .+= g
             acc[kind] = nh / N
             if ln > 0
                 lqs[kind] = (ls / ln, sqrt(lq2 / ln))
             end
         else
-            acc[kind] = color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs,
-                                     rng) / N
+            na, g = color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs, rng)
+            acc[kind] = na / N
+            hg .+= g
         end
         grj[kind] = (GUARD_REJECTED[] - g0) / N
     end
@@ -690,6 +757,9 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
     #
     # With hastings also the mean and rms of the log ratio ln q′/q of the proposals of each
     # sweep (NaN without).
+    #
+    # With hastings also the channel counters of the two sweeps (color_sweep_hastings!).
     return (stress=acc[:stress], resid=acc[:resid], gstress=grj[:stress],
-            gresid=grj[:resid], lq_stress=lqs[:stress], lq_resid=lqs[:resid])
+            gresid=grj[:resid], lq_stress=lqs[:stress], lq_resid=lqs[:resid],
+            chan_stress=chs[:stress], chan_resid=chs[:resid], hg)
 end

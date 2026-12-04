@@ -71,6 +71,8 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_DTFAC"          => spec(Float64, 1.0, "Δt / the default time step"),
     "SR_KHMAX"          => spec(Float64, nothing, "the largest kh recorded (equilibrium.jl, hmc_positions.jl 1.5; eos_measure.jl, volume_fluctuations.jl 3)"),
     "SR_RECORD_E"       => spec(Bool, false, "record the energy modes E_k (always in motion)"),
+    "SR_RECORD_CHAN"    => spec(Bool, false, "with SPH_HASTINGS: record the channel counters of the stochastic step, proposed and accepted noise per stress channel and residual direction (stochastic.jl, color_sweep_hastings!; .h5 hast_chan, 16 × records)"),
+    "SR_RECORD_T"       => spec(Bool, false, "record the stress T^ij_k, T^ij at k = 0 and the Helfand moments G^ij = Σ x^i m^j (measure.jl, record_tensor!; docs/kernel_dynamics.tex sec:aniso)"),
     "SR_NOVISC"         => spec(Bool, false, "test: no stochastic step (ideal SPH only)"),
     "SR_NOHAM"          => spec(Bool, false, "test: no ideal step (positions frozen)"),
     "SR_HFIX"           => spec(Bool, false, "stability.jl: rescale the s_a after each stochastic step to restore H"),
@@ -161,6 +163,7 @@ end
 # (nersc/README.md, "Retired settings").
 #! format: off
 const RETIRED_SETTINGS = Dict(
+    "SR_KERNEL_METRIC" => "removed on 2026-12-04 (docs/kernel_dynamics.tex, sec:aniso): the kernel round in the lab with the noise stays the best; the metric kernel is in the tag kernel-metric",
     "SR_ETAS" => "replaced by SR_ETAHAT on 2026-11-28 (docs/units_plan.tex): η̂ = SR_ETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D), reproduces the viscous physics of an old run",
     "SR_ZETAS" => "replaced by SR_ZETAHAT on 2026-11-28 (docs/units_plan.tex): ζ̂ = SR_ZETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D)",
     "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",

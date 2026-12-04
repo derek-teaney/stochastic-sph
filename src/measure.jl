@@ -39,17 +39,42 @@ mutable struct Recorder
     UT::Vector{Vector{ComplexF64}}
     x0::Vector{SVector{2,Float64}}
     L::SVector{2,Float64}
+    # SR_RECORD_T (docs/kernel_dynamics.tex, sec:aniso): the stress and the Helfand moments.
+    #   TXX, TXY, TYY: T^ij_k = Σ_a (m_a^i v_a^j + p_a V_a δ^ij) e^{−i k·x_a}, the lab-frame stress
+    #     of the particle states (the ideal constitutive form), at the wave vectors ks;
+    #   T0: the same at k = 0, (T^xx, T^xy, T^yy);
+    #   HG: 12 rows.  1:8 with the unwrapped positions x_a = x0_a + u_a,
+    #     (G^xx, G^xy, G^yx, G^yy, X^x, X^y, P^x, P^y), G^ij = Σ_a x_a^i m_a^j, X = Σ_a x_a,
+    #     P = Σ_a m_a; in a periodic box this G is NOT the integrated flux (the pairs across
+    #     the boundary enter with the lever arm L; it stays bounded), kept for comparison.
+    #     9:12 the Helfand moment accumulated in the steps (RunState.G): the kinetic flux,
+    #     the pair virial of the forces and the bond transfers of the stochastic step, with
+    #     minimum-image lever arms.  Needs x0.
+    tensor::Bool
+    TXX::Vector{Vector{ComplexF64}}
+    TXY::Vector{Vector{ComplexF64}}
+    TYY::Vector{Vector{ComplexF64}}
+    T0::Vector{Vector{Float64}}
+    HG::Vector{Vector{Float64}}
 end
 
-function Recorder(ks; energies=false, x0=SVector{2,Float64}[], L=SVector(0.0, 0.0))
-    return Recorder(ks, Float64[], [], [], [], [], energies, [], [], x0, L)
+function Recorder(ks; energies=false, x0=SVector{2,Float64}[], L=SVector(0.0, 0.0),
+                  tensor=false)
+    return Recorder(ks, Float64[], [], [], [], [], energies, [], [], x0, L,
+                    tensor, [], [], [], [], [])
 end
 
 Recorder(ks, t, ML, MT, S, E, energies) = Recorder(ks, t, ML, MT, S, E, energies, [], [],
                                                    SVector{2,Float64}[], SVector(0.0, 0.0))
 
+Recorder(ks, t, ML, MT, S, E, energies, UL, UT, x0, L) =
+    Recorder(ks, t, ML, MT, S, E, energies, UL, UT, x0, L, false, [], [], [], [], [])
+
+# tps: the particles with their state brought up to date (record_state!, run.jl), for the
+# stress T^ij (SR_RECORD_T); default the particles themselves.
 function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::AbstractEOS;
-                 u::Union{Nothing,Vector{SVector{2,Float64}}}=nothing)
+                 u::Union{Nothing,Vector{SVector{2,Float64}}}=nothing, tps=particles,
+                 G=nothing)
     nk = length(rec.ks)
     ML = zeros(ComplexF64, nk)
     MT = zeros(ComplexF64, nk)
@@ -101,6 +126,8 @@ function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::Ab
         end
     end
 
+    rec.tensor && record_tensor!(rec, tps, u; G)
+
     push!(rec.t, t)
     push!(rec.ML, ML)
     push!(rec.MT, MT)
@@ -121,6 +148,64 @@ end
 # over the shortest reciprocal-lattice vectors b of the starting arrangement (box wave
 # vectors with |k| ≈ 4π/(√3 a) and |Σ_a e^{−ik·x_a}|/N > 0.5 at t = 0; none for a random
 # start).
+# The stress T^ij_k and the Helfand moments (Recorder, SR_RECORD_T).  ps: the particles with
+# an up-to-date state (m, v, p, V); u: the unwrapped displacements from rec.x0.
+# Flat space (the code on main has no background).
+function record_tensor!(rec::Recorder, ps::Vector{Particle}, u; G=nothing)
+    nk = length(rec.ks)
+    TXX = zeros(ComplexF64, nk)
+    TXY = zeros(ComplexF64, nk)
+    TYY = zeros(ComplexF64, nk)
+    Threads.@threads for i in 1:nk
+        k = rec.ks[i]
+        txx = 0.0im
+        txy = 0.0im
+        tyy = 0.0im
+        for pa in ps
+            ph = cis(-dot(k, pa.x))
+            pv = pa.p * pa.V
+            txx += (pa.m[1] * pa.v[1] + pv) * ph
+            txy += pa.m[1] * pa.v[2] * ph
+            tyy += (pa.m[2] * pa.v[2] + pv) * ph
+        end
+        TXX[i] = txx
+        TXY[i] = txy
+        TYY[i] = tyy
+    end
+    push!(rec.TXX, TXX)
+    push!(rec.TXY, TXY)
+    push!(rec.TYY, TYY)
+
+    t0 = zeros(3)
+    for pa in ps
+        pv = pa.p * pa.V
+        t0[1] += pa.m[1] * pa.v[1] + pv
+        t0[2] += pa.m[1] * pa.v[2]
+        t0[3] += pa.m[2] * pa.v[2] + pv
+    end
+    push!(rec.T0, t0)
+
+    if u !== nothing && !isempty(rec.x0)
+        g = zeros(8)
+        for (a, pa) in enumerate(ps)
+            x = rec.x0[a] + u[a]
+            g[1] += x[1] * pa.m[1]
+            g[2] += x[1] * pa.m[2]
+            g[3] += x[2] * pa.m[1]
+            g[4] += x[2] * pa.m[2]
+            g[5] += x[1]
+            g[6] += x[2]
+            g[7] += pa.m[1]
+            g[8] += pa.m[2]
+        end
+        # rows 9:12 the accumulated moment (RunState.G; NaN without it).  Rows 1:4, the state
+        # function Σ_a x_a m_a, are not the flux in a periodic box (the pairs across the
+        # boundary enter with the lever arm L): kept for comparison only.
+        push!(rec.HG, vcat(g, G === nothing ? fill(NaN, 4) : copy(G)))
+    end
+    return nothing
+end
+
 mutable struct ParticleRecorder
     L::SVector{2,Float64}
     x0::Vector{SVector{2,Float64}}
@@ -436,6 +521,13 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
             f["UL"] = stack(rec.UL)
             f["UT"] = stack(rec.UT)
         end
+        if rec.tensor
+            f["TXX"] = stack(rec.TXX)
+            f["TXY"] = stack(rec.TXY)
+            f["TYY"] = stack(rec.TYY)
+            f["T0"] = isempty(rec.T0) ? zeros(3, 0) : reduce(hcat, rec.T0)
+            f["HG"] = isempty(rec.HG) ? zeros(12, 0) : reduce(hcat, rec.HG)
+        end
         f["H"] = H
         f["KE"] = KE
 
@@ -571,9 +663,13 @@ function read_equilibrium(path::AbstractString)
                 return Vector{ComplexF64}[]
             end
         end
+        rcols(name) = haskey(f, name) ? [Vector(c) for c in eachcol(read(f[name]))] :
+                      Vector{Float64}[]
         rec = Recorder(ks, read(f["t"]), cols("ML"), cols("MT"), cols("S"), cols("E"),
                        haskey(f, "E"),
-                       cols("UL"), cols("UT"), SVector{2,Float64}[], SVector(0.0, 0.0))
+                       cols("UL"), cols("UT"), SVector{2,Float64}[], SVector(0.0, 0.0),
+                       haskey(f, "TXY"), cols("TXX"), cols("TXY"), cols("TYY"),
+                       rcols("T0"), rcols("HG"))
 
         rd(name) = haskey(f, name) ? read(f[name]) : nothing
         if haskey(f, "part_t")
@@ -595,7 +691,7 @@ function read_equilibrium(path::AbstractString)
 end
 
 # ── Energy density and pressure of the model ─────────────────────────────────
-# (docs/gravity.tex, "The energy density and the stress")
+# (docs/eos_metric.tex, "The energy density and the stress")
 # The responses of ln Z to the lapse and to the spatial metric: the energy density
 # E = Σ_a e_a / L^d, and the stress
 #   S^{ij} = (1/L^d) Σ_a (v_a^i m_a^j + P_a V_a² Q_a^{ij}),

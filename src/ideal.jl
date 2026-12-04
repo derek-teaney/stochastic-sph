@@ -135,6 +135,6 @@ end
 # and reversible for the non-separable H; equilibrium_positions.tex).
 function leapfrog_step!(particles::Vector{Particle}, params::SimParams,
                         cl::CellList2D, dt::Float64, eos::AbstractEOS,
-                        dotm::Vector{SVector{2,Float64}})
-    return generalized_step!(particles, params, cl, dt, eos, dotm)   # hmc.jl
+                        dotm::Vector{SVector{2,Float64}}; hg=nothing)
+    return generalized_step!(particles, params, cl, dt, eos, dotm; hg)   # hmc.jl
 end

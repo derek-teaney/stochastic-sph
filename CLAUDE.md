@@ -20,6 +20,9 @@ the `.tex`).  Owner: D. Teaney.
 - **The moving fluid** (from the branch gravity, 2026-12-04): plane waves of `examples/sound.jl` at a velocity v (`--v`, `--branch`),
   the exact linearized modes (`src/linear_modes.jl`; the minimal, first and exact levels), `test/physics/moving.jl`, and the convergence
   in kh `test/physics/slow/` (`test/run.sh slow`, before a merge).  The note: `docs/moving.tex`.
+- **The optional records**: `SR_RECORD_T` (the stress T^ij_k, T^ij at k = 0, the Helfand moments G^xy = Σ x m_y, G^yx, also
+  accumulated in the steps; `measure.jl`, `record_tensor!`; `hmc.jl`, `pair_virial`) and `SR_RECORD_CHAN` (the noise proposed and
+  accepted per channel of the Hastings step; `stochastic.jl`).  `docs/kernel_dynamics.tex`, sec:aniso.
 - **The inputs**: `src/settings.jl`, `SETTING_SPECS`, the table of every setting (`julia src/settings.jl --list`).  An unknown
   `SR_*`/`SPH_*` name stops a run (with the nearest valid name), as does a bad value; the run record lists the settings set but
   never read (`[unused]`).  s_rel,0 is `SR_SREL0`, the lab S = γ s_rel,0 (`docs/inputs.tex`).

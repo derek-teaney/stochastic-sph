@@ -1,0 +1,1254 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{dsfont}
+\newcommand{\one}{\mathds{1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\def\Fig#1{Fig.~\ref{#1}}
+\def\Tab#1{Table~\ref{#1}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{The kernel in the equilibrium dynamics: the S-scheme with the positional counterterm for Wendland C2 and C4, and the fits
+against the exact modes of the moving fluid (plan, campaign \texttt{hastings\_kernel})}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The equilibrium dynamics of \texttt{split\_dynamics.tex} (campaign \texttt{hastings\_compare}) ran with Wendland C2 only, and its fits
+compared the damping with the first-order hydrodynamics.  The plane waves of \texttt{moving.tex} showed since that the kernel matters for
+the shear waves of a moving fluid (C2 on the lattice fails along the flow; C4 follows the exact mode) and gave the exact linearized modes
+of the moving fluid (\nolinkurl{src/linear_modes.jl}).  This note plans: (i) the positional counterterm $\omega$ for C4; (ii) a campaign with the S-scheme$+\omega$ for C2 and C4 at $h/a=2$, with the settings and seeds of \texttt{hastings\_compare}, and for C4 at $h/a=3$; (iii) one analysis of the
+old runs and the new ones, every correlator projected on the exact modes, and the damping of each mode against the exact mode, in particular
+at $v_0=0.8$.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{The question}
+\label{sec:question}
+
+\texttt{split\_dynamics.tex} found the shear damping of the equilibrium fluid at $\eta/s=0.2$, $c_s^2=1/2$, 3--6 times hydrodynamics, for every
+Hamiltonian, and traced it to the fluctuations (the bare viscosity is small; \texttt{damping\_scan}, \texttt{cs13}).  Its Fig.~24
+(\texttt{fig:xfit}, $s_a=54$ on the right) shows the damping at $v_0=0.8$ along the flow (circles) and across it (squares), each over the
+first-order damping,
+\st
+\Gamma_\parallel^{(1)}=\frac{\nu k^2}{\gamma^3},\qquad \Gamma_\perp^{(1)}=\frac{\nu k^2}{\gamma},\qquad \nu=\frac{\eta}{e+p}.
+\label{eq:first}
+\stp
+Three things have changed since:
+\begin{enumerate}
+\item \emph{The kernel.}  In the plane waves at $v=0.8$ (\texttt{moving.tex}, the C4 campaign) the shear wave along the flow with C2 on the
+  ordered lattice departs from hydrodynamics; with C4 it follows the exact mode (2.4\% slow at $h/a=3$), and so do the other four waves, like
+  $(kh)^2$.  The equilibrium fluid is disordered (the hybrid Monte Carlo start), so it is not known whether the kernel matters there.  The
+  campaign \texttt{hbya} (\texttt{hbya.tex}, $s_a=135$, older code) found an excess damping of about 10\% at $h/a=2$ for all three kernels at rest.
+\item \emph{The exact modes.}  \nolinkurl{src/linear_modes.jl} gives the exact frequencies $\omega_n$ and eigenvectors $\delta\beta_n$ of the
+  linearized density-frame hydrodynamics of the moving fluid, for the shear mode and the two sounds.  The fits of \texttt{split\_dynamics.tex}
+  projected on the first-order shear mode and divided by \Eq{eq:first}; the sound was measured by its zero crossings only.
+\item \emph{The code and the units.}  The runs of \texttt{hastings\_compare} are from \texttt{d3aacca} (split lines \texttt{d7d26ad}), before
+  the prune to one scheme, the module and the units.  A run of the present code reproduces them statistically with
+  $\hat\eta=0.2\sqrt3$ and the hybrid Monte Carlo trajectory $\sqrt3L$ (\texttt{units\_plan.tex}, campaign \texttt{units\_repro}).
+\end{enumerate}
+The questions:
+\begin{itemize}
+\item Does the damping of each mode, against its exact value, depend on the kernel?  In particular the two shear channels, along and
+  transverse to the flow, at $v_0=0.8$; then the sounds and the energy correlator.
+\item How does the right panel of Fig.~24 of \texttt{split\_dynamics.tex} change when the damping is measured against the exact mode
+  and the kernel is C4, at $h/a=2$ and 3?
+\item Does the excess at $v_0=0.8$ along the flow scale like $\gamma^2$ times the excess at rest (a dissipation fixed in the lab, as
+  \texttt{hbya.tex} found for C2), for each kernel?
+\end{itemize}
+
+%=============================================================================
+\section{The data}
+\label{sec:data}
+
+\paragraph{The old runs} (campaign \texttt{hastings\_compare}, \texttt{\$SCRATCH/sph/hastings\_compare}; \texttt{split\_dynamics.tex},
+Sects.\ ``Split and the S-scheme \dots'' and ``The exact form \dots'').  Wendland C2, $h/a=2$, $L=0.6$ ($N=672$), $c_s^2=1/2$, $\eta/s=0.2$ in the old units, the hybrid
+Monte Carlo start at the bath, $s_a=16$ and 54, $v_0=0$ and 0.8, 16 runs to $t=100$ and 16 chains of 300 updates per set:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+run sets & Hamiltonian & commit \\ \midrule
+\texttt{h<s,q><sa>\_ssmw\_v<v>} & S-scheme (measure form) $+\,\omega$ & \texttt{d3aacca} \\
+\texttt{h<s,q><sa>\_ssm\_v<v>}  & S-scheme (measure form) & \texttt{d3aacca} \\
+\texttt{h<s,q><sa>\_spw\_v<v>}  & split $+\,\omega$ & \texttt{d3aacca} \\
+\texttt{h<s,q><sa>\_sp\_v<v>}   & split & \texttt{d7d26ad} \\
+\texttt{h<s,q><sa>\_ssxw\_v<v>} & exact form $+\,\omega$ & \texttt{14ce681} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The reference of this note is \texttt{ssmw}; the others are reanalysed with it, at no cost.  Before anything else, check that the
+\texttt{.h5} and \texttt{.toml} of these sets are still on scratch (purged files are gone: \texttt{ls -lR} and the count of runs per set).
+
+\paragraph{The new runs} (\Sect{sec:campaign}).  The present code, the S-scheme$+\omega$ for C2 and C4 at $h/a=2$ with the settings and seeds of \texttt{hastings\_compare}, and C4 at $h/a=3$.  The C2 line is the bridge: it repeats \texttt{ssmw} at the present code, so that a difference between the
+kernels is not a difference between the codes.
+
+%=============================================================================
+\section{The positional counterterm for C4}
+\label{sec:omega}
+
+With $a_2=0$ (the default) the counterterm is the one loop of the positions alone,
+\st
+\begin{gathered}
+\omega(\bar\sigma,V)=-\frac{V}{2h^2}\,I_0(\bar\sigma),\qquad I_0(\sigma)=h^2\int\frac{d^2k}{(2\pi)^2}\,\ln S(k),\\
+\frac1{S(k)}=\bigl(1-\tilde W(k)\bigr)\bigl[1+(2\sigma-1)\tilde W(k)\bigr],
+\end{gathered}
+\label{eq:omega}
+\stp
+with $\bar\sigma=S_{\rm t}/n$ and $\tilde W$ the transform of the kernel (\texttt{sscheme\_plan.tex}, level 2; \nolinkurl{src/positional.jl}).  The
+kernel enters through $\tilde W$ only; $a_1=\pi/[2\sin(2\pi/n_W)]$ ($n_W=5$, 7, 9 for C2, C4, C6) enters only with $a_2\ne0$.  The work:
+\begin{enumerate}
+\item[W1.] The table: \texttt{python3 examples/i0\_table.py wc4} (the script has the kernel already; it prints $\int W=1$ and the
+  tail $\tilde W x^{n_W}$ as checks) $\to$ \nolinkurl{src/tables/i0_table_wc4.csv}.
+\item[W2.] \nolinkurl{src/positional.jl}: the table and $a_1$ chosen from the kernel of the run in \texttt{positional\_set!}, in place of the
+  constants \texttt{I0\_WC2} and \texttt{POS\_A1}; the hard stop for C4 removed (kept for C6).  For C2 bit-identical
+  (\texttt{test/run.sh regress}).
+\item[W3.] Tests: the forces as derivatives of $H$ (the existing tests of $\omega$ at C2, repeated at C4, $h/a=2$ and 3); $I_0$ of the table
+  against a direct quadrature at a few $\sigma$; the slopes $\omega_\sigma$, $\omega_V$ against central differences.
+\item[W4.] The equation of state (campaign \texttt{eos\_positional\_k}, hybrid Monte Carlo, as \texttt{eos\_positional} for C2): the raw errors
+  $E/e-1$ and $P/p-1$ at $s_a=16$, 54, 180, $h/a=2$ and 3, with and without $\omega$, for C4, as the tables \texttt{tab:eoserrmw} of
+  \texttt{sscheme\_plan.tex}.  Expected: at $s_a\ge54$ the positional error is removed, as for C2.
+\end{enumerate}
+Status (2026-12-01, on the owner's word): W1 done (the script reproduces the C2 table to $10^{-7}$; for C4 $\int W=1$, $a_1=2.0091$, $I_0'$
+against a central difference to $10^{-8}$; $I_0=-1.187$, $-4.275$, $-8.482$, $-13.505$ at $\sigma=3.89$, 16.4, 60, 179, against $-0.979$, $-3.648$,
+$-7.755$, $-13.324$ for C2).  W2 done: \texttt{positional\_kernel!} sets the table and $a_1$ from the kernel.  W3: \nolinkurl{test/testpositional.jl}
+takes \texttt{SPH\_KERNEL} and passes for C2 and C4 with both schemes.  To do: \nolinkurl{test/testpositional_steps.jl} at C4, \texttt{test/run.sh all}
+(at NERSC), W4.
+
+%=============================================================================
+\section{The analysis against the exact modes}
+\label{sec:analysis}
+
+\paragraph{The projection.}  For a wave vector $\bm k$ the measured correlator is the $3\times3$ matrix
+\st
+C(\bm k,\tau)=\avg{U_{\bm k}(t+\tau)\,U_{\bm k}^\dagger(t)},\qquad U=(E,M_x,M_y).
+\stp
+Linearized hydrodynamics at the bath $(T_{\rm rel},\bm v_0)$ gives $C(\bm k,\tau)=\chi_0R\,e^{-i\Omega\tau}(\chi_0R)^{-1}C(\bm k,0)$, with $R$ the
+eigenvectors $\delta\beta_n$ in columns and $\Omega={\rm diag}(\omega_n)$.  The matrices are complex symmetric, so the left eigenvector of
+mode $n$ is $\delta\beta_n^T$, and the projected correlator
+\st
+c_n(\bm k,\tau)=\delta\beta_n^T\,C(\bm k,\tau)\,\delta\beta_n^*,\qquad \frac{c_n(\bm k,\tau)}{c_n(\bm k,0)}=e^{-i\omega_n\tau}\quad\text{(hydrodynamics)},
+\label{eq:proj}
+\stp
+is a single exponential for each of the three modes ($n=$ shear, sound with the flow, sound against it), whatever the right vector.
+
+\paragraph{The fits.}  On the window where the mean over the runs has $|c_n/c_n(0)|>0.25$, the same window for every jackknife sample,
+\st
+\Omega_n=-\frac{d\arg c_n}{d\tau},\qquad \Gamma_n=-\frac{d\ln|c_n|}{d\tau},
+\stp
+reported as
+\st
+\frac{\Gamma_n}{\Gamma_n^{\rm exact}},\quad \Gamma_n^{\rm exact}=-{\rm Im}\,\omega_n,\qquad\qquad \frac{\Omega_n}{{\rm Re}\,\omega_n},
+\label{eq:ratios}
+\stp
+for the three modes, $\bm k$ along and across the flow, at every $kh\le1.6$ recorded (not only the two smallest).  The first-order ratio
+$\Gamma_n/\Gamma_n^{(1)}$ of \Eq{eq:first} is printed too, so the old figures can be read against the new.  For the sounds the zero-crossing
+frequency of \texttt{split\_dynamics.tex} is kept as a check of $\Omega_n$.
+
+\paragraph{The purity of the projection.}  The cross terms $\delta\beta_m^TC(\bm k,\tau)\delta\beta_n^*$, $m\ne n$, over
+$\sqrt{|c_m(0)c_n(0)|}$, at $\tau=0$ and along the window: small if the bath and the modes are right.  A large cross term flags a set
+whose state is not the bath.
+
+\paragraph{The excess and the lab frame.}  With $\Gamma/\Gamma^{\rm exact}=1+\delta$, the law of an extra dissipation fixed in the lab
+(\texttt{hbya.tex}) is
+\st
+\delta_\parallel(v_0)=\gamma^2\,\delta(0),\qquad \delta_\perp(v_0)=\delta(0),
+\label{eq:lab}
+\stp
+tested for each kernel at $v_0=0.8$ ($\gamma^2=2.78$) for the shear and, with the exact modes, for the sounds.
+
+\paragraph{The code} (\nolinkurl{examples/boost_analysis.jl}; it predicts with the exact modes since 2026-11-30 and prints
+$\Gamma/\Gamma^{\rm exact}$ for the shear mode, but its fit figure is over \Eq{eq:first}).
+\begin{enumerate}
+\item[A1.] The projection \Eq{eq:proj} and the fits \Eq{eq:ratios} for the three modes at every recorded $k$, into a table per set
+  (\texttt{<tag>\_modes.csv}: set, kernel, Hamiltonian, $s_a$, $v_0$, direction, $kh$, mode, $\Omega$, $\Gamma$, errors, exact and first
+  order, the window, the purity).
+\item[A2.] The sets from a manifest (a TOML file: label, directories, kernel, Hamiltonian, commit, colour) in place of a new branch of the
+  \texttt{BOOST\_GROUP} chain; the manifest is committed with the note, so the figures say which runs they read.
+\item[A3.] The state and the viscosity read from each run's record, for the old units and the new alike ($T_{\rm scale}$, $c_s^2$; $\eta/s$
+  from \texttt{SR\_ETAS} in the old records, from $\hat\eta$ in the new, $\eta/s=c_s\hat\eta$ at $T_{\rm scale}$ of the run).  Check: the
+  bridge line C2 at the present code and \texttt{ssmw} give the same exact modes at the bath (the bath $T_{\rm rel}$ differs by
+  $\sqrt{3/2}$, $\nu$ does not).
+\item[A4.] The figures (\Sect{sec:figs}); names begin with the campaign, \texttt{hastings\_kernel\_<what>\_s<sa>.png}, and each caption
+  gives the campaign, the run sets and the commits.
+\end{enumerate}
+A1--A3 change only \nolinkurl{examples/}; they are done and tested on the old runs first (the reanalysis of \texttt{ssmw}, \texttt{spw},
+\texttt{ssxw}), before the campaign is submitted.
+
+%=============================================================================
+\section{The campaign}
+\label{sec:campaign}
+
+\paragraph{Settings} (\texttt{nersc/campaign\_hastings\_kernel.txt}, written).  As \texttt{hastings\_compare}, in the present units: $L=0.6$, $h/a=2$
+($N=672$), $c_s^2=1/2$, $\hat\eta=0.2\sqrt3=0.34641016$ (\texttt{SR\_ETAHAT}; the $\nu$ of the old $\eta/s=0.2$), \texttt{SPH\_RENORM=sscheme}
+(measure form) \texttt{SPH\_POSITIONAL=1}, the hmc start at the bath, $s_a=16$ (\texttt{SR\_SREL0=2.956e4}) and 54 (\texttt{9.977e4}), $v_0=0$
+and 0.8 (\texttt{SR\_DTFAC=0.6} in motion), \texttt{SR\_RECORD\_E=1}, \texttt{SR\_KHMAX=1.6}, the seed offsets of \texttt{hastings\_compare}
+(500, 600, 700, 800); 16 runs to $t=100$, and 16 chains of hybrid Monte Carlo of 300 updates (\texttt{SR\_HMC\_TAU} $=\sqrt3L=1.0392$,
+\texttt{SR\_HMC\_TAUJIT=0.5}, \texttt{SR\_HMC\_DTFAC=0.35}).
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+run sets & kernel & $\omega$ & purpose \\ \midrule
+\texttt{h<s,q><sa>\_k2w\_v<v>} & C2 & yes & the bridge: \texttt{ssmw} at the present code \\
+\texttt{h<s,q><sa>\_k4w\_v<v>} & C4 & yes & the reference of the new runs \\
+\texttt{h<s,q><sa>\_k4h3w\_v<v>} & C4, $h/a=3$ & yes & the width of the kernel; joins \texttt{moving.tex} \\
+\texttt{hs<sa>\_k4\_v<v>}      & C4 & no  & the effect of $\omega$ at C4 (can run before W2) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\texttt{SPH\_KERNEL=wc2}, \texttt{wc4}.  $4\times(16+16)\times3+4\times16=448$ tasks of 4 cores.
+
+\paragraph{C4 at $h/a=3$: fixed spacing, larger $h$.}  As in \texttt{hbya.tex}, the spacing $a$ and the entropy per particle are kept and $h$ is
+raised, with the box enlarged so that the wave vectors in units of $h$ are those of $h/a=2$:
+\st
+a=0.025,\qquad h=0.075\ (\texttt{SR\_H}),\qquad L=0.9\ (N=1512),\qquad kh=\frac{2\pi n\,h}{L}=0.52\,n .
+\stp
+The temperature, $\nu$, $s_a$ and \texttt{SR\_SREL0} are then those of $h/a=2$; only $h/a$ differs.  The damping times at $kh=0.52$ grow as
+$L^2$, so the runs go to $t=225$ (the same number of damping times); \texttt{SR\_HMC\_TAU} $=\sqrt3L=1.5588$.  The other choice, fixed $h$
+and $L$ with $a=h/3$, keeps the box but at fixed $s_a$ raises the entropy density and with it $T$: $\nu$ falls by $3/2$, and the fluctuation
+correction of the damping changes with it.
+
+\paragraph{Cost.}  \texttt{hastings\_compare} took 35 minutes on 4 nodes for 384 tasks, about 0.006 node-hours a task.  C4 has the support $2h$ of C2, so at $h/a=2$ the same neighbours and a few more operations: $320\times0.006\times1.3\approx2.5$ node-hours.
+At $h/a=3$ the number of particles, the neighbours per particle and $t$ each grow by $9/4$, about 11 times a task: $128\times0.07\approx9$
+node-hours.  In all about 11.5 node-hours, interactive nodes with \texttt{nersc/node.sh}; the running total is 11.4 of 100.  The smoke test (S below) measures the time per step of each kernel first.
+
+\paragraph{Order of the work.}
+\begin{enumerate}
+\item[S0.] Check the old data on scratch (\Sect{sec:data}).
+\item[A.] A1--A3 on the old runs: the new Fig.~24 (exact modes, C2 only) and the tables of the three modes.  Login node.
+  (Done 2026-12-02 on the old and new runs together, after the campaign: \Sect{sec:modes}.)
+\item[W.] W1--W3, then W4 (\texttt{eos\_positional\_k}, about 1 node-hour).  On the owner's word (\nolinkurl{src/}).
+\item[S.] Smoke: one run and one chain per kernel at $s_a=16$, $v_0=0.8$, $t=5$ (debug queue): acceptances, $\Delta H/H$, the time per step;
+  the cost above recomputed (the $h/a=3$ line most of all) and recorded in \texttt{nersc/LOG.md}.
+\item[C.] The campaign, all four lines (the owner, 2026-12-01: no cuts).
+\item[R.] The analysis of old and new together; a Results section here, the figures into \texttt{docs/figs}.
+\end{enumerate}
+
+%=============================================================================
+\section{First look at the campaign (2026-12-01)}
+\label{sec:firstlook}
+
+\paragraph{What this is.}  The campaign ran in full (\texttt{nersc/LOG.md}: job 62391963, 448/448 tasks, 6.5 node-hours; runs at commit
+\texttt{41c98ba}, output \nolinkurl{$SCRATCH/sph/hastings_kernel}).  This section is a quick look with the present
+\nolinkurl{examples/boost_analysis.jl} (commit \texttt{aa2129b}, \texttt{BOOST\_GROUP=HK16}, \texttt{HK54}), not the analysis A1--A3:
+only the shear mode is fitted, at the two smallest $k$, with one exponential $A\,e^{-i\Omega\tau-\Gamma\tau}$ on the window where the mean
+$|c|>0.25$; errors by jackknife over the 16 runs.  The old \texttt{ssmw} (\texttt{hastings\_compare}) is in the old units
+($T_{\rm scale}=1$) and is analysed apart (\texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}); its $\nu$, and so its time axis and its
+exact modes, are those of C2 (\Sect{sec:modes}, A3).  The hydrodynamics in every figure is the exact mode at the bath with $\eta/s$ of the run; for the shear at
+$kh=0.52$ it equals the first order to three digits, $\nu k^2/\gamma^3$ along the flow and $\nu k^2/\gamma$ transverse to it.
+
+\begin{table}[h]
+\footnotesize
+\begin{tabular}{l cc cc cc cc}
+\toprule
+ & \multicolumn{4}{c}{$s_a=16$ ($T_{\rm rel}=171.9$)} & \multicolumn{4}{c}{$s_a=54$ ($T_{\rm rel}=315.9$)} \\
+ & \multicolumn{2}{c}{$v_0=0$} & \multicolumn{2}{c}{$v_0=0.8$} & \multicolumn{2}{c}{$v_0=0$} & \multicolumn{2}{c}{$v_0=0.8$} \\
+line & $\parallel$ & $\perp$ & $\parallel$ & $\perp$ & $\parallel$ & $\perp$ & $\parallel$ & $\perp$ \\ \midrule
+old \texttt{ssmw} (C2)  & 5.82(34) & 4.95(24) & 5.65(52) & 4.63(25) & 3.63(30) & 4.19(36) & 3.74(68) & 3.59(55) \\
+C2                      & 5.65(24) & 5.32(26) & 4.68(47) & 4.78(32) & 3.43(21) & 3.91(39) & 4.88(120) & 3.25(20) \\
+C4                      & 4.51(24) & 4.47(26) & 4.74(64) & 3.88(35) & 2.72(27) & 3.02(38) & 4.92(91) & 2.34(23) \\
+C4, $h/a=3$             & 10.14(41) & 10.36(50) & 9.56(72) & 8.72(56) & 6.18(37) & 5.47(39) & 5.68(78) & 6.39(78) \\
+C4, no $\omega$         & 5.11(24) & 4.89(22) & 5.06(53) & 4.27(35) & 3.22(31) & 3.31(34) & 3.19(66) & 3.33(35) \\
+\bottomrule
+\end{tabular}
+\caption{$\Gamma/\Gamma^{\rm exact}$ of the shear mode at $kh=0.52$, $\bm k$ along ($\parallel$) and transverse to ($\perp$) the flow; at
+rest $\parallel$ and $\perp$ are $\bm k$ along $x$ and $y$.  The fits of \Fig{fig:hk_shearfit16}--\Fig{fig:hk_shearfit_old}.}
+\label{tab:hk_gamma}
+\end{table}
+
+\paragraph{Reading.}
+\begin{enumerate}
+\item \emph{The bridge holds.}  C2 at the present code agrees with the old \texttt{ssmw} within the errors at rest; the damping excess is
+  not new.
+\item \emph{The excess.}  $\Gamma/\Gamma^{\rm exact}\approx5$ at $s_a=16$ and 3--4 at $s_a=54$, for every kernel at $h/a=2$; it falls with
+  $s_a$ as before.  C4 is lower than C2 by about 20\% at rest; $\omega$ lowers C4 by 10--15\%.
+\item \emph{$h/a=3$.}  The ratio doubles, but $\Gamma^{\rm exact}=\nu k^2$ is $(3/2)^2=2.25$ times smaller there
+  ($\Gamma^{\rm exact}=0.069$ against 0.156 at $s_a=16$ at rest): $\nu$ is the same (same $a$, $s_a$, $T$, $\eta/s$; \Sect{sec:campaign}),
+  but $kh=0.52$ with $h=0.075$ is $k=2\pi/0.9$ in place of $2\pi/0.6$.  The fitted $\Gamma$ itself is that of C4 at $h/a=2$ (0.70 and
+  0.70; \Fig{fig:hk_gamma}), although $k$ is $2/3$ of it.  So the excess is not a multiple of $\nu k^2$; at fixed $a$ it is about a
+  fixed rate at fixed $kh$.
+\item \emph{$v_0=0.8$.}  Along the flow the ratio is about that at rest (no $\gamma^2=2.78$ of \Eq{eq:lab}); the errors there are large.
+  The fit follows the first damping times; the data then keep an oscillating tail of amplitude $\approx0.1$--0.2 out to the end of the
+  record (\Fig{fig:hk_shearfit16}, left, rows 5--8), which one exponential does not describe.  To look at.
+\item \emph{The fits at rest} follow the data over the window and after it; the data are a single exponential down to the noise.
+\item \emph{The sounds} (\Fig{fig:hk_corr16}) are damped well beyond hydrodynamics at rest and follow it closely at $v_0=0.8$ over
+  $\tau\le15$; C4 at $h/a=3$ is the closest at rest.  Not fitted yet (A1).
+\item \emph{The equal-time correlators} are within 5--15\% of the target susceptibilities (\Fig{fig:hk_equal}); C4 without $\omega$ is the
+  closest to 1 at rest.
+\end{enumerate}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_shearfit_s16.png}
+\caption{Campaign \texttt{hastings\_kernel} (runs \texttt{41c98ba}, analysis \texttt{aa2129b}); $s_a=16$, $T_{\rm rel}=171.9$; run sets
+\texttt{hs16\_k2w}, \texttt{hs16\_k4w}, \texttt{hs16\_k4h3w}, \texttt{hs16\_k4} (rows, at $v_0=0$ then $v_0=0.8$), 16 runs each.  The shear
+projection $\mathrm{Re}\,c(\bm k,\tau)/c(\bm k,0)$ at $kh=0.52$ (blue), the fit $e^{-i\Omega\tau-\Gamma\tau}$ (black dashed; the window
+shaded) and the exact hydrodynamic mode $e^{-i\omega\tau}$ (red dotted); the fitted and exact $\Gamma$ in the legend.  Left $\bm k$ along
+the flow, right transverse to it.}
+\label{fig:hk_shearfit16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_shearfit_s54.png}
+\caption{As \Fig{fig:hk_shearfit16}, $s_a=54$, $T_{\rm rel}=315.9$; run sets \texttt{hs54\_<line>\_v<v>}.}
+\label{fig:hk_shearfit54}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_shearfit_old_s16.png}
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_shearfit_old_s54.png}
+\caption{As \Fig{fig:hk_shearfit16} for the old lines of campaign \texttt{hastings\_compare} (commits \texttt{d3aacca}, \texttt{d7d26ad}; old
+units, $T_{\rm scale}=1$), analysed with the present code: run sets \texttt{hs<sa>\_<H>\_v<v>}, $H\in\{$sp, spw, ssm, ssmw$\}$; left
+$s_a=16$, right $s_a=54$.  \texttt{BOOST\_GROUP=CMP16}, \texttt{CMP54}.}
+\label{fig:hk_shearfit_old}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_fit_s16.png}
+\includegraphics[width=0.49\textwidth]{figs/hastings_kernel_fit_s54.png}
+\caption{Campaign \texttt{hastings\_kernel}; left $s_a=16$, right $s_a=54$.  In each, left: the advection speed $\Omega/k$ of the shear mode
+along the flow against $v_0$; right: $\Gamma/\Gamma^{\rm exact}$ at the smallest $k$, $\bm k$ along the flow (circles) and transverse to it
+(squares), one colour per line.  The numbers are \Tab{tab:hk_gamma}.}
+\label{fig:hk_fit}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_gamma_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_gamma_s54.png}
+\caption{Campaign \texttt{hastings\_kernel}; top $s_a=16$, bottom $s_a=54$.  The damping of the shear mode at the smallest $k$ ($kh=0.52$),
+not as a ratio: the fitted $\Gamma$ (filled, jackknife errors) and the hydrodynamic $\Gamma$ (horizontal bar, same colour), against $v_0$
+(the lines shifted in $v_0$ for legibility); left $\bm k$ along the flow, right transverse to it.  C4 at $h/a=3$ (green) has $k$ smaller
+by $2/3$, so its hydrodynamic $\Gamma$ is lower by $4/9$.  \texttt{examples/boost\_analysis.jl}, figure \texttt{boost\_gamma}.}
+\label{fig:hk_gamma}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.0_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.0_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.8_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.8_s16.png}
+\caption{Campaign \texttt{hastings\_kernel}, $s_a=16$; in each block the four lines C2, C4, C4 at $h/a=3$, C4 without $\omega$.  The
+correlators at $kh=0.52$ normalized at $\tau=0$ (blue) against the exact mode (red dotted), top to bottom: at rest the shear
+$\mathrm{Re}\,C_{yy}(k\hat x)$ and the sound $\mathrm{Re}\,C_{xx}(k\hat x)$; at $v_0=0.8$ along the flow the advected shear and the sound.}
+\label{fig:hk_corr16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_EEpar_v0.8_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundperp_v0.8_s16.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shearperp_v0.8_s16.png}
+\caption{As \Fig{fig:hk_corr16}, $s_a=16$, $v_0=0.8$: $\mathrm{Re}\,C_{EE}$ along the flow; transverse to the flow the sound and the shear
+with sound.}
+\label{fig:hk_corr16b}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.0_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.0_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shear_v0.8_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundpar_v0.8_s54.png}
+\caption{As \Fig{fig:hk_corr16}, $s_a=54$.}
+\label{fig:hk_corr54}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_EEpar_v0.8_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_soundperp_v0.8_s54.png}
+\includegraphics[width=0.75\textwidth]{figs/hastings_kernel_shearperp_v0.8_s54.png}
+\caption{As \Fig{fig:hk_corr16b}, $s_a=54$.}
+\label{fig:hk_corr54b}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_equaltime_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_equaltime_s54.png}
+\caption{Campaign \texttt{hastings\_kernel}; top $s_a=16$, bottom $s_a=54$.  $C_{AA}(\bm k,0)/\chi_{AA}$ for $A=E,M_x,M_y$ (rows) against $kh$; columns: at rest $\bm k$ along $x$
+and $y$, at $v_0=0.8$ along and transverse to the flow; $\chi$ of the target equation of state ($c_s^2=1/2$) at the bath; one colour per line.}
+\label{fig:hk_equal}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_eos_c4.png}
+\caption{Campaign \texttt{eos\_positional\_k} (W4; commit \texttt{41c98ba}, job 62390156); S-scheme (measure form), C4, $c_s^2=1/2$, $L=0.45$,
+8 seeds of 300 hybrid Monte Carlo updates.  The raw error of the pressure (left) and the energy density (right) against $s_a$, $h/a=2$ (blue)
+and 3 (red), with $\omega$ (solid) and without (dashed); the single-particle error not subtracted.  With $\omega$ the error is below
+0.4\% at $s_a\ge54$.}
+\label{fig:hk_eos}
+\end{figure}
+\clearpage
+
+%=============================================================================
+\section{The analysis A1--A3 (2026-12-02)}
+\label{sec:modes}
+
+\paragraph{The code.}  \nolinkurl{examples/mode_analysis.jl} (A1), with the run sets from the manifest
+\nolinkurl{docs/kernel_dynamics_sets.toml} (A2): seven lines, each at $s_a=16$, 54 and $v_0=0$, 0.8, 28 sets of 16 runs.  The old lines
+are \texttt{ssmw}, \texttt{spw} (commit \texttt{d3aacca}) and \texttt{ssxw} (\texttt{93e01a2}) of \texttt{hastings\_compare}; the new
+are the four of \texttt{hastings\_kernel} (\texttt{41c98ba}); the commits of the run records are checked against the manifest.  The
+correlators, the state and the jackknife are those of \nolinkurl{examples/boost_analysis.jl}, moved to \nolinkurl{examples/corr_lib.jl}
+(the output of \texttt{boost\_analysis.jl} is unchanged, checked on \texttt{HK16}).  For every set, both directions, the three recorded
+$kh\le1.6$ and the three modes: \Eq{eq:proj} with the exact $\delta\beta_n$, the fits \Eq{eq:ratios} on $|c_n/c_n(0)|>0.25$, the purity,
+and the \emph{tail} $\sqrt{\avg{|c_n/c_n(0)|^2}}$ over the second half of the lags (about $\tau\in[24,47]$; $[40,80]$ at $h/a=3$) with the same
+for $e^{-\Gamma\tau}$ of the fit and of hydrodynamics beside it.  The table, 504 rows: \nolinkurl{docs/kernel_dynamics_modes.csv}
+(columns: set, line, kernel, $H$, $h/a$, $s_a$, $v_0$, the measured $T_{\rm rel}$, $v$, $\eta/s$, $\nu$, $c_s^2$, $T_{\rm scale}$, commit,
+direction, $kh$, mode, $\Omega$, $\Gamma$ and errors, the exact and first-order $\omega$, the window, the purity, the tails).  Login
+node, about 3 minutes per $s_a$.
+
+\paragraph{A3: the state and the units.}  Read from the runs: $T_{\rm rel}=140.38$ (old) and $171.93$ (new) at $s_a=16$, $\eta/s=0.2$
+and $0.24495$, so $\nu=\eta/(sT_{\rm rel})=1.4247\times10^{-3}$ for both; the exact $\omega$ of old \texttt{ssmw} and new C2 agree to
+$5\times10^{-9}$ at every $k$, mode and $v_0$.  The old and new runs share the time axis and the modes; only the labels of $T$ differ.
+(This corrects the first look, which said the time axes differ.)
+
+\paragraph{Reading} (\Fig{fig:modes16}--\Fig{fig:modestail}).
+\begin{enumerate}
+\item \emph{The projection is clean.}  The cross terms are at most 0.11 at $\tau=0$ and 0.18 in the window (both at $kh=1.55$,
+  $v_0=0.8$, transverse); at the smallest $k$ at most 0.04 and 0.13.  Each $c_n$ is one mode.
+\item \emph{The sounds are damped as much as the shear.}  At rest, $\Gamma/\Gamma^{\rm exact}=4$--5.5 at $s_a=16$ and 3--4.3 at
+  $s_a=54$ for both sounds, every line at $h/a=2$; 6.6--7.5 and 4.1--5.7 at $h/a=3$.  The excess falls with $kh$ (about 3 at $kh=1.6$)
+  for every mode, as for the shear.  The kernels and Hamiltonians differ less for the sounds than for the shear.
+\item \emph{The sound speed.}  At $s_a=16$ the phase velocity at rest is 1--3\% above $c_s$ (0.715--0.722 for $h/a=2$, 0.728 at $h/a=3$;
+  $c_s=0.707$); at $s_a=54$ it is within 0.5\% (0.704--0.710), except C4 without $\omega$ (0.701, $-0.9\%$).  The pattern is that of the
+  equation of state of W4 (\Fig{fig:hk_eos}): errors of a few per cent at $s_a=16$, gone at 54 with $\omega$, not without.  Not yet a
+  quantitative comparison ($c_s^2=\partial p/\partial e$ against the raw $P/p-1$).
+\item \emph{In motion.}  The advection speeds are right ($\Omega/k=0.798$--0.804 for the shear along the flow; the sounds within 1--2\%).
+  Along the flow the shear excess is that at rest (no factor $\gamma^2=2.78$, \Eq{eq:lab}); the slow sound against the flow (sound $-$,
+  $\Omega/k=0.21$) has 1.9--3.5, \emph{less} than at rest, and the transverse sounds 2.7--3.5 at $s_a=16$, 1.8--3.0 at $s_a=54$ ($h/a=2$), also less.
+  The fast sound along the flow is barely damped in hydrodynamics ($\Gamma^{\rm exact}$ small): its window is the whole record and its
+  ratio is not determined ($\pm2$).
+\item \emph{$\omega$ and the kernel.}  C4 with $\omega$ has the smallest shear excess at $h/a=2$ (4.5 against 5.1 without $\omega$ and 5.6 for
+  C2 at $s_a=16$); for the sounds the lines agree within the errors.
+\item \emph{The late ringing of the shear along the flow} (\Fig{fig:modestail}, third panel).  The tail at $v_0=0.8$, $kh=0.52$:
+  \begin{center}\footnotesize
+  \begin{tabular}{lccccccc}
+  \toprule
+  & old \texttt{ssmw} & old \texttt{spw} & old \texttt{ssxw} & C2 & C4 & C4, $h/a=3$ & C4, no $\omega$ \\ \midrule
+  $s_a=16$ & 0.054(37) & 0.055(21) & 0.056(40) & 0.055(39) & 0.039(19) & 0.064(28) & 0.050(29) \\
+  $s_a=54$ & 0.151(63) & 0.121(62) & 0.096(32) & 0.208(59) & 0.148(59) & 0.122(40) & 0.172(62) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The noise (the tail of the modes at the smallest $k$ for which both the fit and hydrodynamics leave less than 0.05) is
+  0.02--0.08, median 0.04, at $s_a=16$ and 0.04--0.08, median 0.06, at $s_a=54$; the fitted exponential leaves below 0.01 at $s_a=16$ and
+  0.03--0.14 at $s_a=54$ (0.06 for C2 and C4); hydrodynamics would leave 0.32 and 0.53.  At $s_a=16$ there is no tail above the noise on any line.  At $s_a=54$
+  the new lines have one above the noise and the fit, below hydrodynamics: a second, slower decay after the fast one.  C2 has the largest (0.21) and C4 less
+  (0.15), as the correlators suggest, but the difference is one standard deviation; with 16 runs the kernels are not told apart.  Whether
+  the slow part decays at the hydrodynamic rate is the next fit (a late window, or two exponentials).
+\end{enumerate}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_gamma_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_gamma_s54.png}
+\caption{Campaigns \texttt{hastings\_compare} (old lines; commits \texttt{d3aacca}, \texttt{93e01a2}) and \texttt{hastings\_kernel}
+(\texttt{41c98ba}); the sets of \nolinkurl{docs/kernel_dynamics_sets.toml}; top $s_a=16$, bottom $s_a=54$.  $\Gamma_n/\Gamma_n^{\rm exact}$
+of the projections on the exact modes, against $kh$: rows the shear, the sound with the flow (+) and against it ($-$); columns at rest $\bm k$
+along $x$ and $y$, at $v_0=0.8$ along and transverse to the flow; one colour per line, jackknife errors over 16 runs.
+\texttt{examples/mode\_analysis.jl}.}
+\label{fig:modes16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_omega_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_omega_s54.png}
+\caption{As \Fig{fig:modes16}: the phase velocity $\Omega_n/k$ of each mode, the exact ${\rm Re}\,\omega_n/k$ dashed in the colour of the
+line.}
+\label{fig:modesomega}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_tail_s16.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_modes_tail_s54.png}
+\caption{As \Fig{fig:modes16}, the smallest $k$ ($kh=0.52$): the tail $\sqrt{\avg{|c_n/c_n(0)|^2}}$ over the second half of the lags (bars,
+jackknife errors), the same for the fitted exponential (black) and for hydrodynamics (red), per mode, one bar per line; top $s_a=16$, bottom
+$s_a=54$.}
+\label{fig:modestail}
+\end{figure}
+\clearpage
+
+%=============================================================================
+\section{C4 with $\omega$, $h/a=2$: the fits and the dispersion (2026-12-02)}
+\label{sec:c4fits}
+
+The excess $\Gamma>\Gamma^{\rm exact}$ is the expected renormalization of the viscosity by the fluctuations, and its dependence on $h$ is
+expected too (the owner, 2026-12-02).  So the question here is not its size but its form: is the fluid at rest a fluid with
+renormalized coefficients, and is the moving fluid that fluid, boosted?  One line only: C4 with $\omega$ at $h/a=2$ (\texttt{hs<sa>\_k4w\_v<v>},
+commit \texttt{41c98ba}, 16 runs per set, $h=0.05$ at both $s_a$).
+
+\paragraph{The code.}  \nolinkurl{examples/mode_fits.jl} (\texttt{julia --project examples/mode\_fits.jl C4}, login node, 2 minutes): the
+projections and fits of \Sect{sec:modes}, the figures of the fits, and the test of the boost below.  The table:
+\nolinkurl{docs/kernel_dynamics_c4fits.csv} (the fits; the prediction of the boost in the comment lines at the end).
+
+\paragraph{The fits} (\Fig{fig:c4fits16}, \Fig{fig:c4fits54}).  Each projection is shown multiplied by $e^{i{\rm Re}\,\omega\,\tau}$,
+the exact frequency removed, so hydrodynamics is the real $e^{-\Gamma^{\rm exact}\tau}$ and an error of the frequency shows as a slow
+rotation into the imaginary part.  One complex exponential describes every projection in the window, and at rest beyond it, down to
+$|c/c(0)|\approx0.05$.  The intercept is 1 within a few per cent; at the largest $k$ the first points ($\tau\lesssim0.05$) decay more slowly than the
+exponential (the short-time rounding).  At $v_0=0.8$ the transverse sounds and the slow sound at $kh\ge1$ have a beat in $|c|$, a
+second frequency weakly mixed into the projection; the fit follows the mean.
+
+\paragraph{The dispersion at rest} (\Fig{fig:c4boost}, left panels).  The directions $\bm k\parallel x$ and $\parallel y$ agree within the
+errors.  Fitted on the six (shear) and twelve (sound) points at rest, weighted, with the jackknife:
+\st
+\Gamma_{\rm shear}(q)=q^2\,[a+b\ln(qh)],\qquad
+\omega'_\pm(q)=\pm c(q)\,q-i\,q^2\,[a_s+b_s\ln(qh)],\qquad c(q)=c_0+c_2(qh)^2,
+\label{eq:restdisp}
+\stp
+with hydrodynamics $a=\nu$, $a_s=\nu/2$ (conformal, $d=2$, $\zeta=0$), $b=b_s=0$, $c=c_s=0.7071$:
+\begin{center}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & $a/\nu$ & $b/\nu$ & $a_s/\nu$ & $b_s/\nu$ & $c_0$ & $c_2$ \\ \midrule
+$s_a=16$ ($\nu=1.425\times10^{-3}$) & 4.04(6) & $-0.79(13)$ & 1.82(2) & $-0.76(6)$ & 0.7212(12) & $-0.0083(6)$ \\
+$s_a=54$ ($\nu=7.755\times10^{-4}$) & 3.00(8) & $\phantom{-}0.10(19)$ & 1.59(2) & $-0.46(6)$ & 0.7135(9) & $-0.0204(5)$ \\
+hydrodynamics & 1 & 0 & 1/2 & 0 & 0.7071 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item \emph{The shear viscosity is renormalized, the bulk is not (at small $k$).}  The ratio of the damping of the sounds to that of the shear,
+  $1/2$ in hydrodynamics with $\zeta=0$, is at $kh=0.52$, 1.05, 1.57
+  \st
+  \frac{\Gamma_{\rm sound}}{\Gamma_{\rm shear}}=
+  \begin{cases}0.53(3),\ 0.43(1),\ 0.41(1) & s_a=16,\\ 0.66(6),\ 0.52(2),\ 0.45(2) & s_a=54.\end{cases}
+  \stp
+  At the smallest $k$ the sounds are damped as a fluid with the renormalized $\eta$ and no bulk viscosity (within 1 and 2.7 standard
+  deviations); at larger $k$ the sound damping falls faster with $k$ than the shear damping.
+\item \emph{The $k$ dependence.}  At $s_a=16$ the renormalized $\nu_R(q)=\Gamma_{\rm shear}/q^2$ falls with $q$, logarithmically within the
+  errors ($b/\nu=-0.79(13)$: $\nu_R/\nu=4.5$ at $qh=0.52$, 3.6 at 1.57).  At $s_a=54$ it is flat, $\nu_R/\nu=3.0$.  The sound has a
+  logarithm at both ($b_s/\nu=-0.76$ and $-0.46$).
+\item \emph{The two $s_a$.}  $h$ and the particle density are the same at $s_a=16$ and 54; $T_{\rm rel}$ is 171.9 and 315.9, so
+  $\eta=(\eta/s)\,s\propto T^2$.  The shift of the viscosity in units of $T/h$,
+  \st
+  \delta\eta\,\frac{h}{T}=(\nu_R-\nu)\,\frac{w\,h}{T}=7.4,\ 6.7,\ 5.8\quad(s_a=16),\qquad 6.7,\ 8.3,\ 7.8\quad(s_a=54)
+  \stp
+  at the three $k$, $w=e+p$: nearly the same.  The relative shift $\delta\eta/\eta$ is smaller at $s_a=54$ mostly because $\eta$ there is
+  larger (by $T^2$) and $\delta\eta$ larger only by $T$.
+\item \emph{The sound speed.}  $c_0$ is above $c_s$ by 2.0\% at $s_a=16$ and 0.9\% at $s_a=54$ (from the fit; at the smallest $k$ alone
+  1.2\% and 0.1\%): the equation-of-state error of \Fig{fig:hk_eos}.  The dispersion $c_2/c_0$ is $-1.2\%$ and $-2.9\%$ per $(qh)^2$;
+  at $kh=1.57$ the sound is 6\% slow at $s_a=54$.
+\end{enumerate}
+
+\paragraph{The moving fluid against the fluid at rest, boosted} (\Fig{fig:c4boost}, right panels).  For a lab wave vector $\bm k$ at
+velocity $v$ along $x$ the rest-frame frequency and wave vector are
+\st
+\omega'=\gamma(\omega-vk_x),\qquad q_x=\gamma(k_x-v\omega),\qquad q_y=k_y,
+\label{eq:boostk}
+\stp
+and the lab frequency $\omega$ (complex) of each mode solves $\omega'=\omega'(q)$, with $q=\sqrt{q_x^2+q_y^2}$ and the measured dispersion at rest
+\Eq{eq:restdisp} (Newton, from the exact $\omega$; the jackknife of the runs at rest gives the error).  With the hydrodynamic coefficients this
+reproduces the first-order modes of the moving fluid: $\Gamma$ to 0.5\%, ${\rm Re}\,\omega$ to 0.1\%, except the slow sound at $kh\ge1$
+($\Gamma$ to 1.6\%, ${\rm Re}\,\omega$ to 3\%; second order in the viscosity).  The rest-frame wave numbers are $qh=0.2$--0.6 for the fast sound along the flow ($q=k/[\gamma(1+vc_s)]$), 0.31--0.94 for the shear
+along it ($q=k/\gamma$), 0.72--2.17 for the slow sound ($q=k/[\gamma(1-vc_s)]$), $q=k$ for the transverse shear and $q\approx1.2k$ for the
+transverse sounds.
+\begin{enumerate}
+\item \emph{The frequencies are those of the boosted fluid.}  The advection of the shear is exact ($\Omega/k=0.800\pm0.002$).  The sound
+  frequencies follow the boosted rest dispersion to 0.5\% of $k$ for $qh<1.3$, and to 1--3\% at $qh=1.5$--2.2.  The large shift of the slow sound
+  ($\Omega/k=0.26$ and 0.30 at $kh=1.57$ against the exact 0.214) is mostly the rest dispersion seen in the lab (the boost gives 0.27 and 0.33).
+\item \emph{The damping is not.}  $\Gamma/\Gamma_{\rm boost}$:
+  \begin{center}\footnotesize
+  \begin{tabular}{lcc}
+  \toprule
+  & $s_a=16$ & $s_a=54$ \\ \midrule
+  shear along the flow & 0.96(14), 1.00(7), 0.99(5) & 1.71(36), 1.29(13), 1.04(6) \\
+  fast sound along the flow & 1.00(34), 1.06(14), 1.17(12) & 1.82(40), 1.19(27), 1.55(16) \\
+  slow sound along the flow & 0.62(5), 0.72(3), 0.74(3) & 0.62(6), 0.67(5), 0.73(3) \\
+  shear transverse & 0.85(8), 0.83(3), 0.82(3) & 0.80(10), 0.85(5), 0.84(4) \\
+  sounds transverse & 0.69--0.80 & 0.60--0.73 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The shear and the fast sound along the flow are damped as the boosted fluid at $s_a=16$, and more at $s_a=54$ (2--3.4 standard
+  deviations).  Every other mode is damped 15--40\% \emph{less} than the boosted fluid, at both $s_a$, 4--12 standard deviations.
+  The transverse shear needs no model: $\omega'=0$ and $q=k$, so the boost is the rest value at the same $kh$ (3.0 at $s_a=54$, measured 2.3--2.5).
+\item \emph{So the renormalized viscosity of the moving fluid is anisotropic.}  The shear along the flow and the transverse shear are, in the
+  rest frame, the same component $\sigma_{xy}$ of the strain at the same $q$, rotated; isotropy at rest makes them equal, and the
+  moving fluid damps the second by 0.83 of the first.  The renormalization depends on the direction of $\bm k$ relative to the flow, not on
+  $q$ alone: it is not Lorentz covariant.  A natural cause is that the cutoff (the kernel of width $h$, the time step) is defined in the
+  lab and not in the rest frame of the fluid; not yet tested.  A set at another $v_0$ (0.4 or 0.6) would give the dependence on $\gamma$.
+\item \emph{$1/\gamma^3$ against $1/\gamma$: does the renormalization keep them?}  In hydrodynamics the shear along the flow is damped as
+  $\nu k^2/\gamma^3$ and the transverse one as $\nu k^2/\gamma$, \Eq{eq:first}; a dissipation fixed in the lab would give $1/\gamma$ for both.
+  From the measured shear at $v_0=0.8$ against the measured shear at rest at the same $k$ (both directions at rest averaged), the power
+  \st
+  n=-\frac{\ln[\Gamma(v_0=0.8)/\Gamma(v_0=0)]}{\ln\gamma},\qquad \gamma=5/3,
+  \stp
+  with beside it hydrodynamics (the exact modes) and the boosted rest (which includes $\nu_R(q)$ at $q=k/\gamma$ along the flow):
+  \begin{center}\footnotesize
+  \begin{tabular}{lccc}
+  \toprule
+  $kh$ & 0.52 & 1.05 & 1.57 \\ \midrule
+  $s_a=16$, along the flow & 2.87(28) & 2.87(13) & 2.84(9) \\
+  $s_a=54$, along the flow & 1.93(40) & 2.57(18) & 2.93(11) \\
+  \quad hydrodynamics; boosted rest & 3.00; 2.8--3.0 & 3.00; 2.9--3.1 & 3.00; 2.8--3.0 \\
+  $s_a=16$, transverse & 1.31(19) & 1.43(9) & 1.43(7) \\
+  $s_a=54$, transverse & 1.42(25) & 1.39(14) & 1.36(9) \\
+  \quad hydrodynamics; boosted rest & 1.04; 1.0 & 1.04; 1.1 & 1.03; 1.0 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  Along the flow the $1/\gamma^3$ survives the renormalization: $n=2.85$ at $s_a=16$ and at the largest $k$ at $s_a=54$, as the boosted
+  rest; a dissipation fixed in the lab ($n=1$) is excluded.  At $s_a=54$ and small $k$ it is lower (1.9 and 2.6, 2.7 and 2.4 standard
+  deviations).  The transverse shear has $n=1.3$--1.4 at both $s_a$ and every $k$ instead of 1 (4--5 standard deviations at the two larger
+  $k$): an extra $\gamma^{-0.4}\approx0.81$, the anisotropy of the item above.  So $n_\parallel-n_\perp=1.4$--1.6 rather than 2, mostly through the
+  transverse channel.  With one $v_0$ the power is only a name for the ratio; another $v_0$ would test it.
+\end{enumerate}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s16_v0.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s16_v08.png}
+\caption{Campaign \texttt{hastings\_kernel}, C4 with $\omega$, $h/a=2$ (\texttt{hs16\_k4w\_v0}, \texttt{hs16\_k4w\_v0.8}, commit
+\texttt{41c98ba}, 16 runs each), $s_a=16$; top $v_0=0$, bottom $v_0=0.8$.  The projections on the exact modes (rows: shear, sound $+$,
+sound $-$; columns: the three $k$ along $x$ or the flow, then along $y$ or transverse), multiplied by $e^{i{\rm Re}\,\omega\tau}$: the real part
+(blue), the imaginary part (green), the modulus (grey), jackknife bands; the fit (black dashed) on the window (shaded); hydrodynamics
+$e^{-\Gamma^{\rm exact}\tau}$ (red dotted).  The fitted and exact $\Gamma$ and $\Omega/k$ above each panel.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:c4fits16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s54_v0.png}
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4fits_s54_v08.png}
+\caption{As \Fig{fig:c4fits16}, $s_a=54$ (\texttt{hs54\_k4w\_v<v>}).}
+\label{fig:c4fits54}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/hastings_kernel_c4boost.png}
+\caption{C4 with $\omega$, $h/a=2$ (\texttt{hs<sa>\_k4w\_v<v>}, \texttt{41c98ba}); top $s_a=16$, bottom $s_a=54$.  First: at rest
+$\Gamma/(\nu q^2)$ of the shear (blue circles) and the sounds (red, green triangles), $\bm k\parallel x$ open, $\parallel y$ filled, with the fits
+\Eq{eq:restdisp} and hydrodynamics (dotted: 1 and 1/2).  Second: the sound speed $|\Omega|/(c_sq)$ and the fit $c_0+c_2(qh)^2$.  Third and
+fourth: at $v_0=0.8$, $\Gamma/\Gamma_{\rm boost}$ and $(\Omega-\Omega_{\rm boost})/k$ against the rest-frame $qh$, \Eq{eq:boostk}, the
+fluid at rest boosted; along the flow open, transverse filled.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:c4boost}
+\end{figure}
+\clearpage
+
+%=============================================================================
+\section{The anisotropy of the shear damping: what we know and what to do (2026-12-03)}
+\label{sec:aniso}
+A frame for the next steps.  The question: why is the transverse shear of the moving fluid damped as $\gamma^{-1.4}$ and not
+$\gamma^{-1}$, while the shear along the flow keeps $\gamma^{-3}$ (\Sect{sec:c4fits})?
+
+\paragraph{What we know.}
+\begin{enumerate}
+\item \emph{Every line.}  From the analysis A1--A3 (\Sect{sec:modes}), $n_\parallel=2.3$--3.3 on every line.  At $s_a=16$ the transverse
+  excess is on every line ($n_\perp=1.2$--1.5: C2, C4, C4 without $\omega$, the old \texttt{ssmw}, C4 at $h/a=3$).  At $s_a=54$ C4 at
+  $h/a=3$ is the one line without it, $n_\perp=0.84(26),\ 0.89(10),\ 1.09(6)$; at $h/a=2$ it is 1.36--1.42.
+\item \emph{$h$ and $\Delta t$ are not separated.}  $\Delta t\propto h$, and the moving runs use \texttt{SR\_DTFAC=0.6}:
+  \begin{center}\footnotesize
+  \begin{tabular}{lccc}
+  \toprule
+  set & $h$ & dtfac & $\Delta t$ \\ \midrule
+  C4, $h/a=2$, $v_0=0$ & 0.05 & 1.0 & 0.00707 \\
+  C4, $h/a=2$, $v_0=0.8$ & 0.05 & 0.6 & 0.00424 \\
+  C4, $h/a=3$, $v_0=0.8$ & 0.075 & 0.6 & 0.00636 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \emph{The table} was to check whether the rest and moving runs share a time step.  They do not: rest at dtfac 1.0, motion at 0.6.
+  So every power of $\gamma$ above also compares two $\Delta t$.  That alone acts on both directions, and cannot make the
+  difference $n_\parallel-n_\perp$.
+\item \emph{Not the statics.}  The equal-time amplitude of each mode, $c_n(0)/\delta\beta_n^\dagger\chi\,\delta\beta_n$, is 0.88--1.12 (mostly
+  within 5\%) for C4 at $h/a=2$ and 3, both $s_a$, both $v_0$, with no 20\% effect in the transverse shear.
+\item \emph{The two shears see one component.}  To first order $\Gamma=\delta\beta^\dagger D\,\delta\beta/\delta\beta^\dagger\chi_0\delta\beta$ with
+  \st
+  D^{in}=T\kappa^{ijmn}k_jk_m .
+  \stp
+  The shear along the flow ($\bm k\parallel x$, $\delta M_y$) sees $\kappa^{yxxy}$, the transverse one ($\bm k\parallel y$, $\delta M_x$) sees
+  $\kappa^{xyyx}$; with $\kappa^{ijmn}=\kappa^{jimn}=\kappa^{ijnm}$ both are $\kappa^{xyxy}$.  So for any local $\kappa^{ijmn}$ acting on the gradients
+  of $\beta^i$, bare or renormalized, $\Gamma_\parallel/\Gamma_\perp$ is fixed by $\chi_0$: the $1/\gamma^2$ of hydrodynamics.  The measured
+  $n_\parallel-n_\perp=1.4$--1.6 needs a dissipation that depends on $\hat{\bm k}\cdot\bm v$ beyond a local tensor: a non-local one at finite $kh$.
+  A candidate: the bond weights of the stochastic step are evaluated at the \emph{lab} distance (\texttt{bond\_weights\_lab},
+  \nolinkurl{src/stochastic.jl}), so in the rest frame of the fluid the kernel is stretched along the flow by $\gamma$.  The other candidate is
+  the ideal step itself, which damps through the mode coupling (\texttt{split\_dynamics.tex}, \texttt{eq:loop}).
+\item \emph{An old hint.}  The ideal step alone in campaign \texttt{boost} (\texttt{boost.tex}, \texttt{b\_nv\_v<v>}, $s_a=541$, older code,
+  started from the equilibrium draw and not in equilibrium at rest) damped at $0.19(2)$, $0.18(3)$ at rest and $0.37(7)$ along,
+  $0.28(4)$ transverse at $v=0.8$, in units of $\nu_0k^2/\gamma^n$: $n_\parallel\approx1.7$, $n_\perp\approx0.1$, so $n_\parallel-n_\perp\approx1.6$ there too.
+\end{enumerate}
+
+\paragraph{The tensors of the noise.}  With $\bm v$ along $x$ the noise $\xi^{ij}$ is built from $\delta^{ij}$ and $v^iv^j$, through
+$\ell=\one-\bm v\bm v^T$ and
+\st
+P=-c_s^2\gamma^2\bm v\bm v^T+\frac{\one+\gamma^2\bm v\bm v^T}{d},\qquad P\ell=1-c_s^2v^2 ,
+\stp
+and the only symmetry left is $y\to-y$.  In 2D the bulk-free tensors, $P_{ij}\xi^{ij}=0$, form a two-dimensional space, split by
+that reflection:
+\st
+e_{\rm odd}=\hat x\hat y+\hat y\hat x,\qquad e_{\rm even}=P_{yy}\,\hat x\hat x-P_{xx}\,\hat y\hat y
+\stp
+($e_{\rm odd}$ satisfies the constraint since $P$ is diagonal, and $\ell^{1/2}e_{\rm odd}\ell^{1/2}=e_{\rm odd}/\gamma$; at $c_s^2=1/2$, $P=\one/2$ and
+$e_{\rm even}\propto\hat x\hat x-\hat y\hat y$).  The most general bulk-free noise has two variances, $\kappa_{\rm odd}$ and $\kappa_{\rm even}$; covariant
+hydrodynamics fixes their ratio at each $v$.  The Metropolis--Hastings vote keeps the equilibrium for any symmetric proposal, so
+the variances can be changed (counterterms depending on $h$, $\Delta t$, $v$) without changing the statics; only the dynamics moves.
+By item 4, a change of $\kappa_{\rm odd}$ alone moves both shears together; a counterterm for the anisotropy has to depend on the bond
+direction, as the bond weights do.
+
+\paragraph{What to do.}
+\begin{enumerate}
+\item \emph{Collect the acceptances per tensor component.}  The stress move draws $\xi=\sqrt{2\Delta tT/V}\sum_kz_kB_k$ (two shear
+  tensors, one bulk) and the residual move a bond vector $y_{ab}$, each accepted or rejected as a whole; the run record keeps only the
+  total acceptances.  Add counters: $\sum{\rm acc}\,z_k^2$ and $\sum z_k^2$ for each $B_k$ (in the basis $e_{\rm odd}$, $e_{\rm even}$, bulk), and the
+  residual moves split along $\hat{\bm v}$ and transverse to it.  The ratio is the accepted fraction of the noise in each channel, the
+  effective bare $\kappa$ per component; compare $v_0=0$ with 0.8.  Counters only: \texttt{test/run.sh all} must stay bit-identical.
+\item \emph{No stochastic step.}  The C4, $h/a=2$ sets with \texttt{SR\_NOVISC=1} (\texttt{examples/equilibrium.jl}): the hybrid Monte Carlo
+  start as now, $\hat\eta$ kept in the settings (so $\Delta t$ is unchanged), then the Hamiltonian evolution only, which damps by itself
+  (the mode coupling; \texttt{damping\_scan}: 7.3--7.9 at $s_a=16$ and 5.8--6.2 at $s_a=54$ times the hydrodynamics of $\eta/s=0.2$, at the
+  old units).  $s_a=16$, 54, $v_0=0$, 0.8, 16 runs each, the seeds of \texttt{hs<sa>\_k4w\_v<v>}; analysis \texttt{examples/mode\_fits.jl}.  If
+  $n_\parallel-n_\perp\approx1.5$ remains, the anisotropy is in the ideal step; if it goes to 2, it is in the stochastic step.  Unlike the
+  old \texttt{b\_nv} runs these start in equilibrium.  Cost: at most the 0.3 node-hours of a set of the campaign, about 1.2 for four.
+\item \emph{The fluctuations of $T^{ij}$ in equilibrium.}  The equal-time $\avg{\delta T^{ij}(\bm k)\,\delta T^{mn}(-\bm k)}$ of the moving fluid
+  against the boosted rest tensor, and the Kubo integral of its time correlation, component by component: the effective
+  $\kappa^{ijmn}(\bm k)$ directly, in the odd and even channels and along and transverse to the flow.  This says which variance
+  (and which direction of $\bm k$) a counterterm must change.
+\item \emph{Separate $h$ and $\Delta t$.}  C4, $h/a=2$ at rest with \texttt{SR\_DTFAC=0.6} (the $\Delta t$ of the moving runs), and a $\Delta t$-only
+  scan at $v_0=0.8$ (dtfac 0.3); about 0.6 and 1.2 node-hours.
+\item \emph{Counterterms in the variances.}  With 1--4: $\kappa_{\rm odd}$, $\kappa_{\rm even}$ and the bond-direction weights as functions of $h$, $\Delta t$ and
+  $v$, tuned so that the measured Kubo tensor is the boosted one.
+\end{enumerate}
+
+\paragraph{The new measurements (code, 2026-12-03).}  Two records, each switched on by a setting, so that every run without them is
+unchanged (bit-identical, \texttt{test/run.sh all}).
+\begin{enumerate}
+\item \emph{The channel counters} (\texttt{SR\_RECORD\_CHAN=1}, with the Hastings correction; \texttt{color\_sweep\_hastings!},
+  \nolinkurl{src/stochastic.jl}).  The stress move of star $a$ draws
+  \st
+  \xi=\sqrt{\frac{2\Delta t\,T_a}{V_a}}\sum_{k=1}^3z_kB_k,\qquad B=\Big(\sqrt{2\kappa_s}\,E(e_1),\ \sqrt{2\kappa_s}\,E(e_2),\ \sqrt{\kappa_b}\,\frac{\ell}{P\ell}\Big),
+  \stp
+  \st
+  E(X)=\ell^{1/2}X\ell^{1/2}-\frac{P:\ell^{1/2}X\ell^{1/2}}{P\ell}\,\ell ,
+  \stp
+  with $e_1=(\hat x\hat x-\hat y\hat y)/\sqrt2$ and $e_2=(\hat x\hat y+\hat y\hat x)/\sqrt2$, in the frame of the particle's own velocity: for $\bm v\parallel x$
+  the channels are $e_{\rm even}$, $e_{\rm odd}$ and the bulk.  The whole move is accepted or rejected by one vote.  Summed over the stars of a
+  sweep, the counters are
+  \st
+  Z_k=\sum_{\rm proposed}z_k^2,\qquad Z_k^{\rm acc}=\sum_{\rm accepted}z_k^2,\qquad f_k=\frac{Z_k^{\rm acc}}{Z_k},
+  \stp
+  and $f_k$ is the accepted fraction of the noise in channel $k$: the variance the step actually injects in that channel is $f_k$ times
+  the bare one.  For the residual move (the bond vectors $\delta_{ab}$ after the zero-virial projection) the counters are the momentum
+  moved along $x$ (the flow) and along $y$, $\sum_b\delta_{ab,x}^2$ and $\sum_b\delta_{ab,y}^2$, and the same split by the direction of the bond,
+  $\sum_b|\delta_{ab}|^2\hat r_{ab,x}^2$ and $\sum_b|\delta_{ab}|^2\hat r_{ab,y}^2$, proposed and accepted.  The \texttt{.h5} gets \texttt{hast\_chan}, $16\times$ records,
+  summed over each record window: rows 1--3 $Z_k$ and 5--7 $Z_k^{\rm acc}$ of the stress sweep (4 and 8 unused), rows 9--12 the four
+  residual sums proposed and 13--16 accepted.  The questions: is $f_{\rm odd}$ the same at $v_0=0$ and 0.8, and at $\Delta t$ and $\Delta t/2$; is the
+  residual momentum along the flow accepted as often as transverse to it.
+\item \emph{The stress and the Helfand moments} (\texttt{SR\_RECORD\_T=1}; \texttt{record\_tensor!}, \nolinkurl{src/measure.jl}).  At each record,
+  on a copy of the particles with $V_a$, $v_a$, $p_a$ brought up to date (after a stochastic step they are those before it; the run is
+  untouched):
+  \st
+  \mathcal T^{ij}_{\bm k}=\sum_a\big(m_a^iv_a^j+p_aV_a\delta^{ij}\big)e^{-i\bm k\cdot\bm x_a}
+  \stp
+  (\texttt{TXX}, \texttt{TXY}, \texttt{TYY}, at the wave vectors of the correlators; \texttt{T0} at $\bm k=0$), the lab-frame stress of the
+  particle states in the ideal form, $\mathcal T^{ij}_{\bm 0}=VT^{ij}$; and with the unwrapped positions $\bm x_a=\bm x_{0a}+\bm u_a$ of the
+  particle recorder
+  \st
+  G^{ij}=\sum_ax_a^i\,m_a^j,\qquad X^i=\sum_ax_a^i,\qquad P^j=\sum_am_a^j
+  \stp
+  (\texttt{HG}, rows $G^{xx},G^{xy},G^{yx},G^{yy},X^x,X^y,P^x,P^y$).  $P$ is conserved.  $\dot G^{ij}$ is the \emph{whole} momentum flux through
+  the box: the kinetic part, the pair forces of the ideal step, and the bond transfers of the stochastic step ($\delta_{ab}$ moves
+  $r_{ab}^i\delta_{ab}^j$ into $G^{ij}$); no force is evaluated.
+\end{enumerate}
+\emph{What they give.}  At rest the Helfand form of the Kubo formula,
+\st
+\avg{\big[\Delta G^{xy}(t)\big]^2}\ \xrightarrow{\;t\gg\tau\;}\ 2VT\,\eta_{\rm eff}\,t,\qquad
+\avg{\big[\Delta G^{xy}(t)\big]^2}\ \xrightarrow{\;t\ll\tau\;}\ \avg{\big(\dot G^{xy}\big)^2}\,t^2 ,
+\label{eq:helfand}
+\stp
+$\Delta G=G(t)-G(0)$ (with $X^iP^j/N$ removed), $\tau$ the correlation time of the flux.  The equal-time fluctuation of the flux is the
+initial condition of the Helfand moment, and $\eta_{\rm eff}$ is the renormalized viscosity at $\bm k=0$, to compare with the $a/\nu$ of
+\Eq{eq:restdisp}.  The stochastic transfers alone make a random walk with $2VT\eta_0t$, the bare value; the ideal step adds the mode
+coupling.  The equal-time $\avg{\mathcal T^{xy}_{\bm 0}\mathcal T^{xy}_{\bm 0}}$ checks the statics of the stress: for independent particles at rest
+$m_a^xv_a^y=m_a^xm_a^y/(wV_a)$ and $\avg{(m^x)^2}=wV_aT$ give $\avg{(\mathcal T^{xy}_{\bm 0})^2}=NT^2$ at lowest order (the collective part is the
+mode-coupling sum).  In motion: the lab components $G^{xy}$, $G^{yx}$ and the $\mathcal T^{ij}_{\bm k}$ along and transverse to the flow against the
+boosted rest tensor give the effective $\kappa^{ijmn}(\bm k)$ by component, which item 4 above says is where the anisotropy must be.
+\emph{Caveats.}  $\mathcal T^{ij}$ is the ideal constitutive form; the true flux $\dot G$ differs from it by the pair virial against $pV$ and by
+the stochastic transfers, so the Kubo integral is taken from $G$, and $\mathcal T$ is for the statics.  With periodic boundaries $\dot G$
+from unwrapped positions is the flux only while every interacting pair keeps its minimum-image separation in unwrapped
+coordinates.  \emph{It does not} (corrected after the runs): $\bm x_{0a}$ are the positions in the box, so a pair interacting across the
+boundary is $\approx L$ apart in unwrapped coordinates from the start, and each transfer enters $G$ with the lever arm $L$ instead of
+$r_{ab}$; see the results below.  With 4 steps between records ($4\Delta t\approx0.017$--0.028) against $\tau\sim h/c_s\approx0.07$, the short-time
+limit of \Eq{eq:helfand} is resolved only coarsely; the long-time slope is not affected.
+
+\paragraph{The runs (campaign \texttt{kernel\_aniso}, \texttt{nersc/campaign\_kernel\_aniso.txt}).}  C4 with $\omega$, $h/a=2$, $s_a=16$ and 54,
+16 runs to $t=100$ each, the seeds of \texttt{hs<sa>\_k4w\_v<v>}, all with \texttt{SR\_RECORD\_T=1} and (stochastic lines)
+\texttt{SR\_RECORD\_CHAN=1}:
+\begin{center}\footnotesize
+\begin{tabular}{llccp{0.45\textwidth}}
+\toprule
+set & & $v_0$ & dtfac & purpose \\ \midrule
+\texttt{nv} & \texttt{SR\_NOVISC=1} & 0, 0.8 & 1.0, 0.6 & no stochastic step after the HMC start: is $n_\parallel-n_\perp\approx1.5$ in the ideal step? \\
+\texttt{d10}, \texttt{d06} & & 0; 0.8 & 1.0; 0.6 & the present sets again (same trajectories), with the new records \\
+\texttt{d06} & & 0 & 0.6 & at rest at the $\Delta t$ of the moving fluid: the powers of $\gamma$ at one $\Delta t$ \\
+\texttt{d03} & & 0, 0.8 & 0.3 & $\Delta t$ halved, $h$ fixed: the $\Delta t$ dependence of the anisotropy \\
+\texttt{d06} & & 0.6 & 0.6 & $\gamma=5/4$: with rest and 0.8 at one $\Delta t$, a scan in $\gamma$ \\
+(test) & & 12/13 & 0.6, 0.3 & $\gamma=13/5$, strongly relativistic; first a smoke \\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{The table} lists what each set was meant to separate: the ideal step from the noise (\texttt{nv}), the time step from $h$ (\texttt{d06},
+\texttt{d03}), and the dependence on $\gamma$ (0.6, 0.8, 12/13).  The answers are in ``First results'' and ``The reruns'' below; 12/13 did not start.
+At $v_0=0.6$, 0.8, 12/13 ($\gamma=5/4$, 5/3, 13/5, the Pythagorean triples 3-4-5 and 5-12-13) hydrodynamics gives
+$\Gamma_\perp/\Gamma_\parallel=\gamma^2=25/16$, 25/9, 169/25, i.e.\ $n_\parallel-n_\perp=2$; measured at 0.8: $\gamma^{1.5}\approx2.15$ against $25/9\approx2.78$.  With two or
+three $\gamma$ the power is a test, not a name.  The first test at 12/13 is the equilibrium and the stability, before any damping: the
+fraction of proposals refused by the guard ($|v|<1$), $\Delta H/H$ and the leapfrog retries, the HMC acceptance, KE/eq and the
+equal-time amplitudes $c_n(0)/\delta\beta_n^\dagger\chi\delta\beta_n$, the stochastic acceptances, $v_{\max}$ and the fraction above 0.99; at dtfac 0.6 and
+0.3, the $\Delta t$ of \texttt{d06} and \texttt{d03}.  Along the flow $q=k/\gamma$ and $\Gamma_\parallel=0.057\,\nu k^2$: at $s_a=16$, $kh=0.52$ a decay time
+of about 28, so $t=100$ still holds 3.5 of them.
+Sixteen sets, 256 runs of 4 cores (and two at 12/13 if the smoke passes); about 2--3 node-hours (from the \texttt{hastings\_kernel} record: 16 min per run at dtfac 0.6, the
+start 5--6 min of it).  First the gate (\texttt{test/run.sh all} against \texttt{744735d}) and a smoke with both records.
+
+\paragraph{What each set is to tell us.}
+\begin{enumerate}
+\item \emph{\texttt{nv} (no stochastic step): which step makes the anisotropy?}  The shear $\Gamma$ along and transverse to the flow, $n_\parallel$
+  and $n_\perp$ from $v_0=0.8$ against 0.  If $n_\parallel-n_\perp\approx1.5$ as now, it is in the Hamiltonian step: the noise is not the cause and a
+  counterterm in it can only compensate.  If it is 2, the stochastic step makes it (the bond weights, the residual moves).  The
+  Helfand moment gives $\eta_{\rm eff}$ at $\bm k=0$ of the Hamiltonian alone: the mode-coupling part of the renormalization (the
+  $\delta\eta\,h/T\approx6$--8), with no bare part.
+\item \emph{\texttt{d10}, \texttt{d06} at $v_0=0.8$ (the present sets again): what does the stochastic step inject, by channel and
+  direction?}  $f_{\rm even}$, $f_{\rm odd}$, $f_{\rm bulk}$ at $v_0=0$ against 0.8, and the residual momentum along $x$ against $y$ and by bond direction.  A
+  smaller $f_{\rm odd}$ in motion means the effective bare $\eta$ depends on $v$ (both shears alike).  A residual that treats $x$ and $y$
+  differently means its stress is not isotropic in the rest frame: the candidate for a damping that depends on $\hat{\bm k}$.  The
+  Helfand $\eta_{\rm eff}$ with the noise on, less that of \texttt{nv}, is the share of the stochastic step.  Same trajectories, so the
+  mode fits of \Sect{sec:c4fits} stand beside the new numbers.
+\item \emph{\texttt{d06} at rest: how much of the $\gamma$ dependence is a $\Delta t$ dependence?}  $\Gamma$ at rest at dtfac 0.6 against 1.0, and
+  $n_\parallel$, $n_\perp$ again at one $\Delta t$.  If the rest $\Gamma$ does not move, $\Delta t$ does not matter here and the powers stand; if it
+  moves, the powers shift, by the same amount in both directions ($n_\parallel-n_\perp$ should not change).
+\item \emph{\texttt{d03} (dtfac 0.3, both $v_0$): is the anisotropy a finite-$\Delta t$ effect?}  $n_\parallel$, $n_\perp$ at matched $\Delta t$ against
+  dtfac 0.6; the $f_k$ should go toward 1 as $\Delta t\to0$.  If $n_\perp$ goes toward 1, it is $\Delta t$ and the counterterm depends on $\Delta t$;
+  if it stays at 1.4, it is $h$ (at fixed $s_a$), and the $h/a=3$ result (cured at $s_a=54$, not at 16) needs $h$ and $s_a$ together.
+\item \emph{All sets: the statics of $T^{ij}$ and the initial condition of the Helfand moment.}  The equal-time
+  $\avg{\mathcal T^{ij}\mathcal T^{mn}}$ at $\bm k=0$ and the small $\bm k$, at rest and in motion, against the boosted rest tensor; the short-time
+  $\avg{\dot G^2}$ against the fluctuation of the ideal form $\mathcal T$ (the share of the virial and of the stochastic transfers); in motion
+  $G^{xy}$, $G^{yx}$ by component, the effective $\kappa^{ijmn}$: which variance, and which direction of $\bm k$, a counterterm must change.
+\end{enumerate}
+In short: \texttt{nv} says which step, the counters say what shape the noise has, \texttt{d06}/\texttt{d03} separate $\Delta t$ from the boost
+and from $h$, and $T^{ij}$ with the Helfand moments give the statics and the effective viscosity tensor at $\bm k=0$ to fix
+counterterms against.
+
+\paragraph{The checks so far (2026-12-03).}
+\begin{enumerate}
+\item \emph{Smoke of the two records} (debug 62508084, $s_a=16$, one seed, $t=3$, working tree).  Both write; $P$ constant to $10^{-10}$.
+  At rest $f_{\rm even},f_{\rm odd},f_{\rm bulk}=0.90,0.90,0.93$, the residual along $x$ and $y$ both 0.553, $\avg{(\mathcal T^{xy}_{\bm0})^2}/(NT^2)=0.73$; at
+  $v_0=0.8$: 0.95, 0.95, 0.97, the residual 0.551 along $x$ and 0.583 along $y$, with the proposed $x$ variance 0.41 of the $y$ one.  The two
+  shear channels are accepted alike; the residual is the first place a direction shows.  One short seed: only a check that it works.
+\item \emph{Gate} (\texttt{test/run.sh all} against \texttt{744735d}, 62508085).  Physics, load and every bit-identical regression pass
+  (\texttt{step.jl}, the equilibrium driver at rest and boosted, tree and default, every start).  Two failures, no numerics:
+  \texttt{testrunrecord} (\texttt{SR\_RECORD\_CHAN} was read inside \texttt{RunState}, so a run record could miss it; now read by the
+  driver and passed in), and the unit-test output (the printed config now shows \texttt{record\_T}; cosmetic).  Rerun: 62511882.
+\item \emph{$v_0=12/13$ does not start} (debug 62511678, $s_a=16$, 54, dtfac 0.6, 0.3).  All four stop within 30\,s in the hybrid
+  Monte Carlo start: \texttt{particle\_moments} (\nolinkurl{src/start.jl}) builds the sampler's Gaussian from the finite-difference entropy
+  Hessian at the target state, and at $\gamma=13/5$ its inverse is not positive definite (Cholesky fails).  There the particle's
+  $|m|/e\approx0.97$ (0.91 at 0.8): the entropy is sharply curved toward the light cone.  Suspects: the step $0.02\sqrt{\bar e/\beta_0}$ against
+  that curvature, or the measure term of the S-scheme near the wall; not yet confirmed.  A fix changes the start (then the gate
+  again); 12/13 is left out of the campaign until then.
+\end{enumerate}
+
+\paragraph{Branches, and what gravity will need (owner, 2026-12-03).}  The measurements and the campaign are on the branch
+\texttt{kernel-aniso}, cut from \texttt{gravity-moving} at \texttt{a588b61}: it has the gravity code of that day (stages A1--D) but
+follows no later gravity work, and its runs are flat ($\texttt{NoGravity}$; the stochastic step refuses a background, stage E).
+The code of the two records (opt-in, bit-identical) is merged into \texttt{gravity-moving} at once, so that stage E starts from it;
+this note belongs to \texttt{kernel-aniso}, \texttt{gravity.tex} to \texttt{gravity-moving}.  \emph{The measurement code of
+\texttt{kernel-aniso} assumes flat space}: $G^{ij}$ treats the momentum as conserved, $\mathcal T^{ij}$ uses the coordinate frame and
+volume, the counters the coordinate bond directions, and the refresh the volumes without the time of $\Psi$.  A guard,
+\texttt{check\_records\_flat} (\nolinkurl{src/run.jl}), stops any run that asks for \texttt{SR\_RECORD\_T} or \texttt{SR\_RECORD\_CHAN}
+with gravity, at the start (\texttt{RunState}) and at each record.  When gravity reaches the stochastic step the records must be
+redone with the metric, and the guard removed:
+\begin{enumerate}
+\item \emph{The Helfand moment.}  In a background $\Psi$ the momentum is not conserved, $\partial_tT^{0i}=-\partial_jT^{ij}+{}$(the force of $\Psi$), so
+  $G^{ij}=\sum_ax_a^im_a^j$ drifts with the external force; that term must be removed (or the moment built from the flux alone)
+  before the slope of \Eq{eq:helfand} is a viscosity.  A static $\Psi$ keeps the energy (Killing time), the momentum only along a
+  direction in which $\Psi$ is uniform.
+\item \emph{Frames and volumes.}  $\mathcal T^{ij}$ in the orthonormal frame (the lapse, the proper volume, $M$ as in
+  \texttt{particle\_volumes\_psi!}); the normalization $2VT\eta$ with the proper volume and the local temperature (Tolman,
+  $T\sqrt{1+2\Psi}$ constant).
+\item \emph{The counters.}  The bond directions $\hat r_{ab}$ with proper lengths (\texttt{proper\_length}); the stress channels in the
+  particle's frame with the metric.
+\item \emph{The refresh} of \texttt{record\_state!} calls the volumes with the time of $\Psi$ (\texttt{particle\_volumes!(...; t)}).
+\item \emph{What is measured.}  In a stratified fluid the Kubo integral at $\bm k=0$ mixes heights; a local form (by layer, or at
+  small $\bm k$ transverse to the gradient) is likely the meaningful one.
+\end{enumerate}
+
+\paragraph{Submitted (2026-12-03).}  Code \texttt{5ddbfcd} (records and guard; gate: \texttt{test/run.sh all} against \texttt{744735d},
+55 checks pass, the only difference the printed configuration), note \texttt{16cbb79}; both branches at that commit.  Run checkout
+\nolinkurl{~/kaRun} (a detached worktree at \texttt{16cbb79}); the 256 tasks of \texttt{campaign\_kernel\_aniso.txt} packed by
+\texttt{node.sh} on 4 CPU nodes, 2\,h, job \texttt{62534126}, the \texttt{d03} tasks first; output in
+\nolinkurl{$SCRATCH/sph/kernel_aniso/<tag>}.
+
+\paragraph{First results (2026-12-03, job 62534126: 256 of 256 complete, 44\,min on 4 nodes).}  Shear fits as in
+\Sect{sec:c4fits} (projection on the exact mode, window $|c|>0.25$, jackknife over the 16 runs); $n=-\ln[\Gamma(v_0)/\Gamma(0)]/\ln\gamma$
+with the rest $\Gamma/k^2$ averaged over both directions, as before.  The new \texttt{d10} at rest and \texttt{d06} at $v_0=0.8$ reproduce
+\texttt{hs<sa>\_k4w\_v0}, \texttt{\_v0.8} to every digit: the records do not touch the trajectories.  The three $k$ ($kh=0.52$, 1.05, 1.57)
+combined (as independent):
+\begin{center}\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{$s_a=16$} & \multicolumn{3}{c}{$s_a=54$} \\
+rest / moving & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ \\ \midrule
+dtfac 1.0 / 0.6, $v_0=0.8$ (as before) & 2.87(7) & 1.40(5) & 1.47(9) & 2.80(9) & 1.35(7) & 1.45(12) \\
+dtfac 0.6 / 0.6, $v_0=0.8$ & 2.75(7) & 1.28(5) & 1.47(9) & 2.69(9) & 1.25(7) & 1.44(11) \\
+dtfac 0.3 / 0.3, $v_0=0.8$ & 2.72(8) & 1.18(6) & 1.54(10) & 2.55(9) & 1.13(6) & 1.42(10) \\
+dtfac 0.6 / 0.6, $v_0=0.6$ & 3.13(12) & 1.09(10) & 2.04(16) & 2.62(14) & 1.04(17) & 1.58(22) \\
+\texttt{nv}: dtfac 1.0 / 0.6, $v_0=0.8$ & 2.82(7) & 1.74(5) & 1.07(9) & 2.75(10) & 1.67(8) & 1.08(13) \\
+\quad hydrodynamics & 3 & 1 & 2 & 3 & 1 & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{The table} was to show whether the anisotropy $n_\parallel-n_\perp<2$ comes from the time step, from the noise, or from the speed.  It
+shows: not the time step (1.45--1.55 at dtfac 1.0, 0.6, 0.3); without the noise it is still there and larger (1.07); at $v_0=0.6$ it is close
+to the hydrodynamic 2 at $s_a=16$.
+\begin{enumerate}
+\item \emph{$\Delta t$ is not the cause.}  At rest $\Gamma$ falls a little with $\Delta t$ ($s_a=16$, $\Gamma/\Gamma^{\rm exact}$ at $kh=1.57$: 3.66, 3.47, 3.39 at
+  dtfac 1.0, 0.6, 0.3; at $s_a=54$ flat, 3.03, 2.82, 2.87).  Comparing at one $\Delta t$ lowers both powers by 0.1--0.15 (the old
+  $n_\perp=1.4$ was partly the mismatch), but $n_\parallel-n_\perp$ stays 1.45--1.55 at dtfac 0.6 and at 0.3, at both $s_a$: $\Gamma_\perp/\Gamma_\parallel\approx\gamma^{1.5}$,
+  not $\gamma^2$, with $\Delta t$ halved.  The anisotropy is a property of $h$ (and the dynamics), not of the time step.
+\item \emph{The Hamiltonian step makes it} (\texttt{nv}).  With no stochastic step after the HMC start the shear is still damped, and
+  more strongly at small $k$: at rest $\Gamma/(\nu_0k^2)=7.1$--7.8, 5.0, 3.9--4.2 at $s_a=16$ (4.0, 3.4--3.7, 3.1 at 54), with $\nu_0$ the bare
+  value that is off here, against 4.5, 4.1, 3.7 with the noise on: $\Gamma\propto k^{1.5}$ rather than $k^2$, the mode coupling of the
+  fluctuating ideal fluid (a smaller bare $\eta$, a larger fluctuation part).  In motion $n_\parallel-n_\perp=1.1$ (the $\Delta t$ mismatch moves
+  both powers alike): the anisotropy is there without the noise and larger than with it.  The noise does not make it; with the noise
+  on, the bare part (isotropic, $1/\gamma^2$ between the two shears) moves the total toward 2.  A counterterm in the noise variances can
+  only compensate an anisotropy that the ideal step makes.
+\item \emph{The dependence on $\gamma$.}  At $v_0=0.6$ ($\gamma=5/4$) $n_\parallel-n_\perp=2.04(16)$ and 1.58(22), at 0.8 1.45(6) (both $s_a$): in the ratio
+  $(\Gamma_\perp/\Gamma_\parallel)/\gamma^2$ the deficit is $0.97(4)$ at 0.6 and 0.75(3) at 0.8.  Not a fixed power of $\gamma$: small at 0.6, growing fast
+  toward the light cone.
+\item \emph{The counters: the stochastic step treats the two shears alike} (pooled over the runs and the records).
+  \begin{center}\footnotesize
+  \begin{tabular}{lccccc}
+  \toprule
+  set & $f_{\rm even}$ & $f_{\rm odd}$ & $f_{\rm bulk}$ & residual along $x$ & along $y$ \\ \midrule
+  $s_a=16$, dtfac 1.0, rest & 0.8971 & 0.8971 & 0.9277 & 0.546 & 0.546 \\
+  $s_a=16$, dtfac 0.6, rest & 0.9163 & 0.9163 & 0.9415 & 0.623 & 0.623 \\
+  $s_a=16$, dtfac 0.6, $v_0=0.6$ & 0.9208 & 0.9202 & 0.9443 & 0.546 & 0.559 \\
+  $s_a=16$, dtfac 0.6, $v_0=0.8$ & 0.9477 & 0.9456 & 0.9639 & 0.566 & 0.594 \\
+  $s_a=16$, dtfac 0.3, rest & 0.9369 & 0.9369 & 0.9561 & 0.710 & 0.710 \\
+  $s_a=16$, dtfac 0.3, $v_0=0.8$ & 0.9616 & 0.9600 & 0.9735 & 0.670 & 0.694 \\
+  $s_a=54$, dtfac 0.6, rest & 0.9764 & 0.9764 & 0.9841 & 0.869 & 0.869 \\
+  $s_a=54$, dtfac 0.6, $v_0=0.8$ & 0.9784 & 0.9771 & 0.9851 & 0.795 & 0.811 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \emph{The table} was to show whether the stochastic step accepts the noise differently in the shear along and transverse to the flow, which
+  would make a direction-dependent viscosity.  It shows: the two shear channels ($f_{\rm even}$, $f_{\rm odd}$) are accepted alike to 0.2\%; only the
+  residual differs, by 2--5\%, too little for the 25\% deficit.
+  Errors 0.001--0.002 on $f_k$ at $s_a=16$, $<10^{-4}$ at 54; 0.003--0.01 on the residual.  $f_{\rm odd}$ and $f_{\rm even}$ agree to 0.002 in motion,
+  and in motion they are \emph{higher} than at rest: the effective bare $\eta$ does not drop with $v$.  The residual is accepted less along
+  the flow than transverse to it, by 5\% ($s_a=16$) and 2\% (54); its proposed variance along $x$ is 0.41 and 0.37 of that along $y$
+  ($\approx1/\gamma^2=0.36$).  By bond direction the split is smaller (0.590 against 0.584 at $s_a=16$, $v_0=0.8$).  A 2--5\% difference in one
+  channel cannot make the 25\% of item 3; with \texttt{nv} this rules out the acceptances as the cause.
+\item \emph{The statics of $T^{ij}$ at $\bm k=0$} (\texttt{T0}, the first tenth dropped).  At rest
+  $\avg{(\delta\mathcal T^{xy}_{\bm 0})^2}/(NT^2)=0.95$ ($s_a=16$) and 1.00 (54), every $\Delta t$ and \texttt{nv} alike: the lowest order $NT^2$
+  holds, the collective part is small.  $\avg{(\delta\mathcal T^{xx})^2}=\avg{(\delta\mathcal T^{yy})^2}=-\avg{\delta\mathcal T^{xx}\delta\mathcal T^{yy}}$ to 0.5\%: the
+  trace $\mathcal T^{xx}+\mathcal T^{yy}=E$ is conserved (conformal, $c_s^2=1/2$), and $\avg{(\delta\mathcal T^{xx}-\delta\mathcal T^{yy})^2}/4=\avg{(\delta\mathcal T^{xy})^2}$: the
+  statics are isotropic.  In motion, in units of $NT_{\rm rest}^2$: 0.47--0.50 at $v_0=0.6$, 0.186--0.192 for $xy$ and 0.152--0.160 for $xx$, $yy$
+  at 0.8.  The collective part of $\delta\mathcal T^{xy}$ ($=v\,\delta T^{0y}$, linear in $\delta u^y$) is the total $P^y$, conserved, so the $k=0$
+  fluctuation is the particle part only; the boosted prediction is still to be worked out.
+\item \emph{The Helfand record is wrong as built} (\texttt{HG}).  $\avg{(\Delta G^{xy})^2}$ does not grow like $t$: it saturates by
+  $\tau\approx0.1$, so $\avg{(\Delta G)^2}/(2\tau VT\eta_0)$ falls as $1/\tau$ (3500 at $\tau=0.03$, 80 at 8.7, $s_a=16$, dtfac 0.3), and over one
+  record $\avg{(\Delta G)^2}$ is $10^3$--$10^4$ times $\Delta t_{\rm rec}^2\avg{(\mathcal T^{xy}_{\bm0})^2}$.  The cause is the caveat above: $G=\sum_a x_am_a$ is a
+  function of the state, the particles barely move off their sites, so $G$ is bounded; a transfer across the boundary enters with
+  the lever arm $L$ and cancels the flux.  The Helfand moment in a periodic box is not a function of the state; it has to be
+  \emph{accumulated} in the step,
+  \st
+  \Delta G^{ij}=\Delta t\sum_a v_a^im_a^j+\sum_{\rm pairs}r_{ab}^i\,\Delta m_{a\leftarrow b}^j\quad(\text{minimum image}),
+  \stp
+  the forces of the ideal step and the bond transfers of the stochastic step (Erpenbeck 1995; Viscardy and Gaspard 2003).  That
+  needs a hook in the force loop and in the stochastic sweep (\texttt{src/}, then the gate); the equal-time $\mathcal T^{ij}$ and the
+  counters are not affected.
+\end{enumerate}
+\emph{So far:} the anisotropy is in the Hamiltonian step, at fixed $h$, independent of $\Delta t$, and grows quickly with $v_0$ beyond 0.6;
+the noise is accepted alike in the two shear channels.  Next: the Helfand moment accumulated in the step (to get $\eta_{\rm eff}$ at $\bm
+k=0$ with and without the noise, along and transverse to the flow), and \texttt{nv} at matched $\Delta t$ and at $v_0=0.6$.
+
+\paragraph{The hypothesis: the regulator is defined in the lab (owner, 2026-12-03).}  The statics are covariant, the dynamics is
+not.  The HMC samples $e^{-\beta_\mu P^\mu}$, the boosted equilibrium, and the Hamiltonian flow keeps it stationary, so every equal-time
+quantity is right ($\mathcal T^{ij}_{\bm0}$, $c_n(0)$, the counters).  The transport coefficients are time correlations from the start,
+\st
+\eta=\frac{1}{VT}\int_0^\infty\!dt\,\avg{J^{xy}(t)J^{xy}(0)},\qquad J^{ij}=\dot G^{ij},
+\label{eq:gk}
+\stp
+($J$ the whole flux: kinetic, pair virial, stochastic transfers; not the ideal form $\mathcal T^{ij}$), and they are set by the dynamics,
+whose cutoff is that of the lab:
+\begin{enumerate}
+\item \emph{The kernel.}  $W(|\bm x_a-\bm x_b|/h)$ at the lab distance.  A separation $\Delta x$ along the flow, simultaneous in the lab, is
+  $\gamma\Delta x$ in the rest frame, so in the rest frame of the fluid the support is an ellipse,
+  \st
+  |\bm r'|_{\rm support}:\quad 2\gamma h\ \text{along the flow},\qquad 2h\ \text{transverse},
+  \stp
+  and the cutoff wave number along the flow is $\Lambda/\gamma$.  The bond weights of the stochastic step (\texttt{bond\_weights\_lab}) are
+  at the lab distance too.
+\item \emph{The simultaneity.}  The pair forces act at equal lab time: in the rest frame a pair at $r$ along the flow interacts at times
+  $\gamma v r\sim\gamma vh$ apart.  Small for the hydrodynamic modes, not for the fluctuations at the scale $h$.
+\item \emph{The bare $\eta$ is covariant} (the noise in the comoving frame; the counters: the two shear channels accepted alike).
+\end{enumerate}
+\emph{The statics of the markers say the same} (as in \texttt{hmc\_liou2}, \texttt{equilibrium\_positions.tex}): $H$ depends on the positions only
+through $V_a$ at lab distances and on the momenta only through $|m_a|$, so the arrangement is isotropic in the lab by construction.  The
+recorded harmonic $g_2$ of $g(r,\theta)$ (\texttt{part\_g2}) is zero within $3\times10^{-4}$ in every set (\texttt{d06} at 0, 0.6, 0.8 and \texttt{nv} at 0.8, both $s_a$),
+against $+0.023$ ($s_a=16$) and $+0.045$ (54) at $r=0.73a$, $v_0=0.8$, for a structure round in the rest frame contracted to the lab.
+\texttt{nv} shows that most of the damping (4--7 times the bare one) is the fluctuation part of the ideal fluid.  In two dimensions it
+has the form $\Gamma=q^2[a+b\ln(qh)]$ (\Eq{eq:restdisp}): $b$ is fixed at long wavelength, $a$ depends on the cutoff.  With an elliptic
+cutoff
+\st
+\Gamma(\bm q)=q^2\big[a(\hat{\bm q}\cdot\hat{\bm v},\gamma)+b\ln(qh)\big],
+\stp
+a damping that depends on the direction of $\bm q$ relative to the flow: non-local, as item 4 of ``What we know'' requires, in the
+Hamiltonian step, set by $h$ and not $\Delta t$, growing with $\gamma$, all as measured.  The size, $|b|\ln\gamma$ against $a$, is of the
+order of 10\% at $v_0=0.8$ (measured 25\%): the order, not a test.
+
+\emph{The test: a kernel with the metric of the mean flow.}  For the fixed $\bm v_0$ of the boost, with $\bm u_0=\gamma_0\bm v_0$,
+\st
+W\big(d_{ab}/h\big),\qquad d_{ab}^2=\Delta_{ij}\,r_{ab}^i r_{ab}^j=|\bm r_{ab}|^2+(\bm u_0\cdot\bm r_{ab})^2,\qquad \Delta_{ij}=\delta_{ij}+u_{0i}u_{0j},
+\label{eq:metrickernel}
+\stp
+($\Delta^{\mu\nu}=g^{\mu\nu}+u^\mu u^\nu$ on the lab-simultaneous separation $r^\mu=(0,\bm r_{ab})$; the spatial $\Delta_{ij}$ is $\ell^{-1}$ of the stochastic
+step, \texttt{Star.}$\ell^{-1}$, so the kernel and the bond weights share one metric)
+the rest-frame distance of a lab-simultaneous separation: a circle in the rest frame of the mean flow (an ellipse contracted by $1/\gamma_0$
+along the flow in the lab).  $H$ is still a function of the positions only, so the Hamiltonian structure, the conservation of $P$ and
+the HMC are unchanged; the same $d_{ab}$ in the bond weights of the stochastic step.  If the kernel shape is the cause, $n_\parallel-n_\perp\to2$
+at $v_0=0.6$ and 0.8; what is left is the simultaneity.  (With $u$ the velocity of the pair, or of the particle, instead of $u_0$ the kernel is covariant in shape but depends on the
+momenta: the volumes depend on $m$, and Hamilton's equations and the HMC change as in \texttt{commonkernel\_comove.tex}; not now.
+$\Delta$ fixes the shape, not the simultaneity of the forces.)  A code change (the kernel distance), then the gate and the sets \texttt{d06}, \texttt{nv} at $v_0=0$, 0.6, 0.8.
+
+\paragraph{The reruns: the Helfand moment and \texttt{nv} at one $\Delta t$ (2026-12-03, job 62560149: 256 of 256, 34\,min on 4 nodes).}
+Code \texttt{ef2f3c2}: $G^{ij}$ accumulated in the step (the virial of the pair forces at both ends of the leapfrog, the moves $\sum_a\Delta x_a^im_a^j$,
+and $\sum_kr_k^i\delta_k^j$ of every accepted stochastic move), rows 9--12 of \texttt{HG}.  Sets at dtfac 0.6: \texttt{d06h} (= \texttt{d06} with the
+record; same seeds, the fits agree to every digit), \texttt{nvd06} (no noise, $v_0=0$, 0.6, 0.8; at 0.8 it is the old \texttt{nv}), \texttt{nhd06} (the
+noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
+\begin{enumerate}
+\item \emph{\texttt{nv} at one $\Delta t$.}  The three $k$ combined:
+  \begin{center}\footnotesize
+  \begin{tabular}{lcccccc}
+  \toprule
+   & \multicolumn{3}{c}{$s_a=16$} & \multicolumn{3}{c}{$s_a=54$} \\
+  & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ \\ \midrule
+  \texttt{nvd06}, $v_0=0.8$ & 2.73(8) & 1.67(5) & 1.06(10) & 2.82(10) & 1.77(8) & 1.05(13) \\
+  \texttt{nvd06}, $v_0=0.6$ & 2.61(11) & 1.56(10) & 1.05(15) & 2.70(15) & 1.67(14) & 1.03(20) \\
+  \texttt{d06}, $v_0=0.8$ (above) & 2.75(7) & 1.28(5) & 1.47(9) & 2.69(9) & 1.25(7) & 1.44(11) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \emph{The table} was to check that the noiseless result of ``First results'' (1.07) was not caused by comparing two time steps.  It
+  shows: at one $\Delta t$ the ideal step alone gives $n_\parallel-n_\perp=1.05$, at $v_0=0.6$ as at 0.8 and at both $s_a$; with the noise, 1.45.
+  Without the noise $n_\parallel-n_\perp=1.05$ at both $v_0$ and both $s_a$, as with the mismatched $\Delta t$: the Hamiltonian step on its own gives
+  $\Gamma_\perp/\Gamma_\parallel\approx\gamma$, not $\gamma^2$, already at $v_0=0.6$.  The rest $\Gamma/\Gamma^{\rm exact}$ at matched $\Delta t$: 7.3, 5.1, 3.8 ($s_a=16$), 4.7,
+  3.8, 3.1 (54), at $kh=0.52$, 1.05, 1.57.  By $k$ (\Fig{fig:anisonpow}): without the noise $n_\parallel-n_\perp=0.96(11)$, 1.16(17), 1.62(31) at
+  $kh=1.57$, 1.05, 0.52 ($s_a=16$; 0.96(19), 1.07(19), 1.41(38) at 54), toward 2 at small $k$, as the cutoff part $a$ of $\Gamma=q^2[a+b\ln(qh)]$
+  loses to the logarithm; with the noise 1.45(11), 1.48(16), 1.61(34) ($s_a=16$), and at 54 too noisy at $kh=0.52$ to say (1.61(14), 1.22(21),
+  0.54(48)).  Smaller $k$ needs a larger box.
+\item \emph{What the $\bm k=0$ Helfand moment measures in motion.}  $G^{xy}=G^{yx}$ exactly (central forces, $\bm m\parallel\bm v$, symmetric moves), so it is
+  one number per set (\Fig{fig:anisohelfand}).  With $\bm k=0$ in the lab the rest frame sees $k'_x=-\gamma v\omega$, $\omega'=\gamma\omega$; conservation there,
+  $\omega'T'^{0y}=k'_xT'^{xy}$, gives $\mathcal T^{xy}_{\rm lab}=\gamma(T'^{xy}+vT'^{0y})=-T'^{0y}/(\gamma v)$, and the shear diffusion of $T'^{0y}$ at $Dk'^2\ll\omega'$
+  gives the symmetrised spectrum $2T\eta v^2$, while $d^2x\,dt$ is invariant.  So
+  \st
+  \eta_H(v)=\frac{\avg{(\Delta G^{xy})^2}}{2\tau A\,T_{\rm rest}}=\frac{\eta(\hat{\bm k}\parallel\bm v)}{\gamma^2},
+  \stp
+  the shear with the wave vector \emph{along} the flow ($n_\parallel$).  The test is $\gamma^2\eta_H(v)/\eta_H(0)$, 1 for a covariant $\eta$ and
+  $\gamma^{3-n_\parallel}$ by the mode fits (errors from the 16 runs):
+  \begin{center}\footnotesize
+  \begin{tabular}{lccccc}
+  \toprule
+  set & $\eta_H(0)/\eta_0$ & $\gamma^2\eta_H/\eta_H(0)$, 0.6 & 0.8 & $\gamma^{3-n_\parallel}$, 0.6 & 0.8 \\ \midrule
+  $s_a=16$ \texttt{d06h} & 4.0 & 1.04(7) & 1.12(7) & 0.97(3) & 1.14(4) \\
+  $s_a=54$ \texttt{d06h} & 2.9--3.1 & 1.11(7) & 1.27(9) & 1.09(3) & 1.17(5) \\
+  $s_a=16$ \texttt{nvd06} & 9.0--9.3 & 0.84(6) & 0.61(4) & 1.09(3) & 1.15(4) \\
+  $s_a=54$ \texttt{nvd06} & 4.0--4.5 & 1.00(6) & 0.90(7) & 1.07(3) & 1.10(5) \\
+  $s_a=16$ \texttt{nhd06} & 0.60 & -- & 1.28(9) & -- & see 4 \\
+  $s_a=54$ \texttt{nhd06} & 0.83 & -- & 1.19(9) & -- & see 4 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  \emph{The table} was to show whether the $\bm k=0$ viscosity for the shear along the flow is the rest value (a covariant $\eta$: 1 in the
+  middle columns), and whether the $\bm k=0$ Helfand moment agrees with the mode fits at finite $k$ (right columns).  It shows: with the noise
+  $\eta_\parallel$ is 12--27\% above the rest value at $v_0=0.8$ and the two methods agree; without the noise they do not ($s_a=16$: 0.61 against 1.15).
+  at $\tau=2.2$ (the plateau; 1.1 and 4.3 agree within the errors).  At rest $\eta_H/\eta_0$ is the $k\to0$ end of the mode fits: \texttt{d06h} 4.0
+  against $\Gamma/\Gamma^{\rm exact}=4.0$--4.5 at $kh=0.52$ ($s_a=16$), 3.0 against 2.5--3.0 (54); \texttt{nvd06} 9.0 against 7.1--7.5, larger at $k=0$, the
+  logarithm.  With the noise the $\bm k=0$ value along the flow agrees with $n_\parallel$: $\eta$ for $\hat{\bm k}\parallel\bm v$ is 12--27\% above the
+  rest value at $v_0=0.8$, about 5\% at 0.6.  Without the noise it does not ($s_a=16$: 0.61 against 1.15): the fluctuation part at $k=0$ falls
+  in motion while that at $kh\ge0.5$ does not.  The deficit of the table above is then in both shears: at $v_0=0.8$ with the noise
+  $\eta_\parallel$ is up by $\gamma^{0.25}\approx1.13$ and $\eta_\perp$ down by $\gamma^{-0.28}\approx0.87$.
+\item \emph{The noise alone delivers $\eta_0\times$ its acceptance.}  \texttt{nhd06} at rest: $\eta_H/\eta_0=0.60$ ($s_a=16$) and 0.83 (54), the mode
+  fits 0.58--0.60 and 0.86--0.99, and the accepted fraction of the residual 0.62 and 0.87.  The bare $\eta$ of the stochastic step is
+  the nominal one times the acceptance: 0.6 at $s_a=16$, dtfac 0.6.  (The Helfand check of 2026-12-03 had 0.45--0.58; that was $t=20$.)
+\item \emph{The frozen lattice in motion is not a test of $n_\perp$.}  For $\bm k\parallel x$ the shear is clean: $n_\parallel=2.5(2)$ ($s_a=16$), 3.2(3)
+  (54), hydrodynamics 3; the noise treats the shear along the flow covariantly within 20\%.  For $\bm k\parallel y$ the fit gives
+  $\Gamma/\Gamma^{\rm exact}=0.004$: without the ideal step the energy does not move ($C_{ee}(\tau)/C_{ee}(0)=1.000$ to $\tau=20$), in motion the energy
+  fluctuations carry $m_x$, and the lab shear vector (a mix of $e$ and $m_x$, $\beta=(-0.63,0.78,0)$) levels off at 0.67.  With the frozen part
+  removed the rest decays at about $2\Gamma^{\rm exact}$, but that variable is not the hydrodynamic mode.  The $\gamma^2$ rule of item 2 needs the
+  advection too, so the \texttt{nhd06} entries there are indicative only.
+\end{enumerate}
+\emph{So:} the Hamiltonian step makes $n_\parallel-n_\perp\approx1$ at $v_0=0.6$ and 0.8 and both $s_a$, at one $\Delta t$; the noise, accepted alike in
+the two shears and covariant along the flow, pulls it to 1.45 (0.8) and 1.6--2.0 (0.6).  With the noise, the $k=0$ viscosity along the flow
+is 12--27\% above the rest value at $v_0=0.8$.  Next: the kernel of \Eq{eq:metrickernel}.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/aniso_npow.png}
+\caption{Campaign \texttt{kernel\_aniso2}: the power $n=-\ln[\Gamma(v_0)/\Gamma(0)]/\ln\gamma$ of the shear damping against $kh$, filled $\bm k\parallel x$ (along
+the flow, $n_\parallel$), open $\bm k\parallel y$ (transverse, $n_\perp$); $v_0=0.6$ blue, 0.8 red; dashed 3 and dotted 1, hydrodynamics.  Left with the
+noise (\texttt{d06h}), right without (\texttt{nvd06}); dtfac 0.6 in motion and at rest.}
+\label{fig:anisonpow}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/aniso_gamma.png}
+\caption{$\Gamma/\Gamma^{\rm exact}$ of the shear against $kh$ (exact: the bare $\eta_0$, boosted), filled $\bm k\parallel x$, open $\bm k\parallel y$; $v_0=0$ black, 0.6
+blue, 0.8 red.  \texttt{nhd06} (the noise alone, frozen lattice) at $v_0=0.8$, $\bm k\parallel y$: the projection does not decay
+(\Fig{fig:anisofrozen}), not a measurement.}
+\label{fig:anisogamma}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/aniso_helfand.png}
+\caption{The accumulated Helfand moment.  Top: $\eta_H(\tau)/\eta_0$, solid with the noise, dashed without, dotted the noise alone; $v_0=0$ black,
+0.6 blue, 0.8 red.  Bottom: $\gamma^2\eta_H(v_0)/\eta_H(0)$, which is $\eta(\hat{\bm k}\parallel\bm v)/\eta_{\rm rest}$ at $\bm k=0$; 1 for a covariant $\eta$.  The fall
+beyond $\tau\approx10$ is the length of the runs ($t=100$).}
+\label{fig:anisohelfand}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/aniso_frozen.png}
+\caption{$s_a=16$, $\bm k\parallel y$, $kh=0.52$: the correlators of the energy density, of $m_x$, and the projection on the exact shear.  The noise
+alone at rest (left) damps the shear, and $e$ does not move; in motion (middle) $m_x$ is locked to the frozen $e$ and the projection levels
+off; dashed, $m_x$ with the part along $e$ removed.  Right: the full dynamics at $v_0=0.8$.}
+\label{fig:anisofrozen}
+\end{figure}
+
+\paragraph{The test of the kernel metric: what is being done and why (owner, 2026-12-03).}  \emph{Why.}  The reruns put the anisotropy in
+the Hamiltonian step ($n_\parallel-n_\perp\approx1$ without the noise, independent of $\Delta t$) and show it shrinking toward 2 at small $k$ (\Fig{fig:anisonpow}),
+as a cutoff effect would.  In that step the only object that is not covariant is the kernel, round in the lab and so an ellipse in the
+rest frame.  If the kernel shape is the cause, a kernel round in the rest frame of the mean flow restores $n_\parallel-n_\perp=2$; if not, what is
+left is the simultaneity of the pair forces.
+
+\emph{What.}  One setting, \texttt{SR\_KERNEL\_METRIC=1} (default 0, bit-identical), on the branch \texttt{kernel-aniso} only.  With $v_0$ =
+\texttt{SR\_BOOST} along $x$, $\bm u_0=\gamma_0\bm v_0$, every kernel of the ideal step is taken at the distance $d_{ab}$ of \Eq{eq:metrickernel},
+\st
+W_\Delta(\bm r)=\gamma_0\,W(d),\qquad d^2=\bm r^T\Delta\,\bm r,\qquad \nabla_{\bm r}W_\Delta=\gamma_0\,\frac{W'(d)}{d}\,\Delta\bm r,
+\stp
+the factor $\gamma_0=\sqrt{\det\Delta}$ keeping $\int W_\Delta\,d^2r=1$, so $n_a=\sum_bW_\Delta(\bm r_{ab})$ is still the lab density and the equation of state,
+the start and the targets are unchanged.  It enters:
+\begin{enumerate}
+\item the volumes $V_a=1/n_a$ and so $H$; the forces $-\sum_b(p_aV_a^2+p_bV_b^2)\nabla W_\Delta$, still odd in $a\leftrightarrow b$, so $\bm P$ is conserved;
+  $H$ is a function of the positions and the momenta only, so the leapfrog, its reversibility and the HMC start are unchanged;
+\item the bond weights of the stochastic step, $\psi_{ab}=\gamma_0(-W'(d)/d)$ (so that $\nabla W_\Delta=-\psi\,\Delta\bm r$);
+\item the positional counterterm $\omega$: $\tilde W_\Delta(\bm k)=\tilde W(\Delta^{-1/2}\bm k)$, so $I_0\to\gamma_0I_0$ exactly ($a_1$ unchanged);
+\item the pair virial of the Helfand record.  $\bm r\,(\Delta\bm r)^T$ is not symmetric: $H$ is no longer invariant under rotations (the
+  boost picks $x$), and $G^{xy}\neq G^{yx}$ in general.
+\end{enumerate}
+The cell list is unchanged ($d\ge|\bm r|$, so the support $d<2h$ lies inside $|\bm r|<2h$).  Flat space only (a stop with gravity).  The
+markers: with this kernel the arrangement should be round in the rest frame, $g_2$ at $r=0.73a$ near $+0.023$ ($s_a=16$) and $+0.045$ (54) at $v_0=0.8$
+instead of 0.
+
+\emph{The runs} (campaign \texttt{kernel\_metric}): C4 with $\omega$, $h/a=2$, dtfac 0.6, both $s_a$, 16 runs each, the seeds of \texttt{d06}:
+\texttt{dm06} (with the noise) and \texttt{nvm06} (without) at $v_0=0.6$ and 0.8, against the rest sets \texttt{d06h}, \texttt{nvd06} (at $v_0=0$ the kernel is the old
+one).  The test: $n_\parallel-n_\perp$ at each $k$ against 2, and $g_2$.
+\emph{Submitted} (2026-12-03): code \texttt{702075d} (smoke: HMC acceptance 0.97--0.99, $|\Delta H/H|\le5\times10^{-6}$; gate against \texttt{b8f12e2}:
+all pass, bit-identical with the setting off), job 62579230, 128 tasks on 2 nodes.
+
+\paragraph{The result of the kernel metric (2026-12-03).}  All 128 runs completed (46 min).  The powers of $\gamma$, the three $k$ combined,
+the kernel round in the lab (\texttt{d06h}, \texttt{nvd06}) against the metric kernel (\texttt{dm06}, \texttt{nvm06}):
+\begin{center}
+\begin{tabular}{ll|ccc|ccc}
+ & & \multicolumn{3}{c|}{round in the lab} & \multicolumn{3}{c}{metric kernel} \\
+ $s_a$, noise & $v_0$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ \\ \hline
+ 16, with & 0.6 & 3.13(12) & 1.09(10) & 2.04(16) & 3.85(12) & 1.41(10) & 2.43(15) \\
+ 16, with & 0.8 & 2.76(7) & 1.28(5) & 1.47(9) & 3.60(8) & 1.41(5) & 2.19(10) \\
+ 54, with & 0.6 & 2.62(14) & 1.04(17) & 1.58(22) & 3.50(19) & 1.01(14) & 2.48(24) \\
+ 54, with & 0.8 & 2.69(9) & 1.25(7) & 1.44(12) & 3.31(11) & 0.87(8) & 2.44(13) \\ \hline
+ 16, none & 0.6 & 2.61(12) & 1.56(10) & 1.05(15) & 3.28(14) & 2.24(12) & 1.04(19) \\
+ 16, none & 0.8 & 2.73(7) & 1.67(5) & 1.06(9) & 3.74(7) & 2.11(5) & 1.63(8) \\
+ 54, none & 0.6 & 2.70(15) & 1.67(14) & 1.02(20) & 3.89(16) & 2.74(16) & 1.15(23) \\
+ 54, none & 0.8 & 2.81(10) & 1.77(8) & 1.05(12) & 3.88(13) & 2.14(8) & 1.73(15) \\
+\end{tabular}
+\end{center}
+\emph{What the table tests:} whether a kernel round in the rest frame brings $n_\parallel-n_\perp$ to the hydrodynamic 2 ($n_\parallel=3$, $n_\perp=1$).
+\emph{What it shows:} with the noise the difference goes from 1.5 to 2.2--2.5, at or above 2; without the noise it goes from 1.05 to 1.6--1.7 at $v_0=0.8$
+and is unchanged at 0.6.  The difference moves, but not for the right reason: $n_\parallel$ rises by 0.6--1.1 in every set, to 3.3--3.9, above 3,
+and without the noise $n_\perp$ rises as well, to 2.1--2.7.  The metric kernel slows the damping in motion in both channels; it does not restore
+the separate exponents.  Per $k$ (\Fig{fig:kmetricnpow}) there is no trend with $kh$ that would bring them back.
+
+\emph{The arrangement} (\Fig{fig:kmetricg2}).  The quadrupole $g_2$ at $r=0.73a$, against the reference of a lattice round in the rest frame:
+\begin{center}
+\begin{tabular}{l|cc|cc}
+ & \multicolumn{2}{c|}{$s_a=16$} & \multicolumn{2}{c}{$s_a=54$} \\
+ & measured & round in rest frame & measured & round in rest frame \\ \hline
+ round in the lab, $v_0=0.8$ & $-0.0003$ & 0.0230 & $+0.0006$ & 0.0452 \\
+ metric, $v_0=0.6$ & $+0.0156$ & 0.0101 & $+0.0300$ & 0.0200 \\
+ metric, $v_0=0.8$ & $+0.0611$ & 0.0230 & $+0.1155$ & 0.0452 \\
+ metric, no noise, $v_0=0.8$ & $+0.0617$ & 0.0230 & $+0.1151$ & 0.0452 \\
+\end{tabular}
+\end{center}
+\emph{What the table tests:} whether the metric kernel makes the particles sit round in the rest frame (errors $\le 6\times10^{-4}$).
+\emph{What it shows:} the arrangement is now contracted along the flow, but too much.  Written as a contraction $\gamma^p$ of the rest arrangement,
+$p\approx1.5$ at $v_0=0.6$ and $p\approx2.7$ at 0.8 (instead of 1), the same with and without the noise, so it is set by $H$.  With the kernel round in the
+lab, the arrangement is round in the lab ($g_2=0$), as before.
+
+\emph{Conclusion.}  The kernel round in the lab with the noise (\texttt{d06h}) stays the best (owner, 2026-12-04): $n_\parallel=2.6$--3.1, $n_\perp=1.0$--1.3, the closest to 3 and 1 of the four; without the noise, or with the metric kernel, the exponents move away.  The metric kernel was removed from the code on 2026-12-04 (\texttt{SR\_KERNEL\_METRIC} retired); it is in the tag \texttt{kernel-metric}.  The kernel shape is not a clean explanation of the anisotropy.  The rest-frame-round kernel changes $n_\parallel-n_\perp$ toward 2 with
+the noise, but it moves both exponents up and over-contracts the lattice; without the noise the Hamiltonian step stays anisotropic.  The
+over-contraction suggests (not checked) that $H$ with $W_\Delta$ is not the boosted rest-frame $H$: the volumes $V_a=1/n_a$ are lab volumes and the pressure term $pV^2$
+is not changed, so the equilibrium of the positions is not that of a boosted lattice.  A next step, if wanted, is to derive the boosted
+$H$ (the rest-frame volumes $\gamma_0V_a$ in the rest-frame equation of state) before another campaign.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figs/kmetric_npow.png}
+\caption{The powers $n_\parallel$ (filled) and $n_\perp$ (open) against $kh$: the kernel round in the lab (grey) and the metric kernel (colour).
+Dashed: 3; dotted: 1.  Top $s_a=16$, bottom 54; left two columns with the noise, right two without.}
+\label{fig:kmetricnpow}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figs/kmetric_g2.png}
+\caption{The quadrupole $g_2(r)$ of the pair distribution.  Grey: the kernel round in the lab at $v_0=0.8$.  Colours: the metric kernel; dashed, the
+same colour: a lattice round in the rest frame (the rest $g(r)$ contracted by $\gamma$).}
+\label{fig:kmetricg2}
+\end{figure}
+
+%=============================================================================
+\section{The figures}
+\label{sec:figs}
+\begin{enumerate}
+\item \emph{Fig.~24, redone} (\texttt{hastings\_kernel\_fit\_s<sa>.png}).  The right panel of Fig.~24 of \texttt{split\_dynamics.tex}:
+  $\Gamma/\Gamma^{\rm exact}$ of the shear mode against $v_0$, along (circles) and transverse to (squares) the flow, for \texttt{ssmw} (old), C2 and C4 at $h/a=2$ and C4 at $h/a=3$ (new); the old first-order ratios as open symbols.  The same for the advection speed.
+\item \emph{The two shear channels at $v_0=0.8$} (\texttt{hastings\_kernel\_shear\_s<sa>.png}).  $\Gamma/\Gamma^{\rm exact}$ against $kh$, along
+  and transverse to the flow, one colour per line (C2, C4, C4 at $h/a=3$); the rest values beside them, and \Eq{eq:lab} as a dashed band.
+\item \emph{The complete set} (\texttt{hastings\_kernel\_modes\_s<sa>.png}).  $\Gamma/\Gamma^{\rm exact}$ and $\Omega/{\rm Re}\,\omega$ for the shear
+  and the two sounds, along and transverse to the flow, at the smallest $k$, one row per line.
+\item \emph{The correlators} (\texttt{hastings\_kernel\_corr\_<channel>\_s<sa>.png}), as Figs.~16--21 of \texttt{split\_dynamics.tex}, one panel per line, the exact mode dashed: at rest the shear and the sound; at $v_0=0.8$ along the flow the advected shear, $C_{xx}$, $C_{EE}$, the two
+  projected sounds; transverse to it the sound and the shear with sound.
+\item \emph{The checks}: the spectra of the dynamics over its own hybrid Monte Carlo per line; $\Delta H/H$ against $t$; $C_{AA}(\bm k,0)/\chi_{AA}$.
+\end{enumerate}
+
+%=============================================================================
+\section{Open points for the owner}
+\label{sec:open}
+\begin{enumerate}
+\item \emph{Fig.~4 or Fig.~24.}  The plan reads ``the rightmost panel of Fig.~4'' as the right panel of Fig.~24 of \texttt{split\_dynamics.tex}
+  (\texttt{fig:xfit}, $s_a=54$, the damping against $v_0$).  Fig.~4 there is the campaign \texttt{cs13} ($c_s^2=1/3$).
+\item \emph{The old lines.}  Reanalyse all five Hamiltonians of \texttt{hastings\_compare}, or \texttt{ssmw} alone?
+\end{enumerate}
+
+\end{document}
