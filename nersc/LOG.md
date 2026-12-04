@@ -1625,3 +1625,12 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   would be +0.02–0.05. Regulator hypothesis and the Δ_ij r^i r^j test kernel in kernel_dynamics.tex sec:aniso.
 - Run: ~/ka2Run (detached worktree at ef2f3c2); campaign_kernel_aniso2.txt, 256 tasks (nvd06, d06h at v0 = 0, 0.6, 0.8;
   nhd06 at 0, 0.8; both s_a), 4 nodes, 1.5 h → job 62560149. Output $SCRATCH/sph/kernel_aniso2/<tag>.
+
+## 2026-12-03 — kernel_aniso2 results (job 62560149: 256/256, 34 min on 4 nodes)
+- d06h reproduces d06 to every digit; nvd06 v0.8 = old nv v0.8.
+- nv at matched dt (0.6): n∥−n⊥ = 1.06(10), 1.05(13) at v0 = 0.8 and 1.05(15), 1.03(20) at 0.6 (s16, s54): the Hamiltonian step gives Γ⊥/Γ∥ ≈ γ.
+- Accumulated Helfand works (plateau by τ ≈ 1–2). k=0 in the lab gives η_H = η(k̂ ∥ flow)/γ² (Ward identity, k'_x = −γvω).
+  γ²η_H(0.8)/η_H(0): d06h 1.12(7), 1.27(9), as γ^{3−n∥} = 1.14, 1.17; nvd06 0.61(4), 0.90(7) (modes: 1.15, 1.10).
+- nhd06 (noise alone, frozen lattice): at rest η_H/η0 = 0.60, 0.83 = residual acceptance 0.62, 0.87. At v0.8 n∥ = 2.5, 3.2;
+  k ⊥ flow not measurable (energy frozen, carries m_x in motion; the shear projection levels off at 0.67).
+- Written up in docs/kernel_dynamics.tex sec:aniso ("The reruns"). Scripts in the session scratchpad (ka2_modes.jl, ka_records.jl, hratio.jl, frz.jl).

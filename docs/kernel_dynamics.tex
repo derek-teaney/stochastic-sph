@@ -1026,6 +1026,69 @@ at $v_0=0.6$ and 0.8; what is left is the simultaneity.  (With $u$ the velocity 
 momenta: the volumes depend on $m$, and Hamilton's equations and the HMC change as in \texttt{commonkernel\_comove.tex}; not now.
 $\Delta$ fixes the shape, not the simultaneity of the forces.)  A code change (the kernel distance), then the gate and the sets \texttt{d06}, \texttt{nv} at $v_0=0$, 0.6, 0.8.
 
+\paragraph{The reruns: the Helfand moment and \texttt{nv} at one $\Delta t$ (2026-12-03, job 62560149: 256 of 256, 34\,min on 4 nodes).}
+Code \texttt{ef2f3c2}: $G^{ij}$ accumulated in the step (the virial of the pair forces at both ends of the leapfrog, the moves $\sum_a\Delta x_a^im_a^j$,
+and $\sum_kr_k^i\delta_k^j$ of every accepted stochastic move), rows 9--12 of \texttt{HG}.  Sets at dtfac 0.6: \texttt{d06h} (= \texttt{d06} with the
+record; same seeds, the fits agree to every digit), \texttt{nvd06} (no noise, $v_0=0$, 0.6, 0.8; at 0.8 it is the old \texttt{nv}), \texttt{nhd06} (the
+noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
+\begin{enumerate}
+\item \emph{\texttt{nv} at one $\Delta t$.}  The three $k$ combined:
+  \begin{center}\footnotesize
+  \begin{tabular}{lcccccc}
+  \toprule
+   & \multicolumn{3}{c}{$s_a=16$} & \multicolumn{3}{c}{$s_a=54$} \\
+  & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ \\ \midrule
+  \texttt{nvd06}, $v_0=0.8$ & 2.73(8) & 1.67(5) & 1.06(10) & 2.82(10) & 1.77(8) & 1.05(13) \\
+  \texttt{nvd06}, $v_0=0.6$ & 2.61(11) & 1.56(10) & 1.05(15) & 2.70(15) & 1.67(14) & 1.03(20) \\
+  \texttt{d06}, $v_0=0.8$ (above) & 2.75(7) & 1.28(5) & 1.47(9) & 2.69(9) & 1.25(7) & 1.44(11) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  Without the noise $n_\parallel-n_\perp=1.05$ at both $v_0$ and both $s_a$, as with the mismatched $\Delta t$: the Hamiltonian step on its own gives
+  $\Gamma_\perp/\Gamma_\parallel\approx\gamma$, not $\gamma^2$, already at $v_0=0.6$.  The rest $\Gamma/\Gamma^{\rm exact}$ at matched $\Delta t$: 7.3, 5.1, 3.8 ($s_a=16$), 4.7,
+  3.8, 3.1 (54), at $kh=0.52$, 1.05, 1.57.
+\item \emph{What the $\bm k=0$ Helfand moment measures in motion.}  $G^{xy}=G^{yx}$ exactly (central forces, $\bm m\parallel\bm v$, symmetric moves), so it is
+  one number per set.  With $\bm k=0$ in the lab the rest frame sees $k'_x=-\gamma v\omega$, $\omega'=\gamma\omega$; conservation there,
+  $\omega'T'^{0y}=k'_xT'^{xy}$, gives $\mathcal T^{xy}_{\rm lab}=\gamma(T'^{xy}+vT'^{0y})=-T'^{0y}/(\gamma v)$, and the shear diffusion of $T'^{0y}$ at $Dk'^2\ll\omega'$
+  gives the symmetrised spectrum $2T\eta v^2$, while $d^2x\,dt$ is invariant.  So
+  \st
+  \eta_H(v)=\frac{\avg{(\Delta G^{xy})^2}}{2\tau A\,T_{\rm rest}}=\frac{\eta(\hat{\bm k}\parallel\bm v)}{\gamma^2},
+  \stp
+  the shear with the wave vector \emph{along} the flow ($n_\parallel$).  The test is $\gamma^2\eta_H(v)/\eta_H(0)$, 1 for a covariant $\eta$ and
+  $\gamma^{3-n_\parallel}$ by the mode fits (errors from the 16 runs):
+  \begin{center}\footnotesize
+  \begin{tabular}{lccccc}
+  \toprule
+  set & $\eta_H(0)/\eta_0$ & $\gamma^2\eta_H/\eta_H(0)$, 0.6 & 0.8 & $\gamma^{3-n_\parallel}$, 0.6 & 0.8 \\ \midrule
+  $s_a=16$ \texttt{d06h} & 4.0 & 1.04(7) & 1.12(7) & 0.97(3) & 1.14(4) \\
+  $s_a=54$ \texttt{d06h} & 2.9--3.1 & 1.11(7) & 1.27(9) & 1.09(3) & 1.17(5) \\
+  $s_a=16$ \texttt{nvd06} & 9.0--9.3 & 0.84(6) & 0.61(4) & 1.09(3) & 1.15(4) \\
+  $s_a=54$ \texttt{nvd06} & 4.0--4.5 & 1.00(6) & 0.90(7) & 1.07(3) & 1.10(5) \\
+  $s_a=16$ \texttt{nhd06} & 0.60 & -- & 1.28(9) & -- & see 4 \\
+  $s_a=54$ \texttt{nhd06} & 0.83 & -- & 1.19(9) & -- & see 4 \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  at $\tau=2.2$ (the plateau; 1.1 and 4.3 agree within the errors).  At rest $\eta_H/\eta_0$ is the $k\to0$ end of the mode fits: \texttt{d06h} 4.0
+  against $\Gamma/\Gamma^{\rm exact}=4.0$--4.5 at $kh=0.52$ ($s_a=16$), 3.0 against 2.5--3.0 (54); \texttt{nvd06} 9.0 against 7.1--7.5, larger at $k=0$, the
+  logarithm.  With the noise the $\bm k=0$ value along the flow agrees with $n_\parallel$: $\eta$ for $\hat{\bm k}\parallel\bm v$ is 12--27\% above the
+  rest value at $v_0=0.8$, about 5\% at 0.6.  Without the noise it does not ($s_a=16$: 0.61 against 1.15): the fluctuation part at $k=0$ falls
+  in motion while that at $kh\ge0.5$ does not.  The deficit of the table above is then in both shears: at $v_0=0.8$ with the noise
+  $\eta_\parallel$ is up by $\gamma^{0.25}\approx1.13$ and $\eta_\perp$ down by $\gamma^{-0.28}\approx0.87$.
+\item \emph{The noise alone delivers $\eta_0\times$ its acceptance.}  \texttt{nhd06} at rest: $\eta_H/\eta_0=0.60$ ($s_a=16$) and 0.83 (54), the mode
+  fits 0.58--0.60 and 0.86--0.99, and the accepted fraction of the residual 0.62 and 0.87.  The bare $\eta$ of the stochastic step is
+  the nominal one times the acceptance: 0.6 at $s_a=16$, dtfac 0.6.  (The Helfand check of 2026-12-03 had 0.45--0.58; that was $t=20$.)
+\item \emph{The frozen lattice in motion is not a test of $n_\perp$.}  For $\bm k\parallel x$ the shear is clean: $n_\parallel=2.5(2)$ ($s_a=16$), 3.2(3)
+  (54), hydrodynamics 3; the noise treats the shear along the flow covariantly within 20\%.  For $\bm k\parallel y$ the fit gives
+  $\Gamma/\Gamma^{\rm exact}=0.004$: without the ideal step the energy does not move ($C_{ee}(\tau)/C_{ee}(0)=1.000$ to $\tau=20$), in motion the energy
+  fluctuations carry $m_x$, and the lab shear vector (a mix of $e$ and $m_x$, $\beta=(-0.63,0.78,0)$) levels off at 0.67.  With the frozen part
+  removed the rest decays at about $2\Gamma^{\rm exact}$, but that variable is not the hydrodynamic mode.  The $\gamma^2$ rule of item 2 needs the
+  advection too, so the \texttt{nhd06} entries there are indicative only.
+\end{enumerate}
+\emph{So:} the Hamiltonian step makes $n_\parallel-n_\perp\approx1$ at $v_0=0.6$ and 0.8 and both $s_a$, at one $\Delta t$; the noise, accepted alike in
+the two shears and covariant along the flow, pulls it to 1.45 (0.8) and 1.6--2.0 (0.6).  With the noise, the $k=0$ viscosity along the flow
+is 12--27\% above the rest value at $v_0=0.8$.  Next: the kernel of \Eq{eq:metrickernel}.
+
 %=============================================================================
 \section{The figures}
 \label{sec:figs}
