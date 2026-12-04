@@ -977,6 +977,48 @@ dtfac 0.6 / 0.6, $v_0=0.6$ & 3.13(12) & 1.09(10) & 2.04(16) & 2.62(14) & 1.04(17
 the noise is accepted alike in the two shear channels.  Next: the Helfand moment accumulated in the step (to get $\eta_{\rm eff}$ at $\bm
 k=0$ with and without the noise, along and transverse to the flow), and \texttt{nv} at matched $\Delta t$ and at $v_0=0.6$.
 
+\paragraph{The hypothesis: the regulator is defined in the lab (owner, 2026-12-03).}  The statics are covariant, the dynamics is
+not.  The HMC samples $e^{-\beta_\mu P^\mu}$, the boosted equilibrium, and the Hamiltonian flow keeps it stationary, so every equal-time
+quantity is right ($\mathcal T^{ij}_{\bm0}$, $c_n(0)$, the counters).  The transport coefficients are time correlations from the start,
+\st
+\eta=\frac{1}{VT}\int_0^\infty\!dt\,\avg{J^{xy}(t)J^{xy}(0)},\qquad J^{ij}=\dot G^{ij},
+\label{eq:gk}
+\stp
+($J$ the whole flux: kinetic, pair virial, stochastic transfers; not the ideal form $\mathcal T^{ij}$), and they are set by the dynamics,
+whose cutoff is that of the lab:
+\begin{enumerate}
+\item \emph{The kernel.}  $W(|\bm x_a-\bm x_b|/h)$ at the lab distance.  A separation $\Delta x$ along the flow, simultaneous in the lab, is
+  $\gamma\Delta x$ in the rest frame, so in the rest frame of the fluid the support is an ellipse,
+  \st
+  |\bm r'|_{\rm support}:\quad 2\gamma h\ \text{along the flow},\qquad 2h\ \text{transverse},
+  \stp
+  and the cutoff wave number along the flow is $\Lambda/\gamma$.  The bond weights of the stochastic step (\texttt{bond\_weights\_lab}) are
+  at the lab distance too.
+\item \emph{The simultaneity.}  The pair forces act at equal lab time: in the rest frame a pair at $r$ along the flow interacts at times
+  $\gamma v r\sim\gamma vh$ apart.  Small for the hydrodynamic modes, not for the fluctuations at the scale $h$.
+\item \emph{The bare $\eta$ is covariant} (the noise in the comoving frame; the counters: the two shear channels accepted alike).
+\end{enumerate}
+\texttt{nv} shows that most of the damping (4--7 times the bare one) is the fluctuation part of the ideal fluid.  In two dimensions it
+has the form $\Gamma=q^2[a+b\ln(qh)]$ (\Eq{eq:restdisp}): $b$ is fixed at long wavelength, $a$ depends on the cutoff.  With an elliptic
+cutoff
+\st
+\Gamma(\bm q)=q^2\big[a(\hat{\bm q}\cdot\hat{\bm v},\gamma)+b\ln(qh)\big],
+\stp
+a damping that depends on the direction of $\bm q$ relative to the flow: non-local, as item 4 of ``What we know'' requires, in the
+Hamiltonian step, set by $h$ and not $\Delta t$, growing with $\gamma$, all as measured.  The size, $|b|\ln\gamma$ against $a$, is of the
+order of 10\% at $v_0=0.8$ (measured 25\%): the order, not a test.
+
+\emph{The test: a kernel with the metric of the mean flow.}  For the fixed $\bm v_0$ of the boost, with $\bm u_0=\gamma_0\bm v_0$,
+\st
+W\big(d_{ab}/h\big),\qquad d_{ab}^2=|\bm r_{ab}|^2+(\bm u_0\cdot\bm r_{ab})^2 ,
+\label{eq:metrickernel}
+\stp
+the rest-frame distance of a lab-simultaneous separation: a circle in the rest frame of the mean flow (an ellipse contracted by $1/\gamma_0$
+along the flow in the lab).  $H$ is still a function of the positions only, so the Hamiltonian structure, the conservation of $P$ and
+the HMC are unchanged; the same $d_{ab}$ in the bond weights of the stochastic step.  If the kernel shape is the cause, $n_\parallel-n_\perp\to2$
+at $v_0=0.6$ and 0.8; what is left is the simultaneity.  (A covariant kernel at the velocities of the pair would put the momenta into
+the volumes; not now.)  A code change (the kernel distance), then the gate and the sets \texttt{d06}, \texttt{nv} at $v_0=0$, 0.6, 0.8.
+
 %=============================================================================
 \section{The figures}
 \label{sec:figs}
