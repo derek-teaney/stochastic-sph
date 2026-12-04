@@ -52,6 +52,7 @@ const SETTING_SPECS = Dict{String,Any}(
     # the run (examples/: equilibrium.jl and the other drivers)
     "SR_SREL0"          => spec(Float64, 1e6, "s_rel,0, the rest-frame entropy density of the run"),
     "SR_BOOST"          => spec(Float64, 0.0, "the speed v of the fluid along x"),
+    "SR_KERNEL_METRIC"  => spec(Int, 0, "1: the kernel at the rest-frame distance of the mean flow, d² = rᵀ(𝟙 + u₀u₀ᵀ)r (kernel_dynamics.tex; flat space); 0 off"),
     "SR_ETAHAT"         => spec(Float64, nothing, "η̂ = ℓ/ℓ_Q, the shear viscosity in units of the entropy spacing; η/s = c_s η̂ (docs/units_plan.tex; equilibrium.jl, stability.jl: 0.35; sound.jl: 0.02√2; gaussian.jl: 0.002√2, η/s = 0.02, 0.002 at d = 2)"),
     "SR_ZETAHAT"        => spec(Float64, 0.0, "ζ̂, the bulk viscosity likewise; ζ/s = c_s ζ̂"),
     "SR_CS2"            => spec(Float64, nothing, "c_s² of the constant-c_s² EOS (equilibrium.jl: 0, the conformal fluid of d = 2; eos_measure.jl: 0.5)"),

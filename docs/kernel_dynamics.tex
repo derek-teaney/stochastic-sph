@@ -1139,6 +1139,35 @@ off; dashed, $m_x$ with the part along $e$ removed.  Right: the full dynamics at
 \label{fig:anisofrozen}
 \end{figure}
 
+\paragraph{The test of the kernel metric: what is being done and why (owner, 2026-12-03).}  \emph{Why.}  The reruns put the anisotropy in
+the Hamiltonian step ($n_\parallel-n_\perp\approx1$ without the noise, independent of $\Delta t$) and show it shrinking toward 2 at small $k$ (\Fig{fig:anisonpow}),
+as a cutoff effect would.  In that step the only object that is not covariant is the kernel, round in the lab and so an ellipse in the
+rest frame.  If the kernel shape is the cause, a kernel round in the rest frame of the mean flow restores $n_\parallel-n_\perp=2$; if not, what is
+left is the simultaneity of the pair forces.
+
+\emph{What.}  One setting, \texttt{SR\_KERNEL\_METRIC=1} (default 0, bit-identical), on the branch \texttt{kernel-aniso} only.  With $v_0$ =
+\texttt{SR\_BOOST} along $x$, $\bm u_0=\gamma_0\bm v_0$, every kernel of the ideal step is taken at the distance $d_{ab}$ of \Eq{eq:metrickernel},
+\st
+W_\Delta(\bm r)=\gamma_0\,W(d),\qquad d^2=\bm r^T\Delta\,\bm r,\qquad \nabla_{\bm r}W_\Delta=\gamma_0\,\frac{W'(d)}{d}\,\Delta\bm r,
+\stp
+the factor $\gamma_0=\sqrt{\det\Delta}$ keeping $\int W_\Delta\,d^2r=1$, so $n_a=\sum_bW_\Delta(\bm r_{ab})$ is still the lab density and the equation of state,
+the start and the targets are unchanged.  It enters:
+\begin{enumerate}
+\item the volumes $V_a=1/n_a$ and so $H$; the forces $-\sum_b(p_aV_a^2+p_bV_b^2)\nabla W_\Delta$, still odd in $a\leftrightarrow b$, so $\bm P$ is conserved;
+  $H$ is a function of the positions and the momenta only, so the leapfrog, its reversibility and the HMC start are unchanged;
+\item the bond weights of the stochastic step, $\psi_{ab}=\gamma_0(-W'(d)/d)$ (so that $\nabla W_\Delta=-\psi\,\Delta\bm r$);
+\item the positional counterterm $\omega$: $\tilde W_\Delta(\bm k)=\tilde W(\Delta^{-1/2}\bm k)$, so $I_0\to\gamma_0I_0$ exactly ($a_1$ unchanged);
+\item the pair virial of the Helfand record.  $\bm r\,(\Delta\bm r)^T$ is not symmetric: $H$ is no longer invariant under rotations (the
+  boost picks $x$), and $G^{xy}\neq G^{yx}$ in general.
+\end{enumerate}
+The cell list is unchanged ($d\ge|\bm r|$, so the support $d<2h$ lies inside $|\bm r|<2h$).  Flat space only (a stop with gravity).  The
+markers: with this kernel the arrangement should be round in the rest frame, $g_2$ at $r=0.73a$ near $+0.023$ ($s_a=16$) and $+0.045$ (54) at $v_0=0.8$
+instead of 0.
+
+\emph{The runs} (campaign \texttt{kernel\_metric}): C4 with $\omega$, $h/a=2$, dtfac 0.6, both $s_a$, 16 runs each, the seeds of \texttt{d06}:
+\texttt{dm06} (with the noise) and \texttt{nvm06} (without) at $v_0=0.6$ and 0.8, against the rest sets \texttt{d06h}, \texttt{nvd06} (at $v_0=0$ the kernel is the old
+one).  The test: $n_\parallel-n_\perp$ at each $k$ against 2, and $g_2$.
+
 %=============================================================================
 \section{The figures}
 \label{sec:figs}

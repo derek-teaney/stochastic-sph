@@ -29,7 +29,7 @@ function particle_volumes!(particles::Vector{Particle}, params::SimParams,
         for b in neighbors(nl, a)
             r_mic = minimum_image(particles[a].x - particles[b].x, params.L)
             r_mag = sqrt(r_mic[1]^2 + r_mic[2]^2)
-            S_acc += 1.0 * kernel_W(r_mag, params.h, params.kernel)
+            S_acc += 1.0 * kernel_Wv(r_mic, r_mag, params.h, params.kernel)
         end
         # V_a = 1/n_a; S the target's entropy density (the label can be ≤ 0)
         if SSCHEME

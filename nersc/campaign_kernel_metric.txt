@@ -1,0 +1,15 @@
+# Campaign `kernel_metric` (2026-12-03; docs/kernel_dynamics.tex sec:aniso, "The test of the kernel metric"): SR_KERNEL_METRIC=1,
+# the kernel at the rest-frame distance of the mean flow, d^2 = r^T (1 + u0 u0^T) r, W_D = gamma0 W(d) (volumes, forces, bond
+# weights, omega), branch kernel-aniso.  At dtfac 0.6, v0 = 0.6, 0.8, s_a = 16, 54; the rest sets are d06h, nvd06 of kernel_aniso2
+# (at v0 = 0 the kernel is the old one):
+#   dm06   with the noise (as d06h)
+#   nvm06  SR_NOVISC=1 (as nvd06)
+# Seeds as d06 (650/600 at s_a = 16, 850/800 at 54).  128 tasks of 4 cores, about 2 node-hours.
+hs16_k4w_nvm06_v0.6      16  SR_NOVISC=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=650 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4w_nvm06_v0.6
+hs16_k4w_dm06_v0.6      16  SR_RECORD_CHAN=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=650 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4w_dm06_v0.6
+hs16_k4w_nvm06_v0.8      16  SR_NOVISC=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_SEEDOFFSET=600 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4w_nvm06_v0.8
+hs16_k4w_dm06_v0.8      16  SR_RECORD_CHAN=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=2.956e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_SEEDOFFSET=600 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs16_k4w_dm06_v0.8
+hs54_k4w_nvm06_v0.6      16  SR_NOVISC=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=850 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4w_nvm06_v0.6
+hs54_k4w_dm06_v0.6      16  SR_RECORD_CHAN=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=850 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4w_dm06_v0.6
+hs54_k4w_nvm06_v0.8      16  SR_NOVISC=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_SEEDOFFSET=800 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4w_nvm06_v0.8
+hs54_k4w_dm06_v0.8      16  SR_RECORD_CHAN=1 SR_KERNEL_METRIC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETAHAT=0.34641016 SR_SREL0=9.977e4 SR_BOOST=0.8 SR_KHMAX=1.6 SR_SEEDOFFSET=800 SR_RECORD_T=1 SR_DTFAC=0.6  -- examples/equilibrium.jl 0.6 2 100 1 4 hs54_k4w_dm06_v0.8
