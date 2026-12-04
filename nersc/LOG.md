@@ -1614,3 +1614,14 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   the forces and the stochastic bonds). Code change in src/ + gate; not started.
 - Analysis scripts (scratchpad, not committed): ka_modes.jl, ka_records.jl; caches $SCRATCH/sph/kernel_aniso/ka_*.jls.
 - docs/kernel_dynamics.tex sec:aniso, "First results".
+
+## 2026-12-03 — kernel_aniso2 submitted: the accumulated Helfand moment
+
+- Code ef2f3c2: HG rows 9:12 = G^ij accumulated in the steps (pair virial of the forces in generalized_leapfrog!, drift with
+  m½, bond transfers r_k⊗δ_k of accepted stochastic moves; minimum image). Gate 4 (vs 744735d): 55 pass, printout only.
+- Check (debug 62556756, s16, t = 20, one seed): no boundary artefact; nv η_H → ~7 η0, full ~5 η0 at rest; noham (positions
+  frozen) ~0.45 η0 — the k = 0 Kubo value of the stochastic step alone? tested by the nhd06 sets. G^xy = G^yx exactly.
+- g_2 of g(r,θ) zero (< 6e-4) in every kernel_aniso set: the markers are round in the lab (as hmc_liou2); rest-frame-round
+  would be +0.02–0.05. Regulator hypothesis and the Δ_ij r^i r^j test kernel in kernel_dynamics.tex sec:aniso.
+- Run: ~/ka2Run (detached worktree at ef2f3c2); campaign_kernel_aniso2.txt, 256 tasks (nvd06, d06h at v0 = 0, 0.6, 0.8;
+  nhd06 at 0, 0.8; both s_a), 4 nodes, 1.5 h → job 62560149. Output $SCRATCH/sph/kernel_aniso2/<tag>.
