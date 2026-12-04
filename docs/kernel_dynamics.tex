@@ -1014,14 +1014,17 @@ order of 10\% at $v_0=0.8$ (measured 25\%): the order, not a test.
 
 \emph{The test: a kernel with the metric of the mean flow.}  For the fixed $\bm v_0$ of the boost, with $\bm u_0=\gamma_0\bm v_0$,
 \st
-W\big(d_{ab}/h\big),\qquad d_{ab}^2=|\bm r_{ab}|^2+(\bm u_0\cdot\bm r_{ab})^2 ,
+W\big(d_{ab}/h\big),\qquad d_{ab}^2=\Delta_{ij}\,r_{ab}^i r_{ab}^j=|\bm r_{ab}|^2+(\bm u_0\cdot\bm r_{ab})^2,\qquad \Delta_{ij}=\delta_{ij}+u_{0i}u_{0j},
 \label{eq:metrickernel}
 \stp
+($\Delta^{\mu\nu}=g^{\mu\nu}+u^\mu u^\nu$ on the lab-simultaneous separation $r^\mu=(0,\bm r_{ab})$; the spatial $\Delta_{ij}$ is $\ell^{-1}$ of the stochastic
+step, \texttt{Star.}$\ell^{-1}$, so the kernel and the bond weights share one metric)
 the rest-frame distance of a lab-simultaneous separation: a circle in the rest frame of the mean flow (an ellipse contracted by $1/\gamma_0$
 along the flow in the lab).  $H$ is still a function of the positions only, so the Hamiltonian structure, the conservation of $P$ and
 the HMC are unchanged; the same $d_{ab}$ in the bond weights of the stochastic step.  If the kernel shape is the cause, $n_\parallel-n_\perp\to2$
-at $v_0=0.6$ and 0.8; what is left is the simultaneity.  (A covariant kernel at the velocities of the pair would put the momenta into
-the volumes; not now.)  A code change (the kernel distance), then the gate and the sets \texttt{d06}, \texttt{nv} at $v_0=0$, 0.6, 0.8.
+at $v_0=0.6$ and 0.8; what is left is the simultaneity.  (With $u$ the velocity of the pair, or of the particle, instead of $u_0$ the kernel is covariant in shape but depends on the
+momenta: the volumes depend on $m$, and Hamilton's equations and the HMC change as in \texttt{commonkernel\_comove.tex}; not now.
+$\Delta$ fixes the shape, not the simultaneity of the forces.)  A code change (the kernel distance), then the gate and the sets \texttt{d06}, \texttt{nv} at $v_0=0$, 0.6, 0.8.
 
 %=============================================================================
 \section{The figures}
