@@ -1170,6 +1170,63 @@ one).  The test: $n_\parallel-n_\perp$ at each $k$ against 2, and $g_2$.
 \emph{Submitted} (2026-12-03): code \texttt{702075d} (smoke: HMC acceptance 0.97--0.99, $|\Delta H/H|\le5\times10^{-6}$; gate against \texttt{b8f12e2}:
 all pass, bit-identical with the setting off), job 62579230, 128 tasks on 2 nodes.
 
+\paragraph{The result of the kernel metric (2026-12-03).}  All 128 runs completed (46 min).  The powers of $\gamma$, the three $k$ combined,
+the kernel round in the lab (\texttt{d06h}, \texttt{nvd06}) against the metric kernel (\texttt{dm06}, \texttt{nvm06}):
+\begin{center}
+\begin{tabular}{ll|ccc|ccc}
+ & & \multicolumn{3}{c|}{round in the lab} & \multicolumn{3}{c}{metric kernel} \\
+ $s_a$, noise & $v_0$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ & $n_\parallel$ & $n_\perp$ & $n_\parallel-n_\perp$ \\ \hline
+ 16, with & 0.6 & 3.13(12) & 1.09(10) & 2.04(16) & 3.85(12) & 1.41(10) & 2.43(15) \\
+ 16, with & 0.8 & 2.76(7) & 1.28(5) & 1.47(9) & 3.60(8) & 1.41(5) & 2.19(10) \\
+ 54, with & 0.6 & 2.62(14) & 1.04(17) & 1.58(22) & 3.50(19) & 1.01(14) & 2.48(24) \\
+ 54, with & 0.8 & 2.69(9) & 1.25(7) & 1.44(12) & 3.31(11) & 0.87(8) & 2.44(13) \\ \hline
+ 16, none & 0.6 & 2.61(12) & 1.56(10) & 1.05(15) & 3.28(14) & 2.24(12) & 1.04(19) \\
+ 16, none & 0.8 & 2.73(7) & 1.67(5) & 1.06(9) & 3.74(7) & 2.11(5) & 1.63(8) \\
+ 54, none & 0.6 & 2.70(15) & 1.67(14) & 1.02(20) & 3.89(16) & 2.74(16) & 1.15(23) \\
+ 54, none & 0.8 & 2.81(10) & 1.77(8) & 1.05(12) & 3.88(13) & 2.14(8) & 1.73(15) \\
+\end{tabular}
+\end{center}
+\emph{What the table tests:} whether a kernel round in the rest frame brings $n_\parallel-n_\perp$ to the hydrodynamic 2 ($n_\parallel=3$, $n_\perp=1$).
+\emph{What it shows:} with the noise the difference goes from 1.5 to 2.2--2.5, at or above 2; without the noise it goes from 1.05 to 1.6--1.7 at $v_0=0.8$
+and is unchanged at 0.6.  The difference moves, but not for the right reason: $n_\parallel$ rises by 0.6--1.1 in every set, to 3.3--3.9, above 3,
+and without the noise $n_\perp$ rises as well, to 2.1--2.7.  The metric kernel slows the damping in motion in both channels; it does not restore
+the separate exponents.  Per $k$ (\Fig{fig:kmetricnpow}) there is no trend with $kh$ that would bring them back.
+
+\emph{The arrangement} (\Fig{fig:kmetricg2}).  The quadrupole $g_2$ at $r=0.73a$, against the reference of a lattice round in the rest frame:
+\begin{center}
+\begin{tabular}{l|cc|cc}
+ & \multicolumn{2}{c|}{$s_a=16$} & \multicolumn{2}{c}{$s_a=54$} \\
+ & measured & round in rest frame & measured & round in rest frame \\ \hline
+ round in the lab, $v_0=0.8$ & $-0.0003$ & 0.0230 & $+0.0006$ & 0.0452 \\
+ metric, $v_0=0.6$ & $+0.0156$ & 0.0101 & $+0.0300$ & 0.0200 \\
+ metric, $v_0=0.8$ & $+0.0611$ & 0.0230 & $+0.1155$ & 0.0452 \\
+ metric, no noise, $v_0=0.8$ & $+0.0617$ & 0.0230 & $+0.1151$ & 0.0452 \\
+\end{tabular}
+\end{center}
+\emph{What the table tests:} whether the metric kernel makes the particles sit round in the rest frame (errors $\le 6\times10^{-4}$).
+\emph{What it shows:} the arrangement is now contracted along the flow, but too much.  Written as a contraction $\gamma^p$ of the rest arrangement,
+$p\approx1.5$ at $v_0=0.6$ and $p\approx2.7$ at 0.8 (instead of 1), the same with and without the noise, so it is set by $H$.  With the kernel round in the
+lab, the arrangement is round in the lab ($g_2=0$), as before.
+
+\emph{Conclusion.}  The kernel shape is not a clean explanation of the anisotropy.  The rest-frame-round kernel changes $n_\parallel-n_\perp$ toward 2 with
+the noise, but it moves both exponents up and over-contracts the lattice; without the noise the Hamiltonian step stays anisotropic.  The
+over-contraction suggests (not checked) that $H$ with $W_\Delta$ is not the boosted rest-frame $H$: the volumes $V_a=1/n_a$ are lab volumes and the pressure term $pV^2$
+is not changed, so the equilibrium of the positions is not that of a boosted lattice.  A next step, if wanted, is to derive the boosted
+$H$ (the rest-frame volumes $\gamma_0V_a$ in the rest-frame equation of state) before another campaign.
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figs/kmetric_npow.png}
+\caption{The powers $n_\parallel$ (filled) and $n_\perp$ (open) against $kh$: the kernel round in the lab (grey) and the metric kernel (colour).
+Dashed: 3; dotted: 1.  Top $s_a=16$, bottom 54; left two columns with the noise, right two without.}
+\label{fig:kmetricnpow}
+\end{figure}
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{figs/kmetric_g2.png}
+\caption{The quadrupole $g_2(r)$ of the pair distribution.  Grey: the kernel round in the lab at $v_0=0.8$.  Colours: the metric kernel; dashed, the
+same colour: a lattice round in the rest frame (the rest $g(r)$ contracted by $\gamma$).}
+\label{fig:kmetricg2}
+\end{figure}
+
 %=============================================================================
 \section{The figures}
 \label{sec:figs}

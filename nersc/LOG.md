@@ -1643,3 +1643,9 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   regression bit-identical; the unit-test printout differs only in the count of settings read.
 - Run: ~/kmRun (detached worktree at 702075d); campaign_kernel_metric.txt, 128 tasks (dm06, nvm06 at v0 = 0.6, 0.8; both s_a),
   2 nodes, 1.5 h -> job 62579230. Output $SCRATCH/sph/kernel_metric/<tag>. kernel-aniso now diverges from gravity-moving (owner ok).
+
+### 2026-12-03 — kernel_metric results (job 62579230, 128/128 completed, 46 min)
+- Metric kernel (SR_KERNEL_METRIC=1) vs round-in-lab, n∥−n⊥ (3 k combined): with noise 1.5 → 2.2–2.5; without noise
+  1.05 → 1.6–1.7 at v0=0.8, unchanged at 0.6.  But n∥ rises to 3.3–3.9 everywhere and (no noise) n⊥ to 2.1–2.7.
+- g2(0.73a) over-contracted: γ^p with p≈1.5 (v0=0.6), ≈2.7 (0.8) instead of 1; same with/without noise.
+- Not a clean confirmation of the kernel-shape hypothesis.  docs/kernel_dynamics.tex sec:aniso; figs kmetric_npow.png, kmetric_g2.png.
