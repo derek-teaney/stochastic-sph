@@ -1208,7 +1208,7 @@ the separate exponents.  Per $k$ (\Fig{fig:kmetricnpow}) there is no trend with 
 $p\approx1.5$ at $v_0=0.6$ and $p\approx2.7$ at 0.8 (instead of 1), the same with and without the noise, so it is set by $H$.  With the kernel round in the
 lab, the arrangement is round in the lab ($g_2=0$), as before.
 
-\emph{Conclusion.}  The kernel round in the lab with the noise (\texttt{d06h}) stays the best (owner, 2026-12-04): $n_\parallel=2.6$--3.1, $n_\perp=1.0$--1.3, the closest to 3 and 1 of the four; without the noise, or with the metric kernel, the exponents move away.  So the metric kernel stays off by default.  The kernel shape is not a clean explanation of the anisotropy.  The rest-frame-round kernel changes $n_\parallel-n_\perp$ toward 2 with
+\emph{Conclusion.}  The kernel round in the lab with the noise (\texttt{d06h}) stays the best (owner, 2026-12-04): $n_\parallel=2.6$--3.1, $n_\perp=1.0$--1.3, the closest to 3 and 1 of the four; without the noise, or with the metric kernel, the exponents move away.  The metric kernel was removed from the code on 2026-12-04 (\texttt{SR\_KERNEL\_METRIC} retired); it is in the tag \texttt{kernel-metric}.  The kernel shape is not a clean explanation of the anisotropy.  The rest-frame-round kernel changes $n_\parallel-n_\perp$ toward 2 with
 the noise, but it moves both exponents up and over-contracts the lattice; without the noise the Hamiltonian step stays anisotropic.  The
 over-contraction suggests (not checked) that $H$ with $W_\Delta$ is not the boosted rest-frame $H$: the volumes $V_a=1/n_a$ are lab volumes and the pressure term $pV^2$
 is not changed, so the equilibrium of the positions is not that of a boosted lattice.  A next step, if wanted, is to derive the boosted

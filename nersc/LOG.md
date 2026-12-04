@@ -1649,3 +1649,9 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   1.05 → 1.6–1.7 at v0=0.8, unchanged at 0.6.  But n∥ rises to 3.3–3.9 everywhere and (no noise) n⊥ to 2.1–2.7.
 - g2(0.73a) over-contracted: γ^p with p≈1.5 (v0=0.6), ≈2.7 (0.8) instead of 1; same with/without noise.
 - Not a clean confirmation of the kernel-shape hypothesis.  docs/kernel_dynamics.tex sec:aniso; figs kmetric_npow.png, kmetric_g2.png.
+
+### 2026-12-04 — the metric kernel removed; the records merged into gravity
+- Owner: the kernel round in the lab with the noise stays the best.  SR_KERNEL_METRIC retired (RETIRED_SETTINGS); the code is in the
+  tag `kernel-metric` (4ec18f6); campaign_kernel_metric.txt kept as the record.  Gate against b8f12e2: job 62613473.
+- `gravity` fast-forwarded to `kernel-aniso` (it was strictly behind `gravity-moving`): brings the moving fluid, C4 with ω and the
+  records SR_RECORD_T / SR_RECORD_CHAN (flat space only).
