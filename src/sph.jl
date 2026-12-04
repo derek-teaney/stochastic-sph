@@ -8,26 +8,6 @@ struct WendlandC2_2D <: AbstractKernel end   # sim dimension = 2 (default)
 struct WendlandC4_2D <: AbstractKernel end   # 2D, smoother (SPH_KERNEL=wc4); same support 2h
 struct WendlandC6_2D <: AbstractKernel end   # 2D, smoother still (SPH_KERNEL=wc6); same support 2h
 
-# A kernel taken at the rest-frame distance of the mean flow (kernel_dynamics.tex,
-# eq. metrickernel; SR_KERNEL_METRIC=1): W_Δ(r) = γ₀ W(d), d² = rᵀΔr,
-# Δ = 𝟙 + u₀u₀ᵀ, u₀ = γ₀ v₀ with v₀ = SR_BOOST along x.
-#
-# γ₀ = √det Δ keeps ∫ W_Δ d²r = 1, so n_a = Σ_b W_Δ is still the lab density.
-#
-# d ≥ |r|, so the support d < 2h lies inside |r| < 2h and the cell list is unchanged.
-struct MetricKernel{K<:AbstractKernel} <: AbstractKernel
-    base::K
-    Δ::SMatrix{2,2,Float64,4}
-    γ0::Float64
-end
-
-function MetricKernel(base::AbstractKernel, v0::Float64)
-    γ0 = 1 / sqrt(1 - v0^2)
-    u0 = γ0 * v0
-    Δ = SMatrix{2,2,Float64}(1 + u0^2, 0.0, 0.0, 1.0)
-    return MetricKernel(base, Δ, γ0)
-end
-
 # The kernel type is a parameter, so that every function taking params is compiled for one
 # concrete kernel.
 #
@@ -161,24 +141,9 @@ function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42,
         kernel = kernels[setting("SPH_KERNEL")]
     end
 
-    # the kernel at the rest-frame distance of the mean flow (MetricKernel).
-    #
-    # Both settings are read always, so that every run record lists them.
-    kernel_metric = setting("SR_KERNEL_METRIC") != 0
-    v_boost = setting("SR_BOOST")
-    if kernel_metric
-        gravity isa NoGravity ||
-            error("SR_KERNEL_METRIC=1: flat space only")
-        kernel = MetricKernel(kernel, v_boost)
-    end
-
     L = SVector(Lx, Ly)
-    kbase = kernel isa MetricKernel ? kernel.base : kernel
-    dim_str = kbase isa WendlandC4_2D ? "2D (Wendland C4)" :
-              kbase isa WendlandC6_2D ? "2D (Wendland C6)" : "2D"
-    if kernel isa MetricKernel
-        dim_str *= @sprintf(", metric kernel γ₀=%.4f", kernel.γ0)
-    end
+    dim_str = kernel isa WendlandC4_2D ? "2D (Wendland C4)" :
+              kernel isa WendlandC6_2D ? "2D (Wendland C6)" : "2D"
     @printf("SimParams: Lx=%-6g  Ly=%-6g  a=%-8g  h=%-8g  N=%-6d  h/a=%.3g  vol=%.4g  lattice=%s  sim=%s  dissipation=%s\n",
             Lx, Ly, a, h, N, h/a, vol, lattice, dim_str, "moment")
     h/a < 0.5 &&
@@ -451,29 +416,6 @@ function kernel_gradW(r_vec::SVector{2,Float64}, r::Float64, h::Float64, ::Wendl
 end
 
 kernel_gradW(rv, r, h) = kernel_gradW(rv, r, h, WendlandC2_2D())
-
-# The kernel from the separation vector r (|r| = r): W(r) for a round kernel, W_Δ for
-# MetricKernel.  The scalar kernel_W(r) is an error for MetricKernel, so that no caller
-# keeps the lab distance by mistake.
-kernel_Wv(r_vec, r, h, K::AbstractKernel) = kernel_W(r, h, K)
-
-function kernel_Wv(r_vec, r, h, K::MetricKernel)
-    d = sqrt(dot(r_vec, K.Δ * r_vec))
-    return K.γ0 * kernel_W(d, h, K.base)
-end
-
-kernel_W(r::Float64, h::Float64, ::MetricKernel) =
-    error("kernel_W(r): the metric kernel needs the separation vector (kernel_Wv)")
-
-# ∇_r W_Δ = γ₀ W′(d) Δr/d
-function kernel_gradW(r_vec::SVector{2,Float64}, r::Float64, h::Float64, K::MetricKernel)
-    Δr = K.Δ * r_vec
-    d = sqrt(dot(r_vec, Δr))
-    (d >= 2h || d < 1e-10) && return SVector(0.0, 0.0)
-
-    dWdd = kernel_gradW(SVector(d, 0.0), d, h, K.base)[1]
-    return (K.γ0 * dWdd / d) .* Δr
-end
 
 # Wendland C6 in 2D, support 2h:
 #   W = 78/(28π h²) (1 − q/2)⁸ (1 + 4q + 25q²/4 + 4q³),  q = r/h

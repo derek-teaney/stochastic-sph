@@ -33,7 +33,6 @@ const POS_ON = setting("SPH_POSITIONAL") != 0
 const POS_A2 = setting("SPH_POSITIONAL_A2")
 const POS_H = Ref(NaN)                      # the smoothing length of the run
 const POS_A1 = Ref(π / (2 * sin(2π / 5)))   # a₁ of the kernel of the run (C2 until set)
-const POS_G0 = Ref(1.0)                     # γ₀ of a metric kernel (I₀ → γ₀ I₀), else 1
 
 struct I0Table
     x0::Float64
@@ -86,8 +85,6 @@ end
 # ω and its slopes (ω_σ = ∂ω/∂ln σ̄ at fixed V, ω_V = ∂ω/∂ln V at fixed σ̄) at σ̄ and V
 @inline function positional_omega(σ::Float64, V::Float64)
     I, dI = i0_eval(σ)
-    I *= POS_G0[]
-    dI *= POS_G0[]
     a₁ = POS_A1[]
     ν = -I * V / (2 * a₁ * POS_H[]^2)
     ω = a₁ * ν + POS_A2 * ν * ν
@@ -99,14 +96,7 @@ end
 function positional_set!(params)
     POS_ON || return nothing
 
-    # a metric kernel: W̃_Δ(k) = W̃(Δ^{-1/2}k), so I₀ → γ₀ I₀ (kernel_dynamics.tex)
-    K = params.kernel
-    POS_G0[] = 1.0
-    if K isa MetricKernel
-        POS_G0[] = K.γ0
-        K = K.base
-    end
-    positional_kernel!(K)
+    positional_kernel!(params.kernel)
     POS_H[] = params.h
     return nothing
 end

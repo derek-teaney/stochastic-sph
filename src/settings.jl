@@ -52,7 +52,6 @@ const SETTING_SPECS = Dict{String,Any}(
     # the run (examples/: equilibrium.jl and the other drivers)
     "SR_SREL0"          => spec(Float64, 1e6, "s_rel,0, the rest-frame entropy density of the run"),
     "SR_BOOST"          => spec(Float64, 0.0, "the speed v of the fluid along x"),
-    "SR_KERNEL_METRIC"  => spec(Int, 0, "1: the kernel at the rest-frame distance of the mean flow, d² = rᵀ(𝟙 + u₀u₀ᵀ)r (kernel_dynamics.tex; flat space); 0 off"),
     "SR_ETAHAT"         => spec(Float64, nothing, "η̂ = ℓ/ℓ_Q, the shear viscosity in units of the entropy spacing; η/s = c_s η̂ (docs/units_plan.tex; equilibrium.jl, stability.jl: 0.35; sound.jl: 0.02√2; gaussian.jl: 0.002√2, η/s = 0.02, 0.002 at d = 2)"),
     "SR_ZETAHAT"        => spec(Float64, 0.0, "ζ̂, the bulk viscosity likewise; ζ/s = c_s ζ̂"),
     "SR_CS2"            => spec(Float64, nothing, "c_s² of the constant-c_s² EOS (equilibrium.jl: 0, the conformal fluid of d = 2; eos_measure.jl: 0.5)"),
@@ -164,6 +163,7 @@ end
 # (nersc/README.md, "Retired settings").
 #! format: off
 const RETIRED_SETTINGS = Dict(
+    "SR_KERNEL_METRIC" => "removed on 2026-12-04 (docs/kernel_dynamics.tex, sec:aniso): the kernel round in the lab with the noise stays the best; the metric kernel is in the tag kernel-metric",
     "SR_ETAS" => "replaced by SR_ETAHAT on 2026-11-28 (docs/units_plan.tex): η̂ = SR_ETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D), reproduces the viscous physics of an old run",
     "SR_ZETAS" => "replaced by SR_ZETAHAT on 2026-11-28 (docs/units_plan.tex): ζ̂ = SR_ZETAS × ((d+1)/d)^(1/d)/c_s, ×1.73 in 2D (×1.91 in 3D)",
     "SR_JITTER" => "removed on 2026-11-28 (docs/module_plan.tex, The jitter): a production run starts on the lattice (cold, hot) or from hybrid Monte Carlo (SR_START=hmc), which samples the positions; the jitter of the sites stays for tests (setup_ic)",

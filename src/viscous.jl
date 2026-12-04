@@ -40,27 +40,8 @@ end
 function common_bond_weight(params::SimParams)
     h = params.h
     K = params.kernel
-    K isa MetricKernel && return MetricBondWeight(K, h)
     return r -> r > 0 ? -kernel_gradW(SVector(r, 0.0), r, h, K)[1] / r : 0.0
 end
-
-# The bond weight of the metric kernel: ψ = γ₀(−W′(d)/d), so that ∇W_Δ = −ψ Δr
-# (kernel_dynamics.tex, the test of the kernel metric).
-struct MetricBondWeight{K}
-    K::K
-    h::Float64
-end
-
-function (f::MetricBondWeight)(r_vec, r)
-    K = f.K
-    d = sqrt(dot(r_vec, K.Δ * r_vec))
-    d > 0 || return 0.0
-    return -K.γ0 * kernel_gradW(SVector(d, 0.0), d, f.h, K.base)[1] / d
-end
-
-# ψ_ab of bond r (|r| = rr): a round weight takes the length only
-bond_psi(ψfun, r, rr) = ψfun(rr)
-bond_psi(ψfun::MetricBondWeight, r, rr) = ψfun(r, rr)
 
 # The lab weights (inverse_moment.tex): ψ_ab = ψfun(r_ab), and n_a with
 #   tr Σ_b V_b ψ_ab r_ab r_abᵀ = 2 n_a,
@@ -74,7 +55,7 @@ function bond_weights_lab(nb, particles, ψfun;
     resize!(Vb, length(nb))
     tr2 = 0.0
     for (k, (b, r, rr)) in enumerate(nb)
-        ψ0[k] = bond_psi(ψfun, r, rr)
+        ψ0[k] = ψfun(rr)
         Vb[k] = particles[b].V
         tr2 += Vb[k] * ψ0[k] * rr^2
     end
