@@ -15,7 +15,7 @@ the `.tex`).  Owner: D. Teaney.
   **`pre-prune`**; the settings that chose them stop with a message (`src/settings.jl`, `RETIRED_SETTINGS`).
 - **The renormalization**: `SPH_RENORM=split` (the default; `src/renorm_split.jl`), `sscheme` (`src/sscheme.jl`; forms `measure`
   (default) and `exact`, `SPH_SSCHEME_FORM`; b_ρ `SPH_SSCHEME_BRHO`), `0` (the tree level).  The positional counterterm ω
-  (`SPH_POSITIONAL=1`, the default; `src/positional.jl`; Wendland C2 only).  Notes: `docs/sscheme_plan.tex`, `docs/renorm3.tex`,
+  (`SPH_POSITIONAL=1`, the default; `src/positional.jl`; Wendland C2 and C4, one table of I₀ each).  Notes: `docs/sscheme_plan.tex`, `docs/renorm3.tex`,
   `docs/renorm2.tex`, `docs/split_dynamics.tex`.  `examples/sscheme_ref.py`, `examples/exact_count.py`: the reference values.
 - **The inputs**: `src/settings.jl`, `SETTING_SPECS`, the table of every setting (`julia src/settings.jl --list`).  An unknown
   `SR_*`/`SPH_*` name stops a run (with the nearest valid name), as does a bad value; the run record lists the settings set but

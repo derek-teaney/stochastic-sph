@@ -42,7 +42,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SPH_SSCHEME_FORM"  => spec(Symbol, :measure, "the form of the S-scheme: measure (default) or exact"; allowed = (:measure, :exact)),
     "SPH_SSCHEME_BRHO"  => spec(Float64, nothing, "b_ρ, the exponent of the measure of the labels of the S-scheme (default D/2 + 1)"),
     "SPH_RENORM_VBAR"   => spec(Float64, 0.0, "V̄, the reference volume of split (0: the mean volume L²/N of the run)"),
-    "SPH_POSITIONAL"    => spec(Int, 1, "the positional counterterm ω: 1 on (default; Wendland C2 only), 0 off"),
+    "SPH_POSITIONAL"    => spec(Int, 1, "the positional counterterm ω: 1 on (default; Wendland C2 and C4), 0 off"),
     "SPH_POSITIONAL_A2" => spec(Float64, 0.0, "the coefficient a_2 of the positional counterterm"),
     "SPH_KERNEL"        => spec(String, "wc2", "the kernel: wc2 (Wendland C2, default), wc4, wc6"; allowed = ("wc2", "wc4", "wc6")),
     "SPH_HASTINGS"      => spec(Bool, nothing, "the Hastings correction of the stochastic step (default on; off in hastings_baseline.jl)"),

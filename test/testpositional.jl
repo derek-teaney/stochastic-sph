@@ -1,6 +1,8 @@
 # testpositional.jl — the positional counterterm ω (src/positional.jl; docs/sscheme_plan.tex,
 # "Level 2", items H, I), SPH_POSITIONAL=1, a₂ = 0.3.
 #
+# The kernel from SPH_KERNEL: wc2 (default) or wc4 (its own table of I₀ and a₁).
+#
 # Run once per scheme: SPH_RENORM=sscheme (default here; ω in the label) or
 # SPH_RENORM=split (ω in the energy):
 #   julia --project=. test/testpositional.jl            (sscheme)      SPH_RENORM=split julia --project=. test/testpositional.jl
@@ -29,11 +31,19 @@ rel(a, b) = b == 0 ? abs(a) : abs(a / b - 1)
 d4(f, x, h) = (-f(x + 2h) + 8f(x + h) - 8f(x - h) + f(x - 2h)) / (12h)
 # V/h² = 1/4 at V = 1, as in the runs (V/h² = 1/N_h = 0.22 at h/a = 2)
 StochSPH.POS_H[] = 2.0
+const KERNEL = get(ENV, "SPH_KERNEL", "wc2")
+StochSPH.positional_kernel!(KERNEL == "wc4" ? StochSPH.WendlandC4_2D() :
+                            StochSPH.WendlandC2_2D())
 println("scheme: ", StochSPH.SSCHEME ? "sscheme (form $(StochSPH.SS_FORM))" : "split",
-        ";  a₂ = ", StochSPH.POS_A2, ", h = ", StochSPH.POS_H[])
+        ";  kernel ", KERNEL, ", a₁ = ", round(StochSPH.POS_A1[]; digits=6),
+        ", a₂ = ", StochSPH.POS_A2, ", h = ", StochSPH.POS_H[])
 
 println("0. the table of I₀")
-let ref = [(3.89, -0.9791), (16.4, -3.6480), (18.0, -3.8777), (60.0, -7.7547),
+# the reference values of examples/i0_table.py (direct quadrature)
+let ref = KERNEL == "wc4" ?
+          [(3.89, -1.1865), (16.4, -4.2748), (18.0, -4.5261), (60.0, -8.4818),
+           (179.0, -13.5046)] :
+          [(3.89, -0.9791), (16.4, -3.6480), (18.0, -3.8777), (60.0, -7.7547),
            (179.0, -13.3240)]
     e = maximum(abs(StochSPH.i0_eval(s)[1] - r) for (s, r) in ref)
     ed = maximum(abs(d4(x -> StochSPH.i0_eval(exp(x))[1], log(s), 1e-4) -

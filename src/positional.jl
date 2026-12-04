@@ -1,18 +1,18 @@
 # positional.jl — the positional counterterm (docs/sscheme_plan.tex, "Level 2", eq. omega;
 # items H, I), SPH_POSITIONAL=1 (the default; 0: off).
 #
-# With a renormalized Hamiltonian only (split, sscheme); Wendland C2 only (a hard stop
+# With a renormalized Hamiltonian only (split, sscheme); Wendland C2 or C4 (a hard stop
 # otherwise).
 #
 # The one-loop correction of the positions per particle, at the particle's own target state
 # and volume,
 #   ω(σ̄, V) = a₁ ν_* + a₂ ν_*²,   ν_* = −I₀(σ̄) V/(2 a₁ h²),   σ̄ = S_t/n = p γ V/T_rel,
-#   a₁ = π/(2 sin(2π/n_W)),
+#   a₁ = π/(2 sin(2π/n_W)),   n_W = 5 (C2), 7 (C4), the power with which W̃ falls,
 # with I₀(σ) = h² ∫ d²k/(2π)² ln S(k), 1/S = (1 − W̃)[1 + (2σ − 1) W̃] (W̃ the transform of
 # the kernel).
 #
 # I₀ is tabulated by examples/i0_table.py (src/tables/i0_table_<kernel>.csv: σ = 1e-8 to
-# 1e5; constant below, linear in ln σ above).
+# 1e5; constant below, linear in ln σ above), one table per kernel.
 #
 # a₂ = SPH_POSITIONAL_A2 (default 0: one loop; the fit of the level-1 data is 0.091,
 # sscheme_plan.tex, "The correction of the positions").
@@ -32,7 +32,7 @@
 const POS_ON = setting("SPH_POSITIONAL") != 0
 const POS_A2 = setting("SPH_POSITIONAL_A2")
 const POS_H = Ref(NaN)                      # the smoothing length of the run
-const POS_A1 = π / (2 * sin(2π / 5))        # Wendland C2 (n_W = 5)
+const POS_A1 = Ref(π / (2 * sin(2π / 5)))   # a₁ of the kernel of the run (C2 until set)
 
 struct I0Table
     x0::Float64
@@ -51,10 +51,12 @@ function load_i0_table(file)
     return I0Table(x[1], dx, [r[2] for r in rows], [r[3] for r in rows])
 end
 const I0_WC2 = load_i0_table(joinpath(@__DIR__, "tables", "i0_table_wc2.csv"))
+const I0_WC4 = load_i0_table(joinpath(@__DIR__, "tables", "i0_table_wc4.csv"))
+const POS_TABLE = Ref(I0_WC2)              # the table of the kernel of the run (C2 until set)
 
 # I₀ and its derivative in ln σ, from the cubic Hermite interpolant
 # (the derivative is the interpolant's own)
-@inline function i0_eval(σ::Float64, t::I0Table=I0_WC2)
+@inline function i0_eval(σ::Float64, t::I0Table=POS_TABLE[])
     x = log(σ)
     u = (x - t.x0) / t.dx
     n = length(t.I)
@@ -83,18 +85,32 @@ end
 # ω and its slopes (ω_σ = ∂ω/∂ln σ̄ at fixed V, ω_V = ∂ω/∂ln V at fixed σ̄) at σ̄ and V
 @inline function positional_omega(σ::Float64, V::Float64)
     I, dI = i0_eval(σ)
-    ν = -I * V / (2 * POS_A1 * POS_H[]^2)
-    ω = POS_A1 * ν + POS_A2 * ν * ν
-    ωp = POS_A1 + 2 * POS_A2 * ν
-    νσ = -dI * V / (2 * POS_A1 * POS_H[]^2)              # ∂ν/∂ln σ̄
+    a₁ = POS_A1[]
+    ν = -I * V / (2 * a₁ * POS_H[]^2)
+    ω = a₁ * ν + POS_A2 * ν * ν
+    ωp = a₁ + 2 * POS_A2 * ν
+    νσ = -dI * V / (2 * a₁ * POS_H[]^2)              # ∂ν/∂ln σ̄
     return (ω=ω, ωσ=ωp * νσ, ωV=ωp * ν, ν=ν)
 end
 
 function positional_set!(params)
     POS_ON || return nothing
 
-    params.kernel isa WendlandC2_2D ||
-        error("SPH_POSITIONAL=1 (the default): the table of I₀ is for Wendland C2 in 2D only (SPH_KERNEL=wc2); set SPH_POSITIONAL=0 for another kernel")
+    positional_kernel!(params.kernel)
     POS_H[] = params.h
+    return nothing
+end
+
+# The table of I₀ and a₁ of a kernel (also for the tests)
+function positional_kernel!(kernel)
+    if kernel isa WendlandC2_2D
+        POS_TABLE[] = I0_WC2
+        POS_A1[] = π / (2 * sin(2π / 5))
+    elseif kernel isa WendlandC4_2D
+        POS_TABLE[] = I0_WC4
+        POS_A1[] = π / (2 * sin(2π / 7))
+    else
+        error("SPH_POSITIONAL=1 (the default): the table of I₀ is for Wendland C2 and C4 in 2D only (SPH_KERNEL=wc2, wc4); set SPH_POSITIONAL=0 for another kernel")
+    end
     return nothing
 end

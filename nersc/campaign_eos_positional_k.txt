@@ -1,0 +1,16 @@
+# Campaign `eos_positional_k` (docs/kernel_dynamics.tex, W4): the equation of state of the S-scheme (measure form) for Wendland C4, with
+# (eosK_ssmw, SPH_POSITIONAL=1, a_2 = 0) and without (eosK_ssm) the positional counterterm, as campaign_eos_positional.txt for C2
+# (tab:eoserrmw of docs/sscheme_plan.tex).  c_s^2 = 1/2, at rest, L = 0.45, s_a = 16, 54, 180, h/a = 2, 3; 8 seeds of 300 HMC updates.
+# 96 tasks on 2 threads.  Expected: at s_a >= 54 the positional error is removed, as for C2.  Output $SCRATCH/sph/eos_positional/<run>/.
+eosK_ssmw_c05_s16_ha2_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 eosK_ssmw_c05_s16_ha2_v0
+eosK_ssmw_c05_s16_ha3_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 3 16 300 eosK_ssmw_c05_s16_ha3_v0
+eosK_ssmw_c05_s54_ha2_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 eosK_ssmw_c05_s54_ha2_v0
+eosK_ssmw_c05_s54_ha3_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 3 54 300 eosK_ssmw_c05_s54_ha3_v0
+eosK_ssmw_c05_s180_ha2_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 180 300 eosK_ssmw_c05_s180_ha2_v0
+eosK_ssmw_c05_s180_ha3_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 3 180 300 eosK_ssmw_c05_s180_ha3_v0
+eosK_ssm_c05_s16_ha2_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 16 300 eosK_ssm_c05_s16_ha2_v0
+eosK_ssm_c05_s16_ha3_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 3 16 300 eosK_ssm_c05_s16_ha3_v0
+eosK_ssm_c05_s54_ha2_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 54 300 eosK_ssm_c05_s54_ha2_v0
+eosK_ssm_c05_s54_ha3_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 3 54 300 eosK_ssm_c05_s54_ha3_v0
+eosK_ssm_c05_s180_ha2_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 2 180 300 eosK_ssm_c05_s180_ha2_v0
+eosK_ssm_c05_s180_ha3_v0   8  SPH_RENORM=sscheme SPH_POSITIONAL=0 SPH_KERNEL=wc4 SR_CS2=0.5 SR_V=0.0 SR_HMC_TAUJIT=0.5 -- examples/eos_measure.jl 0.45 3 180 300 eosK_ssm_c05_s180_ha3_v0
