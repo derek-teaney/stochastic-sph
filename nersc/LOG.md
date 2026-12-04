@@ -1655,3 +1655,13 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   tag `kernel-metric` (4ec18f6); campaign_kernel_metric.txt kept as the record.  Gate against b8f12e2: job 62613473.
 - `gravity` fast-forwarded to `kernel-aniso` (it was strictly behind `gravity-moving`): brings the moving fluid, C4 with ω and the
   records SR_RECORD_T / SR_RECORD_CHAN (flat space only).
+### 2026-12-04 — the moving fluid, C4 with ω and the records merged into main (without gravity)
+- Owner: main gets everything of the branch gravity but gravity itself.  Three stages from main (4423ea6): (1) C4 with ω
+  (positional_kernel!, i0_table_wc4.csv); (2) the moving fluid and its exact modes (linear_modes.jl, sound.jl --v, docs/moving.tex,
+  tests moving.jl, slow/moving_convergence.jl, ArgParse); (3) the records SR_RECORD_T, SR_RECORD_CHAN on main's step signatures
+  (no time argument), the mode analyses, docs/kernel_dynamics.tex.
+- Gates against 4423ea6 (jobs 62616405, 62619813): all pass, drivers bit-identical; the unit output differs only in the printed
+  config (record_T, record_chan), the count of settings read, testpositional's header, linear_modes.jl in the file list.
+  test/run.sh slow (62619814): pass.  The records against gravity (5dc9be9), same seeds (62616480): every dataset bit-identical
+  without the noise; with it the trajectories identical, the threaded sums (HG, hast_chan, hast_lq_*) at roundoff.
+- The time argument of the steps, src/gravity.jl and its hooks stay on gravity; main is merged back into gravity.
