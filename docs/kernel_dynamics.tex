@@ -1046,9 +1046,12 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
   \end{center}
   Without the noise $n_\parallel-n_\perp=1.05$ at both $v_0$ and both $s_a$, as with the mismatched $\Delta t$: the Hamiltonian step on its own gives
   $\Gamma_\perp/\Gamma_\parallel\approx\gamma$, not $\gamma^2$, already at $v_0=0.6$.  The rest $\Gamma/\Gamma^{\rm exact}$ at matched $\Delta t$: 7.3, 5.1, 3.8 ($s_a=16$), 4.7,
-  3.8, 3.1 (54), at $kh=0.52$, 1.05, 1.57.
+  3.8, 3.1 (54), at $kh=0.52$, 1.05, 1.57.  By $k$ (\Fig{fig:anisonpow}): without the noise $n_\parallel-n_\perp=0.96(11)$, 1.16(17), 1.62(31) at
+  $kh=1.57$, 1.05, 0.52 ($s_a=16$; 0.96(19), 1.07(19), 1.41(38) at 54), toward 2 at small $k$, as the cutoff part $a$ of $\Gamma=q^2[a+b\ln(qh)]$
+  loses to the logarithm; with the noise 1.45(11), 1.48(16), 1.61(34) ($s_a=16$), and at 54 too noisy at $kh=0.52$ to say (1.61(14), 1.22(21),
+  0.54(48)).  Smaller $k$ needs a larger box.
 \item \emph{What the $\bm k=0$ Helfand moment measures in motion.}  $G^{xy}=G^{yx}$ exactly (central forces, $\bm m\parallel\bm v$, symmetric moves), so it is
-  one number per set.  With $\bm k=0$ in the lab the rest frame sees $k'_x=-\gamma v\omega$, $\omega'=\gamma\omega$; conservation there,
+  one number per set (\Fig{fig:anisohelfand}).  With $\bm k=0$ in the lab the rest frame sees $k'_x=-\gamma v\omega$, $\omega'=\gamma\omega$; conservation there,
   $\omega'T'^{0y}=k'_xT'^{xy}$, gives $\mathcal T^{xy}_{\rm lab}=\gamma(T'^{xy}+vT'^{0y})=-T'^{0y}/(\gamma v)$, and the shear diffusion of $T'^{0y}$ at $Dk'^2\ll\omega'$
   gives the symmetrised spectrum $2T\eta v^2$, while $d^2x\,dt$ is invariant.  So
   \st
@@ -1088,6 +1091,39 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
 \emph{So:} the Hamiltonian step makes $n_\parallel-n_\perp\approx1$ at $v_0=0.6$ and 0.8 and both $s_a$, at one $\Delta t$; the noise, accepted alike in
 the two shears and covariant along the flow, pulls it to 1.45 (0.8) and 1.6--2.0 (0.6).  With the noise, the $k=0$ viscosity along the flow
 is 12--27\% above the rest value at $v_0=0.8$.  Next: the kernel of \Eq{eq:metrickernel}.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/aniso_npow.png}
+\caption{Campaign \texttt{kernel\_aniso2}: the power $n=-\ln[\Gamma(v_0)/\Gamma(0)]/\ln\gamma$ of the shear damping against $kh$, filled $\bm k\parallel x$ (along
+the flow, $n_\parallel$), open $\bm k\parallel y$ (transverse, $n_\perp$); $v_0=0.6$ blue, 0.8 red; dashed 3 and dotted 1, hydrodynamics.  Left with the
+noise (\texttt{d06h}), right without (\texttt{nvd06}); dtfac 0.6 in motion and at rest.}
+\label{fig:anisonpow}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/aniso_gamma.png}
+\caption{$\Gamma/\Gamma^{\rm exact}$ of the shear against $kh$ (exact: the bare $\eta_0$, boosted), filled $\bm k\parallel x$, open $\bm k\parallel y$; $v_0=0$ black, 0.6
+blue, 0.8 red.  \texttt{nhd06} (the noise alone, frozen lattice) at $v_0=0.8$, $\bm k\parallel y$: the projection does not decay
+(\Fig{fig:anisofrozen}), not a measurement.}
+\label{fig:anisogamma}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/aniso_helfand.png}
+\caption{The accumulated Helfand moment.  Top: $\eta_H(\tau)/\eta_0$, solid with the noise, dashed without, dotted the noise alone; $v_0=0$ black,
+0.6 blue, 0.8 red.  Bottom: $\gamma^2\eta_H(v_0)/\eta_H(0)$, which is $\eta(\hat{\bm k}\parallel\bm v)/\eta_{\rm rest}$ at $\bm k=0$; 1 for a covariant $\eta$.  The fall
+beyond $\tau\approx10$ is the length of the runs ($t=100$).}
+\label{fig:anisohelfand}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/aniso_frozen.png}
+\caption{$s_a=16$, $\bm k\parallel y$, $kh=0.52$: the correlators of the energy density, of $m_x$, and the projection on the exact shear.  The noise
+alone at rest (left) damps the shear, and $e$ does not move; in motion (middle) $m_x$ is locked to the frozen $e$ and the projection levels
+off; dashed, $m_x$ with the part along $e$ removed.  Right: the full dynamics at $v_0=0.8$.}
+\label{fig:anisofrozen}
+\end{figure}
 
 %=============================================================================
 \section{The figures}
