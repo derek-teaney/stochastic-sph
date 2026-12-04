@@ -43,10 +43,13 @@ mutable struct Recorder
     #   TXX, TXY, TYY: T^ij_k = Σ_a (m_a^i v_a^j + p_a V_a δ^ij) e^{−i k·x_a}, the lab-frame stress
     #     of the particle states (the ideal constitutive form), at the wave vectors ks;
     #   T0: the same at k = 0, (T^xx, T^xy, T^yy);
-    #   HG: the Helfand moments with the unwrapped positions x_a = x0_a + u_a,
+    #   HG: 12 rows.  1:8 with the unwrapped positions x_a = x0_a + u_a,
     #     (G^xx, G^xy, G^yx, G^yy, X^x, X^y, P^x, P^y), G^ij = Σ_a x_a^i m_a^j, X = Σ_a x_a,
-    #     P = Σ_a m_a; dG^ij/dt is the whole momentum flux (kinetic, pair forces and the
-    #     transfers of the stochastic step).  Needs x0.
+    #     P = Σ_a m_a; in a periodic box this G is NOT the integrated flux (the pairs across
+    #     the boundary enter with the lever arm L; it stays bounded), kept for comparison.
+    #     9:12 the Helfand moment accumulated in the steps (RunState.G): the kinetic flux,
+    #     the pair virial of the forces and the bond transfers of the stochastic step, with
+    #     minimum-image lever arms.  Needs x0.
     tensor::Bool
     TXX::Vector{Vector{ComplexF64}}
     TXY::Vector{Vector{ComplexF64}}
@@ -70,7 +73,8 @@ Recorder(ks, t, ML, MT, S, E, energies, UL, UT, x0, L) =
 # tps: the particles with their state brought up to date (record_state!, run.jl), for the
 # stress T^ij (SR_RECORD_T); default the particles themselves.
 function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::AbstractEOS;
-                 u::Union{Nothing,Vector{SVector{2,Float64}}}=nothing, tps=particles)
+                 u::Union{Nothing,Vector{SVector{2,Float64}}}=nothing, tps=particles,
+                 G=nothing)
     nk = length(rec.ks)
     ML = zeros(ComplexF64, nk)
     MT = zeros(ComplexF64, nk)
@@ -122,7 +126,7 @@ function record!(rec::Recorder, particles::Vector{Particle}, t::Float64, eos::Ab
         end
     end
 
-    rec.tensor && record_tensor!(rec, tps, u)
+    rec.tensor && record_tensor!(rec, tps, u; G)
 
     push!(rec.t, t)
     push!(rec.ML, ML)
@@ -148,7 +152,7 @@ end
 # an up-to-date state (m, v, p, V); u: the unwrapped displacements from rec.x0.
 # Flat space only: record_state! and RunState stop a run with gravity (check_records_flat,
 # run.jl).
-function record_tensor!(rec::Recorder, ps::Vector{Particle}, u)
+function record_tensor!(rec::Recorder, ps::Vector{Particle}, u; G=nothing)
     nk = length(rec.ks)
     TXX = zeros(ComplexF64, nk)
     TXY = zeros(ComplexF64, nk)
@@ -195,7 +199,10 @@ function record_tensor!(rec::Recorder, ps::Vector{Particle}, u)
             g[7] += pa.m[1]
             g[8] += pa.m[2]
         end
-        push!(rec.HG, g)
+        # rows 9:12 the accumulated moment (RunState.G; NaN without it).  Rows 1:4, the state
+        # function Σ_a x_a m_a, are not the flux in a periodic box (the pairs across the
+        # boundary enter with the lever arm L): kept for comparison only.
+        push!(rec.HG, vcat(g, G === nothing ? fill(NaN, 4) : copy(G)))
     end
     return nothing
 end
@@ -520,7 +527,7 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
             f["TXY"] = stack(rec.TXY)
             f["TYY"] = stack(rec.TYY)
             f["T0"] = isempty(rec.T0) ? zeros(3, 0) : reduce(hcat, rec.T0)
-            f["HG"] = isempty(rec.HG) ? zeros(8, 0) : reduce(hcat, rec.HG)
+            f["HG"] = isempty(rec.HG) ? zeros(12, 0) : reduce(hcat, rec.HG)
         end
         f["H"] = H
         f["KE"] = KE

@@ -85,6 +85,11 @@ mutable struct RunState
     recchan         :: Bool
     chwin           :: Vector{Float64}
     chan            :: Vector{Vector{Float64}}
+
+    # SR_RECORD_T: the Helfand moment (G^xx, G^xy, G^yx, G^yy) accumulated step by step from
+    # the fluxes with minimum-image lever arms (the ideal step: generalized_leapfrog!, hmc.jl;
+    # the stochastic step: helfand_move, stochastic.jl); recorded as rows 9:12 of HG
+    G               :: Vector{Float64}
 end
 #! format: on
 
@@ -101,7 +106,7 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     0, nsteps, dt, H0,
                     V, w, T, Trel,
                     0.0, guards(), start, (NaN, NaN),
-                    recchan && opts.hastings, zeros(16), Vector{Float64}[])
+                    recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(4))
 end
 
 # Save a run so that it can be resumed (resume_run, below): the step, the wall time, the
@@ -184,7 +189,7 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
         particle_volumes!(tps, params, cl)
         update_thermodynamics!(tps, eos)
     end
-    record!(st.rec, ps, n * dt, eos; u, tps)
+    record!(st.rec, ps, n * dt, eos; u, tps, G=st.G)
 
     push!(st.Ht, sum(q.H for q in ps) / H0 - 1)
     if SSCHEME && isnan(st.Ht[end])
@@ -266,12 +271,13 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
     (; params, ps, cl, rngs, rng, dotm, nsteps, dt, acc, win, lqwin, mon, opts) = st
     hast = visc && opts.hastings
     cache = StochCache()
+    hg = st.rec.tensor ? st.G : nothing
 
     for n in (st.n + 1):nsteps
         if !noham
             try
                 # the step from t = (n − 1)Δt (flat space: check_stochastic_dims)
-                leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm)
+                leapfrog_step!(ps, params, cl, dt, (n - 1) * dt, eos, dotm; hg)
             catch err
                 err isa LeapfrogFailure || rethrow()
                 failed(err, n)
@@ -283,6 +289,7 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
             a = stochastic_step!(ps, params, cl, dt_stoch, eos, opts; rng, rngs,
                                  flip=isodd(n), cache)
             acc .+= (a.stress, a.resid) ./ nsteps
+            hg === nothing || (hg .+= a.hg)
             win .+= (a.stress, a.resid, a.gstress, a.gresid)
             if hast
                 lqwin .+= (a.lq_stress[1], a.lq_stress[2]^2, a.lq_resid[1], a.lq_resid[2]^2)
