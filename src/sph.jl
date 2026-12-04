@@ -161,11 +161,15 @@ function SimParams(Lx_t::Real, Ly_t::Real, h, ha_ratio; seed=42,
         kernel = kernels[setting("SPH_KERNEL")]
     end
 
-    # the kernel at the rest-frame distance of the mean flow (MetricKernel)
-    if setting("SR_KERNEL_METRIC") != 0
+    # the kernel at the rest-frame distance of the mean flow (MetricKernel).
+    #
+    # Both settings are read always, so that every run record lists them.
+    kernel_metric = setting("SR_KERNEL_METRIC") != 0
+    v_boost = setting("SR_BOOST")
+    if kernel_metric
         gravity isa NoGravity ||
             error("SR_KERNEL_METRIC=1: flat space only")
-        kernel = MetricKernel(kernel, setting("SR_BOOST"))
+        kernel = MetricKernel(kernel, v_boost)
     end
 
     L = SVector(Lx, Ly)
