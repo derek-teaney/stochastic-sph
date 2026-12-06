@@ -39,6 +39,37 @@ branch \texttt{inputs-etas} off \texttt{main}.  The decisions were taken in a re
 \maketitle
 
 %=============================================================================
+
+\section{Amendments (owner, 2026-12-06, after commit 8f26be7)}
+\label{sec:amend}
+These replace the text below where they differ.
+\begin{enumerate}
+\item \emph{$\hat\eta$ against $\ell_T$.}  The code's quantity is kept and named for what it is,
+\st
+\hat\eta=\frac{\ell}{\ell_T}=\frac{\eta/s}{c_s},\qquad \hat\zeta=\frac{\zeta/s}{c_s},\qquad \ell_T=\frac1{T_{\rm rel}} .
+\stp
+\texttt{docs/units\_plan.tex} is corrected: its definition against $\ell_Q$ was wrong, the code was not.  The noise ratio
+$\ell/\ell_Q=\sigma^{1/d}\hat\eta$ is printed separately under that name.  For the wave drivers the physics numbers are $kL$, $k\ell$ and
+$k\ell_T=k/T_{\rm rel,0}$ ($k\ell=\hat\eta\,k\ell_T$); $k\ell_Q$ is printed as a noise number.
+\item \emph{Two stages.}  Stage 1 (inputs, EOS, record, tests, docs) merges into \texttt{main} on the gate.  Stage 2
+(\texttt{nersc/convert\_campaign.py} and the reruns, \Sect{sec:rerun}) follows separately.
+\item \emph{The converter and the units change of 2026-11-28.}  Before it the EOS had no $\sigma$: $T_{\rm rel}=e^{c_s^2/(1+c_s^2)}$
+($T_{\rm scale}=1$ in every campaign driver), so $s_{\rm rel}=(1+c_s^2)\,T_{\rm rel}^{1/c_s^2}$, i.e.\ $\sigma=1+c_s^2$ ($3/2$ in $d=2$,
+$4/3$ in $d=3$) and $\Lambda=1$.  A line from before it becomes \texttt{SR\_EOS\_SIGMA}$=1+c_s^2$, \texttt{SR\_ETABYS}$=$ the old
+\texttt{SR\_ETAS}, \texttt{SR\_ZETABYS}$=$ the old \texttt{SR\_ZETAS}, \texttt{SR\_SREL0HD}$=$ the old $s_{\rm rel,0}\times h^d$ (each
+line's own $h$), and \texttt{SR\_EOS\_LAMBDAH}$=h$ for a non-conformal $c_s^2$.  \texttt{SR\_S0} (before 2026-11-23) is read as
+\texttt{SR\_SREL0}.  A value the line left at a default that has since changed is written out explicitly: the converter dates each
+file by its commit and uses the defaults of that date.  Lines using options removed in the prune of 2026-11-27 are listed, not converted.
+\item \emph{The last bit.}  The code computes $s_{\rm rel,0}=\texttt{SR\_SREL0HD}\times(1/h)^d$ (and $T_{\rm rel,0}=\texttt{SR\_TRELH}\times(1/h)$),
+which at $h=0.05$ returns the default $10^6$ exactly ($1/0.05$ rounds to $20$), so the gate can stay bit-identical at the defaults.  A
+converted line need not round-trip ($73.9\times400=29560.000000000004$ for $s_a=16$); such reruns agree with the stored runs
+statistically, not bit for bit, which is accepted (owner, 2026-12-06).
+\item \emph{The loop parameter} $1/(16\pi\sigma(\eta/s)^2)$ is printed as the shear part only.  The default stays $\sigma=1$; raising it
+waits for the two-dimensional one-loop note.
+\item The HDF5 attribute \texttt{srel0} is written exactly as now.  The gate is renewed only if a change of route moves the last bit,
+with the reason in \texttt{nersc/LOG.md}.
+\end{enumerate}
+
 \section{The units and the dimensionless numbers}
 \label{sec:units}
 
