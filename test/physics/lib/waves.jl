@@ -13,8 +13,8 @@ const JULIA = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_pro
 #
 # periods: 2 periods of the sound wave, 1 e-folding of the shear wave (the default).
 # etas, zetas, cs2 (0: conformal, 1/d), d: the fluid, given as η/s and ζ/s, the numbers of
-# linearized hydrodynamics (SR_CS2, SR_PHYS_DIM; to sound.jl as SR_ETAHAT = (η/s)/c_s and
-# SR_ZETAHAT = (ζ/s)/c_s, docs/units_plan.tex).
+# linearized hydrodynamics (SR_CS2, SR_PHYS_DIM; to sound.jl as SR_ETABYS and SR_ZETABYS,
+# docs/inputs_plan.tex).
 #
 # v, branch: the fluid moving at v along x and the sound wave of that branch
 # (docs/moving.tex); v = 0 is the fluid at rest, the call of before.
@@ -26,9 +26,8 @@ function sound_run(kind::Symbol, kh; L=1.0, ha=3.0, nx=1, ny=1,
     tag = v == 0 ? "$(kind)_kh$(kh)" : "$(kind)_kh$(kh)_n$(nx)$(ny)_v$(v)_b$(branch)"
     args = [string(L), string(ha), string(nx), string(ny), string(periods), tag]
     v == 0 || append!(args, ["--v", string(v), "--branch", string(branch)])
-    cs = sqrt(cs2 == 0 ? 1 / d : cs2)
-    envs = ["SR_WAVE" => string(kind), "SR_KH" => string(kh), "SR_ETAHAT" => string(etas / cs),
-           "SR_ZETAHAT" => string(zetas / cs), "SR_CS2" => string(cs2),
+    envs = ["SR_WAVE" => string(kind), "SR_KH" => string(kh), "SR_ETABYS" => string(etas),
+           "SR_ZETABYS" => string(zetas), "SR_CS2" => string(cs2),
            "SR_PHYS_DIM" => string(d), "SR_PLOT" => "0", "SR_OUTDIR" => dir, env...]
     log = joinpath(dir, tag * ".log")
 

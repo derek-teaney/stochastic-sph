@@ -100,7 +100,7 @@ end
 
 function write_record(base::AbstractString; run=NamedTuple(), params=nothing, eos=nothing,
                       opts=nothing, driver=NamedTuple(), start=NamedTuple(),
-                      outcome=NamedTuple(), config=nothing)
+                      outcome=NamedTuple(), config=nothing, numbers=nothing)
     rec = Dict{String,Any}("run" => tomlval(run),
                            "sim" => fields_table(params),
                            "eos" => fields_table(eos),
@@ -118,7 +118,63 @@ function write_record(base::AbstractString; run=NamedTuple(), params=nothing, eo
         rec["config"] = tomlval(config)
     end
 
+    # the dimensionless numbers of the run, physics / cutoff / noise (run_numbers)
+    if numbers !== nothing
+        rec["numbers"] = tomlval(numbers)
+    end
+
     open(io -> TOML.print(io, rec; sorted=true), base * ".toml.tmp", "w")
     mv(base * ".toml.tmp", base * ".toml"; force=true)
     return base * ".toml"
 end
+
+# ── The dimensionless numbers of a run (docs/inputs_plan.tex, "The units", amendments) ──
+# Three groups:
+#   physics  what the fluid is, the same at every resolution: η/s, ζ/s, σ, g_eff,
+#            η̂ = ℓ/ℓ_T = (η/s)/c_s, ζ̂, v, c_s², T_rel,0, s_rel,0; for a wave of wave number k
+#            also kL, kℓ and kℓ_T = k/T_rel,0;
+#   cutoff   the discretization: h/a, L/h, T_rel,0 h, ν₀/h, ℓ/h (ν₀ = (η/s)/T_rel,0,
+#            ℓ = ν₀/c_s), and kh for a wave;
+#   noise    the size of the fluctuations: the entropy per particle s_a, the noise ratio
+#            ℓ/ℓ_Q = σ^(1/d) η̂ (ℓ_Q = s_rel,0^(−1/d)), the loop parameter of two dimensions,
+#            shear part only, 1/(16π σ (η/s)²), and kℓ_Q for a wave.  They matter in
+#            stochastic runs only (used = false otherwise).
+# L: the box along the wave (or along x); gamma: the Lorentz factor of the flow.
+function run_numbers(params, eos; srel0, Trel0, v=0.0, stochastic::Bool, k=nothing,
+                     L=params.L[1])
+    d = eos.d
+    cs = sqrt(eos.cs2_val)
+    γ = 1 / sqrt(1 - v^2)
+    h = params.h
+    ν0 = eta_by_s(eos) / Trel0
+    ℓ = ν0 / cs
+    ℓQ = srel0^(-1 / d)
+
+    physics = (eta_by_s=eta_by_s(eos), zeta_by_s=zeta_by_s(eos), sigma=eos.σ, geff=g_eff(eos),
+               etahat=eta_hat(eos), zetahat=zeta_hat(eos), v=v, cs2=eos.cs2_val,
+               Trel0=Trel0, srel0=srel0)
+    cutoff = (h_over_a=h / params.a, L_over_h=L / h, Trel0_h=Trel0 * h, nu0_over_h=ν0 / h,
+              ell_over_h=ℓ / h)
+    noise = (used=stochastic, s_a=γ * srel0 * params.vol, ell_over_ellQ=noise_ratio(eos),
+             loop_shear=loop_shear(eos))
+    if k !== nothing
+        physics = merge(physics, (kL=k * L, kell=k * ℓ, kellT=k / Trel0))
+        cutoff = merge(cutoff, (kh=k * h,))
+        noise = merge(noise, (kellQ=k * ℓQ,))
+    end
+    return (physics=physics, cutoff=cutoff, noise=noise)
+end
+
+# The numbers at the start of a run, one line per group.
+function print_numbers(io::IO, nb)
+    show_group(name, g) = println(io, rpad(name, 9), join(("$k = $(round(v; sigdigits=4))"
+                                                           for (k, v) in pairs(g)
+                                                           if v isa Real && !(v isa Bool)), ", "))
+    show_group("physics", nb.physics)
+    show_group("cutoff", nb.cutoff)
+    note = nb.noise.used ? "" : "  (not used: a deterministic run)"
+    show_group("noise", nb.noise)
+    isempty(note) || println(io, " "^9, strip(note))
+    return nothing
+end
+print_numbers(nb) = print_numbers(stdout, nb)

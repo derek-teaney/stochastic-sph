@@ -57,15 +57,17 @@ const H = 0.05
 const A = H / HA
 const S0 = SA / (sqrt(3) / 2 * A^2)
 
-# the EOS: conformal at cs² = 1/2; otherwise at its own scale, s_Λ = S0 unless
-# SR_EOS_SLAMBDA is set (docs/units_plan.tex, "The equation of state in the code")
+# the EOS: conformal at cs² = 1/2; otherwise at its own scale, s_Λ = S0, unless
+# SR_EOS_LAMBDAH = Λh is set (docs/inputs_plan.tex)
 const SIGMA = setting("SR_EOS_SIGMA")
-const SLAMBDA = setting("SR_EOS_SLAMBDA")
+const LAMBDAH = setting("SR_EOS_LAMBDAH", NaN)    # NaN: not set
 if CS2 == 0.5
     eos = conformal_eos(default_phys_dim(); σ=SIGMA, η_by_s=0.2)
+elseif isnan(LAMBDAH)
+    eos = constant_cs2_eos(; d=default_phys_dim(), cs2=CS2, σ=SIGMA, s_Λ=S0, η_by_s=0.2)
 else
-    s_Λ = SLAMBDA > 0 ? SLAMBDA : S0
-    eos = constant_cs2_eos(; d=default_phys_dim(), cs2=CS2, σ=SIGMA, s_Λ, η_by_s=0.2)
+    eos = constant_cs2_eos(; d=default_phys_dim(), cs2=CS2, σ=SIGMA, Λ=LAMBDAH / H,
+                           η_by_s=0.2)
 end
 params, ps, cl, _ = setup_ic(H, HA, eos, (x, y) -> S0, (x, y) -> SVector(0.0, 0.0); L=LBOX,
                              lattice=:hex, seed=stream_seed(SEED, :lattice))

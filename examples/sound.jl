@@ -43,7 +43,7 @@
 #   SR_WAVE_AMP  the amplitude ε: δs/s (sound) or the speed (shear) (default 1e-3)
 #   SR_H         the kernel scale h (default 0.05)
 #   SR_KH        kh instead: h = kh/k (default 0: h from SR_H)
-#   SR_ETAHAT    η̂ (default 0.02/c_s: η/s = c_s η̂ = 0.02), SR_ZETAHAT ζ̂ (default 0)
+#   SR_ETABYS    η/s (default 0.02), SR_ZETABYS ζ/s (default 0)
 #   SR_CS2       c_s² (default 0: the conformal fluid of dimension d, 1/d)
 #   SR_PHYS_DIM  d = 2 (default) or 3
 #   SR_OUTDIR, SR_PLOT
@@ -462,10 +462,10 @@ function read_inputs(argv, parsed)
 
     cs2 = setting("SR_CS2", 0.0)
     cs = sqrt(cs2 > 0 ? cs2 : 1 / d)
-    etahat = setting("SR_ETAHAT", 0.02 / cs)
-    zetahat = setting("SR_ZETAHAT")
-    physics = (wave=wave, d=d, etahat=etahat, zetahat=zetahat, etas=cs * etahat,
-               zetas=cs * zetahat, cs2=cs2, h=setting("SR_H"), kh=setting("SR_KH"),
+    etas = setting("SR_ETABYS", 0.02)
+    zetas = setting("SR_ZETABYS")
+    physics = (wave=wave, d=d, etahat=etas / cs, zetahat=zetas / cs, etas=etas,
+               zetas=zetas, cs2=cs2, h=setting("SR_H"), kh=setting("SR_KH"),
                eps=setting("SR_WAVE_AMP"))
     output = (outdir=setting("SR_OUTDIR", pwd()), plot=setting("SR_PLOT"), tag=tag)
     return (; args, physics, output)
@@ -498,6 +498,10 @@ base = joinpath(CFG.output.outdir, CFG.output.tag)
 
 @printf("k = 2π(%d/Lx, %d/Ly) = (%.4g, %.4g), |k| = %.4g, kh = %.3g\n", A.nx, A.ny,
         w.kv[1], w.kv[2], w.k, w.k * w.params.h)
+# the dimensionless numbers (src/runinfo.jl run_numbers); L the box along k
+const NUMBERS = run_numbers(w.params, w.eos; srel0=w.s0, Trel0=w.T0,
+                            v=VEL, stochastic=false, k=w.k, L=2π / w.k * hypot(A.nx, A.ny))
+print_numbers(NUMBERS)
 @printf("c_s² = %.4g  η/s = %.4g  ζ/s = %.4g  d = %d\n", w.cs2, w.etas, w.zetas, w.d)
 if w.moving
     @printf("moving fluid: v = %.4g (γ = %.4g), branch %+d; k' = (%.4g, %.4g)\n", w.v,
@@ -643,7 +647,7 @@ jitter_record = JITTER > 0 ? (jitter=JITTER, seed=w.params.seed) : (;)
 write_record(base;
              run=(driver="sound.jl", tag=CFG.output.tag, args=A.argv),
              config=(args=A, physics=P, output=CFG.output),
-             params=w.params, eos=w.eos,
+             params=w.params, eos=w.eos, numbers=NUMBERS,
              driver=merge((k=collect(w.kv), kh=w.k * w.params.h, N=w.params.N, T0=w.T0,
                            s0=w.s0, eps=w.eps, t_end=ev.t_end, dt=ev.dt, steps=ev.steps),
                           moving_record, jitter_record),
