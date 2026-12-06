@@ -1133,6 +1133,20 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
   virial depends) carries the trace flux, so no renormalized $\zeta$ can be read off, and it is not yet an explanation of the excess of the
   sound damping at $s_a=54$.  A separate record of the residual and the stress sweeps of the stochastic step (the residual zero to roundoff,
   the stress sweep $V_a\xi_a$ per accepted move) is noted for the next change of \texttt{src/stochastic.jl}.
+\item \emph{Suggestion (2026-12-06, not done): a scale-dependent shear viscosity from the Helfand moment.}  $\eta_H(\tau)=\frac{1}{AT}\int_0^\tau(1-t/\tau)\,C(t)\,dt$,
+  with $C(t)$ the autocorrelation of the flux, is the viscosity of a time window $\tau$ at $\bm k=0$, roughly $\eta(\omega\sim1/\tau)$.  The sharper
+  form is the running Green--Kubo integral $\eta(\tau)=\frac{1}{2AT}\,d\avg{(\Delta G)^2}/d\tau=\frac{1}{AT}\int_0^\tau C(t)\,dt$, from the same curves by
+  differences in $\ln\tau$.  In two dimensions the mode coupling gives $C(t)\propto1/t$, so $\eta(\tau)=a+b\ln\tau$; with the shear modes relaxing in
+  $1/(\nu k^2)$, $\tau\leftrightarrow1/(\nu k^2)$ and $\ln(\Lambda/k)\leftrightarrow\frac12\ln\tau$: the slope in $\ln\tau$ is half the slope in $\ln(1/k)$ of the
+  mode fits ($\Gamma/\Gamma^{\rm exact}$ against $kh$), a direct check of the logarithm, and both are to be compared with the one-loop coefficient
+  (the shear part $1/(16\pi\sigma(\eta/s)^2)$, scaled by $\eta_0/\eta_{\rm eff}$, plus the sound pairs, not yet computed).  The stored runs resolve it
+  at most marginally: at $s_a=54$ (\texttt{d06h}) the slope is $0.20(18)\,\eta_0$ per $\ln\tau$ between $\tau=1.1$ and 8.7, against $\approx0.06$ for the shear
+  part alone; at $s_a=16$ flat.  They are limited by the length of the runs (removing the mean increment biases the variance low by
+  $\sim\tau/t_{\rm run}$, with $t_{\rm run}=100$) and by the statistics ($\sim10\%$ at $\tau\approx9$, as large as the growth over a decade).  A proper
+  measurement: runs at rest only (there $P\approx0$ and $\avg{T^{xy}}=0$, so the raw second moment can be used, without the bias), much longer
+  than the largest lag ($t_{\rm run}\gtrsim10\,\tau_{\rm max}$, $\tau$ to about 50), a larger box so that the box does not cut the tail, the running integral,
+  and a fit of $a+b\ln\tau$ above $\tau\approx h/c_s$ (the shorter times are the cutoff).  The running integral can be added to
+  \texttt{examples/helfand\_analysis.jl} on the stored data at no cost; the long runs need an estimate of their cost first.
 \end{enumerate}
 \emph{So:} the Hamiltonian step makes $n_\parallel-n_\perp\approx1$ at $v_0=0.6$ and 0.8 and both $s_a$, at one $\Delta t$; the noise, accepted alike in
 the two shears and covariant along the flow, pulls it to 1.45 (0.8) and 1.6--2.0 (0.6).  With the noise, the $k=0$ viscosity along the flow
