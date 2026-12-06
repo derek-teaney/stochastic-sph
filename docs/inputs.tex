@@ -127,6 +127,7 @@ with $h$ the line's own \texttt{SR\_H}.  A run from before the units change of 2
 $s_{\rm rel}=(1+c_s^2)\,T_{\rm rel}^{1/c_s^2}$, i.e.\ $\sigma=1+c_s^2$ and $\Lambda=1$, and its \texttt{SR\_ETAS} was $\eta/s$.  The campaign
 files in \texttt{nersc/} are the record of what was run and are not edited; \texttt{nersc/convert\_campaign.py} writes a converted copy
 beside an old file (\texttt{docs/inputs\_plan.tex}, ``Rerunning the old campaigns'').  A converted value need not round-trip to the last
-bit ($73.9\times400=29560.000000000004$), so such reruns agree with the stored runs statistically, not bit for bit.
+bit ($73.9\times400=29560.000000000004$), so such reruns agree with the stored runs statistically, not bit for bit; where the value round-trips
+($249.425\times400=99770$) and the code is unchanged the rerun is bit-identical (the reruns of 2026-12-06, \texttt{docs/inputs\_plan.tex}).
 
 \end{document}
