@@ -15,6 +15,10 @@ isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl")
 using .StochSPH: read_equilibrium
 const OLD, NEW = ARGS[1], ARGS[2]
 const STATES = ("16_v0", "16_v0.8", "54_v0", "54_v0.8")     # q9_<state> (old), ur_<state> (new)
+# the tag prefixes of the two sides (default q9_ and ur_; the reruns of the converted campaign
+# files, docs/inputs_plan.tex, use q9_ against q9_ and ur_ against ur_)
+const PRE_OLD = get(ENV, "CMP_PREFIX_OLD", "q9_")
+const PRE_NEW = get(ENV, "CMP_PREFIX_NEW", "ur_")
 
 # per run: a NamedTuple of scalars
 function run_stats(path)
@@ -62,8 +66,8 @@ end
 worst = 0.0
 nq = 0
 for st in STATES
-    A = side(OLD, "q9_" * st)
-    B = side(NEW, "ur_" * st)
+    A = side(OLD, PRE_OLD * st)
+    B = side(NEW, PRE_NEW * st)
     @printf("%s: %d old runs, %d new runs\n", st, length(A), length(B))
     (isempty(A) || isempty(B)) && continue
     zs = Float64[]
