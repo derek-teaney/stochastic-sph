@@ -1357,3 +1357,14 @@ note in `docs/` with the tables and figures.
   test/run.sh slow (62619814): pass.  The records against gravity (5dc9be9), same seeds (62616480): every dataset bit-identical
   without the noise; with it the trajectories identical, the threaded sums (HG, hast_chan, hast_lq_*) at roundoff.
 - The time argument of the steps, src/gravity.jl and its hooks stay on gravity; main is merged back into gravity.
+
+### 2026-12-06 — the inputs, stage 1 (branch inputs-etas, docs/inputs_plan.tex with the owner's amendments)
+- η/s, ζ/s (SR_ETABYS, SR_ZETABYS) stored by the EOS; the temperature as SR_TRELH = T_rel,0 h or SR_SREL0HD = s_rel,0 h^d
+  (default 2500; s_rel,0 = SR_SREL0HD (1/h)^d, 10^6 exactly at h = 0.05), the scale SR_EOS_LAMBDAH (run_fluid, src/sph.jl);
+  SR_ETAHAT, SR_ZETAHAT, SR_EOS_SLAMBDA, SR_SREL0 retired with their conversions.  The printed numbers in three groups
+  (run_numbers, src/runinfo.jl; the record's [numbers]): η̂ = ℓ/ℓ_T = (η/s)/c_s, the noise ratio ℓ/ℓ_Q = σ^(1/d) η̂, g_eff, the loop
+  parameter (shear part).  docs/units_plan.tex corrected (η̂ against ℓ_T, not ℓ_Q); docs/inputs.tex rewritten.
+- Gate against 8f26be7 (debug 62762988, 18 min): every driver regression bit-identical; unit and physics tests pass (new
+  test/testinputs.jl: the default exact, the two temperature routes, σ scaling, the numbers, the stops, the unit of length
+  h = 0.05 against 0.1); the unit output differs only in the printed config, the new lines of numbers and the count of settings
+  read.  No renewal of the gate needed.

@@ -25,7 +25,10 @@ the `.tex`).  Owner: D. Teaney.
   accepted per channel of the Hastings step; `stochastic.jl`).  `docs/kernel_dynamics.tex`, sec:aniso.
 - **The inputs**: `src/settings.jl`, `SETTING_SPECS`, the table of every setting (`julia src/settings.jl --list`).  An unknown
   `SR_*`/`SPH_*` name stops a run (with the nearest valid name), as does a bad value; the run record lists the settings set but
-  never read (`[unused]`).  s_rel,0 is `SR_SREL0`, the lab S = γ s_rel,0 (`docs/inputs.tex`).
+  never read (`[unused]`).  Since 2026-12-06 (`docs/inputs_plan.tex`, `docs/inputs.tex`): η/s, ζ/s (`SR_ETABYS`,
+  `SR_ZETABYS`), σ (`SR_EOS_SIGMA`, default 1), the temperature as `SR_TRELH` = T_rel,0 h or `SR_SREL0HD` = s_rel,0 h^d (default
+  2500), the lab S = γ s_rel,0 (`run_fluid`, `src/sph.jl`); the printed numbers in three groups, physics / cutoff / noise
+  (`run_numbers`, `src/runinfo.jl`; η̂ = ℓ/ℓ_T = (η/s)/c_s, the noise ratio ℓ/ℓ_Q = σ^(1/d) η̂).
 - **The start of a run**: `SR_START = cold | hot | hmc` (default hmc) at `target_state(s_rel,0, v, eos)` (`src/measure.jl`,
   `src/run.jl`): hmc = the draw, then hybrid Monte Carlo at the requested β^μ.  hot = the draw shifted to the totals of the lattice,
   cold = the lattice.
@@ -38,9 +41,7 @@ the `.tex`).  Owner: D. Teaney.
   (`S`, `M` the input of the EOS solve; `H`, `v`, `T` the energy, velocity and temperature).  The stochastic options
   (`StochOptions()`) are fixed for a run and kept in `RunState`.  Checkpoints carry a header; those from before stop with a message,
   and a resume with settings different from the run's stops.  The jitter is for tests only (`setup_ic`; `SR_JITTER` retired).
-- **Planned: the units and the input viscosity** (decided 2026-11-28, not started; after the module work): `docs/units_plan.tex`
-  — default units s = T^d (ℓ_Q = T₀ = 1, T_scale = ((d+1)/d)^{1/(d+1)}), `SR_ETAS` → `SR_ETAHAT` (η̂ = ℓ/ℓ_Q, η/s = c_s η̂),
-  g_eff for comparisons only, no default scale for a non-conformal EOS.  Not bit-identical.
+- **The units** (2026-11-28, `docs/units_plan.tex`): s = σ T^d, σ = 1 by default; the inputs since 2026-12-06 above.
 - `src/` — the library, the module `StochSPH` (`src/load.jl`): `settings.jl`, `sph.jl` (kernels, SimParams, EOS), `celllist.jl`, `ideal.jl`,
   `pointwise.jl`, `positional.jl`, `renorm_split.jl`, `sscheme*.jl`, `viscous.jl`, `setup.jl`, `rng.jl`, `stochastic.jl`,
   `start.jl` (the starts), `measure.jl` (the records, the correlators, the checkpoints), `hmc.jl`, `monitor.jl`, `runinfo.jl` (the run record), `run.jl` (the

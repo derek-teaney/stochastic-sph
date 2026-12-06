@@ -182,8 +182,8 @@ validated, and the viscosity runs slowly with $\ln(kh)$ as in \Eq{eq:loop}.
 
 \paragraph{The equation of state} (\texttt{src/sph.jl}).  \texttt{ConstantCs2EOS} stores $\eta/s$ and $\zeta/s$ in place of $\hat\eta$
 and $\hat\zeta$; \texttt{eta\_by\_s} and \texttt{zeta\_by\_s} return them, so the factor $c_s$ disappears from that place.
-\texttt{viscosity\_hat} is removed, and \texttt{conformal\_eos} and \texttt{constant\_cs2\_eos} take \texttt{η\_by\_s},
-\texttt{ζ\_by\_s} only (the latter also $\Lambda$ instead of $s_\Lambda$).  New functions, used for printing only, are
+\texttt{viscosity\_hat} is removed, and \texttt{conformal\_eos} and \texttt{constant\_cs2\_eos} take \texttt{$\eta$\_by\_s},
+\texttt{$\zeta$\_by\_s} only (the latter also the scale as $\Lambda$, or as $s_\Lambda$ as before, which the tests use).  New functions, used for printing only, are
 \texttt{g\_eff(eos)}, \texttt{eta\_hat(eos)} and \texttt{zeta\_hat(eos)}, from \Eq{eq:sigma1} and \Eq{eq:hat}.  No physics path changes:
 \texttt{viscous.jl}, \texttt{stochastic.jl} and \texttt{ideal.jl} already call \texttt{eta\_by\_s} and \texttt{zeta\_by\_s}.
 
