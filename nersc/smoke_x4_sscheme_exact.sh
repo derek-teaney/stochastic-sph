@@ -7,16 +7,16 @@ cd ${SSX:?set SSX to the pinned worktree}
 OUT=$SCRATCH/sph/ssX/x4;  mkdir -p $OUT
 export JULIA_NUM_THREADS=6
 run() {  # scheme-tag, sa, v, seed, extra env
-  local srel=$([ $2 = 16 ] && echo 2.956e4 || echo 9.977e4)
+  local srel=$([ $2 = 16 ] && echo 73.9 || echo 249.425)
   local dtf=$([ $3 = 0.8 ] && echo "SR_DTFAC=0.6" || echo "")
   local tag=x4_$1_s$2_v$3_k$4
-  env $5 SR_SREL0=$srel SR_BOOST=$3 $dtf SR_KHMAX=1.6 SR_SEEDOFFSET=$((900 + $4)) SR_OUTDIR=$OUT \
+  env $5 SR_SREL0HD=$srel SR_BOOST=$3 $dtf SR_KHMAX=1.6 SR_SEEDOFFSET=$((900 + $4)) SR_OUTDIR=$OUT \
     julia --project=. examples/equilibrium.jl 0.6 2 20 1 4 $tag > $OUT/$tag.log 2>&1 &
 }
 hmc() {  # sa, v, seed
-  local srel=$([ $1 = 16 ] && echo 2.956e4 || echo 9.977e4)
+  local srel=$([ $1 = 16 ] && echo 73.9 || echo 249.425)
   local tag=x4hq_ssxw_s$1_v$2_k$3
-  env SPH_RENORM=sscheme SPH_SSCHEME_FORM=exact SPH_POSITIONAL=1 SR_SREL0=$srel SR_BOOST=$2 SR_KHMAX=1.6 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35 \
+  env SPH_RENORM=sscheme SPH_SSCHEME_FORM=exact SPH_POSITIONAL=1 SR_SREL0HD=$srel SR_BOOST=$2 SR_KHMAX=1.6 SR_HMC_TAUJIT=0.5 SR_HMC_DTFAC=0.35 \
     SR_SEEDOFFSET=$((950 + $3)) SR_OUTDIR=$OUT julia --project=. examples/hmc_positions.jl 0.6 2 60 0 $tag > $OUT/$tag.log 2>&1 &
 }
 for sa in 16 54; do for v in 0 0.8; do for k in 0 1; do

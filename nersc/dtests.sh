@@ -25,7 +25,7 @@ run() {   # name "script [args]" [env...]
 # sound.jl and gaussian.jl (they replaced testsound*.jl and testgaussian.jl on 2026-11-28;
 # testdiffuse.jl and testshearwave.jl were retired then too, examples/legacy):
 # the old parameters, the outputs in $OUT
-run sound "sound.jl 1.0 1.5 2 1 1 sound_ideal" SR_ETAHAT=0 SR_H=0.1 SR_OUTDIR="$OUT"
+run sound "sound.jl 1.0 1.5 2 1 1 sound_ideal" SR_ETABYS=0 SR_H=0.1 SR_OUTDIR="$OUT"
 run sound_viscous "sound.jl 1.0 2.0 2 1 1 sound_viscous" SR_H=0.03 SR_OUTDIR="$OUT"
 run gaussian "gaussian.jl 1.0 2.0 2.2" SR_H=0.015 SR_OUTDIR="$OUT"
 run decay shearwave_decay.jl

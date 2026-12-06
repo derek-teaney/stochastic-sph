@@ -25,7 +25,7 @@
 #
 # The inputs (src/settings.jl, `julia src/settings.jl --list`):
 #   SR_H         the kernel scale h (default 0.05)
-#   SR_ETAHAT    η̂ (default 0.002/c_s: η/s = c_s η̂ = 0.002), SR_ZETAHAT ζ̂ (default 0)
+#   SR_ETABYS    η/s (default 0.002), SR_ZETABYS ζ/s (default 0)
 #   SR_EOS_SIGMA σ of the EOS, s = σ T^d (default 1; 3/2 at d = 2 is the fluid before the
 #                units, T_rel = e^{1/3}, docs/units_plan.tex)
 #   SR_CS2       c_s² (default 0: the conformal fluid of dimension d, 1/d)
@@ -69,9 +69,9 @@ function read_inputs(argv)
 
     cs2 = setting("SR_CS2", 0.0)
     cs = sqrt(cs2 > 0 ? cs2 : 1 / d)
-    etahat = setting("SR_ETAHAT", 0.002 / cs)
-    zetahat = setting("SR_ZETAHAT")
-    physics = (d=d, etahat=etahat, zetahat=zetahat, etas=cs * etahat, zetas=cs * zetahat,
+    etas = setting("SR_ETABYS", 0.002)
+    zetas = setting("SR_ZETABYS")
+    physics = (d=d, etahat=etas / cs, zetahat=zetas / cs, etas=etas, zetas=zetas,
                cs2=cs2, sigma=setting("SR_EOS_SIGMA"), h=setting("SR_H"), A=AMP, floor=FLOOR,
                sigma_x=SIGMA_X, sigma_y=SIGMA_Y)
     output = (outdir=setting("SR_OUTDIR", pwd()), plot=setting("SR_PLOT"), tag=tag)

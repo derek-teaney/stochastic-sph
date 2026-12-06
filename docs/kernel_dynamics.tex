@@ -781,7 +781,7 @@ unchanged (bit-identical, \texttt{test/run.sh all}).
 \avg{\big[\Delta G^{xy}(t)\big]^2}\ \xrightarrow{\;t\ll\tau\;}\ \avg{\big(\dot G^{xy}\big)^2}\,t^2 ,
 \label{eq:helfand}
 \stp
-$\Delta G=G(t)-G(0)$ (with $X^iP^j/N$ removed), $\tau$ the correlation time of the flux.  The equal-time fluctuation of the flux is the
+$\Delta G=G(t)-G(0)$, $\tau$ the correlation time of the flux.  (For the state function of rows 1--4 the plan was to remove $X^iP^j/N$; the accumulated moment of the reruns below needs no such term, and the analysis removes the mean increment instead, see there.)  The equal-time fluctuation of the flux is the
 initial condition of the Helfand moment, and $\eta_{\rm eff}$ is the renormalized viscosity at $\bm k=0$, to compare with the $a/\nu$ of
 \Eq{eq:restdisp}.  The stochastic transfers alone make a random walk with $2VT\eta_0t$, the bare value; the ideal step adds the mode
 coupling.  The equal-time $\avg{\mathcal T^{xy}_{\bm 0}\mathcal T^{xy}_{\bm 0}}$ checks the statics of the stress: for independent particles at rest
@@ -1086,7 +1086,15 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
   \emph{The table} was to show whether the $\bm k=0$ viscosity for the shear along the flow is the rest value (a covariant $\eta$: 1 in the
   middle columns), and whether the $\bm k=0$ Helfand moment agrees with the mode fits at finite $k$ (right columns).  It shows: with the noise
   $\eta_\parallel$ is 12--27\% above the rest value at $v_0=0.8$ and the two methods agree; without the noise they do not ($s_a=16$: 0.61 against 1.15).
-  at $\tau=2.2$ (the plateau; 1.1 and 4.3 agree within the errors).  At rest $\eta_H/\eta_0$ is the $k\to0$ end of the mode fits: \texttt{d06h} 4.0
+  The estimator (\texttt{examples/helfand\_analysis.jl}): per run, $\Delta G$ over all overlapping time origins one record apart, the first
+  tenth of the run dropped, and $\avg{(\Delta G)^2}$ the \emph{variance} over the origins: the mean increment is removed, which takes out the
+  deterministic flux linear in $\tau$ (in motion $\sum_a\Delta x_a^xm_a^j\simeq v\tau P^j$ with $P$ conserved), at rest as in motion; no $X^iP^j/N$
+  term.  $A$ the box (the analysis of 2026-12-03 took $N V_1$, the SPH volume of particle 1 on the lattice, $2\times10^{-4}$ smaller; no visible
+  change), $T_{\rm rest}=T_{\rm rel,0}$ the target state of the run (not a measured temperature), $\eta_0=(\eta/s)\,w/T_{\rm rel,0}$.  Errors: the spread
+  of the per-run values over the 16 runs, $/\sqrt{16}$.  The values are read at $\tau=2.2$ (128 records), well past the flux correlation time and
+  short against the run, where removing the mean biases the variance low by roughly $\tau/t_{\rm run}$ (a few per cent; the fall beyond
+  $\tau\approx10$).  At $s_a=16$ it is a plateau ($\eta_H/\eta_0=4.01$, 4.01, 4.06, 3.98 at $\tau=1.1$, 2.2, 4.3, 8.7); at $s_a=54$ it still creeps
+  (2.79, 2.94, 3.12, 3.21), as the logarithm of two dimensions would, so the $s_a=54$ entries are values at $\tau=2.2$, not limits.  At rest $\eta_H/\eta_0$ is the $k\to0$ end of the mode fits: \texttt{d06h} 4.0
   against $\Gamma/\Gamma^{\rm exact}=4.0$--4.5 at $kh=0.52$ ($s_a=16$), 3.0 against 2.5--3.0 (54); \texttt{nvd06} 9.0 against 7.1--7.5, larger at $k=0$, the
   logarithm.  With the noise the $\bm k=0$ value along the flow agrees with $n_\parallel$: $\eta$ for $\hat{\bm k}\parallel\bm v$ is 12--27\% above the
   rest value at $v_0=0.8$, about 5\% at 0.6.  Without the noise it does not ($s_a=16$: 0.61 against 1.15): the fluctuation part at $k=0$ falls
@@ -1101,6 +1109,44 @@ noise alone on a frozen lattice, \texttt{SR\_NOHAM}, $v_0=0$, 0.8).
   fluctuations carry $m_x$, and the lab shear vector (a mix of $e$ and $m_x$, $\beta=(-0.63,0.78,0)$) levels off at 0.67.  With the frozen part
   removed the rest decays at about $2\Gamma^{\rm exact}$, but that variable is not the hydrodynamic mode.  The $\gamma^2$ rule of item 2 needs the
   advection too, so the \texttt{nhd06} entries there are indicative only.
+\item \emph{The other channels of the moment} (added 2026-12-06, the same data).  At rest the deviatoric channel $(G^{xx}-G^{yy})/2$ gives $\eta$ as
+  well; in the square box it could differ from $G^{xy}$ by the shape of the axis modes, which enter only it.  At $\tau=2.2$, $\eta_H/\eta_0$:
+  \begin{center}\footnotesize
+  \begin{tabular}{lccc}
+  \toprule
+  set, $v_0=0$ & $G^{xy}$ & $(G^{xx}-G^{yy})/2$ & ratio \\ \midrule
+  $s_a=16$ \texttt{d06h} & 4.01(17) & 4.68(25) & 1.17(8) \\
+  $s_a=54$ \texttt{d06h} & 2.94(14) & 2.91(16) & 0.99(7) \\
+  $s_a=16$ \texttt{nvd06} & 9.03(35) & 9.22(44) & 1.02(6) \\
+  $s_a=54$ \texttt{nvd06} & 4.05(16) & 3.98(21) & 0.98(7) \\
+  $s_a=16$ \texttt{nhd06} & 0.60(3) & 0.61(3) & 1.02(7) \\
+  $s_a=54$ \texttt{nhd06} & 0.83(4) & 0.84(2) & 1.02(6) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+  The two shear channels agree within the errors in five of six sets, and in the sixth ($s_a=16$ \texttt{d06h}) differ by $2\sigma$; no shape
+  coefficient is resolved at this precision.  (In motion the two are different components and are not compared.)
+  The trace $(G^{xx}+G^{yy})/2$, the mean drift removed in the same way, would give a bulk viscosity $\zeta_H$ if its variance grew
+  linearly.  It does not within the runs: $\zeta_H(\tau)/\eta_0$ rises without a plateau, \texttt{d06h} 0.31, 0.65, 1.17, 2.28 ($s_a=16$) and 0.55,
+  1.28, 1.92, 3.01 ($s_a=54$) at $\tau=0.07$, 0.54, 2.2, 8.7; \texttt{nvd06} the same at $s_a=54$ and smaller at 16 (0.26, 0.43, 0.65, 0.89).  The
+  noise alone gives $0.008$, flat: the trace is moved by the Hamiltonian step.  A slow mode (the positional structure, on which the pair
+  virial depends) carries the trace flux, so no renormalized $\zeta$ can be read off, and it is not yet an explanation of the excess of the
+  sound damping at $s_a=54$.  A separate record of the residual and the stress sweeps of the stochastic step (the residual zero to roundoff,
+  the stress sweep $V_a\xi_a$ per accepted move) is noted for the next change of \texttt{src/stochastic.jl}.
+\item \emph{Suggestion (2026-12-06, not done): a scale-dependent shear viscosity from the Helfand moment.}  $\eta_H(\tau)=\frac{1}{AT}\int_0^\tau(1-t/\tau)\,C(t)\,dt$,
+  with $C(t)$ the autocorrelation of the flux, is the viscosity of a time window $\tau$ at $\bm k=0$, roughly $\eta(\omega\sim1/\tau)$.  The sharper
+  form is the running Green--Kubo integral $\eta(\tau)=\frac{1}{2AT}\,d\avg{(\Delta G)^2}/d\tau=\frac{1}{AT}\int_0^\tau C(t)\,dt$, from the same curves by
+  differences in $\ln\tau$.  In two dimensions the mode coupling gives $C(t)\propto1/t$, so $\eta(\tau)=a+b\ln\tau$; with the shear modes relaxing in
+  $1/(\nu k^2)$, $\tau\leftrightarrow1/(\nu k^2)$ and $\ln(\Lambda/k)\leftrightarrow\frac12\ln\tau$: the slope in $\ln\tau$ is half the slope in $\ln(1/k)$ of the
+  mode fits ($\Gamma/\Gamma^{\rm exact}$ against $kh$), a direct check of the logarithm, and both are to be compared with the one-loop coefficient
+  (the shear part $1/(16\pi\sigma(\eta/s)^2)$, scaled by $\eta_0/\eta_{\rm eff}$, plus the sound pairs, not yet computed).  The stored runs resolve it
+  at most marginally: at $s_a=54$ (\texttt{d06h}) the slope is $0.20(18)\,\eta_0$ per $\ln\tau$ between $\tau=1.1$ and 8.7, against $\approx0.06$ for the shear
+  part alone; at $s_a=16$ flat.  They are limited by the length of the runs (removing the mean increment biases the variance low by
+  $\sim\tau/t_{\rm run}$, with $t_{\rm run}=100$) and by the statistics ($\sim10\%$ at $\tau\approx9$, as large as the growth over a decade).  A proper
+  measurement: runs at rest only (there $P\approx0$ and $\avg{T^{xy}}=0$, so the raw second moment can be used, without the bias), much longer
+  than the largest lag ($t_{\rm run}\gtrsim10\,\tau_{\rm max}$, $\tau$ to about 50), a larger box so that the box does not cut the tail, the running integral,
+  and a fit of $a+b\ln\tau$ above $\tau\approx h/c_s$ (the shorter times are the cutoff).  The running integral can be added to
+  \texttt{examples/helfand\_analysis.jl} on the stored data at no cost; the long runs need an estimate of their cost first.
 \end{enumerate}
 \emph{So:} the Hamiltonian step makes $n_\parallel-n_\perp\approx1$ at $v_0=0.6$ and 0.8 and both $s_a$, at one $\Delta t$; the noise, accepted alike in
 the two shears and covariant along the flow, pulls it to 1.45 (0.8) and 1.6--2.0 (0.6).  With the noise, the $k=0$ viscosity along the flow

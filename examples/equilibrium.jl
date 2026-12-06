@@ -22,8 +22,9 @@
 # src/settings.jl (`julia src/settings.jl --list`).
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, constant_cs2_eos, cs2,
-                 default_phys_dim, eta_by_s, guards, monitor_summary,
+using .StochSPH: box_wavevectors, compute_dt, cs2,
+                 default_phys_dim, eta_by_s, eta_hat, g_eff, guards, monitor_summary,
+                 noise_ratio, print_numbers, run_fluid, run_numbers, zeta_hat,
                  particle_volumes!, ParticleRecorder, print_summary, record_state!,
                  Recorder, report, reset_guards!,
                  reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams,
@@ -38,8 +39,11 @@ using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
 # Every input of a run, read once, in groups; printed at the start and written to the run
 # record ([config]).
 #
-# physics   s_rel,0 (SR_SREL0), the speed v (SR_BOOST) along x and γ, η/s, ζ/s, c_s²
-#           (SR_CS2; 0: the conformal fluid of d = 2), the kernel scale h (SR_H).
+# physics   the temperature, as SR_TRELH = T_rel,0 h or SR_SREL0HD = s_rel,0 h^d (default
+#           2500), the speed v (SR_BOOST) along x and γ, η/s (SR_ETABYS, default
+#           sqrt(0.5)·0.35), ζ/s (SR_ZETABYS), σ (SR_EOS_SIGMA), c_s² (SR_CS2; 0: the
+#           conformal fluid of d = 2) and its scale Λh (SR_EOS_LAMBDAH), the kernel scale h
+#           (SR_H).  src/sph.jl run_fluid; docs/inputs_plan.tex.
 #           The lab entropy density is S = γ s_rel,0, the momentum density M0 = w0 γ² v
 #           (target_state).
 #
@@ -78,6 +82,17 @@ struct RunConfig
     output::NamedTuple
     tests::NamedTuple
 end
+# The fluid of the run from its settings (src/sph.jl run_fluid): (eos, srel0, Trel0).  The
+# default η/s is the expression, the same floating-point number as before (η̂ = 0.35 at
+# c_s² = 1/2).
+function run_fluid_settings()
+    cs2in = setting("SR_CS2", 0.0)
+    return run_fluid(; d=default_phys_dim(), h=setting("SR_H"),
+                     cs2=cs2in > 0 ? cs2in : nothing,
+                     η_by_s=setting("SR_ETABYS", sqrt(0.5) * 0.35),
+                     ζ_by_s=setting("SR_ZETABYS"))
+end
+
 function RunConfig(argv)
     args = (L=parse(Float64, argv[1]), ha=parse(Float64, argv[2]),
             t_end=parse(Float64, argv[3]), nreal=parse(Int, argv[4]),
@@ -85,10 +100,10 @@ function RunConfig(argv)
             tag=length(argv) > 5 ? argv[6] : "L$(argv[1])_ha$(argv[2])", argv=collect(argv))
 
     boost = setting("SR_BOOST")
-    physics = (srel0=setting("SR_SREL0"), boost=boost, gamma=1 / sqrt(1 - boost^2),
-               etahat=setting("SR_ETAHAT", 0.35), zetahat=setting("SR_ZETAHAT"),
-               cs2=setting("SR_CS2", 0.0), sigma=setting("SR_EOS_SIGMA"),
-               sLambda=setting("SR_EOS_SLAMBDA"), h=setting("SR_H"))
+    fl = run_fluid_settings()
+    physics = (srel0=fl.srel0, Trel0=fl.Trel0, boost=boost, gamma=1 / sqrt(1 - boost^2),
+               etas=eta_by_s(fl.eos), zetas=zeta_by_s(fl.eos), cs2=setting("SR_CS2", 0.0),
+               sigma=fl.eos.σ, h=setting("SR_H"))
 
     numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),
                 record_E=setting("SR_RECORD_E") || boost != 0,
@@ -147,8 +162,9 @@ function run_meta(st::RunState, n, wall, complete, eos)
     params = st.params
     (L=params.L, h=params.h, a=params.a, ha=A.ha, N=params.N, dt=st.dt, nsteps=st.nsteps,
      nsteps_done=n, complete=complete,
-     etahat=P.etahat, etas=eta_by_s(eos), zetahat=P.zetahat, zetas=zeta_by_s(eos),
-     srel0=P.srel0, V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
+     etahat=eta_hat(eos), etas=eta_by_s(eos), zetahat=zeta_hat(eos), zetas=zeta_by_s(eos),
+     srel0=P.srel0, srel0hd=P.srel0 * params.h^eos.d, trelh=P.Trel0 * params.h,
+     sigma=eos.σ, geff=g_eff(eos), ell_over_ellQ=noise_ratio(eos), V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
      phys_dim=params.phys_dim,
      T_scale=eos.T_scale, seed=st.seed,
      acc=st.acc .* (st.nsteps / max(n, 1)), guards=guards(), wall=wall,
@@ -187,6 +203,8 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure=NamedTuple(
                          dt_factor=0.5 * NU.dtfac,
                          nsteps=st.nsteps),
                  start=st.start,
+                 numbers=run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
+                                     stochastic=!TESTS.novisc),
                  outcome=merge((steps_done=n, complete=complete, wall_s=wall), failure, res,
                                (monitor=monitor_summary(st.mon), guards=guards())))
 end
@@ -270,14 +288,7 @@ end
 function one_realization(seed)
     base = joinpath(CFG.output.outdir, "equilibrium_$(A.tag)_r$(seed)")
     chk = base * ".chk"
-    d = default_phys_dim()
-    if P.cs2 > 0
-        s_Λ = P.sLambda > 0 ? P.sLambda : P.srel0     # default: the run at its own scale
-        eos = constant_cs2_eos(; d, cs2=P.cs2, σ=P.sigma, s_Λ, ηhat=P.etahat,
-                               ζhat=P.zetahat)
-    else
-        eos = conformal_eos(d; σ=P.sigma, ηhat=P.etahat, ζhat=P.zetahat)
-    end
+    eos = run_fluid_settings().eos
 
     if isfile(chk)
         st = resume_run(chk)
@@ -290,7 +301,11 @@ function one_realization(seed)
     wall0 = st.wall
     t0 = time()
     tchk = time()
-    st.n == 0 && runinfo(base, st, eos, 0, wall0, false)
+    if st.n == 0
+        print_numbers(run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
+                                  stochastic=!TESTS.novisc))
+        runinfo(base, st, eos, 0, wall0, false)
+    end
 
     # the checkpoints: every CFG.output.checkpoint_min minutes, never at the last step
     checkpoint_due(n) = n < st.nsteps && time() - tchk > 60 * CFG.output.checkpoint_min

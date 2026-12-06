@@ -8,14 +8,14 @@
 # update number times the trajectory length, so that examples/pair_analysis.jl reads it.
 #   julia -t 4 --project examples/hmc_positions.jl L h/a nupdates nsteps [tag]
 #
-# Environment: SR_H (kernel scale, default 0.05), SR_SREL0 (s_rel,0, the rest-frame entropy density, default 1e6), SR_SEED0
+# Environment: SR_H (kernel scale, default 0.05), SR_SREL0HD or SR_TRELH (the temperature, default s_rel,0 h² = 2500; src/sph.jl run_fluid), SR_SEED0
 # (seed, default 1), SR_HMC_DTFAC (δt / acoustic step, default 0.5), SR_OUTDIR (default
 # the current directory), SR_KHMAX (wave vectors of N_k, default 1.5), SR_BOOST (fluid velocity along x,
 # default 0: the rest-frame entropy density is SREL0, the lab one γS0 and M = w0 γ² v, as in
 # examples/equilibrium.jl).
 using StaticArrays, LinearAlgebra, Printf, Random
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: box_wavevectors, compute_dt, conformal_eos, cs2, default_phys_dim,
+using .StochSPH: run_fluid, box_wavevectors, compute_dt, conformal_eos, cs2, default_phys_dim,
                  equilibrium_init!, hmc_equilibrate!,
                  hmc_measure!, HMCTarget, ParticleRecorder, record!, Recorder, rng_stream,
                  setting, setup_ic, stream_seed,
@@ -27,7 +27,6 @@ const HA = parse(Float64, ARGS[2])
 const NUPD = parse(Int, ARGS[3])
 const NSTEPS_ARG = parse(Int, ARGS[4])
 const TAG = length(ARGS) > 4 ? ARGS[5] : "hmc_L$(LBOX)_ha$(HA)"
-const SREL0 = setting("SR_SREL0")   # s_rel,0, the rest-frame entropy density (was SR_S0)
 const SEED = setting("SR_SEED0", 1)
 const DTFAC = setting("SR_HMC_DTFAC", 0.5)
 const OUTDIR = abspath(setting("SR_OUTDIR", pwd()))      # default: the current directory
@@ -43,7 +42,9 @@ const GAMMA = 1 / sqrt(1 - BOOST^2)
 const TAUJIT = setting("SR_HMC_TAUJIT", 0.0)
 const RECORD_E = setting("SR_RECORD_E") || BOOST != 0   # the energy modes E_k too
 
-eos = conformal_eos(default_phys_dim(); η_by_s=0.2)
+const FLUID = run_fluid(; d=default_phys_dim(), h=setting("SR_H"), η_by_s=0.2)
+const SREL0 = FLUID.srel0   # s_rel,0, the rest-frame entropy density
+eos = FLUID.eos
 const TGT = target_state(SREL0, BOOST, eos)
 const TREL0 = TGT.Trel0      # the target state (src/measure.jl; as equilibrium.jl)
 params, ps, cl, _ = setup_ic(setting("SR_H"), HA, eos, (x, y) -> TGT.S, (x, y) -> TGT.M0; L=LBOX,

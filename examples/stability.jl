@@ -11,8 +11,8 @@
 # smoothed energy H and the particle energies Σe over time, and the lattice disorder.
 #
 # Environment:
-#   SR_ETAHAT (η̂, default 0.35; η/s = c_s η̂), SR_SREL0 (s_rel,0, the rest-frame entropy density,
-#   default 1e6),
+#   SR_ETABYS (η/s, default sqrt(0.5)·0.35), SR_SREL0HD or SR_TRELH (the temperature, default
+#   s_rel,0 h² = 2500: s_rel,0 = 10⁶ at h = 0.05; src/sph.jl run_fluid), SR_EOS_SIGMA (σ),
 #   SR_HFIX=1 (after each stochastic step, rescale all s_a by one factor to restore H),
 #   SR_OUTDIR (output directory, default: the current directory), SR_SEED0 (seed offset),
 #   SR_START (hot | cold, default hot: the draw at the target state s_rel,0 at rest shifted
@@ -29,7 +29,8 @@
 #     the figures: stability_plot.jl, stability_real_plot.jl
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
-using .StochSPH: compute_dt, conformal_eos, default_phys_dim, eta_by_s, leapfrog_step!,
+using .StochSPH: compute_dt, default_phys_dim, eta_by_s, leapfrog_step!, run_fluid,
+                 run_numbers,
                  minimum_image,
                  particle_energy, particle_volumes!,
                  rng_stream, rng_streams, setting, setup_fluid, start_run!,
@@ -61,15 +62,18 @@ const RECSPLIT = length(ARGS) > 6 && ARGS[7] == "split"
 # H = Σ e_a (energystep.tex), the only Hamiltonian (the suffix _energy)
 const ENERGYH = true
 
-const ETAHAT = setting("SR_ETAHAT", 0.35)     # η̂ (η/s = c_s η̂)
-const SREL0 = setting("SR_SREL0")   # s_rel,0: the rest-frame entropy density (sets s_a; was SR_S0)
+# the fluid at h = 0.05 (the box of this driver); the default η/s is the expression, the
+# same floating-point number as before (η̂ = 0.35 at c_s² = 1/2)
+const ETAS = setting("SR_ETABYS", sqrt(0.5) * 0.35)
+const FLUID = run_fluid(; d=default_phys_dim(), h=0.05, η_by_s=ETAS)
+const SREL0 = FLUID.srel0   # s_rel,0: the rest-frame entropy density (sets s_a)
 const HFIX = setting("SR_HFIX")     # restore H after each stochastic step
 const OUTD = abspath(setting("SR_OUTDIR", pwd()))      # default: the current directory
 mkpath(OUTD)
 const SEED0 = setting("SR_SEED0", 0)      # seeds SEED0+1 … SEED0+NREAL
 const START = setting("SR_START", :hot)   # hot | cold (start_run!)
 const SUF = (VOTE === :bonds ? "" : "_$(VOTE)") * (DTF == 1 ? "" : "_dt$(DTF)") *
-            (ETAHAT == 0.35 ? "" : "_etahat$(ETAHAT)") * (SREL0 == 1e6 ? "" : "_S$(SREL0)") *
+            (ETAS == sqrt(0.5) * 0.35 ? "" : "_etas$(ETAS)") * (SREL0 == 1e6 ? "" : "_S$(SREL0)") *
             (HFIX ? "_hfix" : "") *
             (START === :hot ? "" : "_$(START)") * (ENERGYH ? "_energy" : "")
 
@@ -120,7 +124,7 @@ function restore_H!(ps, params, cl, eos, Htarget)
 end
 
 function run(kind, seed=1)
-    eos = conformal_eos(default_phys_dim(); ηhat=ETAHAT)
+    eos = FLUID.eos
     # the fluid at the target state at rest (src/run.jl, src/measure.jl): the normalization
     # of KE, 2(N−1) V w T, the start
     tgt = target_state(SREL0, 0.0, eos)
@@ -276,7 +280,10 @@ function record(complete, wall)
                          dt_mode="viscous", record_split=RECSPLIT, gradient=false, S0=SREL0,
                          stochastic_by_kind=Dict(string(k) => o
                                                  for (k, o) in get(r, :opts, Dict()))),
-                 start=(type=string(START),), outcome=(complete=complete, wall_s=wall))
+                 start=(type=string(START),), outcome=(complete=complete, wall_s=wall),
+                 numbers=haskey(r, :params) ?
+                         run_numbers(r.params, FLUID.eos; srel0=SREL0, Trel0=FLUID.Trel0,
+                                     stochastic=true) : nothing)
 end
 
 record(false, 0.0)

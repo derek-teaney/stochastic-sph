@@ -72,6 +72,20 @@ attenuation) length,
   \ell_Q=s^{-1/d},\qquad \ell=\frac{\eta}{(e+p)\,c_s}=\frac{\nu}{c_s},\qquad
   \hat\eta=\frac{\ell}{\ell_Q}=\frac{\eta}{s}\,\frac{(g_{\rm eff}\sigma_1)^{1/d}}{c_s}.
 \stp
+
+\paragraph{Correction (2026-12-06, \texttt{docs/inputs\_plan.tex}).}  The definition above is not what the code computes.  The code's
+$\hat\eta$ has always been
+\st
+  \hat\eta=\frac{\ell}{\ell_T}=\frac{\eta/s}{c_s},\qquad \hat\zeta=\frac{\zeta/s}{c_s},\qquad \ell_T=\frac1{T_{\rm rel}},
+\stp
+the viscous length against the thermal length.  It equals $\ell/\ell_Q$ only at $\sigma=g_{\rm eff}\sigma_1=1$, since
+$\ell_Q=\ell_T/\sigma^{1/d}$ for the conformal fluid.  The ratio that sets the noise is printed apart,
+\st
+  \frac{\ell}{\ell_Q}=\sigma^{1/d}\,\hat\eta .
+\stp
+The code was right and this note was wrong; at the default $\sigma=1$ the two agree, so the numbers quoted below for $\sigma=1$
+stand.  Since 2026-12-06 the inputs are $\eta/s$ and $\zeta/s$ (\texttt{SR\_ETABYS}, \texttt{SR\_ZETABYS}); $\hat\eta$ and $\hat\zeta$
+are printed only.
 $\hat\eta$ is a pure number with no $\hbar$ and no unit of energy.  $k\ell$ is the Knudsen number of a sound mode
 ($\Gamma/\omega\sim k\ell$); $\ell_Q$ sets the noise (relative fluctuations of a box $\sim\ell_Q/L$); $\hat\eta>1$ is the condition
 of \nolinkurl{docs/sph2.tex} for hydrodynamics at the scale of the quanta.  The ratio of the two corrections is $\hat\eta$ itself: the viscous ones go as $\ell/L$, the noise as $\ell_Q/L$, so

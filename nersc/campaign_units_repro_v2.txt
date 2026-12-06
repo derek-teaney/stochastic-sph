@@ -1,0 +1,9 @@
+# Converted from campaign_units_repro.txt (added in b907ab2, 2026-11-28) by nersc/convert_campaign.py
+# for the inputs of 2026-12-06 (docs/inputs_plan.tex): SR_ETABYS, SR_ZETABYS, SR_SREL0HD,
+# SR_EOS_LAMBDAH; the file is after the units change of 2026-11-28 (eta/s = c_s eta-hat).
+# A rerun agrees with the stored runs statistically, not bit for bit (s_rel,0 h^d need not
+# round-trip to the last bit).
+ur_16_v0              16  SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=500 SR_ETABYS=0.24494897320791695 SR_SREL0HD=73.9  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_16_v0
+ur_16_v0.8            16  SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=600 SR_ETABYS=0.24494897320791695 SR_SREL0HD=73.9  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_16_v0.8
+ur_54_v0              16  SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=700 SR_ETABYS=0.24494897320791695 SR_SREL0HD=249.425  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_54_v0
+ur_54_v0.8            16  SR_BOOST=0.8 SR_DTFAC=0.6 SR_KHMAX=1.6 SR_SEEDOFFSET=800 SR_ETABYS=0.24494897320791695 SR_SREL0HD=249.425  -- examples/equilibrium.jl 0.6 2 100 1 4 ur_54_v0.8

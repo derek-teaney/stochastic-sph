@@ -1,0 +1,312 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\let\lambdabar\relax
+\usepackage{newpxtext,newpxmath}
+\usepackage{bm}
+\usepackage[final]{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{The inputs of a run: back to $\eta/s$, $\zeta/s$ and $\sigma$}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The viscosities are given today as $\hat\eta$ and $\hat\zeta$ (\texttt{SR\_ETAHAT}, \texttt{SR\_ZETAHAT}), which collaborators find
+opaque, and the code's $\hat\eta$ is in fact $(\eta/s)/c_s$, which equals the documented $\ell/\ell_Q$ only at $\sigma=1$.  This plan
+returns to the inputs people think in, $\eta/s$, $\zeta/s$ and the entropy constant $\sigma$ of the equation of state, and gives the
+temperature as the dimensionless $T_{\rm rel,0}h$.  The quantities $g_{\rm eff}$, $\hat\eta$ and $\hat\zeta$ are derived and printed.
+No physics path changes.  The numbers at the defaults should stay bit-identical where that comes for free; where it does not, the
+gate is renewed with the reason recorded.  The plan is written for the session at NERSC, on one
+branch \texttt{inputs-etas} off \texttt{main}.  The decisions were taken in a review with the owner on 2026-12-06.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+
+\section{Amendments (owner, 2026-12-06, after commit 8f26be7)}
+\label{sec:amend}
+These replace the text below where they differ.
+\begin{enumerate}
+\item \emph{$\hat\eta$ against $\ell_T$.}  The code's quantity is kept and named for what it is,
+\st
+\hat\eta=\frac{\ell}{\ell_T}=\frac{\eta/s}{c_s},\qquad \hat\zeta=\frac{\zeta/s}{c_s},\qquad \ell_T=\frac1{T_{\rm rel}} .
+\stp
+\texttt{docs/units\_plan.tex} is corrected: its definition against $\ell_Q$ was wrong, the code was not.  The noise ratio
+$\ell/\ell_Q=\sigma^{1/d}\hat\eta$ is printed separately under that name.  For the wave drivers the physics numbers are $kL$, $k\ell$ and
+$k\ell_T=k/T_{\rm rel,0}$ ($k\ell=\hat\eta\,k\ell_T$); $k\ell_Q$ is printed as a noise number.
+\item \emph{Two stages.}  Stage 1 (inputs, EOS, record, tests, docs) merges into \texttt{main} on the gate.  Stage 2
+(\texttt{nersc/convert\_campaign.py} and the reruns, \Sect{sec:rerun}) follows separately.
+\item \emph{The converter and the units change of 2026-11-28.}  Before it the EOS had no $\sigma$: $T_{\rm rel}=e^{c_s^2/(1+c_s^2)}$
+($T_{\rm scale}=1$ in every campaign driver), so $s_{\rm rel}=(1+c_s^2)\,T_{\rm rel}^{1/c_s^2}$, i.e.\ $\sigma=1+c_s^2$ ($3/2$ in $d=2$,
+$4/3$ in $d=3$) and $\Lambda=1$.  A line from before it becomes \texttt{SR\_EOS\_SIGMA}$=1+c_s^2$, \texttt{SR\_ETABYS}$=$ the old
+\texttt{SR\_ETAS}, \texttt{SR\_ZETABYS}$=$ the old \texttt{SR\_ZETAS}, \texttt{SR\_SREL0HD}$=$ the old $s_{\rm rel,0}\times h^d$ (each
+line's own $h$), and \texttt{SR\_EOS\_LAMBDAH}$=h$ for a non-conformal $c_s^2$.  \texttt{SR\_S0} (before 2026-11-23) is read as
+\texttt{SR\_SREL0}.  A value the line left at a default that has since changed is written out explicitly: the converter dates each
+file by its commit and uses the defaults of that date.  Lines using options removed in the prune of 2026-11-27 are listed, not converted.
+\item \emph{The last bit.}  The code computes $s_{\rm rel,0}=\texttt{SR\_SREL0HD}\times(1/h)^d$ (and $T_{\rm rel,0}=\texttt{SR\_TRELH}\times(1/h)$),
+which at $h=0.05$ returns the default $10^6$ exactly ($1/0.05$ rounds to $20$), so the gate can stay bit-identical at the defaults.  A
+converted line need not round-trip ($73.9\times400=29560.000000000004$ for $s_a=16$); such reruns agree with the stored runs
+statistically, not bit for bit, which is accepted (owner, 2026-12-06).
+\item \emph{The loop parameter} $1/(16\pi\sigma(\eta/s)^2)$ is printed as the shear part only.  The default stays $\sigma=1$; raising it
+waits for the two-dimensional one-loop note.
+\item The HDF5 attribute \texttt{srel0} is written exactly as now.  The gate is renewed only if a change of route moves the last bit,
+with the reason in \texttt{nersc/LOG.md}.
+\end{enumerate}
+
+\section{The units and the dimensionless numbers}
+\label{sec:units}
+
+We work with $\hbar=c=k_B=1$, and $T_{\rm rel}$ always denotes the rest-frame temperature (the bare $T=\partial H/\partial s=T_{\rm
+rel}/\gamma$ does not appear in this note).  The equation of state is
+\st
+s_{\rm rel}=\sigma\,T_{\rm rel}^d\Big(\frac{T_{\rm rel}}{\Lambda}\Big)^{x},\qquad x=\frac1{c_s^2}-d ,
+\label{eq:eos}
+\stp
+and for a gas of $g_{\rm eff}$ massless bosons $\sigma=g_{\rm eff}\,\sigma_1(d)$ with
+\st
+\sigma_1(d)=\frac{(d+1)\,\Gamma\big(\tfrac{d+1}{2}\big)\,\zeta(d+1)}{\pi^{(d+1)/2}},\qquad
+\sigma_1(2)=\frac{3\zeta(3)}{2\pi}\simeq0.574,\qquad \sigma_1(3)=\frac{2\pi^2}{45} .
+\label{eq:sigma1}
+\stp
+Two lengths characterize the state.  The thermal length and the entropy spacing are
+\st
+\ell_T=\frac1{T_{\rm rel}},\qquad \ell_Q=s_{\rm rel}^{-1/d}=\frac{\ell_T}{\sigma^{1/d}}
+\quad(\text{conformal}),
+\stp
+and the viscous (sound attenuation) length is
+\st
+\ell=\frac{\nu}{c_s},\qquad \nu=\frac{\eta}{e+p}=\frac{\eta/s}{T_{\rm rel}} .
+\stp
+The noise of the fluid is set by the ratio of $\ell$ to $\ell_Q$, which we define (and print) as
+\st
+\hat\eta=\frac{\ell}{\ell_Q}=\frac{\sigma^{1/d}}{c_s}\,\frac{\eta}{s},\qquad
+\hat\zeta=\frac{\sigma^{1/d}}{c_s}\,\frac{\zeta}{s} .
+\label{eq:hat}
+\stp
+In two dimensions the shear--shear one-loop correction to the viscosity is
+\st
+\frac{\delta\nu}{\nu}=\frac{1}{16\pi\,\sigma\,(\eta/s)^2}\,\ln\frac{\Lambda_{\rm UV}}{k},
+\label{eq:loop}
+\stp
+and we print the prefactor $1/(16\pi\sigma(\eta/s)^2)$ as the loop parameter (the sound pairs add a comparable amount, not yet
+computed).
+
+\paragraph{Physics and cutoff.}  The run is scale invariant, so it is fixed by dimensionless numbers.  We keep the smoothing length
+$h$ (\texttt{SR\_H}$\,=0.05$) as the unit of length by convention, and sort the numbers into two groups.  The physics is
+\st
+\frac{\eta}{s},\quad \frac{\zeta}{s},\quad \sigma\ (g_{\rm eff}),\quad v,\quad c_s^2,\quad
+\frac{L}{\ell_Q},
+\stp
+together with, for a wave of wave number $k$, $kL$, $k\ell$ and $k\ell_Q$.  (The thermal length $\ell_T=1/T_{\rm rel}$ does not enter
+a classical run by itself; it differs from $\ell_Q$ by the factor $\sigma^{1/d}$.)  The cutoff is
+\st
+\frac ha,\qquad \frac Lh,\qquad T_{\rm rel,0}h,
+\stp
+together with $kh$ for a wave, and for stochastic runs the entropy per particle
+\st
+s_a=\frac{\gamma\,s_{\rm rel,0}}{n}=\frac{\gamma\,\sigma\,(T_{\rm rel,0}h)^d}{nh^2}\quad(\text{conformal},\ d=2) .
+\stp
+A deterministic run depends on $\sigma$ and $T_{\rm rel,0}$ only through $\nu$, so for it the noise numbers ($s_a$, $\hat\eta$, the loop
+parameter) are irrelevant.
+
+%=============================================================================
+\section{The inputs}
+\label{sec:inputs}
+
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+input & setting & default & note \\ \midrule
+$\eta/s$ & \texttt{SR\_ETABYS} & by driver (\Sect{sec:drivers}) & new \\
+$\zeta/s$ & \texttt{SR\_ZETABYS} & $0$ & new \\
+$\sigma$ & \texttt{SR\_EOS\_SIGMA} & $1$ & unchanged \\
+$T_{\rm rel,0}h$ & \texttt{SR\_TRELH} & (see below) & new \\
+$s_{\rm rel,0}h^d$ & \texttt{SR\_SREL0HD} & $2500$ & new, alternative to \texttt{SR\_TRELH}; replaces \texttt{SR\_SREL0} \\
+$\Lambda h$ & \texttt{SR\_EOS\_LAMBDAH} & $T_{\rm rel,0}h$ & new, replaces \texttt{SR\_EOS\_SLAMBDA} \\
+$v$, $c_s^2$, $h$ & \texttt{SR\_BOOST}, \texttt{SR\_CS2}, \texttt{SR\_H} & unchanged & \\
+$L$, $h/a$ & arguments 1, 2 & & unchanged \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The temperature.}  Both routes are dimensionless, so that $h$ is only the unit of length.  Exactly one of
+\texttt{SR\_TRELH} and \texttt{SR\_SREL0HD} may be set, and setting both stops the run.  With \texttt{SR\_TRELH} the driver sets
+$T_{\rm rel,0}=\texttt{SR\_TRELH}/h$ and $s_{\rm rel,0}$ from \Eq{eq:eos}; with \texttt{SR\_SREL0HD} it sets
+$s_{\rm rel,0}=\texttt{SR\_SREL0HD}/h^d$ and $T_{\rm rel,0}$ from \Eq{eq:eos}.  In the conformal case the two are related by
+\st
+s_{\rm rel,0}h^d=\sigma\,(T_{\rm rel,0}h)^d ,
+\stp
+and the entropy per particle is $s_a=\gamma\,s_{\rm rel,0}h^d/(nh^d)$, so \texttt{SR\_SREL0HD} is the natural input for campaigns
+specified by $s_a$ ($73.9$ for $s_a=16$, $249$ for $s_a=54$ at $h/a=2$).  With neither set, the default is $s_{\rm rel,0}h^2=2500$,
+which is today's $s_{\rm rel,0}=10^6$ at $h=0.05$.  There is no dimensional \texttt{SR\_TREL0}.
+
+\paragraph{The non-conformal scale.}  \texttt{SR\_EOS\_LAMBDAH} gives $\Lambda h$, so that $\Lambda=\texttt{SR\_EOS\_LAMBDAH}/h$.  Its
+default puts the run at $T_{\rm rel,0}=\Lambda$, the same as the present default $s_\Lambda=s_{\rm rel,0}$.
+
+\paragraph{Retired settings.}  \texttt{SR\_ETAHAT}, \texttt{SR\_ZETAHAT}, \texttt{SR\_EOS\_SLAMBDA} and \texttt{SR\_SREL0} go into
+\texttt{RETIRED\_SETTINGS} with a hard stop.  The messages give the exact conversions,
+\st
+\frac{\eta}{s}=c_s\times\texttt{SR\_ETAHAT},\qquad \frac{\zeta}{s}=c_s\times\texttt{SR\_ZETAHAT},\qquad
+\Lambda h=h\,\big(\texttt{SR\_EOS\_SLAMBDA}/\sigma\big)^{1/d},\qquad
+\texttt{SR\_SREL0HD}=\texttt{SR\_SREL0}\times h^d ,
+\stp
+where $h$ is the run's own \texttt{SR\_H} (a line that sets \texttt{SR\_H} needs its own factor, not $0.0025$).
+which reproduce an old run exactly at any $\sigma$, since the first two are what the code has always computed.
+
+\paragraph{The scan of the cutoff.}  \texttt{SR\_KH} in \texttt{sound.jl} stays.  It sets $h=kh/k$ at fixed $L$, mode numbers and
+$T_{\rm rel,0}$, so it holds $kL$, $k\ell$ and $k\ell_Q$ fixed and changes only the cutoff ($kh$, and with it $L/h$ and
+$T_{\rm rel,0}h$).  The docs say so; $h=0.05$ is the convention for the other drivers.  In stochastic runs the same move changes
+$s_a\propto(kh)^2$, so a scan of the cutoff at fixed physics is limited to $16\lesssim s_a\lesssim54$, where the counterterms are
+validated, and the viscosity runs slowly with $\ln(kh)$ as in \Eq{eq:loop}.
+
+%=============================================================================
+\section{The code}
+\label{sec:code}
+
+\paragraph{The equation of state} (\texttt{src/sph.jl}).  \texttt{ConstantCs2EOS} stores $\eta/s$ and $\zeta/s$ in place of $\hat\eta$
+and $\hat\zeta$; \texttt{eta\_by\_s} and \texttt{zeta\_by\_s} return them, so the factor $c_s$ disappears from that place.
+\texttt{viscosity\_hat} is removed, and \texttt{conformal\_eos} and \texttt{constant\_cs2\_eos} take \texttt{$\eta$\_by\_s},
+\texttt{$\zeta$\_by\_s} only (the latter also the scale as $\Lambda$, or as $s_\Lambda$ as before, which the tests use).  New functions, used for printing only, are
+\texttt{g\_eff(eos)}, \texttt{eta\_hat(eos)} and \texttt{zeta\_hat(eos)}, from \Eq{eq:sigma1} and \Eq{eq:hat}.  No physics path changes:
+\texttt{viscous.jl}, \texttt{stochastic.jl} and \texttt{ideal.jl} already call \texttt{eta\_by\_s} and \texttt{zeta\_by\_s}.
+
+\paragraph{The run record and the print at the start} (\texttt{src/runinfo.jl} and the drivers) show two groups.  The physics group is
+$\eta/s$, $\zeta/s$, $\sigma$, $g_{\rm eff}$, $\hat\eta$, $\hat\zeta$, $v$, $c_s^2$, $T_{\rm rel,0}$, $s_{\rm rel,0}$, and for the wave
+drivers $kL$, $k\ell$ and $k\ell_Q$.  The cutoff group is $h/a$, $L/h$, $T_{\rm rel,0}h$, $\nu_0/h$, $\ell/h$, and $kh$ for
+the wave drivers; stochastic runs add $s_a$ and the loop parameter, and deterministic runs mark the noise numbers as not used.
+
+\paragraph{Notation.}  In comments and docs $T_{\rm rel}$ is written wherever the rest-frame temperature is meant.
+
+%=============================================================================
+\section{The drivers and scripts}
+\label{sec:drivers}
+
+Files that read the retired settings and must change are \texttt{examples/equilibrium.jl}, \texttt{stability.jl}, \texttt{sound.jl},
+\texttt{gaussian.jl}, \texttt{eos\_measure.jl}, \texttt{hmc\_positions.jl}, \texttt{test/physics/lib/waves.jl},
+\texttt{test/testcheckpoint.jl}, \texttt{nersc/dtests.sh}, \texttt{nersc/smoke\_n4\_sscheme\_measure.sh} and
+\texttt{nersc/smoke\_x4\_sscheme\_exact.sh}.  The defaults reproduce the present runs.
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+driver & old default $\hat\eta$ & new default $\eta/s$ \\ \midrule
+\texttt{sound.jl} & $0.02\sqrt2$ & $0.02$ \\
+\texttt{gaussian.jl} & $0.002\sqrt2$ & $0.002$ \\
+\texttt{equilibrium.jl}, \texttt{stability.jl} & $0.35$ & \texttt{sqrt(0.5)*0.35}\ ($=0.2475$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The last default is written as the expression, not a decimal, so that the product is the same floating-point number as today.  Moving
+it to a round value is a later, separate decision.
+
+\paragraph{The output files.}  The HDF5 files keep writing the attribute \texttt{srel0} (the physical $s_{\rm rel,0}$) exactly as
+today, and add \texttt{srel0hd}, \texttt{trelh}, \texttt{eta\_by\_s}, \texttt{zeta\_by\_s}, \texttt{sigma}, \texttt{geff},
+\texttt{etahat} and \texttt{zetahat}.  The analysis scripts rely on \texttt{srel0} (through \texttt{srel0\_of}), so old and new files
+read the same way and no analysis script needs to change.
+
+\paragraph{The campaign files.}  The old files in \texttt{nersc/} (37 set \texttt{SR\_SREL0} on \texttt{main}) are kept unchanged as the
+record of what was run at their commit, with a note at the top, as was done for \texttt{SR\_S0}.  They are not edited in place.
+
+%=============================================================================
+\section{The tests}
+\label{sec:tests}
+
+\begin{enumerate}
+\item The regression gate should be bit-identical at the defaults, for every driver above.  If a change of route makes a difference
+  at the last bit (for example $s_{\rm rel,0}=\texttt{SR\_SREL0HD}/h^2$ not returning exactly $10^6$), the gate is renewed, with the size of
+  the difference and its cause recorded in \texttt{nersc/LOG.md}.
+\item The gaussian reference (\texttt{test/reference/gaussian.toml}) with $\sigma=3/2$ is unchanged.
+\item \emph{$\sigma$ scaling}: at fixed $s_{\rm rel,0}$ and $\eta/s$, $\sigma\to\lambda\sigma$ gives $T_{\rm rel}\to\lambda^{-1/d}T_{\rm
+  rel}$ and $\nu\to\lambda^{1/d}\nu$ (a unit test of the EOS).
+\item \emph{The two temperature routes}: \texttt{SR\_TRELH} and \texttt{SR\_SREL0HD} describing the same state give the same run.
+\item \emph{The unit of length}: a short stochastic run at $h=0.05$ and one at $h=0.1$, with $L$ and $t_{\rm end}$ doubled and the same
+  $T_{\rm rel,0}h$, agree to the tolerance of the implicit steps (\texttt{SPH\_GLF\_TOL}).  This checks that no absolute scale hides in the code.
+\item The settings strictness: setting both temperature inputs, or a retired name, stops with the expected message.
+\end{enumerate}
+
+%=============================================================================
+\section{The docs}
+\label{sec:docs}
+
+\begin{itemize}
+\item \texttt{docs/units\_plan.tex}: correct the definition of $\hat\eta$ to \Eq{eq:hat} (the code's quantity was $(\eta/s)/c_s$, equal
+  to $\ell/\ell_T$, and equal to $\ell/\ell_Q$ only at $\sigma=1$), and add $\ell_T=1/T_{\rm rel}$.
+\item \texttt{docs/inputs.tex}: rewrite for the present code (it still describes the settings before the prune of 2026-11-27 and the units
+  before 2026-11-28).  It should give the inputs, the two groups of \Sect{sec:units}, the table of ratios for the standard runs, the
+  window of the stochastic scan of the cutoff, and the running of $\eta$.  The corrected table for $L=0.6$, $h=0.05$, $h/a=2$
+  ($N=672$, $nh^2=4.62$, $kh=0.52$ for the box mode), $\eta/s=0.2475$, $\sigma=1$ ($g_{\rm eff}=1.74$, loop parameter $0.32$) is
+\begin{center}\small
+\begin{tabular}{ccccccc}
+\toprule
+$s_a$ & $s_{\rm rel,0}$ & $T_{\rm rel,0}h$ & $\ell_T/h=\ell_Q/h$ & $\nu_0/h$ & $\ell/h$ \\ \midrule
+16 & $2.956\times10^4$ & 8.6 & 0.116 & 0.029 & 0.041 \\
+54 & $9.977\times10^4$ & 15.8 & 0.063 & 0.016 & 0.022 \\
+541 & $10^6$ & 50 & 0.020 & 0.005 & 0.007 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\item \texttt{nersc/README.md}, ``Retired settings'': add the four names, and describe the converted campaign files (\Sect{sec:rerun}).
+\end{itemize}
+
+%=============================================================================
+\section{Rerunning the old campaigns}
+\label{sec:rerun}
+
+The new code is compared with the old runs by rerunning old campaigns, so that the reruns can later be compared faithfully with new
+developments.
+\begin{enumerate}
+\item A small script \texttt{nersc/convert\_campaign.py} reads an old campaign file and writes a new one beside it
+  (\texttt{campaign\_<name>\_v2.txt}), replacing every retired setting by its new name with the conversions above, each line with its
+  own $h$.  It refuses a line it cannot convert unambiguously and lists it.  The header of the new file names the old file and its commit.
+\item For the first check pick one campaign each of the main kinds: a stochastic equilibrium campaign at rest and one in motion (e.g.\
+  \texttt{units\_repro}), and a deterministic wave campaign.  Rerun a few realizations of each with the same seeds.
+\item Compare with the stored data: the records must show the same physical inputs ($s_{\rm rel,0}$, $\eta/s$, $T_{\rm rel,0}$), and
+  the correlators and fitted rates must agree within the statistical errors (bit-identical where the gate is bit-identical).  Write
+  the comparison into \texttt{nersc/LOG.md}.
+\item Further reruns are done when a campaign is needed for a comparison, from its converted file.
+\end{enumerate}
+
+\paragraph{The result (2026-12-06, commit 33f0c3d).}  Three reruns from the converted files, about 2 node-hours in all:
+\begin{itemize}
+\item \texttt{units\_repro} (stored at b907ab2, after the units change, $\texttt{SR\_ETAHAT}=0.34641016$, now
+  $\texttt{SR\_ETABYS}=0.24494897320791695$), 64 runs, four states ($s_a=16,54$; $v=0,0.8$).  The records give the same
+  $\eta/s$ and $N$; $s_{\rm rel,0}=99770.0$ at $s_a=54$ exactly, and $29560.000000000004$ against $29560.0$ at $s_a=16$ (the last bit,
+  accepted).  The states at $s_a=54$ are bit-identical (every observable of the comparison equal); those at $s_a=16$ agree
+  statistically: $\chi^2/n=0.64$ over $n=46$ comparisons, largest $|z|=2.09$.
+\item \texttt{q9\_start} (stored at cfd6988, before the units change, $\texttt{SR\_ETAS}=0.2$; now $\texttt{SR\_ETABYS}=0.2$,
+  $\texttt{SR\_EOS\_SIGMA}=1.5$, $\texttt{SR\_SREL0HD}=73.9,\ 249.425$), 64 runs, the same four states.  The stored runs come from the
+  code before the units change and the merges of 2026-11-28 to 12-04, so the comparison is statistical at both $s_a$:
+  $\chi^2/n=1.14$ over $n=92$ comparisons (KE, $\langle H\rangle$, $|M_{L,T,k}|^2$, $|S_k|^2$, $C_{L,T}(\tau)$), one $|z|>3$ ($3.13$,
+  expected $0.16$ such).
+\item The deterministic waves of C4 with $\omega$ at $kh=0.5$ (nine runs of \texttt{sound.jl}, stored from \texttt{SR\_ETAHAT}
+  $=0.028284271247461898$, now $\texttt{SR\_ETABYS}=0.02$): every fitted $\omega$, $\Gamma$ and their exact values bit-identical; the
+  mode series too, except two channels of one run that are zero by symmetry and differ at $10^{-17}$ (the threaded sums).
+\end{itemize}
+The converted inputs describe the stored runs.
+
+%=============================================================================
+\section{Branch and merge}
+\label{sec:branch}
+
+One branch, \texttt{inputs-etas}, off \texttt{main}.  Commit in the order settings and EOS, drivers and scripts, record, tests, docs,
+running the formatter on each new piece of code.  Merge into \texttt{main} when the gate and the tests pass, and record the gate in
+\texttt{nersc/LOG.md}.  A follow-up, on its own branch, is a short note with the one-loop correction in two dimensions (shear and sound
+pairs, with the actual cutoff of the kernel), compared with the damping scans.
+
+\end{document}

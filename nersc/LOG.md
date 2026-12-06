@@ -1665,3 +1665,29 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
   test/run.sh slow (62619814): pass.  The records against gravity (5dc9be9), same seeds (62616480): every dataset bit-identical
   without the noise; with it the trajectories identical, the threaded sums (HG, hast_chan, hast_lq_*) at roundoff.
 - The time argument of the steps, src/gravity.jl and its hooks stay on gravity; main is merged back into gravity.
+
+### 2026-12-06 — the inputs, stage 1 (branch inputs-etas, docs/inputs_plan.tex with the owner's amendments)
+- η/s, ζ/s (SR_ETABYS, SR_ZETABYS) stored by the EOS; the temperature as SR_TRELH = T_rel,0 h or SR_SREL0HD = s_rel,0 h^d
+  (default 2500; s_rel,0 = SR_SREL0HD (1/h)^d, 10^6 exactly at h = 0.05), the scale SR_EOS_LAMBDAH (run_fluid, src/sph.jl);
+  SR_ETAHAT, SR_ZETAHAT, SR_EOS_SLAMBDA, SR_SREL0 retired with their conversions.  The printed numbers in three groups
+  (run_numbers, src/runinfo.jl; the record's [numbers]): η̂ = ℓ/ℓ_T = (η/s)/c_s, the noise ratio ℓ/ℓ_Q = σ^(1/d) η̂, g_eff, the loop
+  parameter (shear part).  docs/units_plan.tex corrected (η̂ against ℓ_T, not ℓ_Q); docs/inputs.tex rewritten.
+- Gate against 8f26be7 (debug 62762988, 18 min): every driver regression bit-identical; unit and physics tests pass (new
+  test/testinputs.jl: the default exact, the two temperature routes, σ scaling, the numbers, the stops, the unit of length
+  h = 0.05 against 0.1); the unit output differs only in the printed config, the new lines of numbers and the count of settings
+  read.  No renewal of the gate needed.
+
+### 2026-12-06 — the inputs, stage 2: nersc/convert_campaign.py and the reruns (33f0c3d)
+- The converter dates a file by its commit (after the units change η/s = c_s η̂; before it σ = 1 + c_s², SR_ETAS = η/s; the defaults
+  of the date written out; files before the prune and lines with removed options listed).  Converted: campaign_q9_start_v2.txt,
+  campaign_units_repro_v2.txt.
+- units_repro_v2 (62763734, 1h07) against $SCRATCH/sph/units_repro (b907ab2): s_a = 54 bit-identical (99770.0
+  exact); s_a = 16 statistical (s_rel,0 = 29560.000000000004, the accepted last bit): χ²/n = 0.64, n = 46, max |z| 2.09.
+- q9_start_v2 (62763733, 37 min) against $SCRATCH/sph/q9_new (cfd6988, pre-units code): χ²/n = 1.14, n = 92, max |z| 3.13 (one
+  of 92).  Records: same η/s, N, s_rel,0 (but the last bit at s_a = 16).
+- Waves C4+ω kh = 0.5, SR_ETABYS = 0.02 (debug 62763735, 2 min; $SCRATCH/sph/inputs/waves_kh0.5) against
+  $SCRATCH/sph/gravity/moving/c4/kh0.5: all nine outcomes (ω, Γ, exact) bit-identical; mode csv identical but two
+  symmetry-zero channels of hy_v0 at 1e-17 (threaded sums).
+- Compare: CMP_PREFIX_OLD=ur_ CMP_PREFIX_NEW=ur_ julia --project=nersc examples/units_repro_compare.jl OLD NEW.
+  About 2 node-hours.  inputs-etas merged into main.
+

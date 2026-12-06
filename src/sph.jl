@@ -210,7 +210,8 @@ abstract type AbstractEOS end
 # The units: s = σ T^d, σ = 1 by default, so ℓ_Q = s^(−1/d) and T are 1 together.
 #
 # Built with conformal_eos and constant_cs2_eos, which take what a person thinks about (d,
-# cs², σ, the scale as an entropy density s_Λ = σ Λ^d) and derive A and T_scale.
+# cs², σ, the scale Λ or as an entropy density s_Λ = σ Λ^d, η/s, ζ/s) and derive A and
+# T_scale.  The inputs of a run: run_fluid (docs/inputs_plan.tex).
 struct ConstantCs2EOS <: AbstractEOS
     d       :: Int        # the physical dimension
     cs2_val :: Float64    # the speed of sound squared
@@ -219,51 +220,125 @@ struct ConstantCs2EOS <: AbstractEOS
     Λ       :: Float64    # the scale, (s_Λ/σ)^(1/d) (NaN: conformal)
     A       :: Float64    # p = A T^n
     T_scale :: Float64    # T = T_scale e^(cs²/(1 + cs²)), from A
-    ηhat    :: Float64    # the shear viscosity as η̂ = ℓ/ℓ_Q (η/s = c_s η̂: eta_by_s)
-    ζhat    :: Float64    # the bulk viscosity as ζ̂ (ζ/s = c_s ζ̂: zeta_by_s)
-end
-
-# The viscosities: given as η̂ (the input of a run) or as η/s (a test comparing with a
-# formula in η/s), not both; stored as η̂ = (η/s)/c_s.  Likewise ζ.
-function viscosity_hat(cs2, hat, by_s, name)
-    if hat !== nothing && by_s !== nothing
-        error("give the $name viscosity as $(name)hat or as $(name)_by_s, not both")
-    end
-    by_s === nothing || return by_s / sqrt(cs2)
-    return hat === nothing ? 0.0 : Float64(hat)
+    ηs      :: Float64    # η/s, the shear viscosity (eta_by_s)
+    ζs      :: Float64    # ζ/s, the bulk viscosity (zeta_by_s)
 end
 
 # T_scale from A: e = (T/T_scale)^n, so p = cs² T_scale^(−n) T^n and T_scale = (cs²/A)^(1/n).
-function eos_from_A(d, cs2, σ, sΛ, Λ, A; ηhat, ζhat, η_by_s, ζ_by_s)
+function eos_from_A(d, cs2, σ, sΛ, Λ, A; η_by_s, ζ_by_s)
     n = 1 + 1 / cs2
     T_scale = (cs2 / A)^(1 / n)
-    η̂ = viscosity_hat(cs2, ηhat, η_by_s, "η")
-    ζ̂ = viscosity_hat(cs2, ζhat, ζ_by_s, "ζ")
-    return ConstantCs2EOS(d, cs2, σ, sΛ, Λ, A, T_scale, η̂, ζ̂)
+    return ConstantCs2EOS(d, cs2, σ, sΛ, Λ, A, T_scale, Float64(η_by_s), Float64(ζ_by_s))
 end
 
 # The conformal fluid in d dimensions: cs² = 1/d, s = σ T^d, no scale.  Production:
 # conformal_eos(2), s = T² (ℓ_Q = T_0 = 1).
-function conformal_eos(d::Integer; σ=1.0, ηhat=nothing, ζhat=nothing, η_by_s=nothing,
-                       ζ_by_s=nothing)
+function conformal_eos(d::Integer; σ=1.0, η_by_s=0.0, ζ_by_s=0.0)
     cs2 = 1.0 / d
     A = σ / (1 + d)
-    return eos_from_A(d, cs2, σ, NaN, NaN, A; ηhat, ζhat, η_by_s, ζ_by_s)
+    return eos_from_A(d, cs2, σ, NaN, NaN, A; η_by_s, ζ_by_s)
 end
 
-# A fluid of constant cs² in d dimensions at the scale s_Λ (an entropy density, the one at
-# which T = Λ): s = σ T^d (T/Λ)^x.  s_Λ is required: a non-conformal fluid has a scale.
+# A fluid of constant cs² in d dimensions: s = σ T^d (T/Λ)^x.  The scale is required (a
+# non-conformal fluid has one), given either as Λ, the temperature, or as the entropy
+# density there, s_Λ = σ Λ^d.
 #
-# A = σ Λ^(−x)/n.  (cs² = 1/d gives the conformal fluid, x = 0, whatever s_Λ.)
-function constant_cs2_eos(; d::Integer, cs2, σ=1.0, s_Λ, ηhat=nothing, ζhat=nothing,
-                          η_by_s=nothing, ζ_by_s=nothing)
-    s_Λ > 0 || error("constant_cs2_eos: the scale s_Λ must be positive (got $s_Λ)")
+# A = σ Λ^(−x)/n.  (cs² = 1/d gives the conformal fluid, x = 0, whatever the scale.)
+function constant_cs2_eos(; d::Integer, cs2, σ=1.0, s_Λ=nothing, Λ=nothing, η_by_s=0.0,
+                          ζ_by_s=0.0)
+    if (s_Λ === nothing) == (Λ === nothing)
+        error("constant_cs2_eos: give the scale as s_Λ or as Λ, one of them")
+    end
+    if Λ === nothing
+        s_Λ > 0 || error("constant_cs2_eos: the scale s_Λ must be positive (got $s_Λ)")
+        Λ = (s_Λ / σ)^(1 / d)
+    else
+        Λ > 0 || error("constant_cs2_eos: the scale Λ must be positive (got $Λ)")
+        s_Λ = σ * Λ^d
+    end
+
     n = 1 + 1 / cs2
     x = 1 / cs2 - d
-    Λ = (s_Λ / σ)^(1 / d)
     A = σ * Λ^(-x) / n
-    return eos_from_A(d, cs2, σ, s_Λ, Λ, A; ηhat, ζhat, η_by_s, ζ_by_s)
+    return eos_from_A(d, cs2, σ, s_Λ, Λ, A; η_by_s, ζ_by_s)
 end
+
+# The fluid of a run from its settings (docs/inputs_plan.tex, "The inputs"): σ
+# (SR_EOS_SIGMA), the temperature as exactly one of SR_TRELH = T_rel,0 h and
+# SR_SREL0HD = s_rel,0 h^d (neither: s_rel,0 h^d = 2500), and off conformal the scale
+# SR_EOS_LAMBDAH = Λh (default: the run at its own scale, T_rel,0 = Λ).
+#
+# The lengths are in units of h: s_rel,0 = SR_SREL0HD (1/h)^d, which at h = 0.05 returns
+# the default 10⁶ exactly (1/0.05 rounds to 20).
+#
+# Returns (eos, srel0, Trel0).
+#
+# cs2 = nothing: the conformal fluid (conformal_eos); a value: constant_cs2_eos, with a scale
+# even at cs² = 1/d (the scale sets the reference volume of split, renorm_split.jl), as the
+# drivers have always done with SR_CS2.
+function run_fluid(; d::Integer, h::Float64, cs2=nothing, η_by_s, ζ_by_s=0.0,
+                   σ::Float64=setting("SR_EOS_SIGMA"))
+    # NaN: not set
+    trelh = setting("SR_TRELH", NaN)
+    srel0hd = setting("SR_SREL0HD", NaN)
+    lambdah = setting("SR_EOS_LAMBDAH", NaN)
+    if !isnan(trelh) && !isnan(srel0hd)
+        error("SR_TRELH and SR_SREL0HD both set: the temperature of a run is one of them " *
+              "(docs/inputs_plan.tex)")
+    end
+
+    conformal = cs2 === nothing
+    if conformal && !isnan(lambdah)
+        error("SR_EOS_LAMBDAH: the conformal fluid has no scale (set SR_CS2 for one)")
+    end
+    ih = 1 / h
+
+    # the scale off conformal: Λh if given, else the run's own state
+    fluid(; s_Λ=nothing, Λ=nothing) =
+        conformal ? conformal_eos(d; σ, η_by_s, ζ_by_s) :
+        constant_cs2_eos(; d, cs2, σ, s_Λ, Λ, η_by_s, ζ_by_s)
+    Λset = isnan(lambdah) ? nothing : lambdah * ih
+
+    if !isnan(trelh)
+        Trel0 = trelh * ih
+        eos = fluid(; Λ=Λset === nothing ? Trel0 : Λset)
+        srel0 = srel_of_trel(eos, Trel0)
+    else
+        srel0 = (isnan(srel0hd) ? 2500.0 : srel0hd) * ih^d
+        eos = Λset === nothing ? fluid(; s_Λ=srel0) : fluid(; Λ=Λset)
+        Trel0 = trel_of_srel(eos, srel0)
+    end
+    return (eos=eos, srel0=srel0, Trel0=Trel0)
+end
+
+# s_rel at the rest-frame temperature T: σ T^d (T/Λ)^x.
+function srel_of_trel(eos::ConstantCs2EOS, T::Float64)
+    x = 1 / eos.cs2_val - eos.d
+    scale = isnan(eos.Λ) ? 1.0 : (T / eos.Λ)^x
+    return eos.σ * T^eos.d * scale
+end
+
+# ── The numbers of a fluid, printed and recorded (docs/inputs_plan.tex, amendments) ─
+# σ₁(d), the σ of one massless boson: (d+1) Γ((d+1)/2) ζ(d+1)/π^((d+1)/2).
+function sigma_one(d::Integer)
+    d == 2 && return 3 * 1.2020569031595942 / (2π)           # 3ζ(3)/(2π)
+    d == 3 && return 2π^2 / 45
+    error("sigma_one: d = 2 or 3")
+end
+
+# g_eff = σ/σ₁(d), the number of massless bosons with the fluid's entropy.
+g_eff(eos::ConstantCs2EOS) = eos.σ / sigma_one(eos.d)
+
+# η̂ = ℓ/ℓ_T = (η/s)/c_s and ζ̂ = (ζ/s)/c_s: the viscous length ℓ = ν/c_s against the
+# thermal length ℓ_T = 1/T_rel.
+eta_hat(eos::ConstantCs2EOS) = eos.ηs / sqrt(eos.cs2_val)
+zeta_hat(eos::ConstantCs2EOS) = eos.ζs / sqrt(eos.cs2_val)
+
+# The noise ratio ℓ/ℓ_Q = σ^(1/d) η̂ (ℓ_Q = s^(−1/d), the entropy spacing).
+noise_ratio(eos::ConstantCs2EOS) = eos.σ^(1 / eos.d) * eta_hat(eos)
+
+# The loop parameter of two dimensions, the shear part only: δν/ν = 1/(16π σ (η/s)²) ln(Λ/k).
+loop_shear(eos::ConstantCs2EOS) = 1 / (16π * eos.σ * eos.ηs^2)
 
 # The physical entropy of a particle: the label at the tree level and with split (whose
 # label is the target's entropy); the target entropy S_t with sscheme, whose label
@@ -284,8 +359,10 @@ check_eos_dim(eos::AbstractEOS, params) = nothing
 eos_meta(params, eos::ConstantCs2EOS) = (phys_dim=params.phys_dim, sim_dim=sim_dim(params),
                                          cs2=eos.cs2_val, sigma=eos.σ, s_Lambda=eos.sΛ,
                                          Lambda=eos.Λ, A=eos.A, T_scale=eos.T_scale,
-                                         etahat=eos.ηhat, zetahat=eos.ζhat,
-                                         eta_by_s=eta_by_s(eos), zeta_by_s=zeta_by_s(eos))
+                                         etahat=eta_hat(eos), zetahat=zeta_hat(eos),
+                                         eta_by_s=eta_by_s(eos), zeta_by_s=zeta_by_s(eos),
+                                         geff=g_eff(eos), ell_over_ellQ=noise_ratio(eos),
+                                         loop_shear=loop_shear(eos))
 
 pressure(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val * e
 
@@ -307,11 +384,9 @@ end
 cs2(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val
 cs2(eos::ConstantCs2EOS) = eos.cs2_val
 
-# Specific transport coefficients, η/s and ζ/s
-# (the only place the factor c_s enters: the EOS stores η̂, ζ̂; docs/units_plan.tex, "Where the
-# factor c_s enters")
-eta_by_s(eos::ConstantCs2EOS) = sqrt(eos.cs2_val) * eos.ηhat
-zeta_by_s(eos::ConstantCs2EOS) = sqrt(eos.cs2_val) * eos.ζhat
+# Specific transport coefficients, η/s and ζ/s (the inputs of a run, stored as given)
+eta_by_s(eos::ConstantCs2EOS) = eos.ηs
+zeta_by_s(eos::ConstantCs2EOS) = eos.ζs
 
 # The bulk viscosity of the stochastic step (dimension.tex, "The bulk viscosity").
 #
