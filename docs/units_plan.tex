@@ -27,7 +27,7 @@ Stony Brook, New York 11794, USA}
 \begin{abstract}
 The default temperature scale of the code ($T_{\rm scale}=1$, $e=T^{d+1}$) is an accident, and the input \texttt{SR\_ETAS} is $\eta/s$
 in those units.  This note records the decision (owner, 2026-11-28) to return to the units of \nolinkurl{docs/sph2.tex}:
-$s=T^d$ ($\ell_Q=T_0=1$), with the shear viscosity given as $\hat\eta=\ell/\ell_Q$.  For the conformal code the change is the default
+$s=T^d$ ($\ell_S=T_0=1$), with the shear viscosity given as $\hat\eta=\ell/\ell_S$.  For the conformal code the change is the default
 of $T_{\rm scale}$ and the input of the viscosities.  It changes the numbers: a stage of its own, after the module work
 (\nolinkurl{docs/module_plan.tex}).  Not started.
 \end{abstract}
@@ -66,11 +66,14 @@ enter only in this combination, and $\eta/s$ carries units of $\hbar/k_B$.
 
 \section{The shear length in units of the entropy spacing}
 
+\emph{Notation} (2026-12-06): the entropy spacing is written $\ell_S$ (formerly $\ell_Q$), next to the thermal length
+$\ell_T=1/T_{\rm rel}$ and the viscous length $\ell$; see \nolinkurl{docs/inputs.tex}.
+
 The units of \nolinkurl{docs/sph2.tex} (``Defined and derived physical parameters''): the entropy spacing and the shear (sound
 attenuation) length,
 \st
-  \ell_Q=s^{-1/d},\qquad \ell=\frac{\eta}{(e+p)\,c_s}=\frac{\nu}{c_s},\qquad
-  \hat\eta=\frac{\ell}{\ell_Q}=\frac{\eta}{s}\,\frac{(g_{\rm eff}\sigma_1)^{1/d}}{c_s}.
+  \ell_S=s^{-1/d},\qquad \ell=\frac{\eta}{(e+p)\,c_s}=\frac{\nu}{c_s},\qquad
+  \hat\eta=\frac{\ell}{\ell_S}=\frac{\eta}{s}\,\frac{(g_{\rm eff}\sigma_1)^{1/d}}{c_s}.
 \stp
 
 \paragraph{Correction (2026-12-06, \texttt{docs/inputs\_plan.tex}).}  The definition above is not what the code computes.  The code's
@@ -78,22 +81,22 @@ $\hat\eta$ has always been
 \st
   \hat\eta=\frac{\ell}{\ell_T}=\frac{\eta/s}{c_s},\qquad \hat\zeta=\frac{\zeta/s}{c_s},\qquad \ell_T=\frac1{T_{\rm rel}},
 \stp
-the viscous length against the thermal length.  It equals $\ell/\ell_Q$ only at $\sigma=g_{\rm eff}\sigma_1=1$, since
-$\ell_Q=\ell_T/\sigma^{1/d}$ for the conformal fluid.  The ratio that sets the noise is printed apart,
+the viscous length against the thermal length.  It equals $\ell/\ell_S$ only at $\sigma=g_{\rm eff}\sigma_1=1$, since
+$\ell_S=\ell_T/\sigma^{1/d}$ for the conformal fluid.  The ratio that sets the noise is printed apart,
 \st
-  \frac{\ell}{\ell_Q}=\sigma^{1/d}\,\hat\eta .
+  \frac{\ell}{\ell_S}=\sigma^{1/d}\,\hat\eta .
 \stp
 The code was right and this note was wrong; at the default $\sigma=1$ the two agree, so the numbers quoted below for $\sigma=1$
 stand.  Since 2026-12-06 the inputs are $\eta/s$ and $\zeta/s$ (\texttt{SR\_ETABYS}, \texttt{SR\_ZETABYS}); $\hat\eta$ and $\hat\zeta$
 are printed only.
 $\hat\eta$ is a pure number with no $\hbar$ and no unit of energy.  $k\ell$ is the Knudsen number of a sound mode
-($\Gamma/\omega\sim k\ell$); $\ell_Q$ sets the noise (relative fluctuations of a box $\sim\ell_Q/L$); $\hat\eta>1$ is the condition
-of \nolinkurl{docs/sph2.tex} for hydrodynamics at the scale of the quanta.  The ratio of the two corrections is $\hat\eta$ itself: the viscous ones go as $\ell/L$, the noise as $\ell_Q/L$, so
+($\Gamma/\omega\sim k\ell$); $\ell_S$ sets the noise (relative fluctuations of a box $\sim\ell_S/L$); $\hat\eta>1$ is the condition
+of \nolinkurl{docs/sph2.tex} for hydrodynamics at the scale of the quanta.  The ratio of the two corrections is $\hat\eta$ itself: the viscous ones go as $\ell/L$, the noise as $\ell_S/L$, so
   classical/noise $\sim\hat\eta$ (\nolinkurl{docs/sph2.tex}, ``Basic description''; there $\hat\eta=(\eta/s\hbar)\,\kappa\,(c/c_s)$ with
   $s_0=\kappa^2p_0^2/\hbar^2$, the same quantity, $\kappa=(g_{\rm eff}\sigma_1)^{1/d}$).  Its section on the code's \texttt{T\_scale} already noted
   that $T_{\rm scale}=1$ was a placeholder.  So far every run had $\hat\eta=1.73\,\texttt{SR\_ETAS}$, 0.35 at the default
   $\eta/s=0.2$: the fluctuation part of the viscosity, $\delta\nu/\nu\sim\hat\eta^{-2}\ln(k_{\max}/k)$ in 2D, may dominate.  A scan in
-  $\hat\eta$ after the cleanups tests that.  The numerics ask for $a\sim\ell_Q\lesssim h\sim\ell
+  $\hat\eta$ after the cleanups tests that.  The numerics ask for $a\sim\ell_S\lesssim h\sim\ell
 \lesssim L$.  With $\hat\eta$ as the input, $g_{\rm eff}$ in the conformal code is a choice of the unit of energy only.  A physical
 fluid of $g_{\rm eff}$ degrees of freedom has
 \st
@@ -104,11 +107,11 @@ for example 3D gluons at $\eta/s=1/4\pi$ have $\hat\eta\simeq 0.26$.
 \section{The change, for the conformal code}
 
 \begin{enumerate}
-\item \textbf{The default units} $s=T^d$ ($\ell_Q=T_0=1$): \texttt{conformal\_eos(d)} takes
+\item \textbf{The default units} $s=T^d$ ($\ell_S=T_0=1$): \texttt{conformal\_eos(d)} takes
   \st
     T_{\rm scale}=\left(\frac{d+1}{d}\right)^{1/(d+1)} ,
   \stp
-  $(3/2)^{1/3}$ in 2D (today's \texttt{T\_scale\_2d\_lq1}, ``$\ell_Q=1$''), $(4/3)^{1/4}$ in 3D.  The constants
+  $(3/2)^{1/3}$ in 2D (today's \texttt{T\_scale\_2d\_lq1}, ``$\ell_S=1$''), $(4/3)^{1/4}$ in 3D.  The constants
   \texttt{T\_scale\_gluon} and \texttt{T\_scale\_2d\_lq1} leave \nolinkurl{src/sph.jl}.  At equal entropy $T$ is higher by
   $((d+1)/d)^{1/d}$: 1.22 (2D), 1.10 (3D).
 \item \textbf{The viscosities as $\hat\eta$, $\hat\zeta$}: \texttt{SR\_ETAHAT}, \texttt{SR\_ZETAHAT} in place of
@@ -173,7 +176,7 @@ dimension $d$, the speed of sound, the entropy constant $\sigma$ of \Eq{eq:s} (i
 conformal fluid), and, if it is not conformal, its scale.
 \begin{itemize}
 \item \texttt{conformal\_eos(d; $\sigma$ = 1)}: $c_s^2=1/d$, $s=\sigma T^d$, no scale.  Production: \texttt{conformal\_eos(2)}, $s=T^2$
-  ($\ell_Q=T_0=1$).
+  ($\ell_S=T_0=1$).
 \item \texttt{constant\_cs2\_eos(; d, cs2, $\sigma$ = 1, s\_$\Lambda$)}, $c_s^2\ne1/d$: $s=\sigma T^d(T/\Lambda)^x$, $x=1/c_s^2-d$.  The scale is
   given as an entropy density, $s_\Lambda\equiv\sigma\Lambda^d$, the entropy density at which $T=\Lambda$; the constructor derives
   $\Lambda=(s_\Lambda/\sigma)^{1/d}$.  $s_\Lambda$ is required: a non-conformal fluid cannot be built without its scale.  (An

@@ -199,7 +199,7 @@ abstract type AbstractEOS end
 # Thermodynamically consistent (ds/de = 1/T, dp/dT = s) for any cs²; conformal for cs² = 1/d
 # (x = 0, no scale Λ).
 #
-# The units: s = σ T^d, σ = 1 by default, so ℓ_Q = s^(−1/d) and T are 1 together.
+# The units: s = σ T^d, σ = 1 by default, so ℓ_S = s^(−1/d) and T are 1 together.
 #
 # Built with conformal_eos and constant_cs2_eos, which take what a person thinks about (d,
 # cs², σ, the scale Λ or as an entropy density s_Λ = σ Λ^d, η/s, ζ/s) and derive A and
@@ -224,7 +224,7 @@ function eos_from_A(d, cs2, σ, sΛ, Λ, A; η_by_s, ζ_by_s)
 end
 
 # The conformal fluid in d dimensions: cs² = 1/d, s = σ T^d, no scale.  Production:
-# conformal_eos(2), s = T² (ℓ_Q = T_0 = 1).
+# conformal_eos(2), s = T² (ℓ_S = T_0 = 1).
 function conformal_eos(d::Integer; σ=1.0, η_by_s=0.0, ζ_by_s=0.0)
     cs2 = 1.0 / d
     A = σ / (1 + d)
@@ -326,7 +326,7 @@ g_eff(eos::ConstantCs2EOS) = eos.σ / sigma_one(eos.d)
 eta_hat(eos::ConstantCs2EOS) = eos.ηs / sqrt(eos.cs2_val)
 zeta_hat(eos::ConstantCs2EOS) = eos.ζs / sqrt(eos.cs2_val)
 
-# The noise ratio ℓ/ℓ_Q = σ^(1/d) η̂ (ℓ_Q = s^(−1/d), the entropy spacing).
+# The noise ratio ℓ/ℓ_S = σ^(1/d) η̂ (ℓ_S = s^(−1/d), the entropy spacing).
 noise_ratio(eos::ConstantCs2EOS) = eos.σ^(1 / eos.d) * eta_hat(eos)
 
 # The loop parameter of two dimensions, the shear part only: δν/ν = 1/(16π σ (η/s)²) ln(Λ/k).

@@ -75,8 +75,12 @@ The lab entropy density is $S_0=\gamma s_{\rm rel,0}$ and the entropy per partic
 
 The lengths of the state are the thermal length, the entropy spacing and the viscous (sound attenuation) length,
 \st
-\ell_T=\frac1{T_{\rm rel}},\qquad \ell_Q=s_{\rm rel}^{-1/d},\qquad \ell=\frac{\nu}{c_s},\quad \nu=\frac{\eta/s}{T_{\rm rel}} .
+\ell_T=\frac1{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/d},\qquad \ell=\frac{\nu}{c_s},\quad \nu=\frac{\eta/s}{T_{\rm rel}} .
 \stp
+\emph{Notation} (from 2026-12-06): $\ell_T$, $\ell_S$ and $\ell$ are the three lengths used in all notes; $\ell_S$, the entropy
+spacing, was called $\ell_Q$ before (older notes, \nolinkurl{docs/inputs_plan.tex}, \nolinkurl{nersc/LOG.md}).  In the conformal fluid
+$\ell_T/\ell_S=\sigma^{1/d}$, so $\sigma=9$ in two dimensions gives $\ell_T=3\ell_S$.  The keys of the run record keep their names
+(\texttt{ell\_over\_ellQ}, \texttt{kellQ}).
 The run prints (\texttt{run\_numbers}, \texttt{src/runinfo.jl}; the record's table \texttt{[numbers]}) three groups.
 \begin{itemize}
 \item \emph{Physics}, the same at every resolution: $\eta/s$, $\zeta/s$, $\sigma$, $g_{\rm eff}=\sigma/\sigma_1(d)$, $v$, $c_s^2$,
@@ -89,19 +93,19 @@ The run prints (\texttt{run\_numbers}, \texttt{src/runinfo.jl}; the record's tab
 \item \emph{Cutoff}, the discretization: $h/a$, $L/h$, $T_{\rm rel,0}h$, $\nu_0/h$, $\ell/h$, and $kh$ for a wave.
 \item \emph{Noise}, the size of the fluctuations: $s_a$, the noise ratio and the loop parameter of two dimensions,
   \st
-  \frac{\ell}{\ell_Q}=\sigma^{1/d}\,\hat\eta,\qquad \frac{\delta\nu}{\nu}\Big|_{\rm shear}=\frac{1}{16\pi\,\sigma\,(\eta/s)^2}\,\ln\frac{\Lambda_{\rm UV}}{k},
+  \frac{\ell}{\ell_S}=\sigma^{1/d}\,\hat\eta,\qquad \frac{\delta\nu}{\nu}\Big|_{\rm shear}=\frac{1}{16\pi\,\sigma\,(\eta/s)^2}\,\ln\frac{\Lambda_{\rm UV}}{k},
   \stp
   the prefactor printed as the loop parameter (the shear part only: the sound pairs add a comparable amount, not yet computed), and
-  $k\ell_Q$ for a wave.  They matter only in stochastic runs; a deterministic run marks them as not used.
+  $k\ell_S$ for a wave.  They matter only in stochastic runs; a deterministic run marks them as not used.
 \end{itemize}
-The default stays $\sigma=1$, where $\ell_T=\ell_Q$; raising it waits for the two-dimensional one-loop note.
+The default stays $\sigma=1$, where $\ell_T=\ell_S$; raising it waits for the two-dimensional one-loop note.
 
 \paragraph{The standard runs.}  $L=0.6$, $h=0.05$, $h/a=2$ ($N=672$, $nh^2=4.62$, $kh=0.52$ for the box mode), $\eta/s=0.2475$,
 $\sigma=1$ ($g_{\rm eff}=1.74$, loop parameter $0.32$):
 \begin{center}\small
 \begin{tabular}{cccccc}
 \toprule
-$s_a$ & $s_{\rm rel,0}$ & \texttt{SR\_SREL0HD} & $T_{\rm rel,0}h$ & $\ell_Q/h$ & $\nu_0/h$ \quad $\ell/h$ \\ \midrule
+$s_a$ & $s_{\rm rel,0}$ & \texttt{SR\_SREL0HD} & $T_{\rm rel,0}h$ & $\ell_S/h$ & $\nu_0/h$ \quad $\ell/h$ \\ \midrule
 16 & $2.956\times10^4$ & 73.9 & 8.60 & 0.116 & 0.029 \quad 0.041 \\
 54 & $9.977\times10^4$ & 249.425 & 15.8 & 0.063 & 0.016 \quad 0.022 \\
 541 & $10^6$ & 2500 & 50.0 & 0.020 & 0.005 \quad 0.007 \\

@@ -136,8 +136,8 @@ end
 #   cutoff   the discretization: h/a, L/h, T_rel,0 h, ν₀/h, ℓ/h (ν₀ = (η/s)/T_rel,0,
 #            ℓ = ν₀/c_s), and kh for a wave;
 #   noise    the size of the fluctuations: the entropy per particle s_a, the noise ratio
-#            ℓ/ℓ_Q = σ^(1/d) η̂ (ℓ_Q = s_rel,0^(−1/d)), the loop parameter of two dimensions,
-#            shear part only, 1/(16π σ (η/s)²), and kℓ_Q for a wave.  They matter in
+#            ℓ/ℓ_S = σ^(1/d) η̂ (ℓ_S = s_rel,0^(−1/d)), the loop parameter of two dimensions,
+#            shear part only, 1/(16π σ (η/s)²), and kℓ_S for a wave.  They matter in
 #            stochastic runs only (used = false otherwise).
 # L: the box along the wave (or along x); gamma: the Lorentz factor of the flow.
 function run_numbers(params, eos; srel0, Trel0, v=0.0, stochastic::Bool, k=nothing,

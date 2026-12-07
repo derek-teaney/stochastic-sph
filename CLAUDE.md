@@ -28,7 +28,9 @@ the `.tex`).  Owner: D. Teaney.
   never read (`[unused]`).  Since 2026-12-06 (`docs/inputs_plan.tex`, `docs/inputs.tex`): η/s, ζ/s (`SR_ETABYS`,
   `SR_ZETABYS`), σ (`SR_EOS_SIGMA`, default 1), the temperature as `SR_TRELH` = T_rel,0 h or `SR_SREL0HD` = s_rel,0 h^d (default
   2500), the lab S = γ s_rel,0 (`run_fluid`, `src/sph.jl`); the printed numbers in three groups, physics / cutoff / noise
-  (`run_numbers`, `src/runinfo.jl`; η̂ = ℓ/ℓ_T = (η/s)/c_s, the noise ratio ℓ/ℓ_Q = σ^(1/d) η̂).
+  (`run_numbers`, `src/runinfo.jl`; η̂ = ℓ/ℓ_T = (η/s)/c_s, the noise ratio ℓ/ℓ_S = σ^(1/d) η̂).
+  Notation (2026-12-06): the lengths are ℓ_T = 1/T_rel, ℓ_S = s_rel^(−1/d) (the entropy spacing, formerly ℓ_Q) and
+  ℓ = ν/c_s; write T_rel wherever the rest-frame temperature is meant.  The record keys ell_over_ellQ, kellQ keep their names.
 - **The start of a run**: `SR_START = cold | hot | hmc` (default hmc) at `target_state(s_rel,0, v, eos)` (`src/measure.jl`,
   `src/run.jl`): hmc = the draw, then hybrid Monte Carlo at the requested β^μ.  hot = the draw shifted to the totals of the lattice,
   cold = the lattice.
