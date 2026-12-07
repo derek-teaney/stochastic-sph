@@ -89,7 +89,7 @@ fi
 
 if [ "$MODE" = regress ] || [ "$MODE" = all ]; then
     # The regression is of the tree level (both sides run with SPH_RENORM=0); the equilibrium and stability drivers run at the
-    # default renormalization (split) as well (focus_plan.tex, Q0).  SR_BATH=totals was exported here until focus_plan.tex Q9,
+    # default renormalization (sscheme since 2026-12-07; split before) as well (focus_plan.tex, Q0).  SR_BATH=totals was exported here until focus_plan.tex Q9,
     # which removed it.  The renormalized runs are also tested by testsplit.jl, testsscheme*.jl, testpositional*.jl and the unit
     # run above.
     export SPH_RENORM=0
@@ -133,7 +133,7 @@ if [ "$MODE" = regress ] || [ "$MODE" = all ]; then
         done
     done
     sdrv() { [ -f "$1/examples/stability.jl" ] && echo "$1/examples/stability.jl" || echo "$1/examples/stochrep_hamiltonian.jl"; }
-    for H in energy default; do                        # default: the energy Hamiltonian at the default renormalization (split)
+    for H in energy default; do                        # default: the energy Hamiltonian at the default renormalization (sscheme)
         u="";  [ $H = default ] && u="-u SPH_RENORM"
         for side in ref here; do
             d=$R; [ $side = ref ] && d=$W

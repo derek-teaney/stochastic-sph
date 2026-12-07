@@ -7,7 +7,7 @@
 # (Test 3 compared the Einstein and the Liouville starts, test 2 the defaults of the measure
 # and the ideal step: both options were removed on 2026-11-27, docs/focus_plan.tex Q2, Q6.)
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
-# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (sscheme, the default since 2026-12-07, and split are tested in their own tests): set before src/load.jl
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH

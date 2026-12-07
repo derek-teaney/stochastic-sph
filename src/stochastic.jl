@@ -255,9 +255,9 @@ function particle_entropy_lnT(e, m, V, eos; guess=nothing)
     return (isfinite(s) && T > 0) ? s - log(T) : -Inf
 end
 
-# SPH_RENORM is recorded here.  sph.jl reads it: split (the default), sscheme, or 0 (the
+# SPH_RENORM is recorded here.  sph.jl reads it: sscheme (the default since 2026-12-07), split, or 0 (the
 # tree level).
-(SPLIT || SSCHEME) ? setting("SPH_RENORM", :split) : setting("SPH_RENORM", false)
+SSCHEME ? setting("SPH_RENORM", :sscheme) : SPLIT ? setting("SPH_RENORM", :split) : setting("SPH_RENORM", false)
 
 # The vote entropy is chosen at load time, so that at the tree level the code is unchanged
 # (bit-identical regression).

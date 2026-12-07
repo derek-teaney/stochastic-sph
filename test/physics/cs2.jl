@@ -10,7 +10,10 @@
 
 include(joinpath(@__DIR__, "lib", "waves.jl"))
 
-rs = wave_report("cs2", sound_runs(:sound, (1.4, 0.7, 0.35); cs2=0.25, etas=0.02))
+# Wendland C2: the tolerances were set with it (C4, the default since 2026-12-07, is 0.31% off
+# in the frequency at kh = 0.35; its dispersion is measured in docs/defaults_plan.tex, stage 2)
+rs = wave_report("cs2", sound_runs(:sound, (1.4, 0.7, 0.35); cs2=0.25, etas=0.02,
+                                   env=["SPH_KERNEL" => "wc2"]))
 eω = [abs(r.omega / r.omega_hydro - 1) for r in rs]
 eΓ = [abs(r.Gamma / r.Gamma_hydro - 1) for r in rs]
 check(eω[end] < 3e-3, "frequency at kh = 0.35 within 0.3% ($(round(eω[end], sigdigits=2)))")

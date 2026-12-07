@@ -1,6 +1,6 @@
 # test/reference/gaussian.toml — the reference of test/physics/gaussian.jl: e and M_x along x
 # at y = Ly/2 (plot_slice) at the start and at t_end, from
-#     SR_PLOT=0 julia -t 2 --project examples/gaussian.jl 1.0 2.0 1.0 ref
+#     SPH_KERNEL=wc2 SR_PLOT=0 julia -t 2 --project examples/gaussian.jl 1.0 2.0 1.0 ref
 # (the defaults otherwise: SR_H = 0.05, η/s = 0.002, d = 2, conformal, σ = 1).
 #
 # Renewed on 2026-11-29 for the units (docs/units_plan.tex): s = T² (σ = 1), where the

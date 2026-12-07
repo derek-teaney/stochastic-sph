@@ -7,7 +7,7 @@
 # The expected values are built from the definition s = σ T^d (T/Λ)^x, x = 1/cs² − d,
 # Λ = (s_Λ/σ)^(1/d), not from the constants the constructor derives (A, T_scale).
 
-# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (sscheme, the default since 2026-12-07, and split are tested in their own tests): set before src/load.jl
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH

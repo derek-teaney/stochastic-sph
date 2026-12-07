@@ -6,7 +6,7 @@
 #   3. hot: the draw at the target's β^μ, the totals equal to the cold ones to rounding;
 #   4. the removed starts eq and thermal stop.
 using StaticArrays, LinearAlgebra, Printf, Random
-# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (sscheme, the default since 2026-12-07, and split are tested in their own tests): set before src/load.jl
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH

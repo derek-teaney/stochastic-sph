@@ -23,7 +23,7 @@
 #
 # Default start: eq.  Stochastic runs need the energy Hamiltonian (docs/focus_plan.tex, Q2).
 
-# Run:  julia -t auto --project examples/stability.jl [h/a] [t_end] [nreal]
+# Run:  julia -t auto --project examples/stability.jl [h/a (3)] [t_end] [nreal]
 #           [kinds, e.g. full,det] [vote] [Δt factor] [split]
 #   → <SR_OUTDIR>/stochrep_hamiltonian_ha<h/a>_t<t_end>….jls and .toml (the run record);
 #     the figures: stability_plot.jl, stability_real_plot.jl
@@ -37,7 +37,7 @@ using .StochSPH: compute_dt, default_phys_dim, eta_by_s, leapfrog_step!, run_flu
                  stochastic_step!, StochCache, StochOptions,
                  target_state, update_thermodynamics!, write_record
 
-const HA = length(ARGS) > 0 ? parse(Float64, ARGS[1]) : 2.0
+const HA = length(ARGS) > 0 ? parse(Float64, ARGS[1]) : 3.0   # default since 2026-12-07
 const TEND = length(ARGS) > 1 ? parse(Float64, ARGS[2]) : 4.0
 const NREAL = length(ARGS) > 2 ? parse(Int, ARGS[3]) : 1   # realizations per variant
 

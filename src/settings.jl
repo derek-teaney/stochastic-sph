@@ -38,13 +38,13 @@ spec(type, default, meaning; allowed=nothing, infra=false) = (; type, default, m
 const SETTING_SPECS = Dict{String,Any}(
     # the scheme (src/)
     "SPH_MODE"          => spec(Symbol, :stochastic, "stochastic (default) or deterministic: the tree-level Hamiltonian, no counterterms, no stochastic step; read by sph.jl"; allowed = (:stochastic, :deterministic)),
-    "SPH_RENORM"        => spec(Symbol, nothing, "the renormalization: split (default), sscheme, or 0 (the tree level); read by sph.jl"),
+    "SPH_RENORM"        => spec(Symbol, nothing, "the renormalization: sscheme (default since 2026-12-07), split, or 0 (the tree level); read by sph.jl"),
     "SPH_SSCHEME_FORM"  => spec(Symbol, :measure, "the form of the S-scheme: measure (default) or exact"; allowed = (:measure, :exact)),
     "SPH_SSCHEME_BRHO"  => spec(Float64, nothing, "b_ρ, the exponent of the measure of the labels of the S-scheme (default D/2 + 1)"),
     "SPH_RENORM_VBAR"   => spec(Float64, 0.0, "V̄, the reference volume of split (0: the mean volume L²/N of the run)"),
     "SPH_POSITIONAL"    => spec(Int, 1, "the positional counterterm ω: 1 on (default; Wendland C2 and C4), 0 off"),
     "SPH_POSITIONAL_A2" => spec(Float64, 0.0, "the coefficient a_2 of the positional counterterm"),
-    "SPH_KERNEL"        => spec(String, "wc2", "the kernel: wc2 (Wendland C2, default), wc4, wc6"; allowed = ("wc2", "wc4", "wc6")),
+    "SPH_KERNEL"        => spec(String, "wc4", "the kernel: wc4 (Wendland C4, default since 2026-12-07), wc2, wc6"; allowed = ("wc2", "wc4", "wc6")),
     "SPH_HASTINGS"      => spec(Bool, nothing, "the Hastings correction of the stochastic step (default on; off in hastings_baseline.jl)"),
     "SPH_GAMMA_MAX"     => spec(Float64, 100.0, "the largest Lorentz factor a particle may have"),
     "SPH_GLF_TOL"       => spec(Float64, 1e-10, "the tolerance of the implicit half steps of the generalized leapfrog"),

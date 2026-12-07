@@ -123,6 +123,10 @@ Removed values (they stop with a message; the last commit with them is 9846a6c, 
 Changed default (2026-11-26): `SPH_POSITIONAL=1`, the positional counterterm with split and the S-scheme (Wendland C2 only; other
 kernels need `SPH_POSITIONAL=0`).  The campaign lines since 2026-11-23 that ran without it carry `SPH_POSITIONAL=0`.
 
+Changed defaults (2026-12-07, `docs/defaults_plan.tex` stage 1): `SPH_RENORM=sscheme` (was split), `SPH_KERNEL=wc4` (was wc2),
+h/a = 3 where a driver takes it as optional (`stability.jl`; was 2).  An old campaign line that relied on the defaults needs
+`SPH_RENORM=split SPH_KERNEL=wc2` (and h/a = 2 for `stability.jl` without the argument) to rerun as it was.
+
 ## Analysis
 
 Plots need PyPlot, which the run environment leaves out.  Either copy the `.jls` files

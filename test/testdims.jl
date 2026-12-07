@@ -9,7 +9,7 @@
 #   (4) ζ_eff = ζ + 2η(1/2 − 1/d) is ζ at d = 2, floored at ε η (SPH_ZETA_FLOOR) in the
 #       stochastic step.
 using StaticArrays, LinearAlgebra, Printf, Random
-# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (sscheme, the default since 2026-12-07, and split are tested in their own tests): set before src/load.jl
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH

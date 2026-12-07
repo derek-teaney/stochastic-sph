@@ -503,7 +503,7 @@ sscheme_vote_entropy(e, m, V, eos) = sscheme_from_energy(e, m, V, SSchemeConsts(
 function check_sscheme(params)
     SSCHEME || return nothing
     positional_set!(params)
-    hint = "; set SPH_RENORM=split (the default) or SPH_RENORM=0"
+    hint = "; set SPH_RENORM=split or SPH_RENORM=0"
     params.phys_dim == 2 || error("SPH_RENORM=sscheme: implemented for d = 2" * hint)
     return nothing
 end

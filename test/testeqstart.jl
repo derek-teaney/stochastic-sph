@@ -18,7 +18,7 @@
 # Run:  julia --project test/testeqstart.jl
 using StaticArrays, LinearAlgebra, Printf, Random, Statistics
 const ROOT = joinpath(@__DIR__, "..")
-# tree level (split, the default, is tested in testsplit.jl): set before src/load.jl
+# tree level (sscheme, the default since 2026-12-07, and split are tested in their own tests): set before src/load.jl
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(ROOT, "src", "load.jl"));
 using .StochSPH

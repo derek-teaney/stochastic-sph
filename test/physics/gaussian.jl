@@ -19,7 +19,9 @@ const REF = joinpath(@__DIR__, "..", "reference", "gaussian.toml")
 
 dir = mktempdir()
 log = joinpath(dir, "run.log")
-cmd = addenv(`$JULIA $GAUSS 1.0 2.0 1.0 run`, "SR_PLOT" => "0", "SR_OUTDIR" => dir)
+# Wendland C2, the kernel of the reference (the default is C4 since 2026-12-07)
+cmd = addenv(`$JULIA $GAUSS 1.0 2.0 1.0 run`, "SR_PLOT" => "0", "SR_OUTDIR" => dir,
+             "SPH_KERNEL" => "wc2")
 if !success(pipeline(cmd; stdout=log, stderr=log))
     println(read(log, String))
     error("examples/gaussian.jl failed; its output is above")

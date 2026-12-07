@@ -76,15 +76,16 @@ let r = setting_peek("SPH_RENORM")
     end
 end
 
-# The renormalization, SPH_RENORM: split (the default, SPH_RENORM unset), sscheme,
-# or 0 (the tree level).  Deterministic mode: always the tree level.
+# The renormalization, SPH_RENORM: sscheme (the default since 2026-12-07, SPH_RENORM unset;
+# docs/defaults_plan.tex, stage 1), split, or 0 (the tree level).  Deterministic mode: always
+# the tree level.
 #
 # SPH_RENORM=split (docs/step5_plan.tex, docs/renormalization_review.tex): Step 5, the
 # label part of the counterterm in the measure, the rest in H (renorm_split.jl).
 #
 # It supports d = 2 only (check_split).
 const SPLIT = let r = setting_peek("SPH_RENORM")
-    !DETERMINISTIC && (r === nothing || lowercase(strip(r)) == "split")
+    !DETERMINISTIC && r !== nothing && lowercase(strip(r)) == "split"
 end
 
 # SPH_RENORM=sscheme (docs/renorm3.tex, docs/sscheme_plan.tex): state counting at one loop,
@@ -95,7 +96,7 @@ end
 #
 # Same requirements as split (check_sscheme).
 const SSCHEME = let r = setting_peek("SPH_RENORM")
-    r !== nothing && lowercase(strip(r)) == "sscheme"
+    !DETERMINISTIC && (r === nothing || lowercase(strip(r)) == "sscheme")
 end
 
 # the Hamiltonian has a domain (split, sscheme): a state outside it has NaN fields,
@@ -105,7 +106,7 @@ const HAS_DOMAIN = SPLIT || SSCHEME
 # the values of SPH_RENORM; any other stops here
 let r = setting_peek("SPH_RENORM")
     r === nothing || lowercase(strip(r)) in ("split", "sscheme", "0", "false") ||
-        error("SPH_RENORM=$r: the values are split (the default), sscheme and 0 (the tree level).  SPH_RENORM=1 (the entropy shift, not " *
+        error("SPH_RENORM=$r: the values are sscheme (the default since 2026-12-07), split and 0 (the tree level).  SPH_RENORM=1 (the entropy shift, not " *
               "consistent with one loop) and SPH_RENORM=legendre were removed on 2026-11-26; to rerun an old line use commit 9846a6c " *
               "(docs/sscheme_plan.tex, sec:prune).")
 end

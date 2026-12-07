@@ -81,7 +81,7 @@ function SplitConsts(eos::ConstantCs2EOS)
     N = 1 - 2c2
     Vbar = split_vbar(eos)
     if N != 0 && !isfinite(Vbar)
-        error("SPH_RENORM=split: V̄ not set (check_split(params), called when SimParams is built); split is the default renormalization (since 2026-11-23): set SPH_RENORM=0 for the tree level")
+        error("SPH_RENORM=split: V̄ not set (check_split(params), called when SimParams is built)")
     end
     return SplitConsts(c2, n, c2 * eos.T_scale^(-n), N, 2.5 - N, log(Vbar))
 end
@@ -365,7 +365,7 @@ end
 function check_split(params)
     SPLIT || return nothing
     positional_set!(params)
-    hint = "; split is the default renormalization (since 2026-11-23): set SPH_RENORM=0 for the tree level"
+    hint = "; set SPH_RENORM=0 for the tree level"
     params.phys_dim == 2 || error("SPH_RENORM=split: implemented for d = 2" * hint)
     if !isfinite(SPLIT_VBAR[])
         SPLIT_VBAR[] = SPLIT_VBAR_SETTING > 0 ? SPLIT_VBAR_SETTING : prod(params.L) / params.N

@@ -1,7 +1,7 @@
 # testpositional.jl — the positional counterterm ω (src/positional.jl; docs/sscheme_plan.tex,
 # "Level 2", items H, I), SPH_POSITIONAL=1, a₂ = 0.3.
 #
-# The kernel from SPH_KERNEL: wc2 (default) or wc4 (its own table of I₀ and a₁).
+# The kernel from SPH_KERNEL: wc4 (default since 2026-12-07) or wc2 (its own table of I₀ and a₁).
 #
 # Run once per scheme: SPH_RENORM=sscheme (default here; ω in the label) or
 # SPH_RENORM=split (ω in the energy):

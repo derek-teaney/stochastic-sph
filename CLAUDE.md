@@ -13,8 +13,9 @@ the `.tex`).  Owner: D. Teaney.
   (the smoothed Hamiltonian, the entropy volume, the DKD leapfrog, the grid step, the other dissipations, λ ≠ 1, the bond votes,
   the Einstein measure, the change of representation, 1D, `src/legacy/`, the Poisson start, `SR_BATH=totals`) is in the tag
   **`pre-prune`**; the settings that chose them stop with a message (`src/settings.jl`, `RETIRED_SETTINGS`).
-- **The renormalization**: `SPH_RENORM=split` (the default; `src/renorm_split.jl`), `sscheme` (`src/sscheme.jl`; forms `measure`
-  (default) and `exact`, `SPH_SSCHEME_FORM`; b_ρ `SPH_SSCHEME_BRHO`), `0` (the tree level).  The positional counterterm ω
+- **The renormalization**: `SPH_RENORM=sscheme` (the default since 2026-12-07, `docs/defaults_plan.tex` stage 1; `src/sscheme.jl`;
+  forms `measure` (default) and `exact`, `SPH_SSCHEME_FORM`; b_ρ `SPH_SSCHEME_BRHO`), `split` (`src/renorm_split.jl`), `0` (the tree level).  The kernel `SPH_KERNEL=wc4` (Wendland C4, the
+  default since 2026-12-07; `wc2`, `wc6`); h/a = 3 where a driver takes it as optional (`stability.jl`).  The positional counterterm ω
   (`SPH_POSITIONAL=1`, the default; `src/positional.jl`; Wendland C2 and C4, one table of I₀ each).  Notes: `docs/sscheme_plan.tex`, `docs/renorm3.tex`,
   `docs/renorm2.tex`, `docs/split_dynamics.tex`.  `examples/sscheme_ref.py`, `examples/exact_count.py`: the reference values.
 - **The moving fluid** (from the branch gravity, 2026-12-04): plane waves of `examples/sound.jl` at a velocity v (`--v`, `--branch`),
