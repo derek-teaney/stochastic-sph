@@ -23,8 +23,8 @@
 using StaticArrays, LinearAlgebra, Printf, Random, Serialization
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: box_wavevectors, compute_dt, cs2,
-                 default_phys_dim, eta_by_s, eta_hat, g_eff, guards, monitor_summary,
-                 noise_ratio, print_numbers, run_fluid, run_numbers, zeta_hat,
+                 default_phys_dim, eta_by_s, g_eff, guards, monitor_summary,
+                 noise_lambda, noise_ratio, print_numbers, run_fluid, run_numbers,
                  particle_volumes!, ParticleRecorder, print_summary, record_state!,
                  Recorder, report, reset_guards!,
                  reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams,
@@ -162,9 +162,9 @@ function run_meta(st::RunState, n, wall, complete, eos)
     params = st.params
     (L=params.L, h=params.h, a=params.a, ha=A.ha, N=params.N, dt=st.dt, nsteps=st.nsteps,
      nsteps_done=n, complete=complete,
-     etahat=eta_hat(eos), etas=eta_by_s(eos), zetahat=zeta_hat(eos), zetas=zeta_by_s(eos),
+     etas=eta_by_s(eos), zetas=zeta_by_s(eos),
      srel0=P.srel0, srel0hd=P.srel0 * params.h^eos.d, trelh=P.Trel0 * params.h,
-     sigma=eos.σ, geff=g_eff(eos), ell_over_ellQ=noise_ratio(eos), V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
+     sigma=eos.σ, geff=g_eff(eos), lambda=noise_lambda(eos), ell_over_ellS=noise_ratio(eos), V=st.V, w=st.w, T=st.T, Trel=st.Trel, cs2=cs2(eos),
      phys_dim=params.phys_dim,
      T_scale=eos.T_scale, seed=st.seed,
      acc=st.acc .* (st.nsteps / max(n, 1)), guards=guards(), wall=wall,
@@ -204,7 +204,7 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure=NamedTuple(
                          nsteps=st.nsteps),
                  start=st.start,
                  numbers=run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
-                                     stochastic=!TESTS.novisc),
+                                     stochastic=!TESTS.novisc, dt=st.dt),
                  outcome=merge((steps_done=n, complete=complete, wall_s=wall), failure, res,
                                (monitor=monitor_summary(st.mon), guards=guards())))
 end
@@ -303,7 +303,7 @@ function one_realization(seed)
     tchk = time()
     if st.n == 0
         print_numbers(run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
-                                  stochastic=!TESTS.novisc))
+                                  stochastic=!TESTS.novisc, dt=st.dt))
         runinfo(base, st, eos, 0, wall0, false)
     end
 

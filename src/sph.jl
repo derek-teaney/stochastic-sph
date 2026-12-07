@@ -321,15 +321,15 @@ end
 # g_eff = σ/σ₁(d), the number of massless bosons with the fluid's entropy.
 g_eff(eos::ConstantCs2EOS) = eos.σ / sigma_one(eos.d)
 
-# η̂ = ℓ/ℓ_T = (η/s)/c_s and ζ̂ = (ζ/s)/c_s: the viscous length ℓ = ν/c_s against the
-# thermal length ℓ_T = 1/T_rel.
-eta_hat(eos::ConstantCs2EOS) = eos.ηs / sqrt(eos.cs2_val)
-zeta_hat(eos::ConstantCs2EOS) = eos.ζs / sqrt(eos.cs2_val)
+# λ = (ℓ_S/ℓ)^d = 1/(σ (η/s)^d), the strength of the noise of the fluid (docs/defaults_plan.tex;
+# ℓ = ν = (η/s)/T_rel the viscous length, ℓ_S = s_rel^(−1/d) the entropy spacing).
+noise_lambda(eos::ConstantCs2EOS) = 1 / (eos.σ * eos.ηs^eos.d)
 
-# The noise ratio ℓ/ℓ_S = σ^(1/d) η̂ (ℓ_S = s^(−1/d), the entropy spacing).
-noise_ratio(eos::ConstantCs2EOS) = eos.σ^(1 / eos.d) * eta_hat(eos)
+# The noise ratio ℓ/ℓ_S = σ^(1/d) η/s = λ^(−1/d).
+noise_ratio(eos::ConstantCs2EOS) = eos.σ^(1 / eos.d) * eos.ηs
 
-# The loop parameter of two dimensions, the shear part only: δν/ν = 1/(16π σ (η/s)²) ln(Λ/k).
+# The loop parameter of two dimensions, the shear part only: δν/ν = 1/(16π σ (η/s)²) ln(Λ/k)
+# = λ/16π ln(Λ/k) at d = 2.
 loop_shear(eos::ConstantCs2EOS) = 1 / (16π * eos.σ * eos.ηs^2)
 
 # The physical entropy of a particle: the label at the tree level and with split (whose
@@ -351,9 +351,9 @@ check_eos_dim(eos::AbstractEOS, params) = nothing
 eos_meta(params, eos::ConstantCs2EOS) = (phys_dim=params.phys_dim, sim_dim=sim_dim(params),
                                          cs2=eos.cs2_val, sigma=eos.σ, s_Lambda=eos.sΛ,
                                          Lambda=eos.Λ, A=eos.A, T_scale=eos.T_scale,
-                                         etahat=eta_hat(eos), zetahat=zeta_hat(eos),
                                          eta_by_s=eta_by_s(eos), zeta_by_s=zeta_by_s(eos),
-                                         geff=g_eff(eos), ell_over_ellQ=noise_ratio(eos),
+                                         geff=g_eff(eos), lambda=noise_lambda(eos),
+                                         ell_over_ellS=noise_ratio(eos),
                                          loop_shear=loop_shear(eos))
 
 pressure(eos::ConstantCs2EOS, e::Float64) = eos.cs2_val * e

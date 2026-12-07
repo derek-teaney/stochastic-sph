@@ -5,7 +5,8 @@
 #   2. the two routes of the temperature describe the same state;
 #   3. σ scaling: at fixed s_rel,0 and η/s, σ → λσ gives T_rel → λ^(−1/d) T_rel and
 #      ν → λ^(1/d) ν;
-#   4. the printed numbers: η̂ = (η/s)/c_s, ℓ/ℓ_Q = σ^(1/d) η̂, g_eff, the loop parameter;
+#   4. the numbers: λ = 1/(σ (η/s)^d), ℓ = ν, the labels ℓ/h, λ, h/a, L/h and the helper
+#      labels_to_inputs (docs/defaults_plan.tex), the three groups printed;
 #   5. the settings stop: both temperature inputs, a retired name;
 #   6. the unit of length: equilibrium.jl at h = 0.05 and at h = 0.1, with L and t_end
 #      doubled and the same T_rel,0 h, gives the same dimensionless run.
@@ -66,16 +67,39 @@ for λ in (1.5, 3.0)
           "λ = $λ: T_rel × λ^(−1/2), ν × λ^(1/2)")
 end
 
-println("4. the printed numbers")
+println("4. the numbers and the labels (docs/defaults_plan.tex)")
 let eos = conformal_eos(2; σ=1.5, η_by_s=0.2, ζ_by_s=0.1)
-    check(eta_hat(eos) == 0.2 / sqrt(0.5) && zeta_hat(eos) == 0.1 / sqrt(0.5), "η̂, ζ̂ = (η/s, ζ/s)/c_s")
-    check(rel(noise_ratio(eos), sqrt(1.5) * eta_hat(eos)) < 1e-15, "ℓ/ℓ_Q = σ^(1/d) η̂")
+    check(rel(noise_lambda(eos), 1 / (1.5 * 0.04)) < 1e-15, "λ = 1/(σ (η/s)^d)")
+    check(rel(noise_ratio(eos), noise_lambda(eos)^(-1 / 2)) < 1e-15, "ℓ/ℓ_S = λ^(−1/d)")
     check(rel(g_eff(eos), 1.5 / (3 * 1.2020569031595942 / (2π))) < 1e-15, "g_eff = σ/σ₁, σ₁(2) = 3ζ(3)/2π")
-    check(rel(loop_shear(eos), 1 / (16π * 1.5 * 0.04)) < 1e-15, "loop parameter 1/(16π σ (η/s)²)")
-    # the table of docs/inputs_plan.tex: η/s = 0.2475, σ = 1
-    e = conformal_eos(2; η_by_s=sqrt(0.5) * 0.35)
-    check(round(g_eff(e); digits=2) == 1.74 && round(loop_shear(e); digits=2) == 0.32,
-          "g_eff = 1.74, loop parameter 0.32 at η/s = 0.2475, σ = 1")
+    check(rel(loop_shear(eos), noise_lambda(eos) / 16π) < 1e-15, "loop parameter λ/16π at d = 2")
+end
+# the labels of the centre of stage 3: ℓ/h = 0.06, λ = 4/9, h/a = 3, σ = 9
+let lab = labels_to_inputs(; ell_h=0.06, lambda=4 / 9, h_a=3)
+    check(rel(lab.eta_by_s, 0.5) < 1e-15 && rel(lab.Trel0_h, 0.5 / 0.06) < 1e-15 &&
+          rel(lab.srel0_hd, 9 * (0.5 / 0.06)^2) < 1e-15, "labels → η/s = 0.5, T_rel,0 h = 8.33, s_rel,0 h² = σ (T h)²")
+    check(round(lab.s_a) == 60, "s_a = 60 (got $(lab.s_a))")
+    check(rel(lab.s_a * (4 / 9) * 0.06^2 * (2 / sqrt(3) * 9), 1) < 1e-13, "s_a λ (ℓ/h)² n h² = 1")
+    # and back: the run made from these inputs has the labels
+    f = with_env("SR_TRELH" => repr(lab.Trel0_h)) do
+        run_fluid(; d=2, h=0.05, σ=lab.sigma, η_by_s=lab.eta_by_s)
+    end
+    h = 0.05
+    a = h / 3
+    params = (h=h, a=a, vol=sqrt(3) / 2 * a^2, L=[0.6, 0.6], kernel=StochSPH.WendlandC2_2D())
+    nb = run_numbers(params, f.eos; srel0=f.srel0, Trel0=f.Trel0, stochastic=true, k=2π / 0.6)
+    check(rel(nb.cutoff.ell_over_h, 0.06) < 1e-13 && rel(nb.fluid.lambda, 4 / 9) < 1e-13 &&
+          rel(nb.cutoff.h_over_a, 3) < 1e-13 && rel(nb.cutoff.L_over_h, 12) < 1e-13,
+          "the record has ℓ/h = 0.06, λ = 4/9, h/a = 3, L/h = 12")
+    check(nb.fluid.ell * f.Trel0 == f.eos.ηs, "ℓ/ℓ_T = η/s exactly (ℓ = ν, no 1/c_s)")
+    check(rel(nb.derived.s_a, lab.s_a) < 1e-13, "s_a of the record = s_a of the labels")
+    check(rel(nb.cutoff.kell, 2π / 0.6 * nb.fluid.ell) < 1e-15 && haskey(nb.derived, :kellS),
+          "kℓ (cutoff) and kℓ_S (derived) for a wave")
+    out = sprint(print_numbers, nb)
+    check(startswith(out, "fluid") && occursin("\ncutoff", out) && occursin("\nderived", out) &&
+          !occursin("not used", out), "printed in three groups: fluid, cutoff, derived")
+    det = run_numbers(params, f.eos; srel0=f.srel0, Trel0=f.Trel0, stochastic=false)
+    check(occursin("not used", sprint(print_numbers, det)), "a deterministic run marks λ, s_a, the loop not used")
 end
 
 println("5. the settings stop")

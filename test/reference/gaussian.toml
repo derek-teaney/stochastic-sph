@@ -1,7 +1,7 @@
 # test/reference/gaussian.toml — the reference of test/physics/gaussian.jl: e and M_x along x
 # at y = Ly/2 (plot_slice) at the start and at t_end, from
 #     SR_PLOT=0 julia -t 2 --project examples/gaussian.jl 1.0 2.0 1.0 ref
-# (the defaults otherwise: SR_H = 0.05, η̂ = 0.002√2 (η/s = 0.002), d = 2, conformal, σ = 1).
+# (the defaults otherwise: SR_H = 0.05, η/s = 0.002, d = 2, conformal, σ = 1).
 #
 # Renewed on 2026-11-29 for the units (docs/units_plan.tex): s = T² (σ = 1), where the
 # reference of 2026-11-28 had T_rel = e^{1/3} (σ = 3/2).  The blob is given in e, so its
@@ -30,9 +30,7 @@ d = 2
 cs2 = 0.0
 A = 1.0
 etas = 0.002
-etahat = 0.00282842712474619
 floor = 0.1
-zetahat = 0.0
 sigma_x = 0.1
 
 [args]

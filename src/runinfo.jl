@@ -118,7 +118,7 @@ function write_record(base::AbstractString; run=NamedTuple(), params=nothing, eo
         rec["config"] = tomlval(config)
     end
 
-    # the dimensionless numbers of the run, physics / cutoff / noise (run_numbers)
+    # the dimensionless numbers of the run, fluid / cutoff / derived (run_numbers)
     if numbers !== nothing
         rec["numbers"] = tomlval(numbers)
     end
@@ -128,53 +128,66 @@ function write_record(base::AbstractString; run=NamedTuple(), params=nothing, eo
     return base * ".toml"
 end
 
-# ── The dimensionless numbers of a run (docs/inputs_plan.tex, "The units", amendments) ──
-# Three groups:
-#   physics  what the fluid is, the same at every resolution: η/s, ζ/s, σ, g_eff,
-#            η̂ = ℓ/ℓ_T = (η/s)/c_s, ζ̂, v, c_s², T_rel,0, s_rel,0; for a wave of wave number k
-#            also kL, kℓ and kℓ_T = k/T_rel,0;
-#   cutoff   the discretization: h/a, L/h, T_rel,0 h, ν₀/h, ℓ/h (ν₀ = (η/s)/T_rel,0,
-#            ℓ = ν₀/c_s), and kh for a wave;
-#   noise    the size of the fluctuations: the entropy per particle s_a, the noise ratio
-#            ℓ/ℓ_S = σ^(1/d) η̂ (ℓ_S = s_rel,0^(−1/d)), the loop parameter of two dimensions,
-#            shear part only, 1/(16π σ (η/s)²), and kℓ_S for a wave.  They matter in
-#            stochastic runs only (used = false otherwise).
-# L: the box along the wave (or along x); gamma: the Lorentz factor of the flow.
+# ── The numbers of a run (docs/defaults_plan.tex, stage 0) ───────────────────────
+# The lengths: ℓ_T = 1/T_rel, ℓ_S = s_rel^(−1/d), ℓ = ν = (η/s)/T_rel (without 1/c_s since
+# 2026-12-07); λ = (ℓ_S/ℓ)^d = 1/(σ (η/s)^d).  Three groups:
+#   fluid    ℓ, λ, c_s², ζ/η, v (and whether the noise is used: a deterministic run has
+#            no λ);
+#   cutoff   the labels ℓ/h, h/a, L/h, the kernel, Δt; and kh, kℓ for a wave of wave number k;
+#   derived  s_a, T_rel,0 h, η/s, σ, g_eff, the loop parameter of two dimensions (shear part
+#            only, 1/(16π σ (η/s)²) = λ/16π at d = 2), ℓ/ℓ_S = λ^(−1/d), T_rel,0, s_rel,0; and
+#            kL, kℓ_S for a wave.  λ, s_a and the loop matter in stochastic runs only.
+# L: the box along the wave (or along x); dt: the time step, when known.
 function run_numbers(params, eos; srel0, Trel0, v=0.0, stochastic::Bool, k=nothing,
-                     L=params.L[1])
+                     L=params.L[1], dt=nothing)
     d = eos.d
-    cs = sqrt(eos.cs2_val)
     γ = 1 / sqrt(1 - v^2)
     h = params.h
-    ν0 = eta_by_s(eos) / Trel0
-    ℓ = ν0 / cs
-    ℓQ = srel0^(-1 / d)
+    ℓ = eta_by_s(eos) / Trel0
+    ℓS = srel0^(-1 / d)
+    ζη = eta_by_s(eos) == 0 ? NaN : zeta_by_s(eos) / eta_by_s(eos)
 
-    physics = (eta_by_s=eta_by_s(eos), zeta_by_s=zeta_by_s(eos), sigma=eos.σ, geff=g_eff(eos),
-               etahat=eta_hat(eos), zetahat=zeta_hat(eos), v=v, cs2=eos.cs2_val,
-               Trel0=Trel0, srel0=srel0)
-    cutoff = (h_over_a=h / params.a, L_over_h=L / h, Trel0_h=Trel0 * h, nu0_over_h=ν0 / h,
-              ell_over_h=ℓ / h)
-    noise = (used=stochastic, s_a=γ * srel0 * params.vol, ell_over_ellQ=noise_ratio(eos),
-             loop_shear=loop_shear(eos))
+    fluid = (ell=ℓ, lambda=noise_lambda(eos), cs2=eos.cs2_val, zeta_over_eta=ζη, v=v,
+             noise_used=stochastic)
+    cutoff = (ell_over_h=ℓ / h, h_over_a=h / params.a, L_over_h=L / h,
+              kernel=string(nameof(typeof(params.kernel))))
+    dt === nothing || (cutoff = merge(cutoff, (dt=dt,)))
+    derived = (s_a=γ * srel0 * params.vol, Trel0_h=Trel0 * h, eta_by_s=eta_by_s(eos),
+               zeta_by_s=zeta_by_s(eos), sigma=eos.σ, geff=g_eff(eos),
+               loop_shear=loop_shear(eos), ell_over_ellS=noise_ratio(eos), Trel0=Trel0,
+               srel0=srel0)
     if k !== nothing
-        physics = merge(physics, (kL=k * L, kell=k * ℓ, kellT=k / Trel0))
-        cutoff = merge(cutoff, (kh=k * h,))
-        noise = merge(noise, (kellQ=k * ℓQ,))
+        cutoff = merge(cutoff, (kh=k * h, kell=k * ℓ))
+        derived = merge(derived, (kL=k * L, kellS=k * ℓS))
     end
-    return (physics=physics, cutoff=cutoff, noise=noise)
+    return (fluid=fluid, cutoff=cutoff, derived=derived)
 end
 
 # The numbers at the start of a run, one line per group.
 function print_numbers(io::IO, nb)
-    show_group(name, g) = println(io, rpad(name, 9), join(("$k = $(round(v; sigdigits=4))"
-                                                           for (k, v) in pairs(g)
-                                                           if v isa Real && !(v isa Bool)), ", "))
-    show_group("physics", nb.physics)
+    fmt(v::Real) = string(round(v; sigdigits=4))
+    fmt(v) = string(v)
+    show_group(name, g) = println(io, rpad(name, 9),
+                                  join(("$k = $(fmt(v))" for (k, v) in pairs(g)
+                                        if !(v isa Bool)), ", "))
+    show_group("fluid", nb.fluid)
+    nb.fluid.noise_used || println(io, " "^9, "(λ, s_a and the loop not used: a deterministic run)")
     show_group("cutoff", nb.cutoff)
-    note = nb.noise.used ? "" : "  (not used: a deterministic run)"
-    show_group("noise", nb.noise)
-    isempty(note) || println(io, " "^9, strip(note))
+    show_group("derived", nb.derived)
     return nothing
 end
 print_numbers(nb) = print_numbers(stdout, nb)
+
+# The inputs from the labels (docs/defaults_plan.tex, eq. inputs): ℓ/h, λ and σ give
+#   η/s = (σλ)^(−1/d),  T_rel,0 h = (η/s)/(ℓ/h),  s_rel,0 h^d = σ (T_rel,0 h)^d
+# (the conformal fluid), and with h/a the entropy per particle at rest on the hexagonal
+# lattice of two dimensions, s_a = s_rel,0 h²/(n h²), n h² = (2/√3)(h/a)² (the snapped box
+# changes it slightly).  The settings are SR_ETABYS, SR_EOS_SIGMA and SR_TRELH.
+function labels_to_inputs(; ell_h, lambda, h_a=nothing, sigma=9.0, d=2)
+    etabys = (sigma * lambda)^(-1 / d)
+    trelh = etabys / ell_h
+    srel0hd = sigma * trelh^d
+    s_a = (h_a === nothing || d != 2) ? NaN : srel0hd / (2 / sqrt(3) * h_a^2)
+    settings = "SR_ETABYS=$(etabys) SR_EOS_SIGMA=$(sigma) SR_TRELH=$(trelh)"
+    return (; eta_by_s=etabys, sigma, Trel0_h=trelh, srel0_hd=srel0hd, s_a, settings)
+end

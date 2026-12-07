@@ -89,6 +89,11 @@ $\ell_S=\ell_T/\sigma^{1/d}$ for the conformal fluid.  The ratio that sets the n
 The code was right and this note was wrong; at the default $\sigma=1$ the two agree, so the numbers quoted below for $\sigma=1$
 stand.  Since 2026-12-06 the inputs are $\eta/s$ and $\zeta/s$ (\texttt{SR\_ETABYS}, \texttt{SR\_ZETABYS}); $\hat\eta$ and $\hat\zeta$
 are printed only.
+
+\paragraph{Second correction (2026-12-07, \texttt{docs/defaults\_plan.tex}, stage 0).}  The viscous length is now $\ell=\nu=(\eta/s)/T_{\rm rel}$,
+without the factor $1/c_s$; then $\ell/\ell_T=\eta/s$ exactly and $\hat\eta$, $\hat\zeta$ are no longer printed.  The noise is measured
+by $\lambda=(\ell_S/\ell)^d=1/(\sigma(\eta/s)^d)$, and a run is labelled by $\ell/h$, $\lambda$, $h/a$, $L/h$ (\nolinkurl{docs/inputs.tex}).
+Tables of $\ell/h$ in the old convention grow by $1/c_s=\sqrt2$ in it.  Below, $\hat\eta$ is the old quantity, kept for the record.
 $\hat\eta$ is a pure number with no $\hbar$ and no unit of energy.  $k\ell$ is the Knudsen number of a sound mode
 ($\Gamma/\omega\sim k\ell$); $\ell_S$ sets the noise (relative fluctuations of a box $\sim\ell_S/L$); $\hat\eta>1$ is the condition
 of \nolinkurl{docs/sph2.tex} for hydrodynamics at the scale of the quanta.  The ratio of the two corrections is $\hat\eta$ itself: the viscous ones go as $\ell/L$, the noise as $\ell_S/L$, so
@@ -96,8 +101,8 @@ of \nolinkurl{docs/sph2.tex} for hydrodynamics at the scale of the quanta.  The 
   $s_0=\kappa^2p_0^2/\hbar^2$, the same quantity, $\kappa=(g_{\rm eff}\sigma_1)^{1/d}$).  Its section on the code's \texttt{T\_scale} already noted
   that $T_{\rm scale}=1$ was a placeholder.  So far every run had $\hat\eta=1.73\,\texttt{SR\_ETAS}$, 0.35 at the default
   $\eta/s=0.2$: the fluctuation part of the viscosity, $\delta\nu/\nu\sim\hat\eta^{-2}\ln(k_{\max}/k)$ in 2D, may dominate.  A scan in
-  $\hat\eta$ after the cleanups tests that.  The numerics ask for $a\sim\ell_S\lesssim h\sim\ell
-\lesssim L$.  With $\hat\eta$ as the input, $g_{\rm eff}$ in the conformal code is a choice of the unit of energy only.  A physical
+  $\hat\eta$ after the cleanups tests that.  For the numerics $\ell\lesssim h$ is allowed and natural (the cutoff must lie inside hydrodynamics; the deterministic viscous
+step gives $\Gamma=\nu k^2[1+\alpha(kh)^2]$ whatever $\ell/h$), with $a\lesssim h\lesssim L$.  With $\hat\eta$ as the input, $g_{\rm eff}$ in the conformal code is a choice of the unit of energy only.  A physical
 fluid of $g_{\rm eff}$ degrees of freedom has
 \st
   \frac{\eta}{s}\,\Big[\frac{\hbar}{k_B}\Big] = \frac{c_s\,\hat\eta}{(g_{\rm eff}\sigma_1)^{1/d}} ;

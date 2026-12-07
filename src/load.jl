@@ -24,7 +24,8 @@ export setting
 export SimParams, Particle, AbstractEOS, conformal_eos, constant_cs2_eos, pressure, cs2, Trel,
        srel, e_of_srel, trel_of_srel, eta_by_s,
        zeta_by_s, default_phys_dim, minimum_image, kernel_W, run_fluid, srel_of_trel, g_eff,
-       eta_hat, zeta_hat, noise_ratio, loop_shear, run_numbers, print_numbers
+       noise_lambda, noise_ratio, loop_shear, run_numbers, print_numbers,
+       labels_to_inputs
 # geometry
 export CellList2D, rebuild_cell_list!
 # set-up

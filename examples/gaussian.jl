@@ -68,10 +68,9 @@ function read_inputs(argv)
     tag = length(argv) > 3 ? argv[4] : "gaussian_d$(d)"
 
     cs2 = setting("SR_CS2", 0.0)
-    cs = sqrt(cs2 > 0 ? cs2 : 1 / d)
     etas = setting("SR_ETABYS", 0.002)
     zetas = setting("SR_ZETABYS")
-    physics = (d=d, etahat=etas / cs, zetahat=zetas / cs, etas=etas, zetas=zetas,
+    physics = (d=d, etas=etas, zetas=zetas,
                cs2=cs2, sigma=setting("SR_EOS_SIGMA"), h=setting("SR_H"), A=AMP, floor=FLOOR,
                sigma_x=SIGMA_X, sigma_y=SIGMA_Y)
     output = (outdir=setting("SR_OUTDIR", pwd()), plot=setting("SR_PLOT"), tag=tag)

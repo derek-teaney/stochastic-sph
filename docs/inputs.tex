@@ -31,7 +31,7 @@ Stony Brook, New York 11794, USA}
 What a run is given, and the dimensionless numbers it prints.  Since 2026-12-06 (\texttt{docs/inputs\_plan.tex}) the viscosities are
 $\eta/s$ and $\zeta/s$, the equation of state is fixed by $c_s^2$ and $\sigma$, and the temperature is given in units of the smoothing
 length, as $T_{\rm rel,0}h$ or as $s_{\rm rel,0}h^d$.  The numbers are printed at the start of a run and written to its record in three
-groups: the physics, the cutoff and the noise.
+groups: the fluid ($\ell=\nu$, $\lambda$, \ldots), the cutoff (the labels $\ell/h$, $h/a$, $L/h$) and the derived numbers (since 2026-12-07, \texttt{docs/defaults\_plan.tex}).
 \end{abstract}
 
 \maketitle
@@ -73,42 +73,59 @@ The lab entropy density is $S_0=\gamma s_{\rm rel,0}$ and the entropy per partic
 \section{The numbers of a run}
 \label{sec:numbers}
 
-The lengths of the state are the thermal length, the entropy spacing and the viscous (sound attenuation) length,
+The lengths of the state are the thermal length, the entropy spacing and the viscous length,
 \st
-\ell_T=\frac1{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/d},\qquad \ell=\frac{\nu}{c_s},\quad \nu=\frac{\eta/s}{T_{\rm rel}} .
+\ell_T=\frac1{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/d},\qquad \ell=\nu=\frac{\eta/s}{T_{\rm rel}} .
 \stp
-\emph{Notation} (from 2026-12-06): $\ell_T$, $\ell_S$ and $\ell$ are the three lengths used in all notes; $\ell_S$, the entropy
-spacing, was called $\ell_Q$ before (older notes, \nolinkurl{docs/inputs_plan.tex}, \nolinkurl{nersc/LOG.md}).  In the conformal fluid
-$\ell_T/\ell_S=\sigma^{1/d}$, so $\sigma=9$ in two dimensions gives $\ell_T=3\ell_S$.  The keys of the run record keep their names
-(\texttt{ell\_over\_ellQ}, \texttt{kellQ}).
-The run prints (\texttt{run\_numbers}, \texttt{src/runinfo.jl}; the record's table \texttt{[numbers]}) three groups.
+Since 2026-12-07 (\nolinkurl{docs/defaults_plan.tex}, stage 0) $\ell$ is defined \emph{without} the factor $1/c_s$ (it was $\nu/c_s$, the
+sound attenuation length); then $\ell/\ell_T=\eta/s$ exactly, and $\hat\eta$, $\hat\zeta$ are no longer printed.  The strength of the
+noise is
+\st
+\lambda=\Big(\frac{\ell_S}{\ell}\Big)^d=\frac{1}{\sigma\,(\eta/s)^d},
+\stp
+and in the conformal fluid $\ell_T/\ell_S=\sigma^{1/d}$ ($\sigma=9$ in two dimensions gives $\ell_T=3\ell_S$).  \emph{Notation}
+(2026-12-06): $\ell_S$ was called $\ell_Q$ before (older notes, \nolinkurl{docs/inputs_plan.tex}, \nolinkurl{nersc/LOG.md}).  A run is
+labelled by
+\st
+\frac{\ell}{h},\qquad \lambda,\qquad \frac ha,\qquad \frac Lh
+\stp
+(plus the kernel and $\Delta t$; $kh$ and $k\ell$ for a wave); the entropy per particle follows, at rest in two dimensions
+$s_a\lambda(\ell/h)^2nh^2=1$ with $nh^2=(2/\sqrt3)(h/a)^2$.  The run prints (\texttt{run\_numbers}, \texttt{src/runinfo.jl}; the
+record's table \texttt{[numbers]}) three groups.
 \begin{itemize}
-\item \emph{Physics}, the same at every resolution: $\eta/s$, $\zeta/s$, $\sigma$, $g_{\rm eff}=\sigma/\sigma_1(d)$, $v$, $c_s^2$,
-  $T_{\rm rel,0}$, $s_{\rm rel,0}$, and
+\item \emph{Fluid}: $\ell$, $\lambda$, $c_s^2$, $\zeta/\eta$, $v$.
+\item \emph{Cutoff}, the labels: $\ell/h$, $h/a$, $L/h$, the kernel, $\Delta t$; and $kh$, $k\ell$ for a wave of wave number $k$.
+\item \emph{Derived}: $s_a$, $T_{\rm rel,0}h$, $\eta/s$, $\zeta/s$, $\sigma$, $g_{\rm eff}=\sigma/\sigma_1(d)$, the loop parameter of two
+  dimensions,
   \st
-  \hat\eta=\frac{\ell}{\ell_T}=\frac{\eta/s}{c_s},\qquad \hat\zeta=\frac{\zeta/s}{c_s};
+  \frac{\delta\nu}{\nu}\Big|_{\rm shear}=\frac{1}{16\pi\,\sigma\,(\eta/s)^2}\,\ln\frac{\Lambda_{\rm UV}}{k}=\frac{\lambda}{16\pi}\ln\frac{\Lambda_{\rm UV}}{k}
   \stp
-  for a wave of wave number $k$ also $kL$, $k\ell$ and $k\ell_T=k/T_{\rm rel,0}$ ($k\ell=\hat\eta\,k\ell_T$).  Here
-  $\sigma_1(2)=3\zeta(3)/2\pi\simeq0.574$ and $\sigma_1(3)=2\pi^2/45$, the $\sigma$ of one massless boson.
-\item \emph{Cutoff}, the discretization: $h/a$, $L/h$, $T_{\rm rel,0}h$, $\nu_0/h$, $\ell/h$, and $kh$ for a wave.
-\item \emph{Noise}, the size of the fluctuations: $s_a$, the noise ratio and the loop parameter of two dimensions,
-  \st
-  \frac{\ell}{\ell_S}=\sigma^{1/d}\,\hat\eta,\qquad \frac{\delta\nu}{\nu}\Big|_{\rm shear}=\frac{1}{16\pi\,\sigma\,(\eta/s)^2}\,\ln\frac{\Lambda_{\rm UV}}{k},
-  \stp
-  the prefactor printed as the loop parameter (the shear part only: the sound pairs add a comparable amount, not yet computed), and
-  $k\ell_S$ for a wave.  They matter only in stochastic runs; a deterministic run marks them as not used.
+  (the prefactor; the shear part only, the sound pairs add a comparable amount, not yet computed), $\ell/\ell_S=\lambda^{-1/d}$,
+  $T_{\rm rel,0}$, $s_{\rm rel,0}$; and $kL$, $k\ell_S$ for a wave.  Here $\sigma_1(2)=3\zeta(3)/2\pi\simeq0.574$ and
+  $\sigma_1(3)=2\pi^2/45$, the $\sigma$ of one massless boson.
 \end{itemize}
-The default stays $\sigma=1$, where $\ell_T=\ell_S$; raising it waits for the two-dimensional one-loop note.
+$\lambda$, $s_a$ and the loop matter only in stochastic runs; a deterministic run says so.  The record keys of the noise ratio are
+\texttt{ell\_over\_ellS} and \texttt{kellS} (they were \texttt{ell\_over\_ellQ}, \texttt{kellQ}, with $\ell=\nu/c_s$: renamed so that old
+and new values are never mixed); \texttt{etahat}, \texttt{zetahat} are gone from the record and the HDF5 attributes.
+
+\paragraph{From the labels to the inputs.}  With $\sigma$ fixed by convention ($\sigma=9$, the convention of
+\nolinkurl{docs/defaults_plan.tex}),
+\st
+\frac{\eta}{s}=(\sigma\lambda)^{-1/d},\qquad T_{\rm rel,0}h=\frac{\eta/s}{\ell/h},\qquad s_{\rm rel,0}h^d=\sigma\,(T_{\rm rel,0}h)^d :
+\stp
+\texttt{labels\_to\_inputs} (\texttt{src/runinfo.jl}) and \texttt{nersc/labels.py ell\_h lambda h\_a [sigma]}, which prints the settings
+(\texttt{SR\_ETABYS}, \texttt{SR\_EOS\_SIGMA}, \texttt{SR\_TRELH}) and $s_a$.  No new settings.  For example $\ell/h=0.06$, $\lambda=4/9$,
+$h/a=3$: $\eta/s=0.5$, $T_{\rm rel,0}h=8.33$, $s_a=60$.  The default is still $\sigma=1$ until stage 4 of the plan.
 
 \paragraph{The standard runs.}  $L=0.6$, $h=0.05$, $h/a=2$ ($N=672$, $nh^2=4.62$, $kh=0.52$ for the box mode), $\eta/s=0.2475$,
-$\sigma=1$ ($g_{\rm eff}=1.74$, loop parameter $0.32$):
+$\sigma=1$ ($g_{\rm eff}=1.74$, loop parameter $0.32$, $\lambda=16.3$):
 \begin{center}\small
 \begin{tabular}{cccccc}
 \toprule
-$s_a$ & $s_{\rm rel,0}$ & \texttt{SR\_SREL0HD} & $T_{\rm rel,0}h$ & $\ell_S/h$ & $\nu_0/h$ \quad $\ell/h$ \\ \midrule
-16 & $2.956\times10^4$ & 73.9 & 8.60 & 0.116 & 0.029 \quad 0.041 \\
-54 & $9.977\times10^4$ & 249.425 & 15.8 & 0.063 & 0.016 \quad 0.022 \\
-541 & $10^6$ & 2500 & 50.0 & 0.020 & 0.005 \quad 0.007 \\
+$s_a$ & $s_{\rm rel,0}$ & \texttt{SR\_SREL0HD} & $T_{\rm rel,0}h$ & $\ell_S/h$ & $\ell/h=\nu_0/h$ \\ \midrule
+16 & $2.956\times10^4$ & 73.9 & 8.60 & 0.116 & 0.029 \\
+54 & $9.977\times10^4$ & 249.425 & 15.8 & 0.063 & 0.016 \\
+541 & $10^6$ & 2500 & 50.0 & 0.020 & 0.005 \\
 \bottomrule
 \end{tabular}
 \end{center}

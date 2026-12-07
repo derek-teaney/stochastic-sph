@@ -461,10 +461,9 @@ function read_inputs(argv, parsed)
     tag = isempty(parsed[:tag]) ? "$(wave)_$(args.nx)$(args.ny)_d$(d)" : parsed[:tag]
 
     cs2 = setting("SR_CS2", 0.0)
-    cs = sqrt(cs2 > 0 ? cs2 : 1 / d)
     etas = setting("SR_ETABYS", 0.02)
     zetas = setting("SR_ZETABYS")
-    physics = (wave=wave, d=d, etahat=etas / cs, zetahat=zetas / cs, etas=etas,
+    physics = (wave=wave, d=d, etas=etas,
                zetas=zetas, cs2=cs2, h=setting("SR_H"), kh=setting("SR_KH"),
                eps=setting("SR_WAVE_AMP"))
     output = (outdir=setting("SR_OUTDIR", pwd()), plot=setting("SR_PLOT"), tag=tag)

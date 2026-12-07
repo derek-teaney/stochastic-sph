@@ -27,10 +27,13 @@ the `.tex`).  Owner: D. Teaney.
   `SR_*`/`SPH_*` name stops a run (with the nearest valid name), as does a bad value; the run record lists the settings set but
   never read (`[unused]`).  Since 2026-12-06 (`docs/inputs_plan.tex`, `docs/inputs.tex`): η/s, ζ/s (`SR_ETABYS`,
   `SR_ZETABYS`), σ (`SR_EOS_SIGMA`, default 1), the temperature as `SR_TRELH` = T_rel,0 h or `SR_SREL0HD` = s_rel,0 h^d (default
-  2500), the lab S = γ s_rel,0 (`run_fluid`, `src/sph.jl`); the printed numbers in three groups, physics / cutoff / noise
-  (`run_numbers`, `src/runinfo.jl`; η̂ = ℓ/ℓ_T = (η/s)/c_s, the noise ratio ℓ/ℓ_S = σ^(1/d) η̂).
-  Notation (2026-12-06): the lengths are ℓ_T = 1/T_rel, ℓ_S = s_rel^(−1/d) (the entropy spacing, formerly ℓ_Q) and
-  ℓ = ν/c_s; write T_rel wherever the rest-frame temperature is meant.  The record keys ell_over_ellQ, kellQ keep their names.
+  2500), the lab S = γ s_rel,0 (`run_fluid`, `src/sph.jl`).  The printed numbers (`run_numbers`, `src/runinfo.jl`; since
+  2026-12-07, `docs/defaults_plan.tex` stage 0) in three groups: fluid (ℓ, λ, c_s², ζ/η, v), cutoff (the labels ℓ/h, h/a,
+  L/h, kernel, Δt; kh, kℓ), derived (s_a, T_rel,0 h, η/s, σ, g_eff, the loop λ/16π, ℓ/ℓ_S = λ^(−1/d)).  No η̂, ζ̂.
+  From labels to inputs: `labels_to_inputs` (src/runinfo.jl), `nersc/labels.py ell_h lambda h_a [sigma]` (σ = 9 by convention).
+  Notation: the lengths are ℓ_T = 1/T_rel, ℓ_S = s_rel^(−1/d) (the entropy spacing, formerly ℓ_Q) and ℓ = ν = (η/s)/T_rel
+  (without 1/c_s since 2026-12-07); λ = (ℓ_S/ℓ)^d = 1/(σ (η/s)^d).  Write T_rel wherever the rest-frame temperature is
+  meant.  Record keys ell_over_ellS, kellS (were ell_over_ellQ, kellQ with ℓ = ν/c_s).
 - **The start of a run**: `SR_START = cold | hot | hmc` (default hmc) at `target_state(s_rel,0, v, eos)` (`src/measure.jl`,
   `src/run.jl`): hmc = the draw, then hybrid Monte Carlo at the requested β^μ.  hot = the draw shifted to the totals of the lattice,
   cold = the lattice.
