@@ -1691,3 +1691,12 @@ not: shear and fast sound along the flow as boosted, every other mode 15–40% l
 - Compare: CMP_PREFIX_OLD=ur_ CMP_PREFIX_NEW=ur_ julia --project=nersc examples/units_repro_compare.jl OLD NEW.
   About 2 node-hours.  inputs-etas merged into main.
 
+
+### 2026-12-06 — main merged into gravity (a real merge, 3bf7951; the earlier merges back were -s ours)
+- Owner: merge main into gravity properly.  Merge base e3a6efd (the -s ours merges had recorded everything before it, which
+  gravity already had): the 8 commits since, the inputs (stages 1 and 2) and the Helfand analysis.  No conflicts; no retired
+  name left on gravity.  The gravity drivers driven_sound.jl, hydrostatic.jl, shear_shift.jl keep their --etahat argument
+  (η/s = c_s η̂ in the driver) and already call the EOS with η_by_s.
+- Gate test/run.sh all -r 12459ee (debug 62778172, 22 min; $SCRATCH/sph/tests/grav_merge/gate): unit, physics, load and every
+  driver regression pass, bit-identical; the unit output differs only as in the inputs gate on main (the printed config, the
+  lines of numbers, the count of settings read: testcheckpoint, testrunrecord).  gravity-moving fast-forwarded to gravity.
