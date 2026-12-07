@@ -1383,3 +1383,11 @@ note in `docs/` with the tables and figures.
 - Compare: CMP_PREFIX_OLD=ur_ CMP_PREFIX_NEW=ur_ julia --project=nersc examples/units_repro_compare.jl OLD NEW.
   About 2 node-hours.  inputs-etas merged into main.
 
+
+### 2026-12-07 — defaults, stage 0 (branch defaults-0, docs/defaults_plan.tex): the lengths and the labels
+- ℓ = ν = (η/s)/T_rel without 1/c_s; λ = (ℓ_S/ℓ)^d = 1/(σ (η/s)^d); η̂, ζ̂ dropped (record and HDF5 attributes etahat,
+  zetahat); record keys ell_over_ellS, kellS (were ell_over_ellQ, kellQ).  The numbers in three groups: fluid (ℓ, λ, c_s², ζ/η,
+  v), cutoff (the labels ℓ/h, h/a, L/h, kernel, Δt; kh, kℓ), derived (s_a, T_rel,0 h, η/s, ζ/s, σ, g_eff, loop λ/16π,
+  ℓ/ℓ_S, T_rel,0, s_rel,0; kL, kℓ_S).  labels_to_inputs (src/runinfo.jl) and nersc/labels.py (σ = 9 by convention).
+- Gate against bf1049e (debug 62825088, 15 min; $SCRATCH/sph/inputs/gate_d0): unit, physics, load pass; every driver regression
+  bit-identical; the unit output differs only in testcheckpoint (the lines of numbers) and testinputs (part 4 rewritten).
