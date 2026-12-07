@@ -1,0 +1,187 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\let\lambdabar\relax
+\usepackage{newpxtext,newpxmath}
+\usepackage{bm}
+\usepackage[final]{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{New defaults: the lengths of the fluid, the scheme, and the scans that choose the physics}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The present defaults are legacy numbers ($\eta/s=\sqrt{0.5}\times0.35$, $s_{\rm rel,0}h^2=2500$, $\sigma=1$, split, C2) and put the default
+run in an unphysical, strongly fluctuating corner where the measured viscosity is three to seven times the input.  This plan changes the
+bookkeeping of the lengths (stage 0), makes the production scheme the default (stage 1), measures the window of the deterministic
+viscous step (stage 2) and the law of the renormalized viscosity in the stochastic runs (stage 3), and then chooses the physics defaults
+(stage 4).  The inputs stay $\eta/s$, $\zeta/s$, $\sigma$ and $T_{\rm rel,0}h$ (or $s_{\rm rel,0}h^d$); the scans are designed in the
+dimensionless labels of \Sect{sec:labels}.  The plan is written for the session at NERSC; the decisions were taken with the owner on
+2026-12-07.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{The lengths and the labels of a run}
+\label{sec:labels}
+
+We use $c=\hbar=k_B=1$ and write $T_{\rm rel}$ for the rest-frame temperature.  Three lengths characterize the state: the thermal length,
+the entropy spacing and the viscous length,
+\st
+\ell_T=\frac1{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/d},\qquad \ell=\nu=\frac{\eta/s}{T_{\rm rel}} .
+\label{eq:lengths}
+\stp
+The viscous length is now defined \emph{without} the factor $1/c_s$ (it was $\nu/c_s$); then $\ell/\ell_T=\eta/s$ exactly, $\hat\eta$ is
+redundant and is no longer printed.  The fluid is characterized by the length $\ell$ and the dimensionless strength of its noise,
+\st
+\lambda=\Big(\frac{\ell_S}{\ell}\Big)^d=\frac{1}{\sigma\,(\eta/s)^d},
+\label{eq:lambda}
+\stp
+together with $c_s^2$, $\zeta/\eta$ and the flow velocity $v$.  A deterministic fluid has only $\ell$.  The cutoff has two scales, the
+smoothing length $h$ and the particle spacing $a$, and the box has $L$.  A run is therefore labelled by
+\st
+\frac{\ell}{h},\qquad \lambda,\qquad \frac ha,\qquad \frac Lh
+\stp
+(plus the kernel and $\Delta t$; for a wave $kh$ and $k\ell$).  The entropy per particle is not independent; in two dimensions at rest
+\st
+s_a\,\lambda\,\Big(\frac{\ell}{h}\Big)^2nh^2=1,\qquad nh^2=\frac{2}{\sqrt3}\Big(\frac ha\Big)^2 .
+\label{eq:sa}
+\stp
+The inputs follow from the labels once $\sigma$ is fixed by convention.  We take $\sigma=9$ in two dimensions ($\ell_T=3\ell_S$,
+$g_{\rm eff}\simeq16$), and then
+\st
+\frac{\eta}{s}=\frac{1}{\sqrt{\sigma\lambda}},\qquad T_{\rm rel,0}h=\frac{\eta/s}{\ell/h},\qquad
+s_{\rm rel,0}h^2=\sigma\,(T_{\rm rel,0}h)^2 .
+\label{eq:inputs}
+\stp
+
+\paragraph{Why these labels.}  For the long-distance dynamics $\ell\ll h$ is allowed: the cutoff must lie inside hydrodynamics, and
+the deterministic viscous step gives $\Gamma=\nu k^2[1+\alpha(kh)^2]$ whatever $\ell/h$.  In the stochastic runs the measured viscosity
+differs from the input by the fluctuation part.  The hydrodynamic loop gives, for the shear pairs,
+$\delta\nu/\nu\simeq\lambda\ln(1/kh)/16\pi$, which is small; the measured shift is much larger.  At $h/a=2$ the shift is close to
+$\delta\eta\simeq7\,T_{\rm rel}/h$ at both $s_a=16$ and 54, independent of $\nu$, which in the labels reads
+\st
+\frac{\delta\eta}{\eta_0}\simeq7\,\lambda\,\frac{\ell}{h}\qquad(h/a=2,\ \text{two points}).
+\label{eq:intrinsic}
+\stp
+The runs at $h/a=3$ do not follow it (a larger shift at the same $\ell/a$), so the form is open.  The present defaults have
+$\lambda\simeq16$, the reason the measured viscosity is several times the input; at $\sigma=9$, $\eta/s=0.5$ ($\lambda=4/9$) and
+$\ell/h=0.06$, \Eq{eq:intrinsic} would give about 0.2.  Stage 3 is designed to find the law.
+
+%=============================================================================
+\section{Stage 0: the bookkeeping}
+\label{sec:stage0}
+
+One branch, \texttt{defaults-0}, off \texttt{main}; no physics path changes.
+\begin{enumerate}
+\item $\ell=(\eta/s)/T_{\rm rel}$ in \texttt{run\_numbers} (\nolinkurl{src/runinfo.jl}) and in \texttt{noise\_ratio} (\nolinkurl{src/sph.jl}),
+  without $1/c_s$.  Drop the printed $\hat\eta$ and $\hat\zeta$ (\texttt{eta\_hat}, \texttt{zeta\_hat} and the record keys
+  \texttt{etahat}, \texttt{zetahat}).  Rename the record keys whose values change, \texttt{ell\_over\_ellQ}$\to$\texttt{ell\_over\_ellS}
+  and \texttt{kellQ}$\to$\texttt{kellS}, so that old and new values are never mixed.
+\item The record and the print at the start show three groups.  The fluid: $\ell$, $\lambda$, $c_s^2$, $\zeta/\eta$, $v$.  The cutoff:
+  $\ell/h$, $h/a$, $L/h$, the kernel, $\Delta t$ (and $kh$, $k\ell$ for a wave).  The derived numbers: $s_a$, $T_{\rm rel,0}h$, $\eta/s$,
+  $\sigma$, $g_{\rm eff}$, and the shear part of the loop $\lambda/16\pi$.  A deterministic run marks $\lambda$, $s_a$ and the loop as not
+  used.
+\item A helper that turns labels into inputs, \Eq{eq:inputs} (a function in \nolinkurl{src/runinfo.jl} and an option of the campaign
+  scripts, e.g.\ \texttt{nersc/labels.py ell\_h lambda h\_a [sigma]} printing the settings and the derived $s_a$).  No new settings: the
+  inputs stay \texttt{SR\_ETABYS}, \texttt{SR\_EOS\_SIGMA}, \texttt{SR\_TRELH} or \texttt{SR\_SREL0HD}.
+\item Docs: \nolinkurl{docs/inputs.tex} and \nolinkurl{docs/units_plan.tex} with $\ell=\nu$, $\lambda$ and the labels (the tables of
+  $\ell/h$ grow by $1/c_s=\sqrt2$); in \nolinkurl{docs/units_plan.tex} soften ``the numerics ask for $h\sim\ell$'' to ``$\ell\lesssim h$ is
+  allowed and natural''; \texttt{CLAUDE.md}.
+\item \texttt{test/testinputs.jl} for the new numbers; the gate (only the record changes).
+\end{enumerate}
+
+%=============================================================================
+\section{Stage 1: the production scheme as the default}
+\label{sec:stage1}
+
+Branch \texttt{defaults-1}.  \texttt{SPH\_RENORM=sscheme} (measure form), \texttt{SPH\_KERNEL=wc4}, $\omega$ on (already), and
+$h/a=3$ when the argument is omitted (the drivers that take it).  The physics inputs are left as they are in this stage.  The gate is
+renewed, with the new reference recorded in \nolinkurl{nersc/LOG.md}; the split scheme and C2 stay reachable through the settings.
+
+%=============================================================================
+\section{Stage 2: the window of the deterministic viscous step}
+\label{sec:stage2}
+
+\texttt{examples/sound.jl}, one realization per point, compared with the exact Navier--Stokes modes of \texttt{linear\_modes} (not the
+expansion in $k$; at rest the exact sound mode is $\omega=-\tfrac i2\nu k^2\pm(c_s^2k^2-\tfrac14\nu^2k^4)^{1/2}$ and the exact shear mode
+$-i\nu k^2$).
+\begin{itemize}
+\item The shear wave and the sound wave; C4 at $h/a=2$ and 3, C2 at $h/a=2$ on a subset (C6 at $h/a=3$ if cheap).
+\item $\ell/h\in\{0.03,\,0.1,\,0.3,\,1,\,3\}$ and, at each, $k\ell\in\{0.05,\,0.1,\,0.2\}$, so $kh=k\ell/(\ell/h)$; keep $kh\le1$ (\texttt{SR\_KH}).
+\item Report $\Gamma/\Gamma_{\rm exact}$ and $\Omega/{\rm Re}\,\omega_{\rm exact}$, the $\Delta t$ used and which limit set it.
+\end{itemize}
+What it gives: the coefficients $c_2$ (dispersion) and $\alpha$ (damping) of the discrete operator by kernel and $h/a$, a check that
+nothing depends on $\ell/h$ at fixed $kh$ and $k\ell$ except through the time step (the viscous bound takes over near $\ell/h\simeq0.25$),
+and so the largest $\ell/h$ at which the deterministic viscosity is right to 1--2\%.  A short section with the table and figures in
+\nolinkurl{docs/kernel_dynamics.tex}.
+
+%=============================================================================
+\section{Stage 3: the stochastic cross}
+\label{sec:stage3}
+
+At rest; C4 with $\omega$, sscheme, $\sigma=9$, $L/h=12$ ($L=0.6$, $h=0.05$), 16 runs each, \texttt{SR\_RECORD\_T=1}, analysed as
+\texttt{hastings\_kernel} (\texttt{mode\_fits.jl}, \texttt{helfand\_analysis.jl}).  The inputs from \Eq{eq:inputs}:
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+set & $\ell/h$ & $\lambda$ & $h/a$ & $\eta/s$ & $T_{\rm rel,0}h$ & $s_a$ \\ \midrule
+centre & 0.06 & 4/9 & 3 & 0.5 & 8.33 & 60 \\
+$\lambda$ arm & 0.06 & 16/9 & 3 & 0.25 & 4.17 & 15 \\
+$\lambda$ arm & 0.06 & 1/9 & 3 & 1.0 & 16.7 & 240 \\
+$\ell/h$ arm & 0.03 & 4/9 & 3 & 0.5 & 16.7 & 240 \\
+$\ell/h$ arm & 0.12 & 4/9 & 3 & 0.5 & 4.17 & 15 \\
+centre, $h/a=2$ & 0.06 & 4/9 & 2 & 0.5 & 8.33 & 135 \\
+centre, no noise (\texttt{SR\_NOVISC=1}) & 0.06 & 4/9 & 3 & 0.5 & 8.33 & 60 \\
+\bottomrule
+\end{tabular}
+\end{center}
+(check $s_a$ from \Eq{eq:sa} with the snapped box; the two sets at $s_a=15$ are at the edge of the counterterms and say so.)  For each
+set: the dispersion fit $\Gamma=q^2[a+b\ln(qh)]$ for the shear and the sounds, $\Gamma_{\rm sound}/\Gamma_{\rm shear}$, the sound speed,
+$\eta_H$ from the Helfand moment with its channels, and the acceptances of the two sweeps.  The questions:
+\begin{enumerate}
+\item Does $\delta\eta/\eta_0$ scale with $\lambda$ at fixed $\ell/h$ (the loop and \Eq{eq:intrinsic} both say linearly)?
+\item How does it depend on $\ell/h$ at fixed $\lambda$ (\Eq{eq:intrinsic}: linearly; the loop: only through a logarithm)?
+\item Is it set by $h$ or by $a$ (the centre at $h/a=2$ and 3)?
+\item How much is the Hamiltonian step alone (\texttt{nv})?
+\item Is $b$ the universal coefficient of the logarithm, and does $\eta_H-\eta_R(k_1)$ have the expected size?
+\end{enumerate}
+Optionally one set at $v_0=0.8$ at the centre for the anisotropy.  About 2--3 node-hours.  Results into a new section of
+\nolinkurl{docs/kernel_dynamics.tex}.
+
+%=============================================================================
+\section{Stage 4: the physics defaults}
+\label{sec:stage4}
+
+Choose $\sigma$, $\eta/s$ and $T_{\rm rel,0}h$ such that the measured viscosity is within about 20--30\% of the input and consistent
+with the loop, the equation of state is right to about 1\%, and the cost is acceptable; the centre of stage 3 ($\sigma=9$, $\eta/s=0.5$,
+$T_{\rm rel,0}h\simeq8$) is the candidate.  Round numbers through the existing inputs; renew the gate; \nolinkurl{docs/inputs.tex}.  This
+stage is decided with the owner after stage 3.
+
+%=============================================================================
+\section{Order, branches and checks}
+\label{sec:order}
+
+Stage 0 and stage 1 each on their own branch, merged into \texttt{main} when the gate passes.  Stage 2 needs stage 0 (the labels in the
+record) and can run before stage 1 merges (set the scheme explicitly).  Stage 3 runs after stage 1.  Formatter on every new piece of
+code; \nolinkurl{nersc/LOG.md} for every gate and campaign.  Later items, not part of this plan: the box scan for $\eta(L)$ and the shape
+coefficients, the residual-weight experiment, the split of $\Delta G$ between the two sweeps, and the two-dimensional one-loop note.
+
+\end{document}
