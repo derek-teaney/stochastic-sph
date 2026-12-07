@@ -1391,3 +1391,14 @@ note in `docs/` with the tables and figures.
   ℓ/ℓ_S, T_rel,0, s_rel,0; kL, kℓ_S).  labels_to_inputs (src/runinfo.jl) and nersc/labels.py (σ = 9 by convention).
 - Gate against bf1049e (debug 62825088, 15 min; $SCRATCH/sph/inputs/gate_d0): unit, physics, load pass; every driver regression
   bit-identical; the unit output differs only in testcheckpoint (the lines of numbers) and testinputs (part 4 rewritten).
+
+### 2026-12-07 — defaults, stage 1 (branch defaults-1): sscheme, wc4, h/a = 3 the defaults; the gate renewed
+- SPH_RENORM unset is now sscheme (measure form; was split), SPH_KERNEL wc4 (was wc2), stability.jl h/a = 3 without its argument
+  (was 2).  The recorded SPH_RENORM follows the scheme (it said split for any unset value).  testhastings skips the stars whose
+  residual weights spread beyond double precision (C4 at the edge of the support, 1e-17; 3 of 10, none with C2); physics cs2
+  and gaussian pinned to wc2 (C4 is 0.31% off in frequency at kh = 0.35 against 0.3%; the gaussian reference is C2).
+  convert_campaign.py writes out SPH_KERNEL=wc2, SPH_RENORM=split (and h/a = 2 for stability.jl) for files before c88a358.
+- Gate against e542092 (debug 62825897, 17 min; $SCRATCH/sph/inputs/gate_d1): unit, physics, load pass; every driver regression
+  differs (the defaults).  Check (debug 62827339, $SCRATCH/sph/inputs/d1_wc2check): with SPH_KERNEL=wc2 exported, step.jl,
+  the six tree-level equilibrium runs and the stability energy run are bit-identical; only the runs at the default
+  renormalization differ (sscheme for split).  The reference of the gate is now this merge on main.
