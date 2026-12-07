@@ -25,6 +25,9 @@ settings and the defaults of that date:
     SR_SREL0 (SR_S0) -> SR_SREL0HD as above
     SR_CS2 off conformal: SR_EOS_LAMBDAH = h (Lambda = 1); such lines are also listed for a
     check by hand (the reference volume of split changed with the units)
+  before stage 1 of the defaults (c88a358, 2026-12-07): SPH_KERNEL=wc2 and (stochastic drivers)
+    SPH_RENORM=split written out where the line did not set them; stability.jl without arguments
+    gets h/a = 2.
   before the prune of 2026-11-27: not converted (their defaults, the Hamiltonian, the ideal
     step, the start, the renormalization, are not those of the present code); listed.
 
@@ -44,6 +47,8 @@ from math import sqrt
 
 UNITS = "6022470"        # Units step 2: SR_ETAHAT (step 1, bae919f, a minute before: sigma)
 PRUNE_END = "cfd6988"    # the last retirement of the prune of 2026-11-27 (SR_POSITIONS, SR_BATH)
+DEFAULTS1 = "c88a358"    # stage 1 of docs/defaults_plan.tex: sscheme, wc4, h/a = 3 (stability.jl) the defaults
+DETERMINISTIC_DRIVERS = {"sound.jl", "gaussian.jl"}
 
 TEMPERATURE_DRIVERS = {"equilibrium.jl", "stability.jl", "hmc_positions.jl"}
 ETAHAT_035_DRIVERS = {"equilibrium.jl", "stability.jl"}       # default eta-hat 0.35
@@ -70,7 +75,7 @@ def fmt(x):
     return repr(float(x))
 
 
-def convert_line(line, regime):
+def convert_line(line, regime, old_defaults=True):
     """Returns (new line, None) or (None, the reason it is not converted)."""
     left, sep, right = line.partition(" -- ")
     if not sep:
@@ -146,6 +151,16 @@ def convert_line(line, regime):
         new["SR_SREL0HD"] = str((srel0 * h ** d).normalize())
     drop.add("SR_SREL0")
 
+    # before stage 1 of the defaults (2026-12-07): split, Wendland C2 and h/a = 2 in stability.jl
+    # were the defaults; written out where the line relied on them
+    if old_defaults:
+        if "SPH_KERNEL" not in env:
+            new["SPH_KERNEL"] = "wc2"
+        if "SPH_RENORM" not in env and driver not in DETERMINISTIC_DRIVERS:
+            new["SPH_RENORM"] = "split"
+        if driver == "stability.jl" and re.search(r"examples/stability\.jl\s*$", right):
+            right = right.rstrip() + " 2"
+
     out = []
     for k in order:
         if k in drop:
@@ -167,6 +182,7 @@ def main(path):
     else:
         regime = "pre-units"
 
+    old_defaults = not is_after(DEFAULTS1, add)
     lines = open(path).read().splitlines()
     body, listed, notes = [], [], []
     for line in lines:
@@ -175,7 +191,7 @@ def main(path):
         if regime == "prune":
             listed.append((line, "the file is from before the prune of 2026-11-27"))
             continue
-        new, why = convert_line(line, regime)
+        new, why = convert_line(line, regime, old_defaults)
         if new is None:
             listed.append((line, why))
         else:
@@ -190,6 +206,8 @@ def main(path):
             {"units": "# SR_EOS_LAMBDAH; the file is after the units change of 2026-11-28 (eta/s = c_s eta-hat).",
              "pre-units": "# SR_EOS_SIGMA; the file is before the units change of 2026-11-28 (sigma = 1 + c_s^2).",
              "prune": "# nothing converted: the file is from before the prune of 2026-11-27."}[regime],
+            "# Written out, the defaults of the file's date: SPH_KERNEL=wc2, SPH_RENORM=split (before 2026-12-07)." if old_defaults else
+            "# The defaults of 2026-12-07 (sscheme, wc4) apply.",
             "# A rerun agrees with the stored runs statistically, not bit for bit (s_rel,0 h^d need not",
             "# round-trip to the last bit)."]
     for tag, why in notes:
