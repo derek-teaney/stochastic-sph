@@ -1425,4 +1425,8 @@ note in `docs/` with the tables and figures.
 - The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are outside the regime: 26% of the residual proposals rejected for |v| ≥ 1,
   2% of the particles at |v| > 0.9, KE 4–5% above equilibrium, residual acceptance 0.32–0.35, runs 2–4× slower.
 - Analysis examples/defaults_cross.jl and helfand_analysis.jl (which now prints each set's own lag grid; the table was labelled
-  with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross (provisional, 11 of 16 lh12).
+  with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross.
+- Resume array 62842763 COMPLETED (all 16 lh12 runs; the last two took 2.9 h).  Final, all 112 runs: δη/η0 at k1h = 0.52 is
+  0.15(6) centre, 0.02(7) λ = 1/9, 0.19(6) ℓ/h = 0.03, 0.15(6) h/a = 2; 0.11(4) ℓ/h = 0.12 and 1.40(11) λ = 16/9 (s_a = 15);
+  Helfand agrees.  Flat in ℓ/h: the law 7λℓ/h fails.  b of the log is not resolved; the lattice factor of stage 2 does not carry
+  over to the disordered state (dividing it out gives b/ν0 ≈ −0.2 even at λ = 1/9).
