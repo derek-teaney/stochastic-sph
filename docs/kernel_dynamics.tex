@@ -1274,6 +1274,173 @@ same colour: a lattice round in the rest frame (the rest $g(r)$ contracted by $\
 \end{figure}
 
 %=============================================================================
+\section{The window of the deterministic viscous step (2026-12-07)}
+\label{sec:s2waves}
+
+Stage 2 of \nolinkurl{docs/defaults_plan.tex}.  The plane waves of \texttt{examples/sound.jl} without noise, one run per point, against the
+exact Navier--Stokes modes at rest ($\omega=-\tfrac i2\nu k^2\pm(c_s^2k^2-\tfrac14\nu^2k^4)^{1/2}$ for sound, $-i\nu k^2$ for shear; not the
+expansion in $k$), at $T_{\rm rel}=1$, amplitude $\epsilon=10^{-3}$, until $\Gamma t=1.5$.  C4 at $h/a=3$ and 2, C2 at $h/a=2$ on a subset;
+$\ell/h\in\{0.03,0.1,0.3,1,3\}$; code \texttt{e542092}.  Campaign \nolinkurl{nersc/campaign_defaults_s2.txt}, array 62827345 and node job
+62828597, about 6 node-hours.  Analysis \nolinkurl{examples/defaults_waves.jl}; tables \ref{tab:s2c4h3} and \ref{tab:s2rest}, figures
+\ref{fig:s2gamma} and \ref{fig:s2omega}.
+
+\paragraph{Deviations from the plan.}  At $\ell/h=0.03$ the plan's $k\ell=0.05$--0.2 would be $kh>1$, so $k\ell=0.01$, 0.02, 0.03 ($kh=0.33$,
+0.67, 1); at $\ell/h=0.1$ only $k\ell=0.05$, 0.1.  At $\ell/h=1$ and 3 the small $k\ell$ are long runs (the time step falls as $h/\ell$), so
+$k\ell=0.05$ is dropped there and $k\ell=0.4$ added to reach $kh=0.4$ and 0.13.  No C6.  One point is cut: C4 $h/a=3$, sound, $\ell/h=3$,
+$k\ell=0.2$ ($N=92$k, 9610 steps) reached 1.18 periods of 1.69 at the 6\,h limit (\texttt{sound.jl} has no checkpoint); its log prints
+$|c|/|c_0|$ against $e^{-\Gamma t}$ every tenth, which gives $\Gamma/\Gamma_{\rm ex}=1.0007(3)$ (the spread of the cumulative ratio over the
+last five prints; $|c|$ wobbles at $2\Omega$), against $1.0004$ from the fit below.  It is not needed again.
+
+\paragraph{The fits.}  Through the point $(0,1)$,
+\begin{equation}
+\Gamma/\Gamma_{\rm ex}=1+\alpha\,(kh)^2,\qquad \Omega/{\rm Re}\,\omega_{\rm ex}=1+c_2\,(kh)^2,
+\end{equation}
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+set & $\alpha$ (sound) & $\alpha$ (shear) & $c_2$ & largest $|$residual$|$ in $\Gamma$ \\ \midrule
+C4, $h/a=3$ & 0.099 & 0.097 & $-0.0352$ & $0.009$ (shear, $kh=0.67$) \\
+C4, $h/a=2$ & 0.099 & 0.101 & $-0.0353$ & $0.022$ (shear, $\ell/h=0.03$, $kh=0.33$) \\
+C2, $h/a=2$ & 0.138 & 0.20 & $-0.0367$ & $0.03$ (shear) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The shear $\alpha$ is fitted to the rate over the first tenth of each run (below); fitted to the whole run it is 0.083, 0.158 and 1.9.
+
+\paragraph{What it shows.}  (1) For C4 the discrete viscous operator damps both waves by the same factor, $1+0.10\,(kh)^2$, independent of
+$h/a$: the viscosity is right to 1\% for $kh\le0.32$ and to 2\% for $kh\le0.45$; at $kh=1$ it is 10\% high.  The sound frequency is low by
+$0.035(kh)^2$ (3.5\% at $kh=1$), again independent of $h/a$.  (2) At fixed $kh$ nothing depends on $\ell/h$ from 0.03 to 3: the sound
+residuals are below $3\times10^{-3}$ except two points at $\pm6\times10^{-3}$ ($\ell/h=0.3$, $kh=0.67$ and $\ell/h=0.03$, $kh=1$), with no
+order in $\ell/h$, although the time step changes from the acoustic limit ($\ell/h\le0.1$, $\Delta t/h=0.28$) to the rate bound of the
+viscous step ($\ell/h\ge0.3$; $\Delta t/h=0.24$, 0.071, 0.024 at $\ell/h=0.3$, 1, 3).  So there is no largest $\ell/h$ in this window: the
+deterministic viscosity is right at every $\ell/h$ tested, its error is set by $kh$ alone, and the price of large $\ell/h$ is only the time
+step ($\propto h/\ell$ above $\ell/h\simeq0.25$).  (3) C2 at $h/a=2$ is worse: $\alpha=0.14$ for sound, about 0.2 for shear with a scatter of
+0.03, and a sound speed 0.3\% high at small $kh$ ($\ell/h=1$, 3).
+
+\paragraph{The drift of the shear rate.}  For a shear wave the rate over successive tenths of the run should be constant.  It is for C4 at
+$\ell/h\ge0.1$ (to $10^{-2}$), but not in the longest runs: at $\ell/h=0.03$, $k\ell=0.01$ ($t=24$, about 320 sound crossings of $h$) the
+rate moves from $1.00\,\Gamma_{\rm ex}$ in the first tenth to $0.82\,\Gamma_{\rm ex}$ ($h/a=3$) or $1.76\,\Gamma_{\rm ex}$ ($h/a=2$) in the
+last, and the whole-run fits give the outliers 0.91 and 1.06 (open circles in \Fig{fig:s2gamma}).  For C2 the rate grows during every run
+(by 3\% at $\ell/h=3$), to 18 times $\Gamma_{\rm ex}$ in the last tenth at $\ell/h=0.1$: an extra damping that grows in time, as from an arrangement
+of particles that leaves the initial lattice.  The cause is not identified (the particle positions were not recorded); the first tenth is
+within $2\times10^{-2}$ of the fit in every C4 run and is what the fits use.  The sound runs at the same points show no drift beyond the $2\Omega$ wobble of $|c|$.  For
+the stochastic runs the point is moot (the arrangement is disordered from the start), but a deterministic test of C2 at $h/a=2$ should not
+run longer than about $\Gamma t=0.3$.
+
+\paragraph{For stage 3.}  The stochastic modes of \Sect{sec:s3cross} are at $qh=0.52$, 1.05, 1.57, where this factor would be
+$1.026$, 1.11, 1.24 for the C4 shear at $h/a=3$.  It is a property of the lattice: in the disordered stochastic state at $\lambda=1/9$
+the shear $\Gamma/(\nu_0q^2)$ is flat in $q$ to 5\% (\Sect{sec:s3cross}, question 5), so it is not divided out there.
+
+\begin{table}[p]
+\centering\footnotesize
+\begin{tabular}{llcccccccl}
+\toprule
+set & wave & $\ell/h$ & $k\ell$ & $kh$ & $\Gamma/\Gamma_{\rm ex}$ & $\Gamma_{1/10}/\Gamma_{\rm ex}$ & $\Omega/{\rm Re}\,\omega_{\rm ex}$ & $\Delta t/h$ & limit \\ \midrule
+c4h3 & shear & 0.03 & 0.01 & 0.331 & 0.9114 & 1.0027 & -- & 0.283 & acoustic \\
+c4h3 & shear & 0.03 & 0.02 & 0.673 & 1.0167 & 1.0435 & -- & 0.282 & acoustic \\
+c4h3 & shear & 0.03 & 0.03 & 0.992 & 1.0789 & 1.0897 & -- & 0.282 & acoustic \\
+c4h3 & shear & 0.1 & 0.05 & 0.496 & 1.0214 & 1.0265 & -- & 0.282 & acoustic \\
+c4h3 & shear & 0.1 & 0.1 & 0.992 & 1.0952 & 1.0962 & -- & 0.282 & acoustic \\
+c4h3 & shear & 0.3 & 0.05 & 0.167 & 0.9978 & 1.0031 & -- & 0.237 & rate \\
+c4h3 & shear & 0.3 & 0.1 & 0.331 & 1.0119 & 1.0133 & -- & 0.237 & rate \\
+c4h3 & shear & 0.3 & 0.2 & 0.673 & 1.0529 & 1.0532 & -- & 0.235 & rate \\
+c4h3 & shear & 1 & 0.1 & 0.100 & 0.9998 & 1.0011 & -- & 0.071 & rate \\
+c4h3 & shear & 1 & 0.2 & 0.201 & 1.0046 & 1.0049 & -- & 0.071 & rate \\
+c4h3 & shear & 1 & 0.4 & 0.401 & 1.0194 & 1.0195 & -- & 0.071 & rate \\
+c4h3 & shear & 3 & 0.2 & 0.067 & 1.0002 & 1.0005 & -- & 0.024 & rate \\
+c4h3 & shear & 3 & 0.4 & 0.134 & 1.0021 & 1.0022 & -- & 0.024 & rate \\
+c4h3 & sound & 0.03 & 0.01 & 0.331 & 1.0116 & -- & 0.9963 & 0.283 & acoustic \\
+c4h3 & sound & 0.03 & 0.02 & 0.673 & 1.0452 & -- & 0.9845 & 0.283 & acoustic \\
+c4h3 & sound & 0.03 & 0.03 & 0.992 & 1.0916 & -- & 0.9660 & 0.282 & acoustic \\
+c4h3 & sound & 0.1 & 0.05 & 0.496 & 1.0266 & -- & 0.9916 & 0.283 & acoustic \\
+c4h3 & sound & 0.1 & 0.1 & 0.992 & 1.0984 & -- & 0.9654 & 0.281 & acoustic \\
+c4h3 & sound & 0.3 & 0.05 & 0.167 & 1.0034 & -- & 0.9990 & 0.237 & rate \\
+c4h3 & sound & 0.3 & 0.1 & 0.331 & 1.0137 & -- & 0.9961 & 0.236 & rate \\
+c4h3 & sound & 0.3 & 0.2 & 0.673 & 1.0510 & -- & 0.9829 & 0.235 & rate \\
+c4h3 & sound & 1 & 0.1 & 0.100 & 1.0013 & -- & 0.9996 & 0.071 & rate \\
+c4h3 & sound & 1 & 0.2 & 0.201 & 1.0048 & -- & 0.9984 & 0.071 & rate \\
+c4h3 & sound & 1 & 0.4 & 0.401 & 1.0168 & -- & 0.9928 & 0.071 & rate \\
+c4h3 & sound & 3 & 0.2 & 0.067 & 1.0007(3)$^\dagger$ & -- & -- & 0.024 & rate \\
+c4h3 & sound & 3 & 0.4 & 0.134 & 1.0019 & -- & 0.9991 & 0.024 & rate \\
+\bottomrule
+\end{tabular}
+\caption{Stage 2, C4 at $h/a=3$ (\texttt{c4h3}).  $\Gamma/\Gamma_{\rm ex}$: the record's fit over the whole run; $\Gamma_{1/10}/\Gamma_{\rm ex}$: the shear rate over the first tenth of the run (the one fitted; long runs drift); $\Delta t$ and the limit that set it (acoustic $0.2h/c_s$, or the bound on the rate of the viscous step).  $^\dagger$Cut at the time limit; from the log (see the text).}
+\label{tab:s2c4h3}
+\end{table}
+
+\begin{table}[p]
+\centering\footnotesize
+\begin{tabular}{llcccccccl}
+\toprule
+set & wave & $\ell/h$ & $k\ell$ & $kh$ & $\Gamma/\Gamma_{\rm ex}$ & $\Gamma_{1/10}/\Gamma_{\rm ex}$ & $\Omega/{\rm Re}\,\omega_{\rm ex}$ & $\Delta t/h$ & limit \\ \midrule
+c2h2 & shear & 0.1 & 0.05 & 0.503 & 2.6651 & 1.0810 & -- & 0.283 & acoustic \\
+c2h2 & shear & 0.3 & 0.1 & 0.331 & 1.2342 & 1.0286 & -- & 0.237 & rate \\
+c2h2 & shear & 0.3 & 0.2 & 0.661 & 1.1104 & 1.0655 & -- & 0.233 & rate \\
+c2h2 & shear & 1 & 0.1 & 0.100 & 1.2206 & 1.0137 & -- & 0.071 & rate \\
+c2h2 & shear & 1 & 0.2 & 0.199 & 1.0562 & 1.0089 & -- & 0.071 & rate \\
+c2h2 & shear & 3 & 0.4 & 0.134 & 1.0147 & 1.0032 & -- & 0.024 & rate \\
+c2h2 & sound & 0.1 & 0.05 & 0.503 & 1.0343 & -- & 0.9922 & 0.282 & acoustic \\
+c2h2 & sound & 0.3 & 0.1 & 0.331 & 1.0171 & -- & 0.9987 & 0.236 & rate \\
+c2h2 & sound & 0.3 & 0.2 & 0.661 & 1.0600 & -- & 0.9819 & 0.236 & rate \\
+c2h2 & sound & 1 & 0.1 & 0.100 & 1.0015 & -- & 1.0034 & 0.071 & rate \\
+c2h2 & sound & 1 & 0.2 & 0.199 & 1.0053 & -- & 1.0018 & 0.071 & rate \\
+c2h2 & sound & 3 & 0.4 & 0.134 & 1.0018 & -- & 1.0036 & 0.024 & rate \\
+c4h2 & shear & 0.03 & 0.01 & 0.331 & 1.0628 & 0.9893 & -- & 0.283 & acoustic \\
+c4h2 & shear & 0.03 & 0.02 & 0.661 & 1.0957 & 1.0457 & -- & 0.282 & acoustic \\
+c4h2 & shear & 0.03 & 0.03 & 0.967 & 1.1914 & 1.0923 & -- & 0.282 & acoustic \\
+c4h2 & shear & 0.1 & 0.05 & 0.503 & 1.0220 & 1.0271 & -- & 0.283 & acoustic \\
+c4h2 & shear & 0.1 & 0.1 & 0.967 & 1.1007 & 1.0924 & -- & 0.282 & acoustic \\
+c4h2 & shear & 0.3 & 0.05 & 0.168 & 0.9853 & 1.0022 & -- & 0.237 & rate \\
+c4h2 & shear & 0.3 & 0.1 & 0.331 & 1.0097 & 1.0130 & -- & 0.237 & rate \\
+c4h2 & shear & 0.3 & 0.2 & 0.661 & 1.0516 & 1.0514 & -- & 0.233 & rate \\
+c4h2 & shear & 1 & 0.1 & 0.100 & 0.9961 & 1.0008 & -- & 0.071 & rate \\
+c4h2 & shear & 1 & 0.2 & 0.199 & 1.0036 & 1.0047 & -- & 0.071 & rate \\
+c4h2 & shear & 1 & 0.4 & 0.405 & 1.0197 & 1.0199 & -- & 0.071 & rate \\
+c4h2 & shear & 3 & 0.2 & 0.067 & 0.9992 & 1.0004 & -- & 0.024 & rate \\
+c4h2 & shear & 3 & 0.4 & 0.134 & 1.0018 & 1.0021 & -- & 0.024 & rate \\
+c4h2 & sound & 0.03 & 0.01 & 0.331 & 1.0115 & -- & 0.9960 & 0.283 & acoustic \\
+c4h2 & sound & 0.03 & 0.02 & 0.661 & 1.0437 & -- & 0.9849 & 0.283 & acoustic \\
+c4h2 & sound & 0.03 & 0.03 & 0.967 & 1.0876 & -- & 0.9677 & 0.283 & acoustic \\
+c4h2 & sound & 0.1 & 0.05 & 0.503 & 1.0272 & -- & 0.9911 & 0.282 & acoustic \\
+c4h2 & sound & 0.1 & 0.1 & 0.967 & 1.0943 & -- & 0.9672 & 0.281 & acoustic \\
+c4h2 & sound & 0.3 & 0.05 & 0.168 & 1.0034 & -- & 0.9987 & 0.237 & rate \\
+c4h2 & sound & 0.3 & 0.1 & 0.331 & 1.0136 & -- & 0.9959 & 0.236 & rate \\
+c4h2 & sound & 0.3 & 0.2 & 0.661 & 1.0493 & -- & 0.9834 & 0.236 & rate \\
+c4h2 & sound & 1 & 0.1 & 0.100 & 1.0012 & -- & 0.9993 & 0.071 & rate \\
+c4h2 & sound & 1 & 0.2 & 0.199 & 1.0046 & -- & 0.9982 & 0.071 & rate \\
+c4h2 & sound & 1 & 0.4 & 0.405 & 1.0171 & -- & 0.9923 & 0.071 & rate \\
+c4h2 & sound & 3 & 0.2 & 0.067 & 1.0004 & -- & 0.9995 & 0.024 & rate \\
+c4h2 & sound & 3 & 0.4 & 0.134 & 1.0018 & -- & 0.9989 & 0.024 & rate \\
+\bottomrule
+\end{tabular}
+\caption{Stage 2, C4 at $h/a=2$ (\texttt{c4h2}) and C2 at $h/a=2$ (\texttt{c2h2}).  $\Gamma/\Gamma_{\rm ex}$: the record's fit over the whole run; $\Gamma_{1/10}/\Gamma_{\rm ex}$: the shear rate over the first tenth of the run (the one fitted; long runs drift); $\Delta t$ and the limit that set it (acoustic $0.2h/c_s$, or the bound on the rate of the viscous step).}
+\label{tab:s2rest}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/defaults_s2_gamma.png}
+\caption{Does the deterministic viscous step damp the waves at the Navier--Stokes rate, and does the error depend on anything but $kh$?
+The damping rate $\Gamma$ of the sound wave (top) and the shear wave (bottom) divided by the exact rate, against $kh$, for C2 at $h/a=2$,
+C4 at $h/a=2$ and C4 at $h/a=3$ (columns); colour: $\ell/h$.  Filled: sound, the fit over the whole run; shear, the rate over the first tenth
+of the run.  Open (shear): the fit over the whole run, which drifts in the long runs (the text).  Dotted: $1+\alpha(kh)^2$ fitted to the
+filled points.  What it shows: for C4 all $\ell/h$ fall on one curve $1+0.10(kh)^2$ for both waves, so the error is a cutoff effect set by
+$kh$ alone; C2 has a larger $\alpha$ and, in the whole-run shear rates, a damping that grows in time (the open C2 point at $\ell/h=0.1$,
+$kh=0.5$, at 2.67, is off the scale).}
+\label{fig:s2gamma}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/defaults_s2_omega.png}
+\caption{Is the sound speed of the deterministic scheme right, and how does it disperse?  The oscillation frequency $\Omega$ of the sound
+wave divided by the real part of the exact frequency, against $kh$, for the three sets; colour: $\ell/h$; dotted: $1+c_2(kh)^2$.  What it
+shows: for C4 the frequency is low by $0.035(kh)^2$ at both $h/a$ and every $\ell/h$ (3.5\% at $kh=1$); C2 at $h/a=2$ disperses alike but
+starts 0.3\% high at small $kh$.}
+\label{fig:s2omega}
+\end{figure}
+
+%=============================================================================
 \section{The stochastic cross at rest: the law of the renormalized viscosity (2026-12-07)}
 \label{sec:s3cross}
 
@@ -1371,17 +1538,21 @@ $\delta\eta\propto T/\nu$): the input viscosity damps the modes that carry it.
 \paragraph{5. The logarithm and $\eta_H-\eta_R(k_1)$.}  Where it is resolved, $b/\nu_0$ is negative and 10--20 times the shear-pair loop:
 $-0.11(6)$ ($\ell/h=0.03$), $-0.18(6)$ ($h/a=2$), $-0.12(3)$ and $-0.41(10)$ at $s_a=15$, against $-0.009$ ($-0.035$); at the centre and
 $\lambda=1/9$ it is zero within $\pm0.05$.  It is not the same in the sets that differ only in $\lambda$ or $\ell/h$, and it does not scale like the loop.  Two
-caveats make it unreliable as a test of the logarithm: three $k$ per set span only a factor 3 in $q$; and the fit omits the
-deterministic cutoff correction $1+\alpha(qh)^2$ of stage 2 ($\alpha\simeq0.08$--0.10 for the C4 shear, $+0.2$ at $qh=1.57$), which rises
-with $q$ while the loop logarithm rises towards small $q$, so it biases $b$ upward.  The fit should divide by that factor first
-(to do with stage 2), and a box scan at fixed $h$ would reach small $qh$.  The Helfand moment ($k\to0$) and the mode at $k_1$ agree within the errors in every set (the differences
+caveats make it unreliable as a test of the logarithm: three $k$ per set span only a factor 3 in $q$; and the deterministic
+cutoff correction.  On the lattice (\Sect{sec:s2waves}) the C4 shear is damped by $1+0.097(qh)^2$, which would be $1.03$, 1.11, 1.24 at
+the three $q$ and rises with $q$ while the loop rises towards small $q$.  Dividing it out (\texttt{DC\_ALPHA=0.098}) makes $b/\nu_0$
+$-0.18(5)$ at the centre, $-0.20(5)$ at $\lambda=1/9$, $-0.30(5)$ at $\ell/h=0.03$, $-0.38(6)$ at $h/a=2$: as large at $\lambda=1/9$, where
+the loop is $-0.002$, as at the centre.  So the lattice factor does not carry over to the disordered stochastic state: at $\lambda=1/9$,
+where the noise is weakest, the uncorrected $\Gamma/(\nu_0q^2)$ is flat in $q$ to 5\% ($b/\nu_0=-0.01(5)$), and the cutoff correction
+of the disordered fluid at $qh\le1.6$ is small.  The right reference for the logarithm is then the $\lambda=1/9$ set itself at the same
+$q$: against it, $b/\nu_0$ differs by $+0.03(7)$ at the centre and $-0.10(8)$ at $\ell/h=0.03$, consistent with zero and with the loop
+($-0.007$); the logarithm is not resolved.  A box scan at fixed $h$ would reach small $qh$.  The Helfand moment ($k\to0$) and the mode at $k_1$ agree within the errors in every set (the differences
 $\eta_H-\eta_R(k_1)$ are $-0.02(7)$ at the centre, $-0.02(8)$ at $\ell/h=0.03$, $-0.09(7)$ at $h/a=2$); the expected difference, $b\ln(k_1h)$
 with the loop $b$, is $0.006$, below the resolution.
 
 \paragraph{The rest.}  The sound damping follows the shear: $\Gamma_{\rm s}/\Gamma_{\rm sh}=0.52$--0.58 at $k_1$ (hydrodynamics 1/2;
 $\zeta=0$), so the bulk part of the renormalization is small.  The sound speed is $c_0/c_s=1.000$--1.006 at $s_a\ge60$ (1.018 and 1.007 at
-$s_a=15$, 1.020 for \texttt{nv}), and its dispersion $c_2=-0.033$ to $-0.035$ is the deterministic $c_2$ of C4 (stage 2, preliminary:
-$-0.034$).  The Helfand trace channel gives a small $\zeta_H/\eta_0=0.06$--0.32 and no plateau, as before.  The kinetic energy is at
+$s_a=15$, 1.020 for \texttt{nv}), and its dispersion $c_2=-0.033$ to $-0.035$ is the deterministic $c_2$ of C4 (\Sect{sec:s2waves}: $-0.035$).  The Helfand trace channel gives a small $\zeta_H/\eta_0=0.06$--0.32 and no plateau, as before.  The kinetic energy is at
 equilibrium to 0.5\% at $s_a\ge60$; $\Delta H/H<5\times10^{-5}$.
 
 \paragraph{What it means for stage 4.}  At $\sigma=9$, the centre ($\eta/s=0.5$, $T_{\rm rel,0}h=8.33$, $s_a=60$) has
