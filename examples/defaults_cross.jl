@@ -179,6 +179,10 @@ end
 if get(ENV, "DC_FIG", "0") == "1"
     include(joinpath(@__DIR__, "plotsetup.jl"))
     cols = Dict(zip(SETS, ["k", "C3", "C0", "C2", "C1", "C4", "0.55"]))
+    # the figures are in units of the input ν_0: the run without the viscous step (nv) has none, so it
+    # is left out (its own units are h/√s_a; the text)
+    res_all = res
+    res = filter(q -> !occursin("_nv", q.name), res_all)
     # the dispersion at rest: Γ/(ν_0 q²) for the shear and 2Γ/(ν_0 q²) for the sound, |Ω|/(c_s q)
     fig, axs = subplots(1, 3; figsize=(12, 4.6))
     xs = range(0.42, 1.8; length=60)
