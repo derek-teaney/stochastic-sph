@@ -1422,7 +1422,7 @@ note in `docs/` with the tables and figures.
   the centre at h/a = 2; the centre with SR_NOVISC=1), code f6cc1d6 (~/s3Run): node job 62827658 (regular, 2 nodes, 4 h,
   TIMEOUT with 107 of 112 complete).  The 5 unfinished runs of s3_lh12 (seeds 3401, 3407, 3408, 3411, 3414, at t = 63–96)
   resumed from their checkpoints: array 62842763 (shared, tasks 65,71,72,75,78).  About 8 node-hours.
-- The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are outside the regime: 26% of the residual proposals rejected for |v| ≥ 1,
+- The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are at the borderline of applicability (owner, 2026-12-08): 26% of the residual proposals rejected for |v| ≥ 1,
   2% of the particles at |v| > 0.9, KE 4–5% above equilibrium, residual acceptance 0.32–0.35, runs 2–4× slower.
 - Analysis examples/defaults_cross.jl and helfand_analysis.jl (which now prints each set's own lag grid; the table was labelled
   with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross.
