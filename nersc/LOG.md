@@ -1454,3 +1454,7 @@ note in `docs/` with the tables and figures.
   waves each (120 runs), length for Γ_exact t = 1.5 from the pilot, lowered where the estimate passes 12 h (c4h3 sound branch +1:
   Γt = 0.38 at ℓ/h = 1, kℓ = 0.1 and 0.64 at ℓ/h = 3, kℓ = 0.4), sound ≥ 1 period: arrays 62892642 (tasks 1–99, 2 h), 62892647
   (100–111, 8 h), 62892649 (112–120, 20 h), $SCRATCH/sph/defaults_v08_s2.  Code f6cc1d6 (~/s3Run).  Estimate ~5 node-h in all.
+- The shared queue ran only ~28 tasks at a time; the waiting tasks moved to packed node jobs (nersc/node.sh, regular): s3nv tasks
+  17–48 → 62893262 (1 node, THREADS=4, 5 h); s3eta 14–64, 73–80 → 62893264 (1 node, THREADS=2, 5 h); v08 stage 3, all 192 →
+  62893265 (2 nodes, THREADS=2, 10 h, lh12 and lam16_9 first); v08 stage 2 tasks 1–99 → 62893268 (1 node, 2 h).  Arrays
+  62892641, 62892642 cancelled; 62892647, 62892649 (the 21 long stage 2 runs) stay on shared.  ~30 node-h.
