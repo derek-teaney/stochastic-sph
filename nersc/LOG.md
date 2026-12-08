@@ -1439,7 +1439,8 @@ note in `docs/` with the tables and figures.
   (shared, 48 tasks), code f6cc1d6 (~/s3Run), $SCRATCH/sph/defaults_s3nv.
 - nersc/campaign_defaults_s3eta.txt (η/s = 1, 0.25, 0.125, 0.0625 at T_rel h = 8.33, s_a = 60; with the centre 0.5 and nv 0 a scan
   of the measured viscosity against ν0/ν_int = 0.06–0.93; the first two are the s_a = 60 replacements of the λ and ℓ/h arms):
-  array 62880836 (shared, 64 tasks), $SCRATCH/sph/defaults_s3eta.  Is there a smallest viscosity the method reaches?
+  array 62880836 (shared, 64 tasks), $SCRATCH/sph/defaults_s3eta.  λ = 8/9 (η/s = 0.354) added on the owner's request: tasks 65–80,
+  array 62886533.  Is there a smallest viscosity the method reaches?
 - Pilot at v0 = 0.8: stage 3, one run of each of the 9 sets to t = 10 (array 62880388); stage 2, five waves at c4h3, ℓ/h = 0.3,
   kℓ = 0.1 along and transverse to the flow (array 62880389); $SCRATCH/sph/pilot_v08.  Sizes the v0 = 0.8 campaigns (~100 node-h
   allowed by the owner).
