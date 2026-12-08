@@ -85,8 +85,12 @@ function set_fits(name)
 end
 
 # the dispersion at rest of jackknife sample s (0: all runs); with k1 the Γ at the smallest k
+# DC_ALPHA=α: divide every Γ by the deterministic cutoff factor 1 + α (qh)² of stage 2
+# (sec:s2waves; α ≈ 0.10 for C4, shear and sound, at h/a = 2 and 3) before the fits
+const ALPHA = parse(Float64, get(ENV, "DC_ALPHA", "0"))
 function dispersion(fits, h, s)
-    g(f, q) = s == 0 ? getfield(f, q) : getfield(f, Symbol(q, :s))[s]
+    g0(f, q) = s == 0 ? getfield(f, q) : getfield(f, Symbol(q, :s))[s]
+    g(f, q) = q === :Γ ? g0(f, q) / (1 + ALPHA * (f.q * h)^2) : g0(f, q)
     sh = [fits[(d, j, :shear)] for d in (:par, :perp), j in 1:3][:]
     so = [fits[(d, j, mn)] for d in (:par, :perp), j in 1:3, mn in (:sound_plus, :sound_minus)][:]
     lin(rows, x, y, w) = wls(hcat(ones(length(rows)), x), y, w)

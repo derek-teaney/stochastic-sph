@@ -1403,12 +1403,19 @@ note in `docs/` with the tables and figures.
   the six tree-level equilibrium runs and the stability energy run are bit-identical; only the runs at the default
   renormalization differ (sscheme for split).  The reference of the gate is now this merge on main.
 
-### 2026-12-07 — defaults, stage 2 (in progress): the deterministic waves against the exact modes
+### 2026-12-07 — defaults, stage 2: the deterministic waves against the exact modes
 - nersc/campaign_defaults_s2.txt (64 runs, sound.jl at T_rel = 1; C4 at h/a = 3 and 2, C2 at h/a = 2 on a subset; ℓ/h = 0.03–3,
   kℓ 0.01–0.4, kh ≤ 1), code e542092 (~/s2Run): array 62827345 (shared, 56 tasks) and node job 62828597 (regular, 1 node, 6 h,
   the 8 largest boxes at 16 threads).  $SCRATCH/sph/defaults_s2.  sound.jl does not checkpoint: c4h3 sound ℓ/h = 3, kℓ = 0.2
   (N = 92k, 9610 steps at ~18/min) will be cut at the 6 h limit; its log has |c|/|c0| against e^{−Γt}.
   Analysis examples/defaults_waves.jl.
+- Done: 63 of 64 (array COMPLETED; the node job TIMEOUT on the one cut point, which from its log gives Γ/Γex = 1.0007(3), against
+  1.0004 from the fit; no rerun needed).  About 6 node-hours.
+- C4 (h/a = 3 and 2): Γ/Γex = 1 + 0.10 (kh)² for both waves, Ω/Re ω_ex = 1 − 0.035 (kh)²; nothing depends on ℓ/h (0.03–3) at
+  fixed kh beyond ±6e-3.  C2 h/a = 2: α = 0.14 (sound), ~0.2 (shear), sound speed +0.3% at small kh.
+- The shear rate drifts in long runs (C4 at ℓ/h = 0.03, kℓ = 0.01: 1.00 → 0.82 or 1.76 Γex from first to last tenth; C2 grows
+  in every run, to 18× at ℓ/h = 0.1); the fits use the first tenth.  Cause not identified (positions not recorded).
+- docs/kernel_dynamics.tex sec:s2waves, docs/figs/defaults_s2_{gamma,omega}.png.
 
 ### 2026-12-07 — defaults, stage 3: the stochastic cross at rest (σ = 9)
 - nersc/campaign_defaults_s3.txt, 7 sets × 16 runs (centre ℓ/h = 0.06, λ = 4/9, h/a = 3; λ = 16/9, 1/9; ℓ/h = 0.03, 0.12;
@@ -1418,4 +1425,8 @@ note in `docs/` with the tables and figures.
 - The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are outside the regime: 26% of the residual proposals rejected for |v| ≥ 1,
   2% of the particles at |v| > 0.9, KE 4–5% above equilibrium, residual acceptance 0.32–0.35, runs 2–4× slower.
 - Analysis examples/defaults_cross.jl and helfand_analysis.jl (which now prints each set's own lag grid; the table was labelled
-  with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross (provisional, 11 of 16 lh12).
+  with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross.
+- Resume array 62842763 COMPLETED (all 16 lh12 runs; the last two took 2.9 h).  Final, all 112 runs: δη/η0 at k1h = 0.52 is
+  0.15(6) centre, 0.02(7) λ = 1/9, 0.19(6) ℓ/h = 0.03, 0.15(6) h/a = 2; 0.11(4) ℓ/h = 0.12 and 1.40(11) λ = 16/9 (s_a = 15);
+  Helfand agrees.  Flat in ℓ/h: the law 7λℓ/h fails.  b of the log is not resolved; the lattice factor of stage 2 does not carry
+  over to the disordered state (dividing it out gives b/ν0 ≈ −0.2 even at λ = 1/9).
