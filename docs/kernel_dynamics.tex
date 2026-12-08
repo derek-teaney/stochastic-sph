@@ -1312,15 +1312,27 @@ Errors: the jackknife over the runs (the modes), std$/\sqrt{16}$ (Helfand).}
 
 \begin{figure}[h]
 \includegraphics[width=\textwidth]{figs/defaults_s3_dispersion.png}
-\caption{The dispersion at rest of the seven sets: $\Gamma/(\nu_0q^2)$ of the shear and $2\Gamma/(\nu_0q^2)$ of the two sounds (hydrodynamics:
-1 for both), with the fits $a+b\ln(qh)$; the sound speed $|\Omega|/(c_sq)$.  $k$ along $x$ and $y$ both shown.}
+\caption{What the noise does to the transport at each wave number.  The question: is the measured damping the input viscosity, how
+large is the shift, and does it depend on $q$ (a logarithm, as the one-loop hydrodynamics predicts) or not?  Left: the shear damping
+$\Gamma/(\nu_0q^2)$, the measured viscosity in units of the input (1 = no renormalization); the curves the fits $a+b\ln(qh)$, $b$ the
+coefficient of the logarithm.  Open squares left of the dashed line: $\eta_H/\eta_0$ from the Helfand moment ($k\to0$, $\tau\simeq2$),
+placed at $qh\simeq0.3$ to compare with the modes.  Middle: the same for the sound, $2\Gamma/(\nu_0q^2)$ (1 if the sound is damped by
+the same viscosity and $\zeta=0$).  Right: the sound speed $|\Omega|/(c_sq)$, which tests the equation of state and the dispersion of the
+kernel.  What it shows: at $s_a\ge60$ the shear is 0--20\% above the input, the sound follows it, and the $q$ dependence is weak and
+not consistent between sets; \texttt{nv} (the Hamiltonian step alone) and the two sets at $s_a=15$ are far above.  $k$ along $x$ and $y$
+both shown.}
 \label{fig:s3disp}
 \end{figure}
 
 \begin{figure}[h]
 \includegraphics[width=0.6\textwidth]{figs/defaults_s3_law.png}
-\caption{$\delta\eta/\eta_0$ against $\lambda\ell/h$: circles the shear mode at $k_1$, squares the Helfand moment; dotted the law
-$7\lambda\ell/h$ of the plan.  The two points at $\lambda\ell/h=0.053$ and 0.107 are the sets at $s_a=15$ (see the text).}
+\caption{The law of the shift.  The plan (\nolinkurl{docs/defaults_plan.tex}) proposed, from two old points at $h/a=2$, that the
+noise adds a fixed $\delta\eta\simeq7\,T_{\rm rel}/h$ whatever the input; with $\eta_0=(\eta/s)\,\sigma T_{\rm rel}^2$ this reads
+$\delta\eta/\eta_0=7/[\sigma(\eta/s)T_{\rm rel}h]=7\lambda\,\ell/h$ (dotted).  Plotting against $\lambda\ell/h$ tests it: if true, all sets
+fall on one line.  Circles: the shear mode at $k_1h=0.52$; squares: the Helfand moment.  What it shows: the centre, $h/a=2$ and
+$\lambda=1/9$ are near the line, but $\ell/h=0.03$ lies above it at half the abscissa (the shift does not fall with $\ell/h$), and
+$\ell/h=0.12$ below it; the law does not hold.  \texttt{nv} has no input viscosity (its abscissa only labels it); the points at 0.053 and
+0.107 are the sets at $s_a=15$, outside the regime.}
 \label{fig:s3law}
 \end{figure}
 
@@ -1358,8 +1370,11 @@ $\delta\eta\propto T/\nu$): the input viscosity damps the modes that carry it.
 
 \paragraph{5. The logarithm and $\eta_H-\eta_R(k_1)$.}  Where it is resolved, $b/\nu_0$ is negative and 10--20 times the shear-pair loop:
 $-0.11(6)$ ($\ell/h=0.03$), $-0.18(6)$ ($h/a=2$), $-0.12(3)$ and $-0.41(10)$ at $s_a=15$, against $-0.009$ ($-0.035$); at the centre and
-$\lambda=1/9$ it is zero within $\pm0.05$.  It is not universal at the present errors; with three $k$ per set only a box scan would fix
-it.  The Helfand moment ($k\to0$) and the mode at $k_1$ agree within the errors in every set (the differences
+$\lambda=1/9$ it is zero within $\pm0.05$.  It is not the same in the sets that differ only in $\lambda$ or $\ell/h$, and it does not scale like the loop.  Two
+caveats make it unreliable as a test of the logarithm: three $k$ per set span only a factor 3 in $q$; and the fit omits the
+deterministic cutoff correction $1+\alpha(qh)^2$ of stage 2 ($\alpha\simeq0.08$--0.10 for the C4 shear, $+0.2$ at $qh=1.57$), which rises
+with $q$ while the loop logarithm rises towards small $q$, so it biases $b$ upward.  The fit should divide by that factor first
+(to do with stage 2), and a box scan at fixed $h$ would reach small $qh$.  The Helfand moment ($k\to0$) and the mode at $k_1$ agree within the errors in every set (the differences
 $\eta_H-\eta_R(k_1)$ are $-0.02(7)$ at the centre, $-0.02(8)$ at $\ell/h=0.03$, $-0.09(7)$ at $h/a=2$); the expected difference, $b\ln(k_1h)$
 with the loop $b$, is $0.006$, below the resolution.
 
