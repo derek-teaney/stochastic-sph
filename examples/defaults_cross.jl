@@ -1,0 +1,217 @@
+# defaults_cross.jl — stage 3 of docs/defaults_plan.tex: the stochastic cross at rest.  For each set
+# of nersc/campaign_defaults_s3.txt (the centre, the λ and ℓ/h arms, the centre at h/a = 2, the centre
+# without the viscous step) the three modes at the three smallest k along x and y, their fits, the
+# dispersion at rest and the measured viscosity against the input and the laws of the plan.
+#
+# Reads:  the run sets <ROOT>/<set>/equilibrium_*.h5 and .toml (default ROOT = $SCRATCH/sph/defaults_s3);
+#         the labels from the records ([numbers.fluid], [numbers.cutoff], [numbers.derived]), the
+#         acceptances of the two sweeps ([outcome.monitor] acc_resid, acc_stress).  With
+#         DC_HELFAND=<file> also the η_H(τ)/η_0 of helfand_analysis.jl (its HELFAND_OUT) at
+#         τ = DC_TAU (default the τ nearest 2.2).
+# Writes: to stdout, per set, the fits of every mode (Γ, Ω with the jackknife over the runs) and the
+#         dispersion at rest (as mode_fits.jl):
+#             shear  Γ(q) = q² [a + b ln(qh)],   sound  Γ_s(q) = q² [a_s + b_s ln(qh)],
+#             |Ω|/q = c0 + c2 (qh)²;
+#         then the table of the cross: δη/η_0 = Γ_shear(k_1)/(ν_0 k_1²) − 1 at the smallest k,
+#         a/ν_0, b/ν_0 against the loop −λ/16π, Γ_sound/Γ_shear, c0/c_s, η_H/η_0, the acceptances;
+#         DC_TEX=<file> the LaTeX rows; DC_FIG=1 the figures defaults_s3_dispersion.png and
+#         defaults_s3_law.png in SR_FIGDIR.
+#
+# ν_0 = (η/s)/T_rel with T_rel the state of the runs (corr_lib.jl measured_state; the target T_rel,0 for
+# the HMC starts, which do not record the totals).
+#
+# Run (login node): julia --project examples/defaults_cross.jl [ROOT]
+using PyPlot, StaticArrays, LinearAlgebra, Printf, Random, HDF5, TOML
+isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
+using .StochSPH: read_equilibrium, srel0_of, linear_modes, mode_index
+include(joinpath(@__DIR__, "corr_lib.jl"))
+
+const ROOT = length(ARGS) > 0 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "defaults_s3")
+const SETS = ["s3_centre", "s3_lam16", "s3_lam1", "s3_lh03", "s3_lh12", "s3_centre_ha2", "s3_centre_nv"]
+const MODES = (:shear, :sound_plus, :sound_minus)
+const WCUT = 0.25
+
+slope(x, z) = (xm = mean_(x); sum((x .- xm) .* (z .- mean_(z))) / sum(abs2, x .- xm))
+function jsamples(f, Cs)
+    n = length(Cs)
+    tot = sum(Cs)
+    return f(tot / n), [f((tot - Cs[i]) / (n - 1)) for i in 1:n]
+end
+jerr(vals) = sqrt((length(vals) - 1) / length(vals) * sum(abs2, vals .- mean_(vals)))
+wls(A, y, w) = (A .* sqrt.(w)) \ (y .* sqrt.(w))
+
+# the labels and the monitors of a set, from its records
+function set_records(d)
+    ts = [TOML.parsefile(f) for f in readdir(d; join=true) if endswith(f, ".toml") && startswith(basename(f), "equilibrium_")]
+    ts = filter(t -> get(t["outcome"], "complete", false), ts)
+    t = ts[1]
+    mon(k) = mean_([t["outcome"]["monitor"][k] for t in ts])
+    return (; lh=t["numbers"]["cutoff"]["ell_over_h"], ha=t["numbers"]["cutoff"]["h_over_a"],
+            lam=t["numbers"]["fluid"]["lambda"], sa=t["numbers"]["derived"]["s_a"],
+            etas=t["numbers"]["derived"]["eta_by_s"], loop=t["numbers"]["derived"]["loop_shear"],
+            novisc=get(get(t["settings"], "SR_NOVISC", Dict()), "value", "0") in ("1", 1, true),
+            acc_resid=mon("acc_resid"), acc_stress=mon("acc_stress"),
+            KE=mean_([t["outcome"]["KE_over_eq"] for t in ts]),
+            wall=mean_([t["outcome"]["wall_s"] for t in ts]), n=length(ts))
+end
+
+# the fits of the modes of one set (as mode_fits.jl)
+function set_fits(name)
+    r = load_set(name, [name], 0.0, "k", ROOT; strict=false)
+    r === nothing && error("$name: no complete runs")
+    fits = Dict()
+    for dir in (:par, :perp), j in 1:3
+        c = r.C[(dir, j)]
+        kv = SVector{2}(c.k)
+        m = bath_modes(r.Trel, 0.0, r.etas, kv)
+        B = m.beta
+        X(C, a) = [transpose(B[:, a]) * C[:, :, i] * conj(B[:, a]) for i in axes(C, 3)]
+        for mn in MODES
+            a = mode_index(m, mn)
+            y = X(c.C, a)
+            y = y ./ y[1]
+            iend = findfirst(i -> abs(y[i]) < WCUT, eachindex(y))
+            it = 2:(iend === nothing ? length(y) : iend - 1)
+            τ = c.τ[it]
+            fΩ(C) = (P = X(C, a); -slope(τ, unwrap(angle.(P[it] ./ P[1]))))
+            fΓ(C) = (P = X(C, a); -slope(τ, log.(abs.(P[it] ./ P[1]))))
+            Ω, Ωs = jsamples(fΩ, c.Cs)
+            Γ, Γs = jsamples(fΓ, c.Cs)
+            fits[(dir, j, mn)] = (; k=kv, q=norm(kv), kh=norm(kv) * r.h, Ω, Ωs, Γ, Γs, dΩ=jerr(Ωs),
+                                  dΓ=jerr(Γs), ω=m.omega[a])
+        end
+    end
+    return r, fits
+end
+
+# the dispersion at rest of jackknife sample s (0: all runs); with k1 the Γ at the smallest k
+function dispersion(fits, h, s)
+    g(f, q) = s == 0 ? getfield(f, q) : getfield(f, Symbol(q, :s))[s]
+    sh = [fits[(d, j, :shear)] for d in (:par, :perp), j in 1:3][:]
+    so = [fits[(d, j, mn)] for d in (:par, :perp), j in 1:3, mn in (:sound_plus, :sound_minus)][:]
+    lin(rows, x, y, w) = wls(hcat(ones(length(rows)), x), y, w)
+    ab = lin(sh, [log(f.q * h) for f in sh], [g(f, :Γ) / f.q^2 for f in sh], [(f.q^2 / f.dΓ)^2 for f in sh])
+    as = lin(so, [log(f.q * h) for f in so], [g(f, :Γ) / f.q^2 for f in so], [(f.q^2 / f.dΓ)^2 for f in so])
+    cc = lin(so, [(f.q * h)^2 for f in so], [abs(g(f, :Ω)) / f.q for f in so], [(f.q / f.dΩ)^2 for f in so])
+    # at the smallest k: the mean over the two directions (shear), the four sounds
+    G1 = mean_([g(fits[(d, 1, :shear)], :Γ) for d in (:par, :perp)])
+    S1 = mean_([g(fits[(d, 1, mn)], :Γ) for d in (:par, :perp), mn in (:sound_plus, :sound_minus)])
+    return (; a=ab[1], b=ab[2], as=as[1], bs=as[2], c0=cc[1], c2=cc[2], G1, S1)
+end
+
+# η_H/η_0 of helfand_analysis.jl at the τ nearest DC_TAU
+function helfand(file)
+    file === nothing && return Dict()
+    τt = parse(Float64, get(ENV, "DC_TAU", "2.2"))
+    rows = [split(l) for l in eachline(file) if !startswith(l, "#")]
+    out = Dict()
+    for set in unique(r[1] for r in rows), ch in ("xy", "dev")
+        R = [r for r in rows if r[1] == set && r[2] == ch]
+        isempty(R) && continue
+        i = argmin([abs(parse(Float64, r[3]) - τt) for r in R])
+        out[(set, ch)] = (τ=parse(Float64, R[i][3]), m=parse(Float64, R[i][4]), e=parse(Float64, R[i][5]))
+    end
+    return out
+end
+HF = helfand(get(ENV, "DC_HELFAND", nothing))
+
+res = []
+for name in SETS
+    d = joinpath(ROOT, name)
+    isdir(d) || continue
+    info = set_records(d)
+    r, fits = set_fits(name)
+    ν0 = r.etas / r.Trel
+    k1 = fits[(:par, 1, :shear)].q
+    p = dispersion(fits, r.h, 0)
+    ps = [dispersion(fits, r.h, s) for s in 1:(r.n)]
+    e(f) = jerr([f(q) for q in ps])
+    cs = sqrt(r.cs2)
+    q = (; name, info..., ν0, h=r.h, Trel=r.Trel, kh1=k1 * r.h, n=r.n,
+         dη=p.G1 / (ν0 * k1^2) - 1, ddη=e(q -> q.G1) / (ν0 * k1^2),
+         a=p.a / ν0, da=e(q -> q.a) / ν0, b=p.b / ν0, db=e(q -> q.b) / ν0,
+         as=p.as / ν0, das=e(q -> q.as) / ν0, bs=p.bs / ν0, dbs=e(q -> q.bs) / ν0,
+         rs=p.S1 / p.G1, drs=e(q -> q.S1 / q.G1), c0=p.c0 / cs, dc0=e(q -> q.c0) / cs,
+         c2=p.c2 / cs, dc2=e(q -> q.c2) / cs,
+         ηH=get(HF, (name, "xy"), (m=NaN, e=NaN, τ=NaN)), ηHd=get(HF, (name, "dev"), (m=NaN, e=NaN, τ=NaN)),
+         fits)
+    push!(res, q)
+    @printf("\n== %s: %d runs, ℓ/h = %.3g, λ = %.3g, h/a = %g, s_a = %.1f, T_rel = %.2f (measured), ν_0 = %.4g, h = %.3g%s\n",
+            name, q.n, q.lh, q.lam, q.ha, q.sa, q.Trel, ν0, q.h, q.novisc ? ", SR_NOVISC=1" : "")
+    for dir in (:par, :perp), j in 1:3, mn in MODES
+        f = fits[(dir, j, mn)]
+        @printf("   %-4s kh=%.3f %-11s Γ/(ν0 q²) = %6.3f ± %.3f   Ω/(c_s q) = %+.4f ± %.4f  (exact Γ/(ν0q²) %.3f)\n",
+                dir, f.kh, mn, f.Γ / (ν0 * f.q^2), f.dΓ / (ν0 * f.q^2), f.Ω / (cs * f.q), f.dΩ / (cs * f.q),
+                -imag(f.ω) / (ν0 * f.q^2))
+    end
+    @printf("   shear Γ/(ν0q²) = %.3f(%.0f) + %.3f(%.0f) ln(qh);  sound %.3f(%.0f) + %.3f(%.0f) ln(qh);  c/c_s = %.4f(%.0f) %+.4f(%.0f)(qh)²\n",
+            q.a, 1e3q.da, q.b, 1e3q.db, q.as, 1e3q.das, q.bs, 1e3q.dbs, q.c0, 1e4q.dc0, q.c2, 1e4q.dc2)
+end
+
+println("\n== the cross: δη/η_0 = Γ_shear(k_1)/(ν_0 k_1²) − 1 (k_1 h = 2π h/L); b/ν_0 against the loop −λ/16π;")
+println("   7λℓ/h the law (eq:intrinsic) of the plan; η_H/η_0 − 1 (xy, dev) from the Helfand moment")
+@printf("%-14s %5s %6s %3s %6s | %13s %8s | %13s %8s | %12s %12s | %13s %13s | %6s %6s\n", "set", "l/h", "lam", "h/a",
+        "s_a", "deta/eta0", "7lam l/h", "b/nu0", "-lam/16pi", "Gs/Gsh(k1)", "c0/cs", "etaH-1 xy", "etaH-1 dev",
+        "acc_r", "acc_s")
+for q in res
+    @printf("%-14s %5.3g %6.3g %3g %6.1f | %6.3f(%4.0f) %8.3f | %6.3f(%4.0f) %8.4f | %6.3f(%3.0f) %7.4f(%2.0f) | %6.3f(%4.0f) %6.3f(%4.0f) | %6.3f %6.3f\n",
+            q.name, q.lh, q.lam, q.ha, q.sa, q.dη, 1e3q.ddη, 7q.lam * q.lh, q.b, 1e3q.db, -q.loop, q.rs, 1e3q.drs,
+            q.c0, 1e4q.dc0, q.ηH.m - 1, 1e3q.ηH.e, q.ηHd.m - 1, 1e3q.ηHd.e, q.acc_resid, q.acc_stress)
+end
+
+if haskey(ENV, "DC_TEX")
+    open(ENV["DC_TEX"], "w") do io
+        println(io, "% rows: set & l/h & lambda & h/a & s_a & deta/eta0 & 7 lambda l/h & b/nu0 & -lambda/16pi & Gs/Gsh & c0/cs & etaH/eta0-1 & acc_r & acc_s (examples/defaults_cross.jl)")
+        pm(x, dx, nd) = @sprintf("%.*f(%.0f)", nd, x, dx * 10^nd)
+        for q in res
+            @printf(io, "%s & %g & %.3g & %g & %.0f & %s & %.2f & %s & %.4f & %s & %s & %s & %.2f & %.2f \\\\\n",
+                    replace(q.name, "_" => "\\_"), round(q.lh; digits=3), q.lam, q.ha, q.sa, pm(q.dη, q.ddη, 2),
+                    7q.lam * q.lh, pm(q.b, q.db, 2), -q.loop, pm(q.rs, q.drs, 2), pm(q.c0, q.dc0, 3),
+                    isnan(q.ηH.m) ? "--" : pm(q.ηH.m - 1, q.ηH.e, 2), q.acc_resid, q.acc_stress)
+        end
+    end
+end
+
+if get(ENV, "DC_FIG", "0") == "1"
+    include(joinpath(@__DIR__, "plotsetup.jl"))
+    cols = Dict(zip(SETS, ["k", "C3", "C0", "C2", "C1", "C4", "0.55"]))
+    # the dispersion at rest: Γ/(ν_0 q²) for the shear and 2Γ/(ν_0 q²) for the sound, |Ω|/(c_s q)
+    fig, axs = subplots(1, 3; figsize=(12, 4.6))
+    xs = range(0.4, 1.8; length=60)
+    for q in res, (ia, mns, fac) in ((1, (:shear,), 1), (2, (:sound_plus, :sound_minus), 2))
+        fs = [q.fits[(d, j, mn)] for d in (:par, :perp), j in 1:3, mn in mns][:]
+        axs[ia].errorbar([f.kh for f in fs], [fac * f.Γ / (q.ν0 * f.q^2) for f in fs],
+                         [fac * f.dΓ / (q.ν0 * f.q^2) for f in fs]; fmt="o", ms=5, capsize=2, color=cols[q.name])
+        a, b = ia == 1 ? (q.a, q.b) : (q.as, q.bs)
+        axs[ia].plot(xs, fac .* (a .+ b .* log.(xs)), "-"; color=cols[q.name], lw=1.2,
+                     label=ia == 2 ? nothing : @sprintf("%s: \$\\ell/h=%.2g,\\ \\lambda=%.2g,\\ h/a=%g\$", replace(q.name, "s3_" => ""), q.lh, q.lam, q.ha))
+    end
+    for q in res
+        fs = [q.fits[(d, j, mn)] for d in (:par, :perp), j in 1:3, mn in (:sound_plus, :sound_minus)][:]
+        axs[3].errorbar([f.kh for f in fs], [abs(f.Ω) / (sqrt(0.5) * f.q) for f in fs],
+                        [f.dΩ / (sqrt(0.5) * f.q) for f in fs]; fmt="o", ms=5, capsize=2, color=cols[q.name])
+    end
+    for (ax, yl) in zip(axs, ("shear: \$\\Gamma/(\\nu_0q^2)\$", "sound: \$2\\Gamma/(\\nu_0q^2)\$",
+                              "sound: \$|\\Omega|/(c_sq)\$"))
+        ax.axhline(1; color="gray", lw=0.6)
+        ax.set_xlabel("\$qh\$")
+        ax.set_ylabel(yl)
+    end
+    fig.legend(; loc="lower center", ncol=4, fontsize=9, frameon=false)
+    fig.tight_layout(; rect=(0, 0.13, 1, 1))
+    fig.savefig(figpath("defaults_s3_dispersion.png"); dpi=200)
+    # the law: δη/η_0 at k_1 against λ ℓ/h, with 7 λ ℓ/h of the plan
+    fig, ax = subplots(1, 1; figsize=(5.5, 4.2))
+    for q in res
+        x = q.lam * q.lh
+        ax.errorbar([x], [q.dη], [q.ddη]; fmt="o", color=cols[q.name], capsize=2, label=replace(q.name, "s3_" => ""))
+        isnan(q.ηH.m) || ax.errorbar([x * 1.05], [q.ηH.m - 1], [q.ηH.e]; fmt="s", mfc="none", color=cols[q.name], capsize=2)
+    end
+    xx = range(0, 1.05 * maximum(q.lam * q.lh for q in res); length=20)
+    ax.plot(xx, 7 .* xx, "k:"; lw=0.8, label="\$7\\lambda\\ell/h\$ (h/a=2, old)")
+    ax.set_xlabel("\$\\lambda\\,\\ell/h\$")
+    ax.set_ylabel("\$\\delta\\eta/\\eta_0\$ (circles: modes at \$k_1\$, squares: Helfand)")
+    ax.legend(; fontsize=9)
+    fig.tight_layout()
+    fig.savefig(figpath("defaults_s3_law.png"); dpi=200)
+end
