@@ -61,19 +61,29 @@ def S_sum(k, N, eps, chan="xy", tau=None):
 
 
 if __name__ == "__main__":
-    # the runs of hastings_kernel, C4 with omega, h/a = 2, L/h = 12: lambda = 16.3,
-    # nu_R/nu_0 = 4.5 (s_a = 16) and 3.0 (54); eps = nu_R k_1/c_s; tau = 2.2 nu_R k_1^2
-    cases = {16: (0.096, 1.56, 4.5, (4.0, 4.56)), 54: (0.035, 0.57, 3.0, (3.0, 2.93))}
-    lam = 16.3
-    for sa, (eps, tau, rr, meas) in cases.items():
+    # The sets of the stochastic cross (docs/kernel_dynamics.tex, sec:s3cross; sigma = 9,
+    # L/h = 12, C4 with omega) at s_a >= 60: (l/h, lambda, h/a, nu_R/nu_0 measured at k_1,
+    # measured delta eta/eta_0 at k_1, Helfand).  eps = nu_R k_1/c_s; the Helfand window
+    # tau = 2 in units 1/(nu_R k_1^2).  Cutoffs N = Lambda L/(2 pi) for Lambda h = 1.5, pi
+    # and pi h/a (the kernel, 1/h, the particles).
+    kh = 2 * np.pi / 12
+    k1 = 2 * np.pi / 0.6
+    sets = {"centre": (0.06, 4 / 9, 3, 1.15, "0.15(6)", "0.13(4)"),
+            "lam 1/9": (0.06, 1 / 9, 3, 1.02, "0.02(7)", "0.01(6)"),
+            "l/h 0.03": (0.03, 4 / 9, 3, 1.19, "0.19(6)", "0.17(4)"),
+            "h/a 2": (0.06, 4 / 9, 2, 1.15, "0.15(6)", "0.06(4)")}
+    tot = lambda d: sum(d.values())
+    for name, (lh, lam, ha, rr, mk, mh) in sets.items():
+        eps = lh * kh * rr / C_S
+        tau = 2.0 * (lh * 0.05 * rr) * k1 ** 2
         fac = lam / rr / (4 * np.pi ** 2)    # delta eta / eta_0 per unit S
-        print(f"s_a = {sa}: eps = {eps}, tau = {tau}, delta eta/eta_0 per unit S = {fac:.4f}")
-        for N in (2.9, 3.8, 6.0):
-            tot = lambda d: sum(d.values())
+        print(f"{name}: l/h = {lh}, lambda = {lam:.3f}, h/a = {ha}, eps = {eps:.3f}, tau = {tau:.2f};"
+              f"  measured k_1 {mk}, Helfand {mh}")
+        for Lh in (1.5, np.pi, np.pi * ha):
+            N = Lh * 12 / (2 * np.pi)
             H, Hw = tot(S_sum((0, 0), N, eps)), tot(S_sum((0, 0), N, eps, tau=tau))
-            D, Dw = tot(S_sum((0, 0), N, eps, "dev")), tot(S_sum((0, 0), N, eps, "dev", tau=tau))
+            D = tot(S_sum((0, 0), N, eps, "dev"))
             K = tot(S_sum((1, 0), N, eps))
-            print(f"  N = {N}: S_H = {H:.3f} (window {Hw:.3f}), S_dev = {D:.3f} (window {Dw:.3f}), S_k1 = {K:.3f};"
-                  f"  (eta_H - eta_k1)/eta_0 = {fac*(H-K):+.3f} (window {fac*(Hw-K):+.3f});"
-                  f"  (eta_dev - eta_xy)/eta_0 = {fac*(D-H):+.3f} (window {fac*(Dw-Hw):+.3f})")
-        print(f"  measured eta_H/eta_0 = {meas[0]}, eta_R(k_1)/eta_0 = {meas[1]}")
+            print(f"  Lambda h = {Lh:.2f} (N = {N:.1f}): delta eta/eta_0 at k_1 {fac*K:.3f}, box {fac*H:.3f}"
+                  f" (window {fac*Hw:.3f}); box - k_1 {fac*(H-K):+.4f} (window {fac*(Hw-K):+.4f});"
+                  f" dev - xy {fac*(D-H):+.4f}")

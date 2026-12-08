@@ -31,9 +31,12 @@ Stony Brook, New York 11794, USA}
 In two dimensions the renormalized shear viscosity depends on the scale at which it is measured.  The Helfand moment measures it for the
 flux of the whole box, and the mode fits measure it for the smallest wave vector $k_1=2\pi/L$.  Fluctuating hydrodynamics at one loop
 predicts their difference as a lattice sum over the lowest modes of the box, independent of the regulator: a shape coefficient.  This
-note derives the sums for the fluid at rest, evaluates them for the runs of \texttt{hastings\_kernel}, and compares.  The predicted
-difference is a few per cent of the bare viscosity, while the measured one at $s_a=16$ is ten times larger and of the opposite sign, so
-the scale dependence of the measured viscosity is not that of the hydrodynamic loop.  The sums are in \nolinkurl{examples/shape_sums.py}.
+note derives the sums for the fluid at rest and evaluates them for the stochastic cross of \nolinkurl{docs/kernel_dynamics.tex}
+(\texttt{sec:s3cross}; $\sigma=9$, $s_a\ge60$).  Three things follow.  The loop has the scaling that the cross found, linear in $\lambda$
+and nearly independent of $\ell/h$ and $h/a$.  Its size depends on the cutoff and is 0.01--0.05 of $\eta_0$ at the centre, so the measured
+shift, $0.15(6)$, is 3 to 14 times the loop (not 20) and within two standard deviations of the upper estimate.  The shape coefficient
+itself is $0.002$--$0.009$ of $\eta_0$, ten times below the present errors, so it is a prediction that the present runs cannot test.
+The sums are in \nolinkurl{examples/shape_sums.py}.
 \end{abstract}
 
 \maketitle
@@ -115,52 +118,66 @@ $q$ except for the sound pairs below $q_*$, so the difference converges once the
 it.  The Helfand estimator is read at a finite lag $\tau$; it is the integral of the correlation with the weight $1-t/\tau$, which
 removes part of the slow pairs of the lowest shells (\texttt{tau} in the script).
 
-\paragraph{The numbers.}  For \texttt{hastings\_kernel}, C4 with $\omega$, $h/a=2$, $L/h=12$, $\lambda=16.3$ ($\sigma=1$, $\eta/s=0.2475$), with the
-measured $\nu_R/\nu_0=4.5$ and 3.0 and the window $\tau=2.2$; the cutoff $N=\Lambda L/2\pi=2.9$, 3.8, 6 ($\Lambda h=1.5$, 2, $\pi$):
-\begin{center}\small
-\begin{tabular}{lcccc}
-\toprule
- & $\epsilon$ & $S_H-S_{k_1}$ & $\dfrac{\eta_H-\eta_R(k_1)}{\eta_0}$, $\tau\to\infty$ & the same at $\tau=2.2$ \\ \midrule
-$s_a=16$ & 0.096 & 0.66--0.70 & $+0.06$ & $+0.04$ \\
-$s_a=54$ & 0.035 & 0.74--0.97 & $+0.10$ to $+0.13$ & $+0.01$ to $+0.03$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-The channels: $(\eta_{\rm dev}-\eta_{xy})/\eta_0=+0.10$ ($s_a=16$) and $+0.15$ (54) for $\tau\to\infty$, $+0.04$ and $+0.02$ at
-$\tau=2.2$, one to two per cent of $\eta_H$.
+\paragraph{The sound pairs in the two sums.}  In the box flux the shear pairs and the sound pairs weigh the same.  At $k_1$ the
+sound pairs below $q_*$ are missing, so $\eta_R(k_1)$ is smaller than $\eta_H$, and the difference is positive: the box viscosity is the
+larger one.
 
 %=============================================================================
-\section{Against the runs}
+\section{The numbers for the stochastic cross}
+\label{sec:numbers}
 
+The sets at $s_a\ge60$ of \texttt{sec:s3cross} ($\sigma=9$, $L/h=12$, C4 with $\omega$), with the measured $\nu_R/\nu_0$ in the rates.  The
+cutoff of the sum is not known, so three are shown: the kernel scale $\Lambda h=1.5$, $\Lambda h=\pi$, and the particles
+$\Lambda h=\pi h/a$ ($N=\Lambda L/2\pi=2.9$, 6, 18 or 12).  The loop $\delta\eta/\eta_0$ at $k_1$ over that range, the shape coefficient
+$[\eta_H-\eta_R(k_1)]/\eta_0$ for $\tau\to\infty$ (its range over the cutoffs) and at the Helfand lag $\tau=2$, and the measurements:
 \begin{center}\small
-\begin{tabular}{lccc}
+\begin{tabular}{lccc|cc|cc}
 \toprule
- & $\eta_H/\eta_0$ & $\eta_R(k_1)/\eta_0$ (shear fit at $kh=0.52$) & difference, measured \quad predicted \\ \midrule
-$s_a=16$ & 4.0 & 4.56 & $-0.56$ \qquad $+0.04$ \\
-$s_a=54$ & 3.0 & 2.93 & $+0.07$ \qquad $+0.01$ to $+0.03$ \\
+ & & & & \multicolumn{2}{c|}{$\delta\eta/\eta_0$ at $k_1$} & \multicolumn{2}{c}{$[\eta_H-\eta_R(k_1)]/\eta_0$} \\
+set & $\ell/h$ & $\lambda$ & $h/a$ & loop & measured & loop ($\tau\to\infty$; $\tau=2$) & measured \\ \midrule
+centre & 0.06 & 4/9 & 3 & 0.011--0.048 & 0.15(6) & $+0.007$ to $+0.009$;\ $+0.002$ & $-0.02(7)$ \\
+$\lambda=1/9$ & 0.06 & 1/9 & 3 & 0.003--0.013 & 0.02(7) & $+0.002$;\ $+0.001$ & $-0.01(9)$ \\
+$\ell/h=0.03$ & 0.03 & 4/9 & 3 & 0.010--0.037 & 0.19(6) & $+0.007$ to $+0.010$;\ $+0.001$ & $-0.02(8)$ \\
+$h/a=2$ & 0.06 & 4/9 & 2 & 0.011--0.036 & 0.15(6) & $+0.007$ to $+0.009$;\ $+0.002$ & $-0.09(7)$ \\
 \bottomrule
 \end{tabular}
 \end{center}
-\begin{enumerate}
-\item At $s_a=54$ the difference agrees with the prediction within the errors (about $\pm0.1$).
-\item At $s_a=16$ it does not: the prediction is $+0.04$, the measurement $-0.56$.
-\item The channels: the prediction, one to two per cent, is below the errors; the measurement (dev/xy equal to 1 within the errors in
-  five of six sets) agrees.
-\item The scale dependence.  The same sums give the coefficient of the logarithm of the mode fits,
-  $\Gamma_{\rm shear}=q^2[a+b\ln(qh)]$: the shear pairs run with $\ln(1/q)$ and the sound pairs with $\ln(1/q_*)=\tfrac12\ln(1/q)+{\rm const}$, so
-  \st
-  \frac{b}{\nu_0}=-\frac{3}{2}\,\frac{\lambda}{16\pi}\,\frac{\nu_0}{\nu_R}=-0.11\ (s_a=16),\quad -0.16\ (54),
-  \stp
-  against the measured $-0.79(13)$ and $+0.10(19)$.
-\end{enumerate}
-\emph{So:} the hydrodynamic loop accounts for the size of the measured differences at $s_a=54$ but not for the scale dependence at
-$s_a=16$, where the measured viscosity falls with $k$ five times faster than the loop allows.  Together with the size of the shift
-itself (several times $\eta_0$, against a loop of 0.3--0.8), this says that most of the renormalization at $s_a=16$, and its dependence on
-$k$, come from something other than the hydrodynamic modes of the box, the intrinsic part of \nolinkurl{docs/defaults_plan.tex}.  The
-stochastic cross of that plan, at $\lambda=4/9$, should be in the regime where the loop dominates; there \Eq{eq:shape} becomes a test
-with no free parameter, and a box scan ($L/h=12$, 24) a second one.
+(The measured differences are those of \texttt{sec:s3cross}; for $\lambda=1/9$ from its table, the errors added in quadrature.)  The two
+Helfand channels are predicted to differ by $(\eta_{\rm dev}-\eta_{xy})/\eta_0=+0.010$ to $+0.012$ at $\lambda=4/9$ and $+0.003$ at
+$1/9$.
 
-\paragraph{Caveats.}  One loop, the fluid at rest, Gaussian modes with the measured $\nu_R$ in the rates, a sharp cutoff, the square box
-(the snapped box is $0.600\times0.606$).  The values of $\eta_H$, $\eta_R(k_1)$ and $b$ are those of \nolinkurl{docs/kernel_dynamics.tex}.
+%=============================================================================
+\section{What the sums say about the cross}
+
+\begin{enumerate}
+\item \emph{The scaling is that of the loop.}  By \Eq{eq:shape} the loop is $\lambda$ times a sum that depends on $\ell/h$ only through
+  $\epsilon$ (the sound pairs) and on $h/a$ only through the cutoff.  In the table it is linear in $\lambda$, changes by 10--20\% when
+  $\ell/h$ is halved, and is the same at $h/a=2$ and 3 for a cutoff at the kernel scale.  That is what the cross found: a shift ordered by
+  $\lambda$, the same at fixed $\lambda$ whatever $\ell/h$ and $h/a$.
+\item \emph{The size.}  The loop depends on the cutoff logarithmically and through the constant of the lowest shells, which the
+  logarithm alone misses: at the centre the shear-pair logarithm with $\Lambda=1/h$, $\lambda\ln(1/k_1h)/16\pi=0.006$, is half of the
+  full sum at the smallest cutoff (0.011) and an eighth of it at the cutoff of the particles (0.048).  The measured $0.15(6)$ is then 3 to
+  14 times the loop, and 1.7 standard deviations above the upper estimate.  So the statement of \texttt{sec:s3cross} that the shift is
+  about 20 times the loop is too strong: with these errors a loop with a cutoff at the particle scale is not excluded, and a factor of a
+  few remains otherwise.
+\item \emph{The shape coefficient is below the resolution.}  It is independent of the cutoff, as intended, and positive, $+0.007$ to
+  $+0.010$ of $\eta_0$ at $\lambda=4/9$, less at the finite Helfand lag.  The measured differences have errors of 0.07--0.09 and are all
+  consistent with it and with zero.  The same holds for the two Helfand channels, and for the running with the box, which is
+  $d(\eta_H/\eta_0)/d\ln L=(\lambda/8\pi)(\nu_0/\nu_R)=0.015$ at the centre.
+\item \emph{What would test it.}  The prediction grows with $\lambda$ while the errors do not.  At $s_a=60$ the scan in $\eta/s$ of
+  \nolinkurl{nersc/campaign_defaults_s3eta.txt} reaches $\lambda=16/9$ and $64/9$ ($\eta/s=0.25$, 0.125), where the shape coefficient is
+  of order $0.02$--$0.05$ (with the measured $\nu_R$ in \Eq{eq:shape}) and the loop is still an expansion ($\lambda/8\pi=0.07$--0.28);
+  with 64 runs per set instead of 16 the errors would be near 0.03.  At $\lambda\le4/9$ it would take a hundred times the present
+  statistics.
+\end{enumerate}
+
+\paragraph{The earlier runs.}  A first version of this note compared the sums with \texttt{hastings\_kernel} ($\sigma=1$,
+$\lambda\simeq16$, $s_a=16$ and 54) and read the disagreement at $s_a=16$ as an intrinsic viscosity $\propto T_{\rm rel}/h$.  That
+comparison is withdrawn: at $\lambda\simeq16$ the loop parameter $\lambda/8\pi=0.65$ is not small, $s_a\simeq15$ is the borderline of the
+method (\texttt{sec:s3cross}), and the cross has ruled out a shift $\propto\lambda\,\ell/h$.
+
+\paragraph{Caveats.}  One loop, the fluid at rest, Gaussian modes with the measured $\nu_R$ in the rates, a sharp isotropic cutoff with
+unit weight below it (the kernel suppresses the modes near $1/h$ smoothly, which this does not model), the square box (the snapped box
+is $0.600\times0.606$).  The measured values are those of \nolinkurl{docs/kernel_dynamics.tex}.
 
 \end{document}
