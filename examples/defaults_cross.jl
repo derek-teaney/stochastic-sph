@@ -177,15 +177,22 @@ if get(ENV, "DC_FIG", "0") == "1"
     cols = Dict(zip(SETS, ["k", "C3", "C0", "C2", "C1", "C4", "0.55"]))
     # the dispersion at rest: Γ/(ν_0 q²) for the shear and 2Γ/(ν_0 q²) for the sound, |Ω|/(c_s q)
     fig, axs = subplots(1, 3; figsize=(12, 4.6))
-    xs = range(0.4, 1.8; length=60)
+    xs = range(0.42, 1.8; length=60)
     for q in res, (ia, mns, fac) in ((1, (:shear,), 1), (2, (:sound_plus, :sound_minus), 2))
         fs = [q.fits[(d, j, mn)] for d in (:par, :perp), j in 1:3, mn in mns][:]
         axs[ia].errorbar([f.kh for f in fs], [fac * f.Γ / (q.ν0 * f.q^2) for f in fs],
                          [fac * f.dΓ / (q.ν0 * f.q^2) for f in fs]; fmt="o", ms=5, capsize=2, color=cols[q.name])
         a, b = ia == 1 ? (q.a, q.b) : (q.as, q.bs)
         axs[ia].plot(xs, fac .* (a .+ b .* log.(xs)), "-"; color=cols[q.name], lw=1.2,
-                     label=ia == 2 ? nothing : @sprintf("%s: \$\\ell/h=%.2g,\\ \\lambda=%.2g,\\ h/a=%g\$", replace(q.name, "s3_" => ""), q.lh, q.lam, q.ha))
+                     label=ia == 2 ? nothing : @sprintf("%s: \$\\ell/h=%.2g,\\ \\lambda=%.2g,\\ h/a=%g\$", q.name, q.lh, q.lam, q.ha))
     end
+    # the Helfand moment (k → 0) at the left edge of the shear panel, against the modes
+    for (i, q) in enumerate(res)
+        isnan(q.ηH.m) && continue
+        axs[1].errorbar([0.3 + 0.012 * i], [q.ηH.m], [q.ηH.e]; fmt="s", ms=6, mfc="none", capsize=2,
+                        color=cols[q.name])
+    end
+    axs[1].axvline(0.38; color="0.7", lw=0.6, ls="--")
     for q in res
         fs = [q.fits[(d, j, mn)] for d in (:par, :perp), j in 1:3, mn in (:sound_plus, :sound_minus)][:]
         axs[3].errorbar([f.kh for f in fs], [abs(f.Ω) / (sqrt(0.5) * f.q) for f in fs],
@@ -204,7 +211,7 @@ if get(ENV, "DC_FIG", "0") == "1"
     fig, ax = subplots(1, 1; figsize=(5.5, 4.2))
     for q in res
         x = q.lam * q.lh
-        ax.errorbar([x], [q.dη], [q.ddη]; fmt="o", color=cols[q.name], capsize=2, label=replace(q.name, "s3_" => ""))
+        ax.errorbar([x], [q.dη], [q.ddη]; fmt="o", color=cols[q.name], capsize=2, label=q.name)
         isnan(q.ηH.m) || ax.errorbar([x * 1.05], [q.ηH.m - 1], [q.ηH.e]; fmt="s", mfc="none", color=cols[q.name], capsize=2)
     end
     xx = range(0, 1.05 * maximum(q.lam * q.lh for q in res); length=20)
