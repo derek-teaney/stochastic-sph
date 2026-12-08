@@ -1,0 +1,166 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\let\lambdabar\relax
+\usepackage{newpxtext,newpxmath}
+\usepackage{bm}
+\usepackage[final]{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{The shape coefficient: the Helfand viscosity of the box against the shear mode at $k_1$}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+In two dimensions the renormalized shear viscosity depends on the scale at which it is measured.  The Helfand moment measures it for the
+flux of the whole box, and the mode fits measure it for the smallest wave vector $k_1=2\pi/L$.  Fluctuating hydrodynamics at one loop
+predicts their difference as a lattice sum over the lowest modes of the box, independent of the regulator: a shape coefficient.  This
+note derives the sums for the fluid at rest, evaluates them for the runs of \texttt{hastings\_kernel}, and compares.  The predicted
+difference is a few per cent of the bare viscosity, while the measured one at $s_a=16$ is ten times larger and of the opposite sign, so
+the scale dependence of the measured viscosity is not that of the hydrodynamic loop.  The sums are in \nolinkurl{examples/shape_sums.py}.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{The setting}
+
+The fluid is the conformal fluid of two dimensions at rest, $c_s^2=1/2$, $\zeta=0$, with $c=1$ and the viscous length
+$\ell=\nu=(\eta/s)/T_{\rm rel}$.  In this fluid the longitudinal viscosity equals the shear one, so the rates of the modes at wave number
+$q$ are
+\st
+\Gamma_T(q)=\nu q^2,\qquad \Gamma_s(q)=\tfrac12\nu q^2,\qquad \omega_\pm(q)=\pm c_sq-i\Gamma_s(q) .
+\stp
+The box is periodic, $L\times L$, with $\bm q=2\pi\bm n/L$; the mode $\bm q=0$ does not fluctuate (the total momentum is conserved).
+The velocity fluctuations are Gaussian with
+\st
+\avg{v_i(\bm q,t)\,v_j(-\bm q,0)}=\frac{T_{\rm rel}}{wV}\Big[P^T_{ij}(\hat{\bm q})\,e^{-\Gamma_T t}+P^L_{ij}(\hat{\bm q})\cos(c_sqt)\,e^{-\Gamma_s t}\Big],
+\label{eq:G}
+\stp
+with $P^L=\hat{\bm q}\hat{\bm q}$ and $P^T=1-P^L$.  We use the renormalized $\nu_R$ in the rates, as measured; to the order we work it
+makes no difference which one.
+
+%=============================================================================
+\section{The two viscosities at one loop}
+
+The quantity we need is the correlation of the nonlinear stress $\Pi^{xy}_{\bm k}=w\sum_{\bm q}v_x(\bm q)v_y(\bm k-\bm q)$.  By
+\Eq{eq:G} and the Gaussian factorization,
+\st
+\avg{\Pi^{xy}_{\bm k}(t)\,\Pi^{xy}_{-\bm k}(0)}=\frac{T_{\rm rel}^2}{V^2}\sum_{\bm q}\sum_{a,b}V_{ab}(\hat{\bm q},\hat{\bm p})\,R_a(q,t)\,R_b(p,t),
+\qquad \bm p=\bm k-\bm q,
+\stp
+where $a,b$ run over the transverse ($T$) and longitudinal ($L$) parts, $R_T=e^{-\Gamma_Tt}$, $R_L=\cos(c_sqt)e^{-\Gamma_st}$, and the
+vertex is $V_{ab}=P^a_{xx}(\hat{\bm q})P^b_{yy}(\hat{\bm p})+P^a_{xy}(\hat{\bm q})P^b_{yx}(\hat{\bm p})$.
+
+\paragraph{The box flux (the Helfand moment).}  At $\bm k=0$ the Green--Kubo formula gives the viscosity of the box flux,
+\st
+\eta_H=\eta_0+\frac{V}{T_{\rm rel}}\int_0^\infty dt\,\avg{\Pi^{xy}_{\bm 0}(t)\,\Pi^{xy}_{\bm 0}(0)}.
+\stp
+Here $\bm p=-\bm q$, the two sounds of a pair have equal frequencies, and the vertices are
+$V_{TT}=V_{LL}=\tfrac12\sin^22\theta_{\bm q}$, $V_{TL}+V_{LT}=\cos^22\theta_{\bm q}$ (the mixed pairs oscillate).  Dropping the pairs that oscillate,
+\st
+\eta_H-\eta_0=\frac{T_{\rm rel}}{V}\sum_{\bm q\neq0}\frac{\sin^22\theta_{\bm q}}{2}\Big[\frac{1}{2\Gamma_T(q)}+\frac{1}{4\Gamma_s(q)}\Big]
+=\frac{T_{\rm rel}}{V}\sum_{\bm q\neq0}\frac{\sin^22\theta_{\bm q}}{2\nu q^2}.
+\label{eq:helfand}
+\stp
+The sound pairs contribute as much as the shear pairs.  In the continuum this is $T_{\rm rel}\ln(\Lambda L)/8\pi\nu$, twice the shear part
+alone.  The channel $(T^{xx}-T^{yy})/2$ is the same with $\sin^22\theta\to\cos^22\theta$; in a square box the two differ, since the
+modes on the axes enter only the second.
+
+\paragraph{The shear mode at $\bm k_1$.}  The damping of the transverse mode at $\bm k=k_1\hat{\bm x}$ is
+$\Gamma_T(k_1)=\eta_R(k_1)k_1^2/w$, with the one-loop self-energy evaluated at the pole, $e^{i\omega t}\to e^{\Gamma_T(k_1)t}$,
+\st
+\eta_R(k_1)-\eta_0=\frac{T_{\rm rel}}{V}\sum_{\bm q}\sum_{a,b}V_{ab}\int_0^\infty dt\,e^{\Gamma_T(k_1)t}R_a(q,t)R_b(p,t),
+\label{eq:k1}
+\stp
+excluding $\bm q=0$ and $\bm q=\bm k_1$.  Each time integral is a Lorentzian, $\gamma/(\gamma^2+\Delta\omega^2)$, with $\gamma$ the sum of the
+two rates less $\Gamma_T(k_1)$ and $\Delta\omega$ the frequency mismatch of the pair.  The pairs with sound are now off resonance: two
+sounds at $\bm q$ and $\bm k_1-\bm q$ have $\Delta\omega=c_s(|\bm q|-|\bm k_1-\bm q|)\simeq c_sk_1\cos\phi$, which on the lattice never vanishes
+($|\bm q|=|\bm k_1-\bm q|$ needs $n_x=1/2$).  They contribute only where their width exceeds the mismatch, $\nu q^2\gtrsim c_sk_1$, that is
+above
+\st
+q_*=\sqrt{c_sk_1/\nu} .
+\stp
+So the sound pairs, half of the loop of the box flux, are largely missing from the mode at $k_1$, and their logarithm runs with
+$\ln(\Lambda/q_*)$ instead of $\ln(\Lambda/k_1)$.
+
+%=============================================================================
+\section{The shape coefficient}
+
+Scaling $\bm q=2\pi\bm n/L$, every term of \Eq{eq:helfand} and \Eq{eq:k1} is $T_{\rm rel}/(4\pi^2\nu)$ times a function of $\bm n$, so
+\st
+\eta_X-\eta_0=\frac{T_{\rm rel}}{4\pi^2\nu}\,S_X\Big(\epsilon,\frac{\Lambda L}{2\pi}\Big),\qquad \epsilon=\frac{\nu k_1}{c_s},
+\qquad
+\frac{\eta_H-\eta_R(k_1)}{\eta_0}=\frac{\lambda}{4\pi^2}\,\frac{\nu_0}{\nu_R}\,\big(S_H-S_{k_1}\big),
+\label{eq:shape}
+\stp
+with $\lambda=1/\sigma(\eta/s)^2$.  The difference $S_H-S_{k_1}$ is the shape coefficient.  The two sums agree term by term at large
+$q$ except for the sound pairs below $q_*$, so the difference converges once the cutoff is above $q_*$, and in practice depends little on
+it.  The Helfand estimator is read at a finite lag $\tau$; it is the integral of the correlation with the weight $1-t/\tau$, which
+removes part of the slow pairs of the lowest shells (\texttt{tau} in the script).
+
+\paragraph{The numbers.}  For \texttt{hastings\_kernel}, C4 with $\omega$, $h/a=2$, $L/h=12$, $\lambda=16.3$ ($\sigma=1$, $\eta/s=0.2475$), with the
+measured $\nu_R/\nu_0=4.5$ and 3.0 and the window $\tau=2.2$; the cutoff $N=\Lambda L/2\pi=2.9$, 3.8, 6 ($\Lambda h=1.5$, 2, $\pi$):
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & $\epsilon$ & $S_H-S_{k_1}$ & $\dfrac{\eta_H-\eta_R(k_1)}{\eta_0}$, $\tau\to\infty$ & the same at $\tau=2.2$ \\ \midrule
+$s_a=16$ & 0.096 & 0.66--0.70 & $+0.06$ & $+0.04$ \\
+$s_a=54$ & 0.035 & 0.74--0.97 & $+0.10$ to $+0.13$ & $+0.01$ to $+0.03$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The channels: $(\eta_{\rm dev}-\eta_{xy})/\eta_0=+0.10$ ($s_a=16$) and $+0.15$ (54) for $\tau\to\infty$, $+0.04$ and $+0.02$ at
+$\tau=2.2$, one to two per cent of $\eta_H$.
+
+%=============================================================================
+\section{Against the runs}
+
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & $\eta_H/\eta_0$ & $\eta_R(k_1)/\eta_0$ (shear fit at $kh=0.52$) & difference, measured \quad predicted \\ \midrule
+$s_a=16$ & 4.0 & 4.56 & $-0.56$ \qquad $+0.04$ \\
+$s_a=54$ & 3.0 & 2.93 & $+0.07$ \qquad $+0.01$ to $+0.03$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item At $s_a=54$ the difference agrees with the prediction within the errors (about $\pm0.1$).
+\item At $s_a=16$ it does not: the prediction is $+0.04$, the measurement $-0.56$.
+\item The channels: the prediction, one to two per cent, is below the errors; the measurement (dev/xy equal to 1 within the errors in
+  five of six sets) agrees.
+\item The scale dependence.  The same sums give the coefficient of the logarithm of the mode fits,
+  $\Gamma_{\rm shear}=q^2[a+b\ln(qh)]$: the shear pairs run with $\ln(1/q)$ and the sound pairs with $\ln(1/q_*)=\tfrac12\ln(1/q)+{\rm const}$, so
+  \st
+  \frac{b}{\nu_0}=-\frac{3}{2}\,\frac{\lambda}{16\pi}\,\frac{\nu_0}{\nu_R}=-0.11\ (s_a=16),\quad -0.16\ (54),
+  \stp
+  against the measured $-0.79(13)$ and $+0.10(19)$.
+\end{enumerate}
+\emph{So:} the hydrodynamic loop accounts for the size of the measured differences at $s_a=54$ but not for the scale dependence at
+$s_a=16$, where the measured viscosity falls with $k$ five times faster than the loop allows.  Together with the size of the shift
+itself (several times $\eta_0$, against a loop of 0.3--0.8), this says that most of the renormalization at $s_a=16$, and its dependence on
+$k$, come from something other than the hydrodynamic modes of the box, the intrinsic part of \nolinkurl{docs/defaults_plan.tex}.  The
+stochastic cross of that plan, at $\lambda=4/9$, should be in the regime where the loop dominates; there \Eq{eq:shape} becomes a test
+with no free parameter, and a box scan ($L/h=12$, 24) a second one.
+
+\paragraph{Caveats.}  One loop, the fluid at rest, Gaussian modes with the measured $\nu_R$ in the rates, a sharp cutoff, the square box
+(the snapped box is $0.600\times0.606$).  The values of $\eta_H$, $\eta_R(k_1)$ and $b$ are those of \nolinkurl{docs/kernel_dynamics.tex}.
+
+\end{document}
