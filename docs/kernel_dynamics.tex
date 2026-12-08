@@ -1441,7 +1441,7 @@ starts 0.3\% high at small $kh$.}
 \end{figure}
 
 %=============================================================================
-\section{The stochastic cross at rest: the law of the renormalized viscosity (2026-12-07)}
+\section{The stochastic cross at rest: the shift of the viscosity (2026-12-07)}
 \label{sec:s3cross}
 
 Stage 3 of \nolinkurl{docs/defaults_plan.tex}.  Seven sets of 16 runs at rest, on the production scheme after stage 1 (sscheme, C4
@@ -1472,7 +1472,7 @@ s3\_centre\_nv & 0.06 & 0.444 & 3 & 60 & 1.20(7) & 0.19 & -1.04(4) & -0.0088 & 0
 ($h/a=2$, two old points); $b/\nu_0$ the coefficient of $\ln(qh)$ in $\Gamma_{\rm shear}/(\nu_0q^2)$ against the shear-pair loop
 $-\lambda/16\pi$; $\Gamma_{\rm s}/\Gamma_{\rm sh}$ the sound over the shear damping at $k_1$ (hydrodynamics with $\zeta=0$: $1/2$);
 $c_0/c_s$ the sound speed extrapolated to $qh=0$ with $c=c_0+c_2(qh)^2$; $\eta_H$ the Helfand moment, channel $xy$; the acceptances of
-the residual and the stress sweeps.  \texttt{nv}: \texttt{SR\_NOVISC=1}, the Hamiltonian step alone ($\nu_0$ there only the unit).
+the residual and the stress sweeps.  \texttt{nv}: \texttt{SR\_NOVISC=1}, the Hamiltonian step alone; it has no input viscosity, and its entries are in the centre's $\nu_0$ only for comparison (question 4).
 Errors: the jackknife over the runs (the modes), std$/\sqrt{16}$ (Helfand).}
 \label{tab:s3cross}
 \end{table}
@@ -1486,34 +1486,35 @@ coefficient of the logarithm.  Open squares left of the dashed line: $\eta_H/\et
 placed at $qh\simeq0.3$ to compare with the modes.  Middle: the same for the sound, $2\Gamma/(\nu_0q^2)$ (1 if the sound is damped by
 the same viscosity and $\zeta=0$).  Right: the sound speed $|\Omega|/(c_sq)$, which tests the equation of state and the dispersion of the
 kernel.  What it shows: at $s_a\ge60$ the shear is 0--20\% above the input, the sound follows it, and the $q$ dependence is weak and
-not consistent between sets; \texttt{nv} (the Hamiltonian step alone) and the two sets at $s_a=15$ are far above.  $k$ along $x$ and $y$
+not consistent between sets; the two sets at $s_a=15$ are far above (\texttt{nv}, which has no input $\nu_0$, is not shown; question 4).  $k$ along $x$ and $y$
 both shown.}
 \label{fig:s3disp}
 \end{figure}
 
 \begin{figure}[h]
-\includegraphics[width=0.6\textwidth]{figs/defaults_s3_law.png}
-\caption{The law of the shift.  The plan (\nolinkurl{docs/defaults_plan.tex}) proposed, from two old points at $h/a=2$, that the
-noise adds a fixed $\delta\eta\simeq7\,T_{\rm rel}/h$ whatever the input; with $\eta_0=(\eta/s)\,\sigma T_{\rm rel}^2$ this reads
-$\delta\eta/\eta_0=7/[\sigma(\eta/s)T_{\rm rel}h]=7\lambda\,\ell/h$ (dotted).  Plotting against $\lambda\ell/h$ tests it: if true, all sets
-fall on one line.  Circles: the shear mode at $k_1h=0.52$; squares: the Helfand moment.  What it shows: the centre, $h/a=2$ and
-$\lambda=1/9$ are near the line, but $\ell/h=0.03$ lies above it at half the abscissa (the shift does not fall with $\ell/h$), and
-$\ell/h=0.12$ below it; the law does not hold.  \texttt{nv} has no input viscosity (its abscissa only labels it); the points at 0.053 and
-0.107 are the sets at $s_a=15$, outside the regime.}
-\label{fig:s3law}
+\includegraphics[width=0.65\textwidth]{figs/defaults_s3_lambda.png}
+\caption{What orders the shift of the viscosity?  $\delta\eta/\eta_0$, the measured shear viscosity over the input minus one, against the
+strength of the noise $\lambda=1/[\sigma(\eta/s)^2]$ (log scale); the four sets at $\lambda=4/9$, which differ in $\ell/h$ (0.03, 0.06,
+0.12) and $h/a$ (2, 3), are spread a little in $x$ to be seen.  Circles: the shear mode at $k_1h=0.52$; squares: the Helfand moment.
+Open: the two sets at $s_a=15$, at the borderline of applicability.  What it shows: at fixed $\lambda$ the shift is the same whatever
+$\ell/h$ and $h/a$ (0.11--0.19 at $\lambda=4/9$), and it grows with $\lambda$: 0.02, 0.15, 1.4.  No line is drawn: three values of
+$\lambda$, one of them at the borderline, do not fix a form; the plan's proposal $\delta\eta/\eta_0\simeq7\lambda\ell/h$ would spread
+the $\lambda=4/9$ sets by a factor 4 and is not followed.  \texttt{nv} has no input viscosity and is not shown (question 4).}
+\label{fig:s3lambda}
 \end{figure}
 
-\paragraph{First: the two sets at $s_a=15$ are outside the regime.}  The $\lambda=16/9$ set and the $\ell/h=0.12$ set both have $s_a=15$
+\paragraph{First: the two sets at $s_a=15$ are at the borderline of applicability.}  The $\lambda=16/9$ set and the $\ell/h=0.12$ set both have $s_a=15$
 ($s_a\lambda(\ell/h)^2nh^2=1$, the plan).  There 26\% of the residual proposals are rejected for $|v|\ge1$ (the guard; $5\times10^{-5}$ at the centre,
 0 elsewhere), 2\% of the particles have $|v|>0.9$ at any time, the maximum is $|v|=0.99995$, the kinetic energy of the fluctuations is
 4--5\% above equilibrium (within 0.8\% elsewhere), the residual acceptance falls to 0.35 and the runs take 2--3 times longer (the
-retries).  They measure the edge in $s_a$, not the law in $\lambda$ or $\ell/h$: in this cross both arms move $s_a$ by the factor 4 with
-the label ($s_a\propto1/(\lambda(\ell/h)^2)$), and their upper ends meet at $s_a=15$.  The questions are answered below from the five sets
-at $s_a\ge60$, the two others marked.
+retries).  $s_a\simeq15$ is the borderline of the method (as found before for the bath at $s_a=16$): the runs are usable, but the
+equilibrium they sample is off by a few per cent.  In this cross both arms move $s_a$ by the factor 4 with the label
+($s_a\propto1/(\lambda(\ell/h)^2)$), and their upper ends meet at $s_a=15$, so a trend along an arm mixes the label with the approach
+to the borderline.  The questions are answered below from the five sets at $s_a\ge60$, with the two borderline sets marked.
 
 \paragraph{1. $\lambda$ at fixed $\ell/h=0.06$.}  $\delta\eta/\eta_0=0.02(7)$, $0.15(6)$ at $\lambda=1/9$, $4/9$ (Helfand $0.01(6)$,
 $0.13(4)$): consistent with linear in $\lambda$ (and with the law of the plan, 0.05 and 0.19), the errors too large to say more.  At
-$\lambda=16/9$ ($s_a=15$) the shift is 1.4, about $\lambda^{1.6}$ from the centre, not linear; the edge, above.
+$\lambda=16/9$ ($s_a=15$) the shift is 1.4, about $\lambda^{1.6}$ from the centre, not linear; whether that is the law in $\lambda$ or the borderline in $s_a$ this set cannot tell (above).
 
 \paragraph{2. $\ell/h$ at fixed $\lambda=4/9$.}  $\delta\eta/\eta_0=0.19(6)$, $0.15(6)$ at $\ell/h=0.03$, 0.06 (Helfand $0.17(4)$,
 $0.13(4)$), and $0.11(4)$ (Helfand $0.16(5)$) at 0.12 ($s_a=15$).  Flat within the errors, not linear: the law of the plan gives
@@ -1527,13 +1528,24 @@ within the errors: at fixed $\ell/h$ and $\lambda$ the shift is set by $h$ (the 
 earlier finding that $h/a=3$ shifts more than $h/a=2$ ``at the same $\ell/a$'' is the same statement: at the same $\ell/a$ the two have
 different $\ell/h$.
 
-\paragraph{4. The Hamiltonian step alone (\texttt{nv}).}  Without the viscous step (and its noise) the shear mode is damped by the
-Hamiltonian dynamics alone at $\Gamma/(\nu_0q^2)=2.2$ at $k_1$, 1.4 at $k_2$, 1.0 at $k_3$: a strong logarithm, $b/\nu_0=-1.04(4)$; the
-Helfand $\eta_H/\eta_0$ is 2.0 at $\tau=2$ and still rising (2.8 at $\tau=7$).  The sounds are hardly damped
-($\Gamma_{\rm s}/\Gamma_{\rm sh}=0.08$), and they are 2\% fast.  This is the viscosity the particle dynamics generates by itself from the
-thermal fluctuations, $\eta_{\rm H}\approx2$--3 $\eta_0$ at the centre.  It does not add to the input: with the viscous step on, the total
-is $1.15\,\eta_0$, not $3\,\eta_0$.  A fluctuation contribution that falls with the viscosity behaves so (the loop
-$\delta\eta\propto T/\nu$): the input viscosity damps the modes that carry it.
+\paragraph{4. The Hamiltonian step alone (\texttt{nv}).}  Without the viscous step (and its noise) there is no input viscosity and no
+viscous length $\ell$: $\nu_0$ is only the centre's label, a unit, and $\Gamma/(\nu_0q^2)$ is no renormalization.  The scales of the run
+are $h$, $a$ and the entropy length $\ell_S=s^{-1/2}$ ($\ell_S/h=0.04$ here, $s_a=1/(n\ell_S^2)$), so the damping must be
+$\Gamma/q^2\equiv\nu_{\rm int}=h\,F(qh,\ell_S/h,h/a)$ (with $c=1$ a viscosity is a length).  Measured: $\nu_{\rm int}=0.0067$, 0.0042,
+0.0030 at $qh=0.52$, 1.05, 1.57 (the mean of the two directions), and the Helfand moment has no plateau (it is still rising at $\tau=7$).  A
+kinetic estimate gives the size: each particle's velocity fluctuates with $\langle v_x^2\rangle=T/(wV_a)=1/s_a$, and momentum carried
+at that speed over a distance $h$ gives
+\begin{equation}
+\nu_{\rm int}\simeq h/\sqrt{s_a}=0.0065,\qquad\text{in the labels}\quad \nu_{\rm int}/\nu_0=(h/\ell)/\sqrt{s_a}=\sqrt{\lambda\,nh^2}
+=1.075\,\sqrt{\lambda}\,(h/a),
+\end{equation}
+2.15 at the centre: the 2.2 is a statement about $\lambda$ and $h/a$, not about $\ell$.  It is not a Navier--Stokes viscosity:
+$\Gamma/q^2$ grows by 2.2 from $qh=1.57$ to 0.52, and the sounds are hardly damped ($\Gamma_{\rm s}/\Gamma_{\rm sh}=0.08$ against
+$1/2$; they are also 2\% fast).  It does not add to the input: with the viscous step on, the centre's shift is $0.15\,\eta_0$, not
+$2\,\eta_0$; the input viscosity damps the fluctuations that carry it, and what remains is ordered by $\lambda$ (the $h/a=2$ set, where
+$\sqrt{\lambda nh^2}$ is 1.43, has the same shift as the centre).  The scaling $\nu_{\rm int}\propto h/\sqrt{s_a}$ is tested by
+\texttt{nv} sets at $s_a=15$, 240 and at $h/a=2$ (\nolinkurl{nersc/campaign_defaults_s3nv.txt}, running): in units of $h/\sqrt{s_a}$ they
+should fall on one curve in $qh$.  The \texttt{nv} entries of the table and figures are in the centre's $\nu_0$ only for comparison.
 
 \paragraph{5. The logarithm and $\eta_H-\eta_R(k_1)$.}  Where it is resolved, $b/\nu_0$ is negative and 10--20 times the shear-pair loop:
 $-0.11(6)$ ($\ell/h=0.03$), $-0.18(6)$ ($h/a=2$), $-0.10(3)$ and $-0.41(10)$ at $s_a=15$, against $-0.009$ ($-0.035$); at the centre and
@@ -1558,7 +1570,7 @@ equilibrium to 0.5\% at $s_a\ge60$; $\Delta H/H<5\times10^{-5}$.
 \paragraph{What it means for stage 4.}  At $\sigma=9$, the centre ($\eta/s=0.5$, $T_{\rm rel,0}h=8.33$, $s_a=60$) has
 $\delta\eta/\eta_0=0.13$--0.15: the measured viscosity is within 15\% of the input, inside the target of 20--30\%, and the shift is
 consistent with linear in $\lambda$ and flat in $\ell/h$ and in $h/a$.  The law of the plan ($\propto\lambda\,\ell/h$) is not
-confirmed: the $\ell/h$ dependence is absent.  $s_a=15$ is outside the regime with sscheme and C4 (26\% of residual moves superluminal).
+confirmed: the $\ell/h$ dependence is absent.  $s_a=15$ is the borderline with sscheme and C4 (26\% of residual moves superluminal, the kinetic energy 4--5\% high).
 To measure the $\lambda$ and $\ell/h$ dependence without $s_a$ changing with it, the two upper points should be replaced by points at
 $s_a=60$: $\lambda=16/9$ at $\ell/h=0.03$, and $\ell/h=0.12$ at $\lambda=1/9$ (each 16 runs, about 1 node-hour).
 

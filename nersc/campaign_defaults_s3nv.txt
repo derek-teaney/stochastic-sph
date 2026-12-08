@@ -1,0 +1,5 @@
+# campaign_defaults_s3nv.txt — the scaling of the intrinsic (no-viscosity) shear damping, nu_int ~ h/sqrt(s_a)?
+# SR_NOVISC=1 as s3_centre_nv (T_rel h = 8.33, s_a = 60, h/a = 3), at T_rel h = 4.17 (s_a = 15), 16.7 (s_a = 240), and h/a = 2 (s_a = 135).  At rest, code f6cc1d6.
+s3_nv_s15        16  SR_NOVISC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.5 SR_EOS_SIGMA=9.0 SR_TRELH=4.166666666666667 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=3700 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 0.6 3 100 1 4 s3_nv_s15
+s3_nv_s240       16  SR_NOVISC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.5 SR_EOS_SIGMA=9.0 SR_TRELH=16.666666666666668 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=3800 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 0.6 3 100 1 4 s3_nv_s240
+s3_nv_ha2        16  SR_NOVISC=1 SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.5 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=3900 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 0.6 2 100 1 4 s3_nv_ha2

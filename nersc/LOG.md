@@ -1422,7 +1422,7 @@ note in `docs/` with the tables and figures.
   the centre at h/a = 2; the centre with SR_NOVISC=1), code f6cc1d6 (~/s3Run): node job 62827658 (regular, 2 nodes, 4 h,
   TIMEOUT with 107 of 112 complete).  The 5 unfinished runs of s3_lh12 (seeds 3401, 3407, 3408, 3411, 3414, at t = 63–96)
   resumed from their checkpoints: array 62842763 (shared, tasks 65,71,72,75,78).  About 8 node-hours.
-- The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are outside the regime: 26% of the residual proposals rejected for |v| ≥ 1,
+- The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are at the borderline of applicability (owner, 2026-12-08): 26% of the residual proposals rejected for |v| ≥ 1,
   2% of the particles at |v| > 0.9, KE 4–5% above equilibrium, residual acceptance 0.32–0.35, runs 2–4× slower.
 - Analysis examples/defaults_cross.jl and helfand_analysis.jl (which now prints each set's own lag grid; the table was labelled
   with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross.
@@ -1430,3 +1430,16 @@ note in `docs/` with the tables and figures.
   0.15(6) centre, 0.02(7) λ = 1/9, 0.19(6) ℓ/h = 0.03, 0.15(6) h/a = 2; 0.11(4) ℓ/h = 0.12 and 1.40(11) λ = 16/9 (s_a = 15);
   Helfand agrees.  Flat in ℓ/h: the law 7λℓ/h fails.  b of the log is not resolved; the lattice factor of stage 2 does not carry
   over to the disordered state (dividing it out gives b/ν0 ≈ −0.2 even at λ = 1/9).
+
+### 2026-12-08 — defaults: the intrinsic damping, the η/s scan at fixed s_a, the pilot at v0 = 0.8
+- The run without viscosity (s3_centre_nv) has no ℓ: its scales are h, a, ℓ_S = s^{-1/2}.  Γ/q² = ν_int = 0.0067, 0.0042, 0.0030
+  at qh = 0.52, 1.05, 1.57; the kinetic estimate h/√s_a = 0.0065 (⟨v_x²⟩ = 1/s_a per particle), i.e. ν_int/ν0 = √(λ nh²).
+  kernel_dynamics sec:s3cross question 4 rewritten in these units; nv taken out of the two ν0-unit figures.
+- nersc/campaign_defaults_s3nv.txt (SR_NOVISC=1 at s_a = 15, 240 and h/a = 2; does ν_int scale as h/√s_a?): array 62880661
+  (shared, 48 tasks), code f6cc1d6 (~/s3Run), $SCRATCH/sph/defaults_s3nv.
+- nersc/campaign_defaults_s3eta.txt (η/s = 1, 0.25, 0.125, 0.0625 at T_rel h = 8.33, s_a = 60; with the centre 0.5 and nv 0 a scan
+  of the measured viscosity against ν0/ν_int = 0.06–0.93; the first two are the s_a = 60 replacements of the λ and ℓ/h arms):
+  array 62880836 (shared, 64 tasks), $SCRATCH/sph/defaults_s3eta.  Is there a smallest viscosity the method reaches?
+- Pilot at v0 = 0.8: stage 3, one run of each of the 9 sets to t = 10 (array 62880388); stage 2, five waves at c4h3, ℓ/h = 0.3,
+  kℓ = 0.1 along and transverse to the flow (array 62880389); $SCRATCH/sph/pilot_v08.  Sizes the v0 = 0.8 campaigns (~100 node-h
+  allowed by the owner).

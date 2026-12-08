@@ -15,7 +15,7 @@
 #         then the table of the cross: δη/η_0 = Γ_shear(k_1)/(ν_0 k_1²) − 1 at the smallest k,
 #         a/ν_0, b/ν_0 against the loop −λ/16π, Γ_sound/Γ_shear, c0/c_s, η_H/η_0, the acceptances;
 #         DC_TEX=<file> the LaTeX rows; DC_FIG=1 the figures defaults_s3_dispersion.png and
-#         defaults_s3_law.png in SR_FIGDIR.
+#         defaults_s3_lambda.png in SR_FIGDIR.
 #
 # ν_0 = (η/s)/T_rel with T_rel the state of the runs (corr_lib.jl measured_state; the target T_rel,0 for
 # the HMC starts, which do not record the totals).
@@ -179,6 +179,10 @@ end
 if get(ENV, "DC_FIG", "0") == "1"
     include(joinpath(@__DIR__, "plotsetup.jl"))
     cols = Dict(zip(SETS, ["k", "C3", "C0", "C2", "C1", "C4", "0.55"]))
+    # the figures are in units of the input ν_0: the run without the viscous step (nv) has none, so it
+    # is left out (its own units are h/√s_a; the text)
+    res_all = res
+    res = filter(q -> !occursin("_nv", q.name), res_all)
     # the dispersion at rest: Γ/(ν_0 q²) for the shear and 2Γ/(ν_0 q²) for the sound, |Ω|/(c_s q)
     fig, axs = subplots(1, 3; figsize=(12, 4.6))
     xs = range(0.42, 1.8; length=60)
@@ -211,18 +215,29 @@ if get(ENV, "DC_FIG", "0") == "1"
     fig.legend(; loc="lower center", ncol=4, fontsize=9, frameon=false)
     fig.tight_layout(; rect=(0, 0.13, 1, 1))
     fig.savefig(figpath("defaults_s3_dispersion.png"); dpi=200)
-    # the law: δη/η_0 at k_1 against λ ℓ/h, with 7 λ ℓ/h of the plan
-    fig, ax = subplots(1, 1; figsize=(5.5, 4.2))
+    # the shift against λ, the label that orders it (the plan's 7λℓ/h is not followed; the text).  Open
+    # symbols: the sets at s_a = 15, the borderline of applicability.  The sets at λ = 4/9 are spread a
+    # little in x to be seen.
+    fig, ax = subplots(1, 1; figsize=(6.2, 4.4))
+    at49 = [q for q in res if abs(q.lam - 4 / 9) < 1e-3]
     for q in res
-        x = q.lam * q.lh
-        ax.errorbar([x], [q.dη], [q.ddη]; fmt="o", color=cols[q.name], capsize=2, label=q.name)
-        isnan(q.ηH.m) || ax.errorbar([x * 1.05], [q.ηH.m - 1], [q.ηH.e]; fmt="s", mfc="none", color=cols[q.name], capsize=2)
+        j = findfirst(==(q), at49)
+        x = q.lam * (j === nothing ? 1.0 : 1 + 0.06 * (j - (length(at49) + 1) / 2))
+        open_ = q.sa < 30
+        lab = @sprintf("%s: \$\\ell/h=%.2g,\\ h/a=%g,\\ s_a=%.0f\$", q.name, q.lh, q.ha, q.sa)
+        ax.errorbar([x], [q.dη], [q.ddη]; fmt="o", color=cols[q.name], mfc=open_ ? "none" : cols[q.name],
+                    capsize=2, ms=6, label=lab)
+        isnan(q.ηH.m) || ax.errorbar([x * 1.03], [q.ηH.m - 1], [q.ηH.e]; fmt="s", mfc="none", color=cols[q.name],
+                                     capsize=2, ms=5)
     end
-    xx = range(0, 1.05 * maximum(q.lam * q.lh for q in res); length=20)
-    ax.plot(xx, 7 .* xx, "k:"; lw=0.8, label="\$7\\lambda\\ell/h\$ (h/a=2, old)")
-    ax.set_xlabel("\$\\lambda\\,\\ell/h\$")
+    ax.axhline(0; color="gray", lw=0.6)
+    ax.set_xscale("log")
+    ax.set_xticks([1 / 9, 4 / 9, 16 / 9])
+    ax.set_xticklabels(["1/9", "4/9", "16/9"])
+    ax.minorticks_off()
+    ax.set_xlabel("\$\\lambda=1/[\\sigma(\\eta/s)^2]\$")
     ax.set_ylabel("\$\\delta\\eta/\\eta_0\$ (circles: modes at \$k_1\$, squares: Helfand)")
-    ax.legend(; fontsize=9)
+    ax.legend(; fontsize=9, loc="upper left")
     fig.tight_layout()
-    fig.savefig(figpath("defaults_s3_law.png"); dpi=200)
+    fig.savefig(figpath("defaults_s3_lambda.png"); dpi=200)
 end
