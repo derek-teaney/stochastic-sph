@@ -114,5 +114,5 @@ suptitle(@sprintf("%s: N = %d, h/a = %.1f, box %.2f × %.2f, %d realizations, bu
                   m.L[1], m.L[2], length(runs), TBURN))
 tight_layout()
 out = joinpath(@__DIR__, "..", "docs", "figs", "correlators_$(TAG).png")
-savefig(out; dpi=110)
+savefig(out; dpi=200)
 println("Saved ", out)

@@ -59,5 +59,5 @@ end
 fig.text(0.995, 0.003, "runs: " * DIR; ha="right", va="bottom", fontsize=8, color="0.3")
 tight_layout(; rect=(0, 0.02, 1, 1))
 out = joinpath(@__DIR__, "..", "docs", "figs", "energy_time_$(TAG).png")
-savefig(out; dpi=100)
+savefig(out; dpi=200)
 println("written ", out)

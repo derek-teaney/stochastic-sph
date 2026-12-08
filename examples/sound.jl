@@ -543,7 +543,7 @@ function particles_figure(title, file)
     plot_particles(w.ps, w.params; field=p -> p.M[1], clabel="M_x", title="M_x", ax=ax1)
     plot_particles(w.ps, w.params; field=p -> p.M[2], clabel="M_y", title="M_y", ax=ax2)
     tight_layout()
-    savefig(file; dpi=150)
+    savefig(file; dpi=200)
 end
 
 title = @sprintf("%s  k=2π(%d,%d)  d=%d  c_s²=%.3g  η/s=%.3g  ζ/s=%.3g  kh=%.2f", P.wave,
@@ -683,7 +683,7 @@ if CFG.output.plot
     ax.set_title(title)
     ax.legend(; fontsize=7, ncol=2)
     tight_layout()
-    savefig(base * "_evolution.png"; dpi=150)
+    savefig(base * "_evolution.png"; dpi=200)
 
     # the Fourier mode and the fits: log|c| (the damping) and the unwrapped phase (the
     # frequency), each with the least-squares line of wave_fit and hydrodynamics
@@ -712,7 +712,7 @@ if CFG.output.plot
     ax2.set_title(@sprintf("frequency: fit/hydrodynamics = %.5f", ωr))
     ax2.legend(; fontsize=8)
     tight_layout()
-    savefig(base * "_decay.png"; dpi=150)
+    savefig(base * "_decay.png"; dpi=200)
 
     # the fields: the real parts of the modes of E, M_x and M_y against the eigenmode of
     # hydrodynamics, Re[A e^{−iω_R t − Γt}], in units of w0 ε
@@ -731,7 +731,7 @@ if CFG.output.plot
     axs[1].legend(; fontsize=8, loc="upper right")
     axs[3].set_xlabel(tname)
     tight_layout()
-    savefig(base * "_fields.png"; dpi=150)
+    savefig(base * "_fields.png"; dpi=200)
 
     # the end
     s = slice(ev.t_end)
@@ -743,7 +743,7 @@ if CFG.output.plot
     ax.set_title(@sprintf("end, %s = %.2f: %s", tname, ev.t_end / tunit, title))
     ax.legend()
     tight_layout()
-    savefig(base * "_final.png"; dpi=150)
+    savefig(base * "_final.png"; dpi=200)
 
     particles_figure("end: " * title, base * "_final_particles.png")
     println("wrote the figures $(base)_{ic,evolution,decay,fields,final,final_particles}.png")

@@ -67,5 +67,5 @@ ax[2].legend(; fontsize=7)
 ax[2].set_title("shear damping at v0 = 0.8"; fontsize=10)
 
 tight_layout()
-savefig(ARGS[4]; dpi=110)
+savefig(ARGS[4]; dpi=200)
 println("written ", ARGS[4])

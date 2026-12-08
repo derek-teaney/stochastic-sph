@@ -73,5 +73,5 @@ suptitle(@sprintf("2D uniform fluid at rest, Hamiltonian step on, from m = 0:  h
                   HA, r.N, r.dt))
 tight_layout()
 out = figpath("stochrep_hamiltonian_ha$(HA)_t$(TE)$(SUF).png")
-savefig(out; dpi=110)
+savefig(out; dpi=200)
 println("Saved ", out)

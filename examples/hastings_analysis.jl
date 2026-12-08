@@ -135,6 +135,6 @@ for (ci, (sa, v)) in enumerate([(sa, v) for sa in SAS for v in ("0", "0.8")])
 end
 tight_layout()
 out = figpath(SPLITCMP ? "hastings_split_spectra.png" : "hastings_spectra.png")
-savefig(out; dpi=110)
+savefig(out; dpi=200)
 close()
 println("\nwritten ", out)

@@ -331,7 +331,7 @@ for (row, run) in enumerate(runs)
     end
 end
 tight_layout()
-savefig_s(joinpath(FIGD, "boost_static" * SUFFIX * ".png"); dpi=100)
+savefig_s(joinpath(FIGD, "boost_static" * SUFFIX * ".png"); dpi=200)
 close()
 
 # ── dynamics: one figure per (direction, component) family ───────────────────────────────
@@ -378,7 +378,7 @@ for (fname, specs) in (("boost_shear",
         row == 1 && col == 1 && ax.legend(; fontsize=8, loc="lower left")
     end
     tight_layout()
-    savefig_s(joinpath(FIGD, fname * SUFFIX * ".png"); dpi=100)
+    savefig_s(joinpath(FIGD, fname * SUFFIX * ".png"); dpi=200)
     close()
 end
 
@@ -420,7 +420,7 @@ if GROUP in
     h, l = axg[1, 1].get_legend_handles_labels()
     fig.legend(h, l; loc="upper center", ncol=length(meths), fontsize=10, frameon=false)
     tight_layout(; rect=(0, 0, 1, 0.96))
-    savefig_s(joinpath(FIGD, "boost_equaltime" * SUFFIX * ".png"); dpi=100)
+    savefig_s(joinpath(FIGD, "boost_equaltime" * SUFFIX * ".png"); dpi=200)
     close()
 
     # dynamics: the correlators of boost.tex, one figure each, the methods as panels
@@ -453,7 +453,7 @@ if GROUP in
         end
         tight_layout()
         savefig_s(joinpath(FIGD, "boost_" * tag * "_v" * string(v) * SUFFIX * ".png");
-                  dpi=100)
+                  dpi=200)
         close()
     end
 end
@@ -559,7 +559,7 @@ let rr = [run for run in runs if haskey(curves, run)]
         i == length(rr) && ax.set_xlabel("τ")
     end
     tight_layout()
-    savefig_s(joinpath(FIGD, "boost_shearfit" * SUFFIX * ".png"); dpi=90)
+    savefig_s(joinpath(FIGD, "boost_shearfit" * SUFFIX * ".png"); dpi=200)
     close()
 end
 
@@ -637,7 +637,7 @@ axs[2].set_ylabel("Γ / hydrodynamics (smallest k)")
 axs[2].legend(; fontsize=8)
 
 tight_layout()
-savefig_s(joinpath(FIGD, "boost_fit" * SUFFIX * ".png"); dpi=100)
+savefig_s(joinpath(FIGD, "boost_fit" * SUFFIX * ".png"); dpi=200)
 close()
 
 # the same damping, not as a ratio: the fitted Γ (filled, errors) and the hydrodynamic Γ
@@ -662,6 +662,6 @@ end
 axs[1].set_ylabel("Γ")
 axs[1].legend(; fontsize=7, ncol=2)
 tight_layout()
-savefig_s(joinpath(FIGD, "boost_gamma" * SUFFIX * ".png"); dpi=100)
+savefig_s(joinpath(FIGD, "boost_gamma" * SUFFIX * ".png"); dpi=200)
 close()
 println("figures written to $FIGD")

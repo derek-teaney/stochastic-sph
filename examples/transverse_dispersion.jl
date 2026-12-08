@@ -85,7 +85,7 @@ for (i, r) in enumerate(res)
 end
 axs[end, 1].set_xlabel("τ")
 tight_layout()
-savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_fits.png"); dpi=110)
+savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_fits.png"); dpi=200)
 
 # Figure 2: dispersion ω(k) and damping γ(k) over all sets
 fig, (a1, a2) = subplots(1, 2; figsize=(13, 4.8))
@@ -116,7 +116,7 @@ a2.set_ylim(; bottom=0)
 a2.legend(; fontsize=8)
 
 tight_layout()
-savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_dispersion.png"); dpi=110)
+savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_dispersion.png"); dpi=200)
 
 for r in res
     println("== $(r.camp)/$(r.run)  $(r.nruns) runs  ν = $(round(r.ν, sigdigits=3))")

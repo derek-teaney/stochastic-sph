@@ -112,7 +112,7 @@ axs[1].set_title("kinetic energy (mean of runs)")
 axs[2].set_title("energy")
 
 tight_layout()
-savefig(joinpath(FIGD, "cl_energy.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_energy.png"); dpi=200)
 close()
 
 # ── fig 2: the stochastic step ───────────────────────────────────────────────
@@ -173,7 +173,7 @@ ax.invert_xaxis()
 ax.legend(; fontsize=8)
 
 tight_layout()
-savefig(joinpath(FIGD, "cl_step.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_step.png"); dpi=200)
 close()
 
 for ha in sort(collect(keys(shortres)))
@@ -216,7 +216,7 @@ axs[1].legend(; fontsize=7)
 axs[1].set_title("equal-time transverse")
 axs[2].set_title("equal-time longitudinal")
 tight_layout()
-savefig(joinpath(FIGD, "cl_static.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_static.png"); dpi=200)
 close()
 
 fig, axs = subplots(1, 4; figsize=(21, 4.8))
@@ -250,7 +250,7 @@ axs[4].set_xlabel("kh")
 axs[4].set_ylabel("2γ/νk²  (1 = input viscosity)")
 axs[4].set_title("transverse damping")
 tight_layout()
-savefig(joinpath(FIGD, "cl_CT.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_CT.png"); dpi=200)
 close()
 
 fig, axs = subplots(1, 3; figsize=(17, 4.8))
@@ -270,7 +270,7 @@ for (i, j) in enumerate((1, 3, 6)), k in long
 end
 axs[1].legend(; fontsize=7)
 tight_layout()
-savefig(joinpath(FIGD, "cl_CL.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_CL.png"); dpi=200)
 close()
 
 # ── spreads ──────────────────────────────────────────────────────────────────
@@ -295,7 +295,7 @@ axs[2].set_yscale("log")
 axs[2].set_title("particle volumes 1/n_a")
 
 tight_layout()
-savefig(joinpath(FIGD, "cl_spread.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_spread.png"); dpi=200)
 close()
 
 # ── pairs ────────────────────────────────────────────────────────────────────
@@ -346,7 +346,7 @@ if !isempty(Dself)
     end
 end
 tight_layout()
-savefig(joinpath(FIGD, "cl_pairs.png"); dpi=100)
+savefig(joinpath(FIGD, "cl_pairs.png"); dpi=200)
 close()
 
 # ── damping against the particle walk ────────────────────────────────────────
@@ -365,7 +365,7 @@ if !isempty(xs)
     ylabel("transverse damping / input")
     legend(; fontsize=8)
     tight_layout()
-    savefig(joinpath(FIGD, "cl_walk.png"); dpi=100)
+    savefig(joinpath(FIGD, "cl_walk.png"); dpi=200)
     close()
     for x in xs
         @printf("h/a=%2d  2γ/νk² = %.2f   1 + D_self/ν = %.2f\n", x, damp[x],

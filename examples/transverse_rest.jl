@@ -74,6 +74,6 @@ for (ax, n) in zip(axs, (1, 2, 3))
     n == 1 && ax.legend(; fontsize=8)
 end
 tight_layout()
-savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_rest.png"); dpi=100)
+savefig(joinpath(@__DIR__, "..", "docs", "figs", "transverse_rest.png"); dpi=200)
 close()
 println("wrote transverse_rest.png")

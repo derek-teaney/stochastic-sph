@@ -90,5 +90,5 @@ end
 h_, l_ = axg[1, 1].get_legend_handles_labels()
 fig.legend(h_, l_; loc="upper center", ncol=2, fontsize=10, frameon=false)
 tight_layout(; rect=(0, 0, 1, 0.96))
-savefig(OUT; dpi=100)
+savefig(OUT; dpi=200)
 println("written ", OUT)

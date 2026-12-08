@@ -231,6 +231,6 @@ for (i, s) in enumerate(rows), (j, diss) in enumerate(("moment",))
 end
 tight_layout()
 fig_out = figpath("moment_det.png")
-savefig(fig_out; dpi=120)
+savefig(fig_out; dpi=200)
 close()
 println("written ", joinpath(OUT, "moment_det.toml"), " and ", fig_out)

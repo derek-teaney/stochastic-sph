@@ -112,5 +112,5 @@ suptitle(@sprintf("%dD frozen lattice, constant e_a, m_a = 0 at t = 0  (Δt = %.
                   DIM, dt, d[:h] / a))
 tight_layout()
 out = joinpath(@__DIR__, "..", "docs", "figs", "stochrep_thermalize_$(DIM)d.png")
-savefig(out; dpi=120)
+savefig(out; dpi=200)
 println("Saved ", out)

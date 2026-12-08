@@ -142,7 +142,7 @@ for sa in SAS, v0 in (0.0, 0.8)
     fig.suptitle("mode_fits.jl: $LABEL ($(ln["dir"])), s_a = $sa, v0 = $v0, $(info[(sa, v0)].n) runs, " *
                  "commit $(info[(sa, v0)].commit); window |c/c(0)| > $WCUT shaded"; fontsize=10)
     tight_layout(rect=(0, 0, 1, 0.97))
-    savefig(joinpath(OUT, "fits_$(TAG)_s$(sa)_v$(v0).png"); dpi=80)
+    savefig(joinpath(OUT, "fits_$(TAG)_s$(sa)_v$(v0).png"); dpi=200)
     close()
 end
 
@@ -331,6 +331,6 @@ for (is, sa) in enumerate(SAS)
     axs[is, 3].legend(; fontsize=7)
 end
 tight_layout()
-savefig(joinpath(OUT, "boost_$(TAG).png"); dpi=85)
+savefig(joinpath(OUT, "boost_$(TAG).png"); dpi=200)
 close()
 println("\nwritten to $OUT")

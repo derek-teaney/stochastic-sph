@@ -81,7 +81,7 @@ for S in sets
     ax[3].set_ylabel("S(k) = |N_k|²/N")
     ax[3].legend(; fontsize=8)
     tight_layout()
-    savefig(figpath("g_$(S.name).png"); dpi=100)
+    savefig(figpath("g_$(S.name).png"); dpi=200)
     close()
     @printf("%s: %d runs, t = 0 … %.3g;  ψ6 %.3f → %.3f (local %.3f → %.3f);  first peak of g at %.2f a, height %.2f → %.2f\n",
             S.name, S.n, S.t[end], S.psi6[1], S.psi6[end], S.psi6loc[1], S.psi6loc[end],
@@ -131,6 +131,6 @@ let tsel = (0.035, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0), cm = get_cmap(
         end
     end
     tight_layout()
-    savefig(figpath("equilibrium_g_vs_t.png"); dpi=110)
+    savefig(figpath("equilibrium_g_vs_t.png"); dpi=200)
     close()
 end

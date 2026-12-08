@@ -103,5 +103,5 @@ ax[2].set_ylabel("g(r)")
 ax[2].legend(; fontsize=7)
 
 tight_layout()
-savefig(figpath("hmc_Sk_vs_k.png"); dpi=110)
+savefig(figpath("hmc_Sk_vs_k.png"); dpi=200)
 close()

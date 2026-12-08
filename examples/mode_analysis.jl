@@ -210,7 +210,7 @@ for sa in unique([q.sa for q in rows])
         axs[1, 1].legend(; fontsize=7)
         fig.suptitle("mode_analysis.jl, s_a = $sa: the projection on the exact modes, fit on |c/c(0)| > $WCUT"; fontsize=10)
         tight_layout(rect=(0, 0, 1, 0.97))
-        savefig(joinpath(OUT, "modes_$(what)_s$(sa).png"); dpi=90)
+        savefig(joinpath(OUT, "modes_$(what)_s$(sa).png"); dpi=200)
         close()
     end
     # the tail at the smallest k: one group per mode and column, one bar per line
@@ -235,7 +235,7 @@ for sa in unique([q.sa for q in rows])
     axs[1, 1].set_ylabel("tail √⟨|c/c(0)|²⟩, τ ∈ [τmax/2, τmax]\n(black: the fit e^{−Γτ}; red: hydrodynamics)")
     axs[1, 1].legend(; fontsize=7)
     tight_layout()
-    savefig(joinpath(OUT, "modes_tail_s$(sa).png"); dpi=90)
+    savefig(joinpath(OUT, "modes_tail_s$(sa).png"); dpi=200)
     close()
 end
 println("\nwritten to $OUT")

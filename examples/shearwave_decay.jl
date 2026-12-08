@@ -142,5 +142,5 @@ out = if haskey(ENV, "SR_FIGDIR")
 else
     joinpath(@__DIR__, "..", "docs", "figs", get(ENV, "SW_OUT", "shearwave_decay.png"))
 end
-savefig(out; dpi=130)
+savefig(out; dpi=200)
 println("Saved ", out)

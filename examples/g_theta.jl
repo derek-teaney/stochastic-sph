@@ -85,5 +85,5 @@ for (k, r0) in enumerate(RS)
     k == 1 && ax[k].legend(; fontsize=7)
 end
 tight_layout()
-savefig(out; dpi=110)
+savefig(out; dpi=200)
 println("written ", out)

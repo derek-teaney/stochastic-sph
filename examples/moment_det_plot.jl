@@ -96,6 +96,6 @@ for (i, (title, ylab, cs)) in enumerate(rows)
 end
 tight_layout()
 out = figpath("moment_det.png")
-savefig(out; dpi=110)
+savefig(out; dpi=200)
 close()
 println("written ", out)

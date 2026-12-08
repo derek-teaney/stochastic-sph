@@ -168,5 +168,5 @@ out = if haskey(ENV, "SR_FIGDIR")
 else
     joinpath(@__DIR__, "..", "docs", "figs", OUTNAME)
 end
-savefig(out; dpi=130)
+savefig(out; dpi=200)
 println("Saved ", out)

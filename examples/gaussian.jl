@@ -131,7 +131,7 @@ function state_figure(s, title, file)
     ax2.set_xlabel("x")
     ax2.set_ylabel("e at y = Ly/2")
     tight_layout()
-    savefig(file; dpi=150)
+    savefig(file; dpi=200)
 end
 
 mkpath(CFG.output.outdir)
@@ -216,7 +216,7 @@ if CFG.output.plot
     ax.set_title(title)
     ax.legend(; fontsize=7, ncol=2)
     tight_layout()
-    savefig(base * "_evolution.png"; dpi=150)
+    savefig(base * "_evolution.png"; dpi=200)
 
     state_figure(s_end, @sprintf("end, t = %.3g: %s", t, title), base * "_final.png")
     println("wrote the figures $(base)_{ic,evolution,final}.png")

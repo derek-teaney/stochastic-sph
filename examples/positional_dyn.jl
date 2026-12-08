@@ -144,7 +144,7 @@ fig.suptitle("$(basename(normpath(DIR))): c_s² = 1/2, L = 0.6, h/a = 2: equal-t
              "after 20%) over those of hybrid Monte Carlo of the same Hamiltonian";
              fontsize=9)
 fig.tight_layout()
-fig.savefig(joinpath(FIGS, TAG * "_spectra.png"); dpi=120)
+fig.savefig(joinpath(FIGS, TAG * "_spectra.png"); dpi=200)
 plt.close(fig)
 if get(ENV, "PD_APPROACH", "1") != "1"
     println("written ", joinpath(FIGS, TAG * "_spectra.png"))
@@ -224,7 +224,7 @@ end
 fig.suptitle("hastings_positional: the approach to equilibrium from the hexagonal lattice (hl, 8 runs, no HMC start), against hybrid Monte Carlo " *
              "of the same Hamiltonian"; fontsize=9)
 fig.tight_layout()
-fig.savefig(joinpath(FIGS, TAG * "_approach.png"); dpi=120)
+fig.savefig(joinpath(FIGS, TAG * "_approach.png"); dpi=200)
 plt.close(fig)
 println("\nwritten ", joinpath(FIGS, "positional_dyn_spectra.png"), ", ",
         joinpath(FIGS, "positional_dyn_approach.png"))

@@ -12,6 +12,20 @@ if !(haskey(ENV, "DISPLAY") && !haskey(ENV, "SLURM_JOB_ID"))
     ENV["MPLBACKEND"] = "Agg"
 end
 using PyPlot, Random
+# Readable figures (owner, 2026-12-07): larger default fonts and lines, 200 dpi; the scripts save
+# with dpi=200 and keep explicit font sizes at 9 or more.
+let rc = PyPlot.PyDict(PyPlot.matplotlib."rcParams")
+    rc["font.size"] = 11
+    rc["axes.titlesize"] = 11
+    rc["axes.labelsize"] = 12
+    rc["xtick.labelsize"] = 10
+    rc["ytick.labelsize"] = 10
+    rc["legend.fontsize"] = 9
+    rc["lines.linewidth"] = 1.5
+    rc["lines.markersize"] = 5
+    rc["savefig.dpi"] = 200
+    rc["savefig.bbox"] = "tight"
+end
 function figpath(name)
     d = get(ENV, "SR_FIGDIR", pwd())
     mkpath(d)

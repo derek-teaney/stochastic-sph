@@ -136,5 +136,5 @@ if get(ENV, "HELFAND_FIG", "0") == "1"
     ax[1, 1].set_ylabel("\$\\eta_H=\\langle(\\Delta G^{xy})^2\\rangle/(2\\tau A T_{\\rm rest}\\eta_0)\$")
     ax[2, 1].set_ylabel("\$\\gamma^2\\,\\eta_H(v_0)/\\eta_H(0)\$")
     ax[1, 2].legend(; fontsize=7, ncol=2); ax[2, 2].legend(; fontsize=7)
-    fig.tight_layout(); fig.savefig(figpath("aniso_helfand.png"); dpi=150)
+    fig.tight_layout(); fig.savefig(figpath("aniso_helfand.png"); dpi=200)
 end

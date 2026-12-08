@@ -59,5 +59,5 @@ for (i, vals) in enumerate(((20.33, 10.61, 3.90, 2.54), (8.27, 6.64, 3.29, 2.32)
     end
 end
 tight_layout()
-savefig(ARGS[3]; dpi=120)
+savefig(ARGS[3]; dpi=200)
 println("written ", ARGS[3])
