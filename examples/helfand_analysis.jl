@@ -81,21 +81,22 @@ end
 println("η_H(τ)/η_0 = Var[ΔG]/(2 τ A T_rel η_0); ROOT = $ROOT")
 for c in CHANNELS
     println("\n== channel $c")
-    @printf("%-22s %s\n", "τ =", join([@sprintf("%11.3f", τ) for τ in res[sets[1]].τ], ""))
     for d in sets
+        @printf("%-22s %s\n", "  τ =", join([@sprintf("%11.3f", τ) for τ in res[d].τ], ""))
         s = res[d].st[c]
         @printf("%-22s %s\n", d, join([@sprintf("%7.3f(%3.0f)", s.m[i], 1000 * s.e[i]) for i in eachindex(s.m)], ""))
     end
 end
 
-println("\n== at τ = $(round(res[sets[1]].τ[ITAU]; digits=2)): η_H/η_0 by channel; dev/xy; γ² η_H(v)/η_H(0) of xy")
+# the lag grid is per set (Δt_rec differs with Δt): the table is at the ITAU-th lag of each set
+println("\n== at the lag index $ITAU of each set (its τ printed): η_H/η_0 by channel; dev/xy; γ² η_H(v)/η_H(0) of xy")
 ratio(a, ea, b, eb) = (q = a / b; (q, q * hypot(ea / a, eb / b)))
 for d in sets
     S = res[d].st
     v(c) = (S[c].m[ITAU], S[c].e[ITAU])
     q, dq = ratio(v(:dev)..., v(:xy)...)
-    @printf("%-22s xy %6.3f(%3.0f)  yx %6.3f(%3.0f)  dev %6.3f(%3.0f)  tr %7.4f(%4.0f)   dev/xy %.3f(%2.0f)",
-            d, v(:xy)[1], 1000v(:xy)[2], v(:yx)[1], 1000v(:yx)[2], v(:dev)[1], 1000v(:dev)[2],
+    @printf("%-22s τ=%6.3f  xy %6.3f(%3.0f)  yx %6.3f(%3.0f)  dev %6.3f(%3.0f)  tr %7.4f(%4.0f)   dev/xy %.3f(%2.0f)",
+            d, res[d].τ[ITAU], v(:xy)[1], 1000v(:xy)[2], v(:yx)[1], 1000v(:yx)[2], v(:dev)[1], 1000v(:dev)[2],
             v(:tr)[1], 1e4v(:tr)[2], q, 1000dq)
     m = match(r"^(.*)_v([0-9.]+)$", d)
     if m !== nothing && m[2] != "0" && haskey(res, m[1] * "_v0")

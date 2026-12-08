@@ -1402,3 +1402,20 @@ note in `docs/` with the tables and figures.
   differs (the defaults).  Check (debug 62827339, $SCRATCH/sph/inputs/d1_wc2check): with SPH_KERNEL=wc2 exported, step.jl,
   the six tree-level equilibrium runs and the stability energy run are bit-identical; only the runs at the default
   renormalization differ (sscheme for split).  The reference of the gate is now this merge on main.
+
+### 2026-12-07 — defaults, stage 2 (in progress): the deterministic waves against the exact modes
+- nersc/campaign_defaults_s2.txt (64 runs, sound.jl at T_rel = 1; C4 at h/a = 3 and 2, C2 at h/a = 2 on a subset; ℓ/h = 0.03–3,
+  kℓ 0.01–0.4, kh ≤ 1), code e542092 (~/s2Run): array 62827345 (shared, 56 tasks) and node job 62828597 (regular, 1 node, 6 h,
+  the 8 largest boxes at 16 threads).  $SCRATCH/sph/defaults_s2.  sound.jl does not checkpoint: c4h3 sound ℓ/h = 3, kℓ = 0.2
+  (N = 92k, 9610 steps at ~18/min) will be cut at the 6 h limit; its log has |c|/|c0| against e^{−Γt}.
+  Analysis examples/defaults_waves.jl.
+
+### 2026-12-07 — defaults, stage 3: the stochastic cross at rest (σ = 9)
+- nersc/campaign_defaults_s3.txt, 7 sets × 16 runs (centre ℓ/h = 0.06, λ = 4/9, h/a = 3; λ = 16/9, 1/9; ℓ/h = 0.03, 0.12;
+  the centre at h/a = 2; the centre with SR_NOVISC=1), code f6cc1d6 (~/s3Run): node job 62827658 (regular, 2 nodes, 4 h,
+  TIMEOUT with 107 of 112 complete).  The 5 unfinished runs of s3_lh12 (seeds 3401, 3407, 3408, 3411, 3414, at t = 63–96)
+  resumed from their checkpoints: array 62842763 (shared, tasks 65,71,72,75,78).  About 8 node-hours.
+- The two sets at s_a = 15 (λ = 16/9, ℓ/h = 0.12) are outside the regime: 26% of the residual proposals rejected for |v| ≥ 1,
+  2% of the particles at |v| > 0.9, KE 4–5% above equilibrium, residual acceptance 0.32–0.35, runs 2–4× slower.
+- Analysis examples/defaults_cross.jl and helfand_analysis.jl (which now prints each set's own lag grid; the table was labelled
+  with the first set's τ, wrong for sets at another Δt).  docs/kernel_dynamics.tex, sec:s3cross (provisional, 11 of 16 lh12).
