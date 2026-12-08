@@ -1444,3 +1444,13 @@ note in `docs/` with the tables and figures.
 - Pilot at v0 = 0.8: stage 3, one run of each of the 9 sets to t = 10 (array 62880388); stage 2, five waves at c4h3, ℓ/h = 0.3,
   kℓ = 0.1 along and transverse to the flow (array 62880389); $SCRATCH/sph/pilot_v08.  Sizes the v0 = 0.8 campaigns (~100 node-h
   allowed by the owner).
+- Pilot results.  Stage 2 (c4h3, ℓ/h = 0.3, kℓ = 0.1): Γ/Γex = 0.989 shear along, 0.994 shear transverse, 1.006 sound transverse,
+  0.980 sound along branch −1 (Ω/ω_ex = 1.027, not understood); branch +1 reached only Γt = 0.08.  Stage 3: the s_a ≥ 60 sets reject
+  ≤ 4e-6 at |v| ≥ 1 and cost 11–37 s per unit t with N = 1512 (HMC start ~3500 s); the two s_a = 15 sets reject 1.7%/8.8% (stress/
+  residual) and run 85 s (λ = 16/9) and 240 s (ℓ/h = 1.2, 17% of the particles at |v| > 0.9; TIMEOUT at t = 7.5 of 10) per unit t.
+- v0 = 0.8 with the rest labels (owner: option 1; the record's s_a is then γ × the rest value).
+  nersc/campaign_defaults_v08_s3.txt: the 7 rest sets and the 5 η/s sets, 16 runs each, t = 100: array 62892641 (shared, 192 tasks,
+  12 h), $SCRATCH/sph/defaults_v08_s3.  nersc/campaign_defaults_v08_s2.txt: C4 h/a = 3, 2, the 24 rest points but the cut point, five
+  waves each (120 runs), length for Γ_exact t = 1.5 from the pilot, lowered where the estimate passes 12 h (c4h3 sound branch +1:
+  Γt = 0.38 at ℓ/h = 1, kℓ = 0.1 and 0.64 at ℓ/h = 3, kℓ = 0.4), sound ≥ 1 period: arrays 62892642 (tasks 1–99, 2 h), 62892647
+  (100–111, 8 h), 62892649 (112–120, 20 h), $SCRATCH/sph/defaults_v08_s2.  Code f6cc1d6 (~/s3Run).  Estimate ~5 node-h in all.
