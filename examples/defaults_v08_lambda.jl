@@ -81,7 +81,7 @@ ax.set_title("(a) the shift against \$\\lambda\$: at rest (filled), at \$v=0.8\$
 ax.legend(; fontsize=8, loc="center left", bbox_to_anchor=(1.01, 0.5), ncol=1)
 
 # (b)–(e): ν/u against the fluid-frame k'h for four sets
-for (i, n) in enumerate(("v08_centre_nv", "v08_s60_eta0.125", "v08_centre", "v08_centre_ha2"))
+for (i, n) in enumerate(("v08_s60_eta0.25", "v08_s60_eta0.125", "v08_centre", "v08_centre_ha2"))
     local ax = fig.add_subplot(2, 4, 4 + i)
     rr = R[restname(n)]
     mm = M[n]

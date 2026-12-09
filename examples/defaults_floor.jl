@@ -55,14 +55,18 @@ for r in sort(filter(r -> r.j == 1, R); by=r -> (r.ha, r.sa, r.ν0))
             1e3 * r.dν / u(r), r.nv ? "--" : @sprintf("%.3f", r.ν / r.ν0))
 end
 
-fig, axs = subplots(1, 2; figsize=(11, 5.0))
-ax = axs[1]
+# DF_OTHER=1: the figure of the other estimators (defaults_s3_other.png): panel (a) with the runs without
+# viscous step at ν_0 = 0 (and DF_HELFAND, DF_BOX if given), panel (b) those runs against qh.  Without it the
+# main figure (defaults_s3_floor.png): the shear mode at k_1 of the sets with the viscous step only.
+const OTHER = get(ENV, "DF_OTHER", "0") == "1"
+fig, axs = OTHER ? subplots(1, 2; figsize=(11, 5.0)) : subplots(1, 1; figsize=(6.2, 5.6))
+ax = OTHER ? axs[1] : axs
 sas = sort(unique(r.sa for r in R if r.ha == 3))
 mk = Dict(15.0 => "v", 60.0 => "o", 240.0 => "^")
 near(sa) = argmin(k -> abs(log(sa / k)), collect(keys(mk)))      # 15, 60 or 240
 col = Dict(3.0 => "C0", 2.0 => "C3")
 colr(r) = near(r.sa) == 15.0 ? "C1" : col[r.ha]      # s_a = 15: where 1/s_a misses ⟨v_x²⟩ most
-for r in filter(r -> r.j == 1, R)
+for r in filter(r -> r.j == 1 && (OTHER || !r.nv), R)
     m = r.ha == 2 ? "s" : mk[near(r.sa)]
     filled = r.ha == 3 && near(r.sa) == 60 && r.set != "s3_centre_nv"
     ax.errorbar(r.ν0 / u(r), r.ν / u(r); yerr=r.dν / u(r), fmt=m, color=colr(r),
@@ -89,7 +93,7 @@ end
 haskey(ENV, "DF_BOX") && for l in eachline(ENV["DF_BOX"])
     b = split(l)
     b[7] == "1" || continue
-    ub = parse(Float64, b[4]) / sqrt(parse(Float64, b[2]))
+    ub = parse(Float64, b[4]) / sqrt(parse(Float64, b[2])) * sqrt(unitf(b[1]))
     ax.errorbar(parse(Float64, b[5]) / ub - 0.012, parse(Float64, b[9]) / ub; yerr=parse(Float64, b[10]) / ub,
                 fmt="*", ms=9, color="C2", capsize=2)
 end
@@ -99,20 +103,32 @@ ax.set_xlabel("\$\\nu_0/\\nu_{\\rm mic}\$  (input), \$\\nu_{\\rm mic}=h\\sqrt{\\
 ax.set_ylabel("\$\\nu/\\nu_{\\rm mic}\$  (measured, \$k_1h=0.52\$)")
 ax.set_xlim(-0.05, 1.0); ax.set_ylim(0, 1.4)
 ax.set_title("(a) measured against input viscosity")
-hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "o"; color="C0", mfc="white")[1],
-      ax.plot([], [], "v"; color="C1", mfc="white")[1], ax.plot([], [], "^"; color="C0", mfc="white")[1],
-      ax.plot([], [], "s"; color="C3", mfc="white")[1], ax.plot([], [], "D"; color="0.35", mfc="white", ms=4)[1],
+hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "v"; color="C1", mfc="white")[1],
+      ax.plot([], [], "^"; color="C0", mfc="white")[1], ax.plot([], [], "s"; color="C3", mfc="white")[1],
       ax.plot([], [], "k:")[1]]
+labs = ["\$h/a=3,\\ s_a=60\$ (\$\\eta/s\$ scan)", "\$s_a=15\$ (\$s_a\\langle v_x^2\\rangle=1.29\$)", "\$s_a=240\$",
+        "\$h/a=2\$", "\$\\nu=\\nu_0\$"]
+if OTHER
+    push!(hs, ax.plot([], [], "o"; color="C0", mfc="white")[1])
+    push!(labs, "no viscous step (\$\\nu_0=0\$)")
+end
+if haskey(ENV, "DF_HELFAND")
+    push!(hs, ax.plot([], [], "D"; color="0.35", mfc="white", ms=4)[1])
+    push!(labs, "Helfand \$\\eta_H\$ (\$k\\to0\$)")
+end
 if haskey(ENV, "DF_BOX")
     push!(hs, ax.plot([], [], "*"; color="C2", ms=9)[1])
+    push!(labs, "\$L/h=24\$, \$k_1h=0.26\$")
 end
-if haskey(ENV, "DF_V2")
-    push!(hs, ax.plot([], [], "-"; color="0.45", lw=0.8)[1])
+ax.legend(hs, labs; loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=OTHER ? 3 : 2, fontsize=9)
+if !OTHER
+    ax.set_ylim(0, 1.1)
+    ax.set_title("measured against input viscosity (shear mode at \$k_1\$)")
+    fig.tight_layout()
+    fig.savefig(figpath("defaults_s3_floor.png"); dpi=200)
+    println("wrote ", figpath("defaults_s3_floor.png"))
+    exit()
 end
-ax.legend(hs, ["\$h/a=3,\\ s_a=60\$ (\$\\eta/s\$ scan)", "\$s_a=60\$, no viscous step",
-               "\$s_a=15\$ (\$s_a\\langle v_x^2\\rangle=1.29\$)", "\$s_a=240\$", "\$h/a=2\$", "Helfand \$\\eta_H\$ (\$k\\to0\$)", "\$\\nu=\\nu_0\$",
-               "\$L/h=24\$, \$k_1h=0.26\$",
-               "\$\\to\$ unit \$h\\sqrt{\\langle v_x^2\\rangle}\$ (measured)"][1:length(hs)]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
 
 ax = axs[2]
 for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2"])
@@ -129,5 +145,5 @@ ax.set_ylim(0, 1.4)
 ax.set_title("(b) no viscous step: \$\\nu_{\\rm int}=\\Gamma_{\\rm shear}/q^2\$")
 ax.legend(; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=9)
 fig.tight_layout()
-fig.savefig(figpath("defaults_s3_floor.png"); dpi=200)
-println("wrote ", figpath("defaults_s3_floor.png"))
+fig.savefig(figpath("defaults_s3_other.png"); dpi=200)
+println("wrote ", figpath("defaults_s3_other.png"))

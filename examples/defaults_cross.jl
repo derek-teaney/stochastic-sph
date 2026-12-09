@@ -260,7 +260,7 @@ if get(ENV, "DC_FIG", "0") == "1"
     fig, ax = subplots(1, 1; figsize=(7.5, 5.0))
     for q in res
         same = [r for r in res if abs(r.lam / q.lam - 1) < 1e-3]
-        j = findfirst(==(q), same)
+        j = findfirst(r -> r === q, same)
         x = q.lam * (1 + 0.06 * (j - (length(same) + 1) / 2))
         open_ = q.sa < 30
         scan = startswith(q.name, "s3_s60")
@@ -279,7 +279,8 @@ if get(ENV, "DC_FIG", "0") == "1"
     ax.set_xticklabels([string(round(Int, 9l), "/9") for l in lams])
     ax.minorticks_off()
     ax.set_xlabel("\$\\lambda=1/[\\sigma(\\eta/s)^2]\$")
-    ax.set_ylabel("\$\\delta\\eta/\\eta_0\$ (circles: modes at \$k_1\$, squares: Helfand)")
+    ax.set_ylabel(!haskey(ENV, "DC_HELFAND") ? "\$\\delta\\eta/\\eta_0\$ (shear mode at \$k_1\$)" :
+                  "\$\\delta\\eta/\\eta_0\$ (circles: modes at \$k_1\$, squares: Helfand)")
     ax.legend(; fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
     maximum(q.lam for q in res) > 2 && ax.set_yscale("symlog"; linthresh=0.3)
     fig.tight_layout()

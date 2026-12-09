@@ -116,20 +116,21 @@ ax.legend(; fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
 
 # (b) the floor plot of fig:s3floor with the moving sets, in the rest unit h/√s_a
 ax = axs[2]
-for p in pairs
+vis = filter(p -> !p.nv, pairs)      # the sets with the viscous step
+for p in vis
     ur = p.h / sqrt(p.sa) * sqrt(unitf(p.rest))     # the unit at rest and in motion
     um = p.h / sqrt(p.sa) * sqrt(unitf(p.name))
     ax.errorbar([p.ν0 / ur], [p.r[8] / ur], [p.r[9] / ur]; fmt="o", ms=5, capsize=2, color="k",
-                label=p === pairs[1] ? "at rest" : nothing)
+                label=p === vis[1] ? "at rest" : nothing)
     x = p.ν0 / um
     ax.errorbar([x + 0.012], [p.m[10] / um], [p.m[11] / um]; fmt="o", ms=5, capsize=2, color="C0", mfc="white",
-                label=p === pairs[1] ? "\$v=0.8\$, \$k\$ along the flow" : nothing)
+                label=p === vis[1] ? "\$v=0.8\$, \$k\$ along the flow" : nothing)
     ax.errorbar([x + 0.024], [p.m[12] / um], [p.m[13] / um]; fmt="s", ms=5, capsize=2, color="C3", mfc="white",
-                label=p === pairs[1] ? "\$v=0.8\$, \$k\$ transverse" : nothing)
+                label=p === vis[1] ? "\$v=0.8\$, \$k\$ transverse" : nothing)
 end
 ax.plot([0, 1.3], [0, 1.3]; color="k", ls=":", lw=0.8, label="\$\\nu=\\nu_0\$")
 ax.set_xlim(-0.05, 1.3)
-ax.set_ylim(0, 1.8)
+ax.set_ylim(0, 1.5)
 ax.set_xlabel("\$\\nu_0/\\nu_{\\rm mic}\$")
 ax.set_ylabel("\$\\nu/\\nu_{\\rm mic}\$ at \$k_1h=0.52\$")
 ax.set_title("(b) measured against input viscosity")

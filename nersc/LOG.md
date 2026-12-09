@@ -1497,3 +1497,6 @@ note in `docs/` with the tables and figures.
   testleapfrog_fail, whose list of non-converged particles is not reproducible run to run at either commit (checked twice each).
 - 2026-12-09.  nersc/campaign_defaults_v08_msd.txt (24 runs, t = 20, code f653977 in ~/msdRun): node job 62923736 (regular, 1 node,
   THREADS=4, 3 h), $SCRATCH/sph/defaults_v08_msd.  The velocity variance along/transverse to the flow from part_MSDx/MSDy.
+- 2026-12-09.  v08 MSD runs done (62923736, 57 min).  Fluid-frame variance with the rest s_a: transverse 0.61-0.63 (gamma s_a<v_y'^2> = 1.01-1.05),
+  along 0.83-0.88, anisotropic by 1.35-1.41 (1.15 at s_a = 15); rest control isotropic (1.10, 1.11).  nu_mic at v = 0.8 now uses the
+  transverse variance (defaults_v08_s3/analysis/unitf.txt; the old isotropic one in unitf_iso.txt); docs tab:s3v2xy.
