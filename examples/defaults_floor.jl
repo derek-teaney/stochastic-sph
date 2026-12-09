@@ -1,0 +1,68 @@
+# defaults_floor.jl — stage 3 at rest: the measured shear viscosity against the input, in the units of
+# the run without viscosity, h/√s_a.  Two panels:
+#   (a) ν = Γ_shear/q² at the smallest q (k1 h = 0.52) against ν_0 = (η/s)/T_rel, both over h/√s_a; the
+#       runs with SR_NOVISC=1 at ν_0 = 0; the line ν = ν_0.  Does the method reach a viscosity below some
+#       floor, and is that floor ~ h/√s_a?
+#   (b) the runs without viscosity: ν_int/(h/√s_a) against qh at s_a = 15, 60, 240 (h/a = 3) and h/a = 2.
+#       Does ν_int scale as h/√s_a?
+#
+# Reads:  the rows of defaults_cross.jl DC_NUFILE (set, s_a, h/a, h, ν_0, novisc, j, qh, ν, dν).
+# Writes: defaults_s3_floor.png in SR_FIGDIR; the table to stdout.
+#
+# Run (login node): julia --project=. examples/defaults_floor.jl <nu.txt>
+using Printf
+include(joinpath(@__DIR__, "plotsetup.jl"))
+
+rows = [split(l) for l in eachline(ARGS[1]) if !isempty(strip(l))]
+R = [(set=r[1], sa=parse(Float64, r[2]), ha=parse(Float64, r[3]), h=parse(Float64, r[4]),
+      ν0=parse(Float64, r[5]), nv=r[6] == "1", j=parse(Int, r[7]), qh=parse(Float64, r[8]),
+      ν=parse(Float64, r[9]), dν=parse(Float64, r[10])) for r in rows]
+u(r) = r.h / sqrt(r.sa)                   # the unit h/√s_a
+
+println("set                  s_a  h/a   nu0/u    nu/u(k1)   nu/nu0")
+for r in sort(filter(r -> r.j == 1, R); by=r -> (r.ha, r.sa, r.ν0))
+    @printf("%-18s %6.1f %4g  %6.3f   %6.3f(%2.0f)  %s\n", r.set, r.sa, r.ha, r.ν0 / u(r), r.ν / u(r),
+            1e3 * r.dν / u(r), r.nv ? "--" : @sprintf("%.3f", r.ν / r.ν0))
+end
+
+fig, axs = subplots(1, 2; figsize=(11, 5.0))
+ax = axs[1]
+sas = sort(unique(r.sa for r in R if r.ha == 3))
+mk = Dict(15.0 => "v", 60.0 => "o", 240.0 => "^")
+near(sa) = argmin(k -> abs(log(sa / k)), collect(keys(mk)))      # 15, 60 or 240
+col = Dict(3.0 => "C0", 2.0 => "C3")
+for r in filter(r -> r.j == 1, R)
+    m = r.ha == 2 ? "s" : mk[near(r.sa)]
+    filled = r.ha == 3 && near(r.sa) == 60 && r.set != "s3_centre_nv"
+    ax.errorbar(r.ν0 / u(r), r.ν / u(r); yerr=r.dν / u(r), fmt=m, color=col[r.ha],
+                mfc=filled ? col[r.ha] : "white", capsize=2)
+end
+x = range(0, 1.0; length=10)
+ax.plot(x, x, "k:"; lw=1)
+ax.set_xlabel("\$\\nu_0/(h/\\sqrt{s_a})\$  (input)")
+ax.set_ylabel("\$\\nu/(h/\\sqrt{s_a})\$  (measured, \$k_1h=0.52\$)")
+ax.set_xlim(-0.05, 1.0); ax.set_ylim(0, 1.4)
+ax.set_title("(a) measured against input viscosity")
+hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "o"; color="C0", mfc="white")[1],
+      ax.plot([], [], "v"; color="C0", mfc="white")[1], ax.plot([], [], "^"; color="C0", mfc="white")[1],
+      ax.plot([], [], "s"; color="C3", mfc="white")[1], ax.plot([], [], "k:")[1]]
+ax.legend(hs, ["\$h/a=3,\\ s_a=60\$ (\$\\eta/s\$ scan)", "\$s_a=60\$, no viscous step",
+               "\$s_a=15\$", "\$s_a=240\$", "\$h/a=2\$", "\$\\nu=\\nu_0\$"]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
+
+ax = axs[2]
+for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2"])
+    S = sort(filter(r -> r.set == set, R); by=r -> r.qh)
+    isempty(S) && continue
+    r1 = S[1]
+    ax.errorbar([r.qh for r in S], [r.ν / u(r) for r in S]; yerr=[r.dν / u(r) for r in S],
+                fmt=(r1.ha == 2 ? "s" : mk[near(r1.sa)]) * "-", color=col[r1.ha], capsize=2,
+                label=@sprintf("\$h/a=%g,\\ s_a=%.0f\$", r1.ha, r1.sa))
+end
+ax.set_xlabel("\$qh\$")
+ax.set_ylabel("\$\\nu_{\\rm int}/(h/\\sqrt{s_a})\$")
+ax.set_ylim(0, 1.4)
+ax.set_title("(b) no viscous step: \$\\nu_{\\rm int}=\\Gamma_{\\rm shear}/q^2\$")
+ax.legend(; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=9)
+fig.tight_layout()
+fig.savefig(figpath("defaults_s3_floor.png"); dpi=200)
+println("wrote ", figpath("defaults_s3_floor.png"))
