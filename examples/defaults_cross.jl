@@ -206,7 +206,12 @@ end
 
 if get(ENV, "DC_FIG", "0") == "1"
     include(joinpath(@__DIR__, "plotsetup.jl"))
-    cols = Dict(zip(SETS, ["k", "C3", "C0", "C2", "C1", "C4", "0.55"]))
+    # the colours by set name (the sets of campaign_defaults_s3.txt); the η/s scan at s_a = 60 one colour
+    cols = Dict("s3_centre" => "k", "s3_lam16" => "C3", "s3_lam1" => "C0", "s3_lh03" => "C2", "s3_lh12" => "C1",
+                "s3_centre_ha2" => "C4", "s3_centre_nv" => "0.55")
+    for n in SETS
+        haskey(cols, n) || (cols[n] = startswith(n, "s3_s60") ? "C9" : "0.4")
+    end
     # the figures are in units of the input ν_0: the run without the viscous step (nv) has none, so it
     # is left out (its own units are h/√s_a; the text)
     res_all = res
@@ -246,26 +251,31 @@ if get(ENV, "DC_FIG", "0") == "1"
     # the shift against λ, the label that orders it (the plan's 7λℓ/h is not followed; the text).  Open
     # symbols: the sets at s_a = 15, the borderline of applicability.  The sets at λ = 4/9 are spread a
     # little in x to be seen.
-    fig, ax = subplots(1, 1; figsize=(6.2, 4.4))
+    fig, ax = subplots(1, 1; figsize=(7.5, 5.0))
     at49 = [q for q in res if abs(q.lam - 4 / 9) < 1e-3]
     for q in res
         j = findfirst(==(q), at49)
         x = q.lam * (j === nothing ? 1.0 : 1 + 0.06 * (j - (length(at49) + 1) / 2))
         open_ = q.sa < 30
-        lab = @sprintf("%s: \$\\ell/h=%.2g,\\ h/a=%g,\\ s_a=%.0f\$", q.name, q.lh, q.ha, q.sa)
-        ax.errorbar([x], [q.dη], [q.ddη]; fmt="o", color=cols[q.name], mfc=open_ ? "none" : cols[q.name],
-                    capsize=2, ms=6, label=lab)
+        scan = startswith(q.name, "s3_s60")
+        first_scan = scan && q === first(filter(r -> startswith(r.name, "s3_s60"), res))
+        lab = scan ? (first_scan ? "\$\\eta/s\$ scan at \$s_a=60\$, \$h/a=3\$ (\$\\ell/h\\propto1/\\sqrt{\\lambda}\$)" : nothing) :
+              @sprintf("%s: \$\\ell/h=%.2g,\\ h/a=%g,\\ s_a=%.0f\$", q.name, q.lh, q.ha, q.sa)
+        ax.errorbar([x], [q.dη], [q.ddη]; fmt=scan ? "D" : "o", color=cols[q.name], mfc=open_ ? "none" : cols[q.name],
+                    capsize=2, ms=scan ? 5 : 6, label=lab)
         isnan(q.ηH.m) || ax.errorbar([x * 1.03], [q.ηH.m - 1], [q.ηH.e]; fmt="s", mfc="none", color=cols[q.name],
                                      capsize=2, ms=5)
     end
     ax.axhline(0; color="gray", lw=0.6)
     ax.set_xscale("log")
-    ax.set_xticks([1 / 9, 4 / 9, 16 / 9])
-    ax.set_xticklabels(["1/9", "4/9", "16/9"])
+    lams = maximum(q.lam for q in res) > 2 ? [1, 4, 8, 16, 64, 256] ./ 9 : [1, 4, 16] ./ 9
+    ax.set_xticks(lams)
+    ax.set_xticklabels([string(round(Int, 9l), "/9") for l in lams])
     ax.minorticks_off()
     ax.set_xlabel("\$\\lambda=1/[\\sigma(\\eta/s)^2]\$")
     ax.set_ylabel("\$\\delta\\eta/\\eta_0\$ (circles: modes at \$k_1\$, squares: Helfand)")
-    ax.legend(; fontsize=9, loc="upper left")
+    ax.legend(; fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
+    maximum(q.lam for q in res) > 2 && ax.set_yscale("symlog"; linthresh=0.3)
     fig.tight_layout()
     fig.savefig(figpath("defaults_s3_lambda.png"); dpi=200)
 end
