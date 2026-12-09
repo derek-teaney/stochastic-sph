@@ -171,8 +171,13 @@ for name in SETS
             for j in 1:3
                 fs = [fits[(d, j, :shear)] for d in (:par, :perp)]
                 ν = mean_([nu_shear(f.Γ, f.k) for f in fs]);  dν = sqrt(sum(abs2, [nu_shear(f.dΓ, f.k) for f in fs])) / 2
-                @printf(io, "%s %g %g %g %g %d %d %.4f %.6g %.6g\n", name, q.sa, q.ha, q.h, q.novisc ? 0.0 : ν0, q.novisc,
-                        j, fs[1].kh, ν, dν)
+                # then ν with k along x (along the flow at DC_V > 0) and along y, each with its error
+                νx = nu_shear(fs[1].Γ, fs[1].k)
+                dνx = nu_shear(fs[1].dΓ, fs[1].k)
+                νy = nu_shear(fs[2].Γ, fs[2].k)
+                dνy = nu_shear(fs[2].dΓ, fs[2].k)
+                @printf(io, "%s %g %g %g %g %d %d %.4f %.6g %.6g %.6g %.6g %.6g %.6g\n", name, q.sa, q.ha, q.h,
+                        q.novisc ? 0.0 : ν0, q.novisc, j, fs[1].kh, ν, dν, νx, dνx, νy, dνy)
             end
         end
     end
