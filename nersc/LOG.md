@@ -1495,3 +1495,5 @@ note in `docs/` with the tables and figures.
   for the velocity variance along and transverse to a moving fluid.  Gate against c0f0837 (debug 62923203; $SCRATCH/sph/inputs/gate_msdxy):
   unit, physics, load pass; every driver output bit-identical except the two new datasets; the unit output differs only in
   testleapfrog_fail, whose list of non-converged particles is not reproducible run to run at either commit (checked twice each).
+- 2026-12-09.  nersc/campaign_defaults_v08_msd.txt (24 runs, t = 20, code f653977 in ~/msdRun): node job 62923736 (regular, 1 node,
+  THREADS=4, 3 h), $SCRATCH/sph/defaults_v08_msd.  The velocity variance along/transverse to the flow from part_MSDx/MSDy.
