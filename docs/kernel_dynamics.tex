@@ -1712,7 +1712,9 @@ jackknife over the runs.}
 $\nu=\Gamma_{\rm shear}/q^2$ at $k_1h=0.52$ against the input $\nu_0=(\eta/s)/T_{\rm rel}$, both in units of $h/\sqrt{s_a}$, the
 damping estimate of the run without the viscous step; the dotted line is $\nu=\nu_0$ (no shift); the runs without viscous step at
 $\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$; grey diamonds: the Helfand moment $\eta_H$ of the same sets ($k\to0$, channel $xy$, $\tau\simeq1.8$; slightly shifted in $x$); green
-stars: the larger box $L/h=24$ at its smallest wave number $k_1h=0.26$ (\Sect{sec:s3box}).
+stars: the larger box $L/h=24$ at its smallest wave number $k_1h=0.26$ (\Sect{sec:s3box}).  Orange: the sets at $s_a=15$, where
+$1/s_a$ is the worst estimate of the particle velocity variance ($s_a\avg{v_x^2}=1.29$).  The grey arrows: where each point moves with the
+measured variance in the unit, $h\sqrt{\avg{v_x^2}}$ in place of $h/\sqrt{s_a}$ (\Sect{sec:s3hfunit}).
 (b) The runs without viscous step: $\nu_{\rm int}=\Gamma_{\rm shear}/q^2$ in units of $h/\sqrt{s_a}$ against $qh$.  Does it scale as
 $h/\sqrt{s_a}$ (one curve)?  What it shows: (a) for $\nu_0\gtrsim h/\sqrt{s_a}$ the measured viscosity is the input; below, it stays at
 a floor $\nu\simeq(0.4$--$0.55)\,h/\sqrt{s_a}$ at $h/a=3$, the same at $s_a=15$, 60 and 240, so the large $\delta\eta/\eta_0$ at large
@@ -1997,8 +1999,14 @@ three sets at $s_a=15$, 60 and 240 give $\nu-\nu_0=0.058(17)$, $0.073(33)$, $0.0
 0.077 from Helfand: constant within the errors over a factor 16 in $s_a$.  With $\nu_{\rm mic}\propto1/s_a$ the excess in units of
 $h/\sqrt{s_a}$ would fall by 4 from $s_a=15$ to 240; at $s_a=15$ that would be 0.15 against the measured 0.058(17), ruled out.  The same
 holds near the floor: at $\nu_0=0.23\,h/\sqrt{s_a}$, $\nu=0.56$ ($s_a=15$) against 0.46 (60), and at $0.33$, 0.44 (241) against 0.49 (60),
-both within 20\%, where $1/s_a$ would give factors 2.  The measured $\avg{v_x^2}$ in place of $1/s_a$ changes only the sets at $s_a=15$, by
-$\sqrt{1.37}=1.17$, and does not improve the collapse (it lowers the excess at $\lambda=4/9$ to 0.050 and the value at $\lambda=16/9$ to 0.48).
+both within 20\%, where $1/s_a$ would give factors 2.  \paragraph{The measured variance.}  $s_a\avg{v_x^2}$ from the particle mean square displacement, extrapolated to $t\to0$ (with the viscous
+step the velocity decorrelates already within the first record): 1.29--1.30 at $s_a=15$, 1.08--1.11 at $s_a=60$, 1.01--1.04 at $s_a=240$,
+1.04--1.07 at $h/a=2$, the same for every $\eta/s$ at a given $s_a$ (an equilibrium property).  With $h\sqrt{\avg{v_x^2}}$ as the unit
+(arrows in \Fig{fig:s3floor}a) the points at $s_a\ge60$ move by 2--5\%, those at $s_a=15$ by 12\%, towards the origin.  At $s_a=15$
+this removes about half of the offset where the points were high: \texttt{nv} at $k_1$ becomes 1.09 against 0.98 at $s_a=60$ (was 1.24
+against 1.03), and $\lambda=16/9$ becomes 0.49 at input 0.20, against about 0.43 on the $s_a=60$ curve (was 0.56 against 0.46).  The set at
+$\lambda=4/9$, which was on the curve, moves 5\% below it.  So the position on the axes explains part of the $s_a=15$ offsets, not all;
+\texttt{nv} at $s_a=240$ (0.64) stays far below the others, so the $s_a$ dependence of \texttt{nv} is not the variance.
 Without the viscous step the collision time from the memory fit (\Sect{sec:s3stream}) grows as $s_a^{0.3}$ ($3.6h$, $6.3h$, $8.4h$), between
 the two pictures ($h/c_s=1.4h$ fixed, $h\sqrt{s_a}=3.9h$, $7.7h$, $15.5h$), so \texttt{nv} scales only roughly with either; with the noise the
 floor follows $h/\sqrt{s_a}$.

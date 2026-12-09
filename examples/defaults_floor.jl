@@ -48,16 +48,29 @@ sas = sort(unique(r.sa for r in R if r.ha == 3))
 mk = Dict(15.0 => "v", 60.0 => "o", 240.0 => "^")
 near(sa) = argmin(k -> abs(log(sa / k)), collect(keys(mk)))      # 15, 60 or 240
 col = Dict(3.0 => "C0", 2.0 => "C3")
+colr(r) = near(r.sa) == 15.0 ? "C1" : col[r.ha]      # s_a = 15: where 1/s_a misses ⟨v_x²⟩ most
 for r in filter(r -> r.j == 1, R)
     m = r.ha == 2 ? "s" : mk[near(r.sa)]
     filled = r.ha == 3 && near(r.sa) == 60 && r.set != "s3_centre_nv"
-    ax.errorbar(r.ν0 / u(r), r.ν / u(r); yerr=r.dν / u(r), fmt=m, color=col[r.ha],
-                mfc=filled ? col[r.ha] : "white", capsize=2)
+    ax.errorbar(r.ν0 / u(r), r.ν / u(r); yerr=r.dν / u(r), fmt=m, color=colr(r),
+                mfc=filled ? colr(r) : "white", capsize=2)
 end
 for r in filter(r -> r.j == 1 && !r.nv && haskey(HF, r.set), R)
     m, e = HF[r.set]
     ax.errorbar(r.ν0 / u(r) + 0.012, m * r.ν0 / u(r); yerr=e * r.ν0 / u(r), fmt="D", ms=4, color="0.35",
                 mfc="white", capsize=2)
+end
+# DF_V2: s_a⟨v_x²⟩ per set (set, value at t → 0 from the particle MSD); each point is joined by a thin
+# line to where it lands with the measured variance in the unit, h√⟨v_x²⟩ in place of h/√s_a (both
+# axes divided by √(s_a⟨v_x²⟩)); the sets at s_a = 15, where 1/s_a is the worst estimate, are labelled
+if haskey(ENV, "DF_V2")
+    F = Dict(split(l)[1] => parse(Float64, split(l)[2]) for l in eachline(ENV["DF_V2"]) if !isempty(strip(l)))
+    for r in filter(r -> r.j == 1 && haskey(F, r.set), R)
+        c = sqrt(F[r.set])
+        x, y = r.ν0 / u(r), r.ν / u(r)
+        ax.annotate(""; xy=(x / c, y / c), xytext=(x, y),
+                    arrowprops=Dict("arrowstyle" => "->", "color" => "0.45", "lw" => 0.8, "shrinkA" => 4, "shrinkB" => 0))
+    end
 end
 # DF_BOX: a ν file of the larger box (L/h = 24), drawn at its k_1h = 0.26 as stars
 haskey(ENV, "DF_BOX") && for l in eachline(ENV["DF_BOX"])
@@ -74,15 +87,19 @@ ax.set_ylabel("\$\\nu/(h/\\sqrt{s_a})\$  (measured, \$k_1h=0.52\$)")
 ax.set_xlim(-0.05, 1.0); ax.set_ylim(0, 1.4)
 ax.set_title("(a) measured against input viscosity")
 hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "o"; color="C0", mfc="white")[1],
-      ax.plot([], [], "v"; color="C0", mfc="white")[1], ax.plot([], [], "^"; color="C0", mfc="white")[1],
+      ax.plot([], [], "v"; color="C1", mfc="white")[1], ax.plot([], [], "^"; color="C0", mfc="white")[1],
       ax.plot([], [], "s"; color="C3", mfc="white")[1], ax.plot([], [], "D"; color="0.35", mfc="white", ms=4)[1],
       ax.plot([], [], "k:")[1]]
 if haskey(ENV, "DF_BOX")
     push!(hs, ax.plot([], [], "*"; color="C2", ms=9)[1])
 end
+if haskey(ENV, "DF_V2")
+    push!(hs, ax.plot([], [], "-"; color="0.45", lw=0.8)[1])
+end
 ax.legend(hs, ["\$h/a=3,\\ s_a=60\$ (\$\\eta/s\$ scan)", "\$s_a=60\$, no viscous step",
-               "\$s_a=15\$", "\$s_a=240\$", "\$h/a=2\$", "Helfand \$\\eta_H\$ (\$k\\to0\$)", "\$\\nu=\\nu_0\$",
-               "\$L/h=24\$, \$k_1h=0.26\$"][1:length(hs)]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
+               "\$s_a=15\$ (\$s_a\\langle v_x^2\\rangle=1.29\$)", "\$s_a=240\$", "\$h/a=2\$", "Helfand \$\\eta_H\$ (\$k\\to0\$)", "\$\\nu=\\nu_0\$",
+               "\$L/h=24\$, \$k_1h=0.26\$",
+               "\$\\to\$ unit \$h\\sqrt{\\langle v_x^2\\rangle}\$ (measured)"][1:length(hs)]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
 
 ax = axs[2]
 for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2"])
@@ -90,7 +107,7 @@ for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2
     isempty(S) && continue
     r1 = S[1]
     ax.errorbar([r.qh for r in S], [r.ν / u(r) for r in S]; yerr=[r.dν / u(r) for r in S],
-                fmt=(r1.ha == 2 ? "s" : mk[near(r1.sa)]) * "-", color=col[r1.ha], capsize=2,
+                fmt=(r1.ha == 2 ? "s" : mk[near(r1.sa)]) * "-", color=colr(r1), capsize=2,
                 label=@sprintf("\$h/a=%g,\\ s_a=%.0f\$", r1.ha, r1.sa))
 end
 ax.set_xlabel("\$qh\$")
