@@ -1964,6 +1964,51 @@ the first reading, from two sets, that the record's $s_a$ sets the scale of \tex
 \item The sets at $s_a=15$ (rest) are at the borderline at rest and are left out of the conclusions.
 \end{itemize}
 
+\subsection{The Helfand moment against the modes, and the unit $h/\sqrt{s_a}$}\label{sec:s3hfunit}
+
+\begin{figure}[h]
+\includegraphics[width=\textwidth]{figs/defaults_helfand_modes.png}
+\caption{Do the Helfand moment ($k\to0$) and the shear mode at $k_1$ give the same viscosity?  (a) At rest, $\delta\eta/\eta_0$ against
+$\lambda$: filled the mode at $k_1h=0.52$ (stars: the larger box, $k_1h=0.26$), open diamonds Helfand ($xy$, $\tau\simeq1.8$); colours
+the sets ($h/a=3$ at $s_a=15$, 60, 240; $h/a=2$).  (b) The difference Helfand minus mode in units of $h/\sqrt{s_a}$.  (c), (d) The same
+at $v=0.8$: the modes along the flow ($\triangleright$, $k'h=0.31$) and transverse ($\triangle$, $k'h=0.52$), Helfand $\gamma^2\eta_H$, the
+unit with the rest $s_a$.  The runs without the viscous step are left out.  What it shows: at rest Helfand is the mode value or
+slightly below (by up to $0.09\,h/\sqrt{s_a}$), with no trend in $\lambda$; at $v=0.8$ the differences scatter about zero with larger
+errors.}
+\label{fig:s3hfmodes}
+\end{figure}
+
+\paragraph{Helfand against the modes.}  At rest (\Fig{fig:s3hfmodes}b) the Helfand value is at or below the mode at $k_1$: the mean pull
+is $-0.9$, $\chi^2=28$ for 13 sets.  The differences are $-0.07$ to $-0.09\,h/\sqrt{s_a}$ in five sets (four of the $\eta/s$ scan at
+$s_a=60$, and $h/a=2$) and zero within $0.03$ in the others; there is no trend with $\lambda$.  A difference of this size is 5--15\% of the
+viscosity, about what a $q$ dependence of the cutoff between $k\to0$ and $k_1h=0.52$ can give.  So the shift of the viscosity is the
+same by either estimator to about $0.05\,h/\sqrt{s_a}$.  At $v=0.8$ (\Fig{fig:s3hfmodes}d) Helfand against the mode along the flow:
+mean pull $-0.4$, $\chi^2=17$ for 11; no systematic difference within the larger errors.
+
+\paragraph{Why $h/\sqrt{s_a}$.}  The unit is a kinetic estimate $\nu_{\rm mic}=v_{\rm th}\,\ell_{\rm mfp}$: the thermal speed of one particle,
+$v_{\rm th}^2=\avg{v_x^2}=1/s_a$ (measured $s_a\avg{v_x^2}=1.0$--1.1, 1.37 at $s_a=15$; \Sect{sec:s3stream}), times a mean free path equal
+to the kernel scale $h$: a particle exchanges momentum with its neighbours within $h$ and decorrelates when it has moved about $h$.  The
+collision time is then $h/v_{\rm th}=h\sqrt{s_a}$.  The alternative $\avg{v_x^2}\,h/c_s=h/(c_ss_a)$ takes the collision time to be the
+sound crossing of the kernel, $h/c_s$, independent of $s_a$; it is smaller by $v_{\rm th}/c_s=\sqrt{2/s_a}$ (0.18 at $s_a=60$) and scales
+as $1/s_a$, not $1/\sqrt{s_a}$.
+
+The test is the excess $\nu-\nu_0$ at fixed $\nu_0/(h/\sqrt{s_a})$ across $s_a$.  At $\lambda=4/9$, $h/a=3$ ($\nu_0=0.47\,h/\sqrt{s_a}$) the
+three sets at $s_a=15$, 60 and 240 give $\nu-\nu_0=0.058(17)$, $0.073(33)$, $0.094(38)\,h/\sqrt{s_a}$ from the modes and 0.074, 0.060,
+0.077 from Helfand: constant within the errors over a factor 16 in $s_a$.  With $\nu_{\rm mic}\propto1/s_a$ the excess in units of
+$h/\sqrt{s_a}$ would fall by 4 from $s_a=15$ to 240; at $s_a=15$ that would be 0.15 against the measured 0.058(17), ruled out.  The same
+holds near the floor: at $\nu_0=0.23\,h/\sqrt{s_a}$, $\nu=0.56$ ($s_a=15$) against 0.46 (60), and at $0.33$, 0.44 (241) against 0.49 (60),
+both within 20\%, where $1/s_a$ would give factors 2.  The measured $\avg{v_x^2}$ in place of $1/s_a$ changes only the sets at $s_a=15$, by
+$\sqrt{1.37}=1.17$, and does not improve the collapse (it lowers the excess at $\lambda=4/9$ to 0.050 and the value at $\lambda=16/9$ to 0.48).
+Without the viscous step the collision time from the memory fit (\Sect{sec:s3stream}) grows as $s_a^{0.3}$ ($3.6h$, $6.3h$, $8.4h$), between
+the two pictures ($h/c_s=1.4h$ fixed, $h\sqrt{s_a}=3.9h$, $7.7h$, $15.5h$), so \texttt{nv} scales only roughly with either; with the noise the
+floor follows $h/\sqrt{s_a}$.
+
+\paragraph{The abscissa.}  $\nu_0/(h/\sqrt{s_a})=(\ell/h)\sqrt{s_a}=1/\sqrt{\lambda\,nh^2}$.  At fixed $h/a$ it carries the same information as
+$\lambda$; across $h/a$ it differs by $\sqrt{nh^2}$ (a factor 1.5 between $h/a=2$ and 3).  The sets at $h/a=2$ ($\lambda=4/9$ and 8/9) are within
+5--10\% ($1$--$1.6\sigma$) of the $h/a=3$ curve of $\nu/(h/\sqrt{s_a})$ against $\nu_0/(h/\sqrt{s_a})$ (\Fig{fig:s3floor}a), closer than to the
+$h/a=3$ values of $\delta\eta/\eta_0$ at the same $\lambda$ (\Fig{fig:s3lambda}, 0.19 against 0.33--0.48 at $\lambda=8/9$).  So the variable that orders the shift is $\nu_0/(h/\sqrt{s_a})$, i.e.\ $\ell/\ell_{\rm mic}$ with
+$\ell_{\rm mic}=h/\sqrt{s_a}$; the floor at $h/a=2$ itself ($\nu_0\to0$) has not been measured.
+
 \paragraph{For stage 4.}  The useful range of the labels is $\nu_0\gtrsim h/\sqrt{s_a}$, i.e.\ $\lambda\,nh^2\lesssim1$; at $\sigma=9$, $h/a=3$
 ($nh^2=10.4$) that is $\lambda\lesssim0.1$.  The centre ($\lambda=4/9$, $\sqrt{\lambda nh^2}=2.15$) sits on the knee: its 15\% shift is
 the floor beginning.  Smaller $\lambda$ costs $s_a$ ($s_a\lambda(\ell/h)^2nh^2=1$).  $h/a=2$ has the lower intrinsic damping, a reason
