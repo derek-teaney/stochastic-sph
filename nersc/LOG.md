@@ -1458,3 +1458,9 @@ note in `docs/` with the tables and figures.
   17–48 → 62893262 (1 node, THREADS=4, 5 h); s3eta 14–64, 73–80 → 62893264 (1 node, THREADS=2, 5 h); v08 stage 3, all 192 →
   62893265 (2 nodes, THREADS=2, 10 h, lh12 and lam16_9 first); v08 stage 2 tasks 1–99 → 62893268 (1 node, 2 h).  Arrays
   62892641, 62892642 cancelled; 62892647, 62892649 (the 21 long stage 2 runs) stay on shared.  ~30 node-h.
+- Rest campaigns complete (s3nv 48, s3eta 80 runs; node jobs 62893262, 62893264).  The measured shear viscosity has a floor
+  ν ≈ 0.5 h/√s_a at h/a = 3, the same at s_a = 15, 60, 240: δη/η0 at large λ is that floor over a small ν0 (ν0/(h/√s_a) =
+  1/√(λnh²)).  nv: ν_int ≈ h/√s_a within a factor 2 (s_a^−0.6 to −0.8); h/a = 2 three times lower and diffusive.  kernel_dynamics
+  sec:s3floor, examples/defaults_floor.jl, $SCRATCH/sph/defaults_rest_all.
+- v0 = 0.8 stage 2: node job 62893268 COMPLETED (99 runs); the frequency shifts are the rest-frame cutoff seen in the lab, branch +1
+  has extra damping (+38% at kh = 1).  Analysis to come.

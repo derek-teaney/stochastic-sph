@@ -27,7 +27,9 @@ using .StochSPH: read_equilibrium, srel0_of, linear_modes, mode_index
 include(joinpath(@__DIR__, "corr_lib.jl"))
 
 const ROOT = length(ARGS) > 0 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "defaults_s3")
-const SETS = ["s3_centre", "s3_lam16", "s3_lam1", "s3_lh03", "s3_lh12", "s3_centre_ha2", "s3_centre_nv"]
+# DC_SETS=a,b,...: another list of sets under ROOT
+const SETS = haskey(ENV, "DC_SETS") ? String.(split(ENV["DC_SETS"], ",")) :
+             ["s3_centre", "s3_lam16", "s3_lam1", "s3_lh03", "s3_lh12", "s3_centre_ha2", "s3_centre_nv"]
 const MODES = (:shear, :sound_plus, :sound_minus)
 const WCUT = 0.25
 
@@ -147,6 +149,24 @@ for name in SETS
         @printf("   %-4s kh=%.3f %-11s Γ/(ν0 q²) = %6.3f ± %.3f   Ω/(c_s q) = %+.4f ± %.4f  (exact Γ/(ν0q²) %.3f)\n",
                 dir, f.kh, mn, f.Γ / (ν0 * f.q^2), f.dΓ / (ν0 * f.q^2), f.Ω / (cs * f.q), f.dΩ / (cs * f.q),
                 -imag(f.ω) / (ν0 * f.q^2))
+    end
+    if q.novisc     # no ℓ: the shear damping in its own units, ν_int = Γ/q² against h/√s_a
+        for j in 1:3
+            fs = [fits[(d, j, :shear)] for d in (:par, :perp)]
+            ν = mean_([f.Γ / f.q^2 for f in fs]);  dν = sqrt(sum(abs2, [f.dΓ / f.q^2 for f in fs])) / 2
+            @printf("   nv: qh = %.3f  ν_int = Γ/q² = %.5f ± %.5f   ν_int/(h/√s_a) = %.3f ± %.3f\n", fs[1].kh, ν, dν,
+                    ν / (q.h / sqrt(q.sa)), dν / (q.h / sqrt(q.sa)))
+        end
+    end
+    if haskey(ENV, "DC_NUFILE")     # the shear ν = Γ/q² at the three smallest q, for defaults_floor.jl
+        open(ENV["DC_NUFILE"], "a") do io
+            for j in 1:3
+                fs = [fits[(d, j, :shear)] for d in (:par, :perp)]
+                ν = mean_([f.Γ / f.q^2 for f in fs]);  dν = sqrt(sum(abs2, [f.dΓ / f.q^2 for f in fs])) / 2
+                @printf(io, "%s %g %g %g %g %d %d %.4f %.6g %.6g\n", name, q.sa, q.ha, q.h, q.novisc ? 0.0 : ν0, q.novisc,
+                        j, fs[1].kh, ν, dν)
+            end
+        end
     end
     @printf("   shear Γ/(ν0q²) = %.3f(%.0f) + %.3f(%.0f) ln(qh);  sound %.3f(%.0f) + %.3f(%.0f) ln(qh);  c/c_s = %.4f(%.0f) %+.4f(%.0f)(qh)²\n",
             q.a, 1e3q.da, q.b, 1e3q.db, q.as, 1e3q.das, q.bs, 1e3q.dbs, q.c0, 1e4q.dc0, q.c2, 1e4q.dc2)

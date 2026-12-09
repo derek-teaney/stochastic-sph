@@ -1544,8 +1544,8 @@ $\Gamma/q^2$ grows by 2.2 from $qh=1.57$ to 0.52, and the sounds are hardly damp
 $1/2$; they are also 2\% fast).  It does not add to the input: with the viscous step on, the centre's shift is $0.15\,\eta_0$, not
 $2\,\eta_0$; the input viscosity damps the fluctuations that carry it, and what remains is ordered by $\lambda$ (the $h/a=2$ set, where
 $\sqrt{\lambda nh^2}$ is 1.43, has the same shift as the centre).  The scaling $\nu_{\rm int}\propto h/\sqrt{s_a}$ is tested by
-\texttt{nv} sets at $s_a=15$, 240 and at $h/a=2$ (\nolinkurl{nersc/campaign_defaults_s3nv.txt}, running): in units of $h/\sqrt{s_a}$ they
-should fall on one curve in $qh$.  The \texttt{nv} entries of the table and figures are in the centre's $\nu_0$ only for comparison.
+\texttt{nv} sets at $s_a=15$, 240 and at $h/a=2$ (\nolinkurl{nersc/campaign_defaults_s3nv.txt}): only roughly, see
+\Sect{sec:s3floor}.  The \texttt{nv} entries of the table and figures are in the centre's $\nu_0$ only for comparison.
 
 \paragraph{5. The logarithm and $\eta_H-\eta_R(k_1)$.}  Where it is resolved, $b/\nu_0$ is negative and 10--20 times the shear-pair loop:
 $-0.11(6)$ ($\ell/h=0.03$), $-0.18(6)$ ($h/a=2$), $-0.10(3)$ and $-0.41(10)$ at $s_a=15$, against $-0.009$ ($-0.035$); at the centre and
@@ -1573,6 +1573,92 @@ consistent with linear in $\lambda$ and flat in $\ell/h$ and in $h/a$.  The law 
 confirmed: the $\ell/h$ dependence is absent.  $s_a=15$ is the borderline with sscheme and C4 (26\% of residual moves superluminal, the kinetic energy 4--5\% high).
 To measure the $\lambda$ and $\ell/h$ dependence without $s_a$ changing with it, the two upper points should be replaced by points at
 $s_a=60$: $\lambda=16/9$ at $\ell/h=0.03$, and $\ell/h=0.12$ at $\lambda=1/9$ (each 16 runs, about 1 node-hour).
+
+\subsection{The floor of the measured viscosity (2026-12-08)}
+\label{sec:s3floor}
+
+Two campaigns at rest, code \texttt{f6cc1d6}, 16 runs per set, $t=100$, analysed as above (\nolinkurl{examples/defaults_cross.jl},
+\texttt{DC\_SETS}, \texttt{DC\_NUFILE}; the figure \nolinkurl{examples/defaults_floor.jl}).
+\begin{itemize}
+\item The $\eta/s$ scan at fixed $T_{\rm rel,0}h=8.33$, $h/a=3$, so $s_a=60$ throughout (\nolinkurl{nersc/campaign_defaults_s3eta.txt}):
+$\eta/s=1$, 0.354, 0.25, 0.125, 0.0625, i.e.\ $\lambda=1/9$, 8/9, 16/9, 7.1, 28; with the centre (0.5, $\lambda=4/9$) and \texttt{nv}.
+At fixed $s_a$ and $h/a$ the input viscosity is the only thing that moves.
+\item \texttt{nv} at $s_a=15$, 240 ($h/a=3$) and at $h/a=2$ ($s_a=135$) (\nolinkurl{nersc/campaign_defaults_s3nv.txt}).
+\end{itemize}
+The natural unit is the damping of the run without viscosity, $h/\sqrt{s_a}$ (question 4).  In it, the input is
+\begin{equation}
+\frac{\nu_0}{h/\sqrt{s_a}}=\frac{1}{\sqrt{\lambda\,nh^2}},
+\end{equation}
+so at fixed $h/a$ a scan in $\lambda$ is a scan in $\nu_0/(h/\sqrt{s_a})$.  The measured $\nu=\Gamma_{\rm shear}/q^2$ at $k_1h=0.52$:
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+set & $h/a$ & $s_a$ & $\lambda$ & $\nu_0/(h/\sqrt{s_a})$ & $\nu/(h/\sqrt{s_a})$ & $\nu/\nu_0$ \\ \midrule
+s3\_s60\_eta1.0 & 3 & 60 & 1/9 & 0.93 & 0.92(4) & 0.98(4) \\
+s3\_centre & 3 & 60 & 4/9 & 0.47 & 0.54(3) & 1.16(7) \\
+s3\_s60\_eta0.354 & 3 & 60 & 8/9 & 0.33 & 0.49(2) & 1.46(7) \\
+s3\_s60\_eta0.25 & 3 & 60 & 16/9 & 0.23 & 0.46(2) & 1.96(10) \\
+s3\_s60\_eta0.125 & 3 & 60 & 7.1 & 0.12 & 0.38(3) & 3.2(3) \\
+s3\_s60\_eta0.0625 & 3 & 60 & 28 & 0.06 & 0.50(3) & 8.6(4) \\
+s3\_centre\_nv & 3 & 60 & -- & 0 & 1.03(4) & -- \\ \midrule
+s3\_lam1, s3\_lh03 & 3 & 241 & 1/9, 4/9 & 0.93, 0.47 & 0.96(6), 0.56(4) & \\
+s3\_lam16, s3\_lh12 & 3 & 15 & 16/9, 4/9 & 0.23, 0.47 & 0.56(2), 0.52(2) & \\
+s3\_nv\_s240, s3\_nv\_s15 & 3 & 241, 15 & -- & 0 & 0.65(5), 1.24(3) & \\ \midrule
+s3\_centre\_ha2 & 2 & 135 & 4/9 & 0.70 & 0.81(5) & 1.16(7) \\
+s3\_nv\_ha2 & 2 & 135 & -- & 0 & 0.32(3) & -- \\
+\bottomrule
+\end{tabular}
+\caption{The measured shear viscosity at $k_1h=0.52$ in units of $h/\sqrt{s_a}$, against the input in the same units.  Errors: the
+jackknife over the runs.}
+\label{tab:s3floor}
+\end{table}
+
+\begin{figure}[h]
+\includegraphics[width=\textwidth]{figs/defaults_s3_floor.png}
+\caption{Is there a smallest viscosity the method reaches, and what sets it?  (a) The measured shear viscosity
+$\nu=\Gamma_{\rm shear}/q^2$ at $k_1h=0.52$ against the input $\nu_0=(\eta/s)/T_{\rm rel}$, both in units of $h/\sqrt{s_a}$, the
+damping estimate of the run without the viscous step; the dotted line is $\nu=\nu_0$ (no shift); the runs without viscous step at
+$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$.
+(b) The runs without viscous step: $\nu_{\rm int}=\Gamma_{\rm shear}/q^2$ in units of $h/\sqrt{s_a}$ against $qh$.  Does it scale as
+$h/\sqrt{s_a}$ (one curve)?  What it shows: (a) for $\nu_0\gtrsim h/\sqrt{s_a}$ the measured viscosity is the input; below, it stays at
+a floor $\nu\simeq(0.4$--$0.55)\,h/\sqrt{s_a}$ at $h/a=3$, the same at $s_a=15$, 60 and 240, so the large $\delta\eta/\eta_0$ at large
+$\lambda$ is the floor over a small $\nu_0$; the floor is about half the damping of the run without viscous step.  (b) $h/\sqrt{s_a}$
+sets the size only roughly ($\nu_{\rm int}\propto s_a^{-0.6}$ to $s_a^{-0.8}$), $\Gamma\propto q^{1.2}$ at $h/a=3$, and $h/a=2$ is three
+times lower and diffusive ($\Gamma\propto q^2$).}
+\label{fig:s3floor}
+\end{figure}
+
+\paragraph{The floor.}  At $s_a=60$, $h/a=3$ the measured viscosity follows the input for $\nu_0\gtrsim h/\sqrt{s_a}$ ($\lambda=1/9$:
+$\nu/\nu_0=0.98(4)$) and stops falling below about $0.5\,h/\sqrt{s_a}$: from $\nu_0=0.47$ to 0.06 (a factor 8) the measured value moves only
+between 0.54 and 0.38 (in $h/\sqrt{s_a}$).  The shift $\delta\eta/\eta_0$ that grew so fast with $\lambda$ (\Fig{fig:s3lambda}) is this
+floor divided by a small $\nu_0$: $\delta\eta/\eta_0\simeq\nu_{\rm floor}/\nu_0-1$, and $\nu_{\rm floor}/\nu_0=0.5\sqrt{\lambda nh^2}$.
+In these units the sets at $s_a=15$ and 240 fall on the $s_a=60$ points (0.52--0.56 at $\nu_0/(h/\sqrt{s_a})=0.47$; 0.56 against 0.46 at
+0.23): the floor is a fixed fraction of $h/\sqrt{s_a}$, the thermal speed of a particle times $h$.  So the smallest viscosity this
+discretization represents is
+\begin{equation}
+\nu_{\rm min}\simeq0.5\,\frac{h}{\sqrt{s_a}}\qquad(h/a=3),
+\end{equation}
+and a run is a run at its input viscosity only when $\nu_0$ is above it, i.e.\ $\lambda nh^2\lesssim1$.
+
+\paragraph{The floor is below the run without viscous step.}  \texttt{nv} at $s_a=60$ is at $1.03\,h/\sqrt{s_a}$, twice the floor; at the
+smallest input, $\nu_0=0.06$, the measured value turns back up (0.50 against 0.38 at 0.12).  A small viscous step therefore lowers the
+damping: its noise and dissipation keep the particle velocities at equilibrium and the arrangement disordered, and without it the
+Hamiltonian step alone carries momentum faster.  The minimum of the measured viscosity is near $\nu_0\simeq0.1\,h/\sqrt{s_a}$.
+
+\paragraph{The scaling of \texttt{nv}.}  $\nu_{\rm int}/(h/\sqrt{s_a})$ at $qh=0.52$, 1.05, 1.57: 1.24, 0.71, 0.52 ($s_a=15$); 1.03, 0.65,
+0.46 (60); 0.65, 0.50, 0.39 (240).  $h/\sqrt{s_a}$ gives the size to within a factor 2 over a factor 16 in $s_a$; the measured
+$\nu_{\rm int}\propto s_a^{-0.6}$ at large $q$ and $s_a^{-0.8}$ at small $q$ between 60 and 240.  At $h/a=2$ ($s_a=135$) it is 0.32, 0.33,
+0.27: flat in $q$ (diffusive, $\Gamma\propto q^2$) and three times lower than $h/a=3$ at a similar $s_a$.  At $h/a=3$ it is not diffusive:
+$\Gamma\propto q^{1.2}$--$q^{1.3}$.  The sound speed without viscous step is $c_0/c_s-1=0.080$, 0.020, 0.006 at $s_a=15$, 60, 240,
+i.e.\ $\simeq1.2/s_a$, a fluctuation correction.
+
+\paragraph{For stage 4.}  The useful range of the labels is $\nu_0\gtrsim h/\sqrt{s_a}$, i.e.\ $\lambda\,nh^2\lesssim1$; at $\sigma=9$, $h/a=3$
+($nh^2=10.4$) that is $\lambda\lesssim0.1$.  The centre ($\lambda=4/9$, $\sqrt{\lambda nh^2}=2.15$) sits on the knee: its 15\% shift is
+the floor beginning.  Smaller $\lambda$ costs $s_a$ ($s_a\lambda(\ell/h)^2nh^2=1$).  $h/a=2$ has the lower intrinsic damping, a reason
+to look at it again.
 
 %=============================================================================
 \section{The figures}
