@@ -1,0 +1,5 @@
+# campaign_defaults_s3l89.txt — is the shift at lambda = 8/9 independent of h/a and l/h, as at 4/9?  (kernel_dynamics fig:s3lambda,
+# sec:s3floor.)  With s3_s60_eta0.354 (l/h = 0.0424, h/a = 3, s_a = 60): the same at h/a = 2 (s_a = 135), and l/h = 0.0212 at h/a = 3
+# (s_a = 241).  eta/s = 1/sqrt(8), sigma = 9, at rest, L = 0.6, t = 100, 16 runs each (nersc/labels.py).
+s3_l89_ha2              16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.3535533905932738 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=6300 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 0.6 2 100 1 4 s3_l89_ha2
+s3_l89_lh021            16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.3535533905932738 SR_EOS_SIGMA=9.0 SR_TRELH=16.666666666666668 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=6400 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 0.6 3 100 1 4 s3_l89_lh021
