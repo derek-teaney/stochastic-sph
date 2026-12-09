@@ -1549,15 +1549,47 @@ both shown.}
 \includegraphics[width=0.75\textwidth]{figs/defaults_s3_lambda.png}
 \caption{What orders the shift of the viscosity?  $\delta\eta/\eta_0$, the measured shear viscosity over the input minus one, against the
 strength of the noise $\lambda=1/[\sigma(\eta/s)^2]$ (log scale; $y$ linear within $\pm0.3$, logarithmic beyond).  Circles: the seven sets
-of the cross (the four at $\lambda=4/9$, which differ in $\ell/h$ and $h/a$, spread a little in $x$); diamonds: the $\eta/s$ scan at
+of the cross (the four at $\lambda=4/9$, which differ in $\ell/h$ and $h/a$, spread a little in $x$) and the two at $\lambda=8/9$
+(\Sect{sec:s3l89}); diamonds: the $\eta/s$ scan at
 fixed $s_a=60$, $h/a=3$ (\Sect{sec:s3floor}; $\lambda=1/9$, 8/9, 16/9, 64/9, 256/9, so $\ell/h\propto1/\sqrt\lambda$ moves with it).
 Filled: the shear mode at $k_1h=0.52$; open squares: the Helfand moment ($\tau\simeq2$).  Open circles: the two sets at $s_a=15$, at the
 borderline.  What it shows: at $\lambda=4/9$ the shift is the same whatever $\ell/h$ and $h/a$; the shift grows with $\lambda$, smoothly
-through the new point $\lambda=8/9$ (0.46(7), Helfand 0.28(4)); at $\lambda=16/9$ the set at $s_a=15$ (1.4) is above the one at $s_a=60$
+through $\lambda=8/9$, where three sets differ in $\ell/h$ and $h/a$ (\Sect{sec:s3l89}); at $\lambda=16/9$ the set at $s_a=15$ (1.4) is above the one at $s_a=60$
 (0.98), so at that $\lambda$ the shift is not independent of $\ell/h$ (or $s_a$).  The rise at large $\lambda$ is the floor of
 \Sect{sec:s3floor} over a small $\nu_0$.  \texttt{nv} has no input viscosity and is not shown.}
 \label{fig:s3lambda}
 \end{figure}
+
+\paragraph{Is the shift at $\lambda=8/9$ independent of $\ell/h$ and $h/a$?}\label{sec:s3l89}  At $\lambda=4/9$ the shift came out the
+same for every $\ell/h$ and $h/a$.  The floor (\Sect{sec:s3floor}) predicts that this holds at fixed $h/a$ but not between $h/a$: the
+input in the units of the floor is $\nu_0/(h/\sqrt{s_a})=1/\sqrt{\lambda\,nh^2}$, which depends on $\lambda$ and $h/a$ only.  Two sets of
+16 runs at $\lambda=8/9$ test it, with s3\_s60\_eta0.354 ($\ell/h=0.042$, $h/a=3$):
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+set & $\ell/h$ & $h/a$ & $s_a$ & $\nu_0/(h/\sqrt{s_a})$ & $\delta\eta/\eta_0$ (modes, $k_1$) & $\eta_H/\eta_0-1$ (Helfand) \\ \midrule
+s3\_s60\_eta0.354 & 0.042 & 3 & 60 & 0.33 & 0.48(7) & 0.28(4) \\
+s3\_l89\_lh021 & 0.021 & 3 & 241 & 0.33 & 0.33(10) & 0.28(4) \\
+s3\_l89\_ha2 & 0.042 & 2 & 135 & 0.49 & 0.19(9) & 0.21(5) \\
+\bottomrule
+\end{tabular}
+\caption{The shift at $\lambda=8/9$.  Helfand: channel $xy$ at $\tau\simeq1.8$.}
+\label{tab:s3l89}
+\end{table}
+
+What it shows:
+\begin{itemize}
+\item At $h/a=3$ the shift does not depend on $\ell/h$: halving $\ell/h$ (a factor 4 in $s_a$) gives the same Helfand shift, 0.28(4)
+against 0.28(4), and modes that agree within $1.2\sigma$.
+\item At $h/a=2$ the shift is smaller, 0.19(9) from the modes and 0.21(5) from Helfand, as the floor predicts: the same $\lambda$ puts the
+input further above the floor ($0.49$ against $0.33$ in units of $h/\sqrt{s_a}$).  The difference from $h/a=3$ is about $1\sigma$ in each
+estimator, so it is suggestive, not established.
+\item So $\lambda$ alone does not order the shift; $\lambda$ and $h/a$ do, through $\nu_0/(h/\sqrt{s_a})$.  The agreement at $\lambda=4/9$
+between $h/a=2$ and 3 is then partly a coincidence: there the input at $h/a=2$ is higher above a lower floor.
+\end{itemize}
 
 \paragraph{First: the two sets at $s_a=15$ are at the borderline of applicability.}  The $\lambda=16/9$ set and the $\ell/h=0.12$ set both have $s_a=15$
 ($s_a\lambda(\ell/h)^2nh^2=1$, the plan).  There 26\% of the residual proposals are rejected for $|v|\ge1$ (the guard; $5\times10^{-5}$ at the centre,
@@ -1662,7 +1694,9 @@ s3\_s60\_eta0.0625 & 3 & 60 & 28 & 0.06 & 0.50(3) & 8.6(4) \\
 s3\_centre\_nv & 3 & 60 & -- & 0 & 1.03(4) & -- \\ \midrule
 s3\_lam1, s3\_lh03 & 3 & 241 & 1/9, 4/9 & 0.93, 0.47 & 0.96(6), 0.56(4) & \\
 s3\_lam16, s3\_lh12 & 3 & 15 & 16/9, 4/9 & 0.23, 0.47 & 0.56(2), 0.52(2) & \\
+s3\_l89\_lh021 & 3 & 241 & 8/9 & 0.33 & 0.44(4) & 1.33(10) \\
 s3\_nv\_s240, s3\_nv\_s15 & 3 & 241, 15 & -- & 0 & 0.65(5), 1.24(3) & \\ \midrule
+s3\_l89\_ha2 & 2 & 135 & 8/9 & 0.49 & 0.59(4) & 1.19(9) \\
 s3\_centre\_ha2 & 2 & 135 & 4/9 & 0.70 & 0.81(5) & 1.16(7) \\
 s3\_nv\_ha2 & 2 & 135 & -- & 0 & 0.32(3) & -- \\
 \bottomrule
