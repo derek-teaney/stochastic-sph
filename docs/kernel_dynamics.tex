@@ -1546,14 +1546,16 @@ both shown.}
 \end{figure}
 
 \begin{figure}[h]
-\includegraphics[width=0.65\textwidth]{figs/defaults_s3_lambda.png}
+\includegraphics[width=0.75\textwidth]{figs/defaults_s3_lambda.png}
 \caption{What orders the shift of the viscosity?  $\delta\eta/\eta_0$, the measured shear viscosity over the input minus one, against the
-strength of the noise $\lambda=1/[\sigma(\eta/s)^2]$ (log scale); the four sets at $\lambda=4/9$, which differ in $\ell/h$ (0.03, 0.06,
-0.12) and $h/a$ (2, 3), are spread a little in $x$ to be seen.  Circles: the shear mode at $k_1h=0.52$; squares: the Helfand moment.
-Open: the two sets at $s_a=15$, at the borderline of applicability.  What it shows: at fixed $\lambda$ the shift is the same whatever
-$\ell/h$ and $h/a$ (0.11--0.19 at $\lambda=4/9$), and it grows with $\lambda$: 0.02, 0.15, 1.4.  No line is drawn: three values of
-$\lambda$, one of them at the borderline, do not fix a form; the plan's proposal $\delta\eta/\eta_0\simeq7\lambda\ell/h$ would spread
-the $\lambda=4/9$ sets by a factor 4 and is not followed.  \texttt{nv} has no input viscosity and is not shown (question 4).}
+strength of the noise $\lambda=1/[\sigma(\eta/s)^2]$ (log scale; $y$ linear within $\pm0.3$, logarithmic beyond).  Circles: the seven sets
+of the cross (the four at $\lambda=4/9$, which differ in $\ell/h$ and $h/a$, spread a little in $x$); diamonds: the $\eta/s$ scan at
+fixed $s_a=60$, $h/a=3$ (\Sect{sec:s3floor}; $\lambda=1/9$, 8/9, 16/9, 64/9, 256/9, so $\ell/h\propto1/\sqrt\lambda$ moves with it).
+Filled: the shear mode at $k_1h=0.52$; open squares: the Helfand moment ($\tau\simeq2$).  Open circles: the two sets at $s_a=15$, at the
+borderline.  What it shows: at $\lambda=4/9$ the shift is the same whatever $\ell/h$ and $h/a$; the shift grows with $\lambda$, smoothly
+through the new point $\lambda=8/9$ (0.46(7), Helfand 0.28(4)); at $\lambda=16/9$ the set at $s_a=15$ (1.4) is above the one at $s_a=60$
+(0.98), so at that $\lambda$ the shift is not independent of $\ell/h$ (or $s_a$).  The rise at large $\lambda$ is the floor of
+\Sect{sec:s3floor} over a small $\nu_0$.  \texttt{nv} has no input viscosity and is not shown.}
 \label{fig:s3lambda}
 \end{figure}
 
@@ -1715,6 +1717,102 @@ $\nu_{\rm int}\propto s_a^{-0.6}$ at large $q$ and $s_a^{-0.8}$ at small $q$ bet
 0.27: flat in $q$ (diffusive, $\Gamma\propto q^2$) and three times lower than $h/a=3$ at a similar $s_a$.  At $h/a=3$ it is not diffusive:
 $\Gamma\propto q^{1.2}$--$q^{1.3}$.  The sound speed without viscous step is $c_0/c_s-1=0.080$, 0.020, 0.006 at $s_a=15$, 60, 240,
 i.e.\ $\simeq1.2/s_a$, a fluctuation correction.
+
+
+\subsection{Is the damping without viscous step free streaming? (2026-12-08)}
+\label{sec:s3stream}
+
+A hypothesis from the owner's discussion, tested on the stored runs (\nolinkurl{examples/nv_streaming.jl}; no new runs).  Without the
+viscous step the particles may be a collisionless gas in the mean field of the kernel, and the shear mode then decays by phase mixing.
+For Gaussian velocities with $\langle v_x^2\rangle=1/s_a$ the normalized shear correlator is
+\begin{equation}
+C(q,\tau)=\exp\Bigl(-\frac{x^2}{2}\Bigr),\qquad x=\frac{q\tau}{\sqrt{s_a}},
+\label{eq:freestream}
+\end{equation}
+with no free parameter.  The exponential that \nolinkurl{examples/defaults_cross.jl} fits on the window $|C|>0.25$
+($x\le\sqrt{2\ln4}$) then has $\Gamma=0.83\,q/\sqrt{s_a}$ (the least-squares slope of $x^2/2$ on that window; 0.85 on the grid of the
+analysis, which starts at the second record), i.e.\ $\nu_{\rm int}/(h/\sqrt{s_a})=0.83/(qh)$: 1.60, 0.79, 0.53 at $qh=0.52$, 1.05, 1.57.
+Collisions with a time $\tau_c$ turn this into diffusion, $\nu=\tau_c/s_a$, at small $q\tau_c/\sqrt{s_a}$.  The crossover form used
+is the memory-function (Maxwell) form of the transverse current,
+\begin{equation}
+\dot C=-M,\qquad \dot M=\frac{q^2}{s_a}C-\frac{M}{\tau_c},\qquad C(0)=1,\ M(0)=0,
+\end{equation}
+which starts as $1-x^2/2$ and has $\Gamma=q^2\tau_c/s_a$ for $q\tau_c\ll\sqrt{s_a}$ (at $\tau_c\to\infty$ it is $\cos x$, not the Gaussian),
+fitted with one $\tau_c$ per set to the three $q$ on $|C|>0.1$.
+
+\begin{figure}[h]
+\includegraphics[width=\textwidth]{figs/nv_streaming_shape.png}
+\caption{Does the shear mode without viscous step decay by free streaming?  $\ln|C(q,\tau)/C(q,0)|$ of the shear projection (both
+directions averaged) against the scaled time $x=q\tau/\sqrt{s_a}$, one panel per set, the three $q$ as colours.  Grey: free streaming,
+$-x^2/2$ (\Eq{eq:freestream}); dashed: the exponential fitted on $|C|>0.25$; dotted: the Maxwell form with the set's one $\tau_c$.  If free
+streaming held, the three colours would lie on the grey curve.  Right: the bottom of the floor, $\eta/s=0.125$ with the viscous step.
+What it shows: every set starts on $-x^2/2$ and leaves it at $x\simeq1$ ($h/a=3$) or earlier ($h/a=2$, and with the viscous step), after
+which $\ln|C|$ is straight in $\tau$ with a slope that depends on $q$: free streaming only at the start, then diffusion.}
+\label{fig:s3stream}
+\end{figure}
+
+\begin{figure}[h]
+\includegraphics[width=0.49\textwidth]{figs/nv_streaming_gamma.png}\hfill
+\includegraphics[width=0.49\textwidth]{figs/nv_streaming_msd.png}
+\caption{Left: panel (b) of \Fig{fig:s3floor} in the free-streaming unit, $\Gamma_{\rm fit}\sqrt{s_a}/q$ against $qh$; dashed: free streaming,
+0.83.  Does the fitted rate reach the free-streaming value?  Right: the particles, $s_a\langle|\bm u|^2\rangle/2t^2$ against $t/h$ ($\bm u$ the
+displacement, the runs averaged on a common grid): flat at $\langle v_x^2\rangle s_a$ while the flight is free, $\propto1/t$ once it is
+diffusive.  What it shows: the rate approaches 0.83 only at the largest $q$ and smallest $s_a$ (0.82 at $s_a=15$, $qh=1.57$) and falls toward
+small $q$ (diffusion); $\langle v_x^2\rangle s_a=1.0$--1.1 (1.37 at $s_a=15$), and the particles fly freely for about $5$--$10\,h$ at $h/a=3$,
+less at $h/a=2$ and with the viscous step.}
+\label{fig:s3streamgamma}
+\end{figure}
+
+\begin{figure}[h]
+\includegraphics[width=0.8\textwidth]{figs/nv_streaming_axes.png}
+\caption{Which is straight?  $\ln|C|$ at $qh\simeq1.05$ for each set against $(\tau/h)^2$ (straight if free streaming) and against $\tau/h$
+(straight if diffusive).  What it shows: after the first few $h$ every set is straight against $\tau$, not against $\tau^2$.}
+\label{fig:s3streamaxes}
+\end{figure}
+
+\begin{table}[h]
+\small\centering
+\resizebox{\textwidth}{!}{\begin{tabular}{lcc|ccc|cc|ccc|c}
+\toprule
+set & $s_a$ & $h/a$ & \multicolumn{3}{c|}{$\Gamma_{\rm fit}\sqrt{s_a}/q$ at $qh=0.52$, 1.05, 1.57} & $\tau_c/h$ & $\tau_c/s_a$ [$h/\sqrt{s_a}$] &
+\multicolumn{3}{c|}{rms misfit: free str., exp., Maxwell} & $\langle v_x^2\rangle s_a$ \\ \midrule
+s3\_nv\_s15 & 15 & 3 & 0.65 & 0.74 & 0.82 & 3.6 & 0.93 & 0.111 & 0.116 & 0.101 & 1.37 \\
+s3\_centre\_nv & 60 & 3 & 0.55 & 0.69 & 0.75 & 6.3 & 0.81 & 0.157 & 0.103 & 0.079 & 1.10 \\
+s3\_nv\_s240 & 241 & 3 & 0.34 & 0.53 & 0.62 & 8.4 & 0.54 & 0.237 & 0.061 & 0.060 & 1.01 \\
+s3\_nv\_ha2 & 135 & 2 & 0.17 & 0.34 & 0.43 & 3.6 & 0.31 & 0.363 & 0.042 & 0.031 & 1.02 \\
+s3\_s60\_eta0.125 & 60 & 3 & 0.20 & 0.39 & 0.57 & 2.9 & 0.37 & 0.306 & 0.021 & 0.022 & 1.05 \\
+\bottomrule
+\end{tabular}}
+\caption{The free-streaming test.  Free streaming: $\Gamma_{\rm fit}\sqrt{s_a}/q=0.83$ at every $q$.  $\tau_c$: the Maxwell form, one per
+set; $\tau_c/s_a$ its diffusive viscosity in units of $h/\sqrt{s_a}$ (to compare with $\nu$ at the smallest $q$ in \Tab{tab:s3floor} and
+\Fig{fig:s3floor}: 1.24, 1.03, 0.65, 0.32, 0.38).  The rms misfit of $C$ on $|C|>0.1$ over the three $q$.  $\langle v_x^2\rangle s_a$ from the
+mean square displacement at the first record.}
+\label{tab:s3stream}
+\end{table}
+
+\paragraph{What it shows.}  The correlators are not Gaussian beyond the start.  Every set follows $-x^2/2$ to $x\simeq1$ at $h/a=3$ (to
+$x\simeq0.7$ at $h/a=2$, $\simeq0.5$ with the viscous step) and then decays exponentially, with a rate that depends on $q$
+(\Fig{fig:s3stream}, \Fig{fig:s3streamaxes}).  The free-streaming curve fits worst in every set but $s_a=15$ (where all three forms
+are poor).  The fitted $\Gamma\sqrt{s_a}/q$ rises with $q$ toward 0.83 and reaches it only at $s_a=15$, $qh=1.57$: the modes measured
+are in the crossover, closer to free streaming at large $q$ and small $s_a$, closer to diffusion at small $q$ and at $h/a=2$.
+\begin{itemize}
+\item One collision time per set describes the small $q$: $\tau_c=3.6h$, $6.3h$, $8.4h$ at $s_a=15$, 60, 240 ($h/a=3$) and $3.6h$ at
+$h/a=2$ (the expectation from \Fig{fig:s3floor}(b), $0.32\sqrt{s_a}\,h=3.7h$).  Its diffusive viscosity $\tau_c/s_a$ is 0.93, 0.81, 0.54,
+0.31 $h/\sqrt{s_a}$, close to the measured $\nu$ at the smallest $q$ (1.24, 1.03, 0.65, 0.32).  $\tau_c$ is not a fixed multiple of $h$: at
+$h/a=3$ it grows with $s_a$, about as $s_a^{0.2}$.  The Maxwell form, with $\cos x$ as its collisionless limit, oscillates at the largest $q$
+where the data do not (the cusps of the dotted curves): it is a description of the small $q$ only.
+\item The velocities: $\langle v_x^2\rangle s_a=1.10$, 1.01, 1.02 at $s_a=60$, 240 and $h/a=2$, as assumed; 1.37 at $s_a=15$ (the
+borderline: the momentum fluctuations are 6\% high there and 2\% of the particles have $|v|>0.9$).  The particles fly freely for
+about $5$--$10\,h$ at $h/a=3$ and about $3h$ at $h/a=2$ (\Fig{fig:s3streamgamma}, right), in line with the $\tau_c$.
+\item With the viscous step ($\eta/s=0.125$, the bottom of the floor) the decay is exponential almost from the start (the exponential and the
+Maxwell form fit equally, rms 0.02), and $\tau_c=2.9h$, half of the $6.3h$ of the same $s_a$ without it.  Its $\tau_c/s_a=0.37\,h/\sqrt{s_a}$
+is the floor.  So the floor reads as a collisional viscosity $\nu_{\rm floor}\simeq\tau_c/s_a$, with the collision time shortened by the
+stochastic step to about $3h$.
+\end{itemize}
+In short: free streaming describes the first $x\lesssim1$ of the decay, not the rate the modes measure; the measured damping without
+viscous step is the free-streaming–to–diffusion crossover with $\tau_c$ of a few $h$, and the floor is the diffusive end of it with a
+shorter $\tau_c$.  This is a reading of the stored correlators, not a derivation: $\tau_c$ comes from a one-parameter model that fails at
+large $q$.
 
 \paragraph{For stage 4.}  The useful range of the labels is $\nu_0\gtrsim h/\sqrt{s_a}$, i.e.\ $\lambda\,nh^2\lesssim1$; at $\sigma=9$, $h/a=3$
 ($nh^2=10.4$) that is $\lambda\lesssim0.1$.  The centre ($\lambda=4/9$, $\sqrt{\lambda nh^2}=2.15$) sits on the knee: its 15\% shift is
