@@ -12,6 +12,19 @@
 using Printf
 include(joinpath(@__DIR__, "plotsetup.jl"))
 
+# the unit of viscosity h√⟨v_x²⟩ (docs: sec:s3hfunit): UNIT_F = comma-separated files "set f", f = s_a⟨v_x²⟩
+# (rest; at v the fluid-frame value γ s_a⟨v'^2⟩, which includes the fluid-frame kernel scale √γ h), so that
+# the unit is (h/√s_a)·√f with the rest s_a.  Without UNIT_F (or for a set not listed) f = 1: h/√s_a.
+const UNITF = Dict{String,Float64}()
+for file in split(get(ENV, "UNIT_F", ""), ",")
+    isempty(file) && continue
+    for l in eachline(file)
+        w = split(l)
+        isempty(w) || (UNITF[w[1]] = parse(Float64, w[2]))
+    end
+end
+unitf(set) = get(UNITF, set, 1.0)
+
 const V = parse(Float64, get(ENV, "DV_V", "0.8"))
 const GAMMA = 1 / sqrt(1 - V^2)
 
@@ -56,11 +69,12 @@ for n in sort(collect(keys(M)))
     push!(pairs, (; name=n, rest=rn, sa=r[1], ha=r[2], h=r[3], ν0=r[4], nv=r[5] == 1, r, m))
 end
 
-println("δη/η_0 = ν/ν_0 − 1 at k_1 (modes) and η_H/η_0 − 1 (Helfand xy); ν/(h/√s_a) with the rest s_a for both")
+println("δη/η_0 = ν/ν_0 − 1 at k_1 (modes) and η_H/η_0 − 1 (Helfand xy); ν/ν_mic, ν_mic = h√⟨v_x²⟩ (UNIT_F) at rest and in motion")
 @printf("%-18s %4s %6s %7s | %10s %10s | %10s %10s | %8s %8s %8s %8s\n", "set", "h/a", "s_a", "ν0/u", "rest", "v=0.8",
         "H rest", "H v=0.8", "rest", "v", "along", "transv")
 for p in pairs
-    u = p.h / sqrt(p.sa)
+    ur = p.h / sqrt(p.sa) * sqrt(unitf(p.rest))
+    um = p.h / sqrt(p.sa) * sqrt(unitf(p.name))
     dr = p.nv ? NaN : p.r[8] / p.ν0 - 1
     ddr = p.nv ? NaN : p.r[9] / p.ν0
     dm = p.nv ? NaN : p.m[8] / p.ν0 - 1
@@ -68,8 +82,8 @@ for p in pairs
     hr = get(HR, p.rest, (NaN, NaN))
     hm = get(HM, p.name, (NaN, NaN))
     @printf("%-18s %4g %6.1f %7.3f | %5.2f(%3.0f) %5.2f(%3.0f) | %5.2f(%3.0f) %5.2f(%3.0f) | %8.3f %8.3f %8.3f %8.3f\n",
-            p.name, p.ha, p.sa, p.ν0 / u, dr, 100ddr, dm, 100ddm, hr[1] - 1, 100hr[2], hm[1] - 1, 100hm[2],
-            p.r[8] / u, p.m[8] / u, p.m[10] / u, p.m[12] / u)
+            p.name, p.ha, p.sa, p.ν0 / ur, dr, 100ddr, dm, 100ddm, hr[1] - 1, 100hr[2], hm[1] - 1, 100hm[2],
+            p.r[8] / ur, p.m[8] / um, p.m[10] / um, p.m[12] / um)
 end
 
 fig, axs = subplots(1, 2; figsize=(11, 4.8))
@@ -103,20 +117,21 @@ ax.legend(; fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
 # (b) the floor plot of fig:s3floor with the moving sets, in the rest unit h/√s_a
 ax = axs[2]
 for p in pairs
-    u = p.h / sqrt(p.sa)
-    x = p.ν0 / u
-    ax.errorbar([x], [p.r[8] / u], [p.r[9] / u]; fmt="o", ms=5, capsize=2, color="k",
+    ur = p.h / sqrt(p.sa) * sqrt(unitf(p.rest))     # the unit at rest and in motion
+    um = p.h / sqrt(p.sa) * sqrt(unitf(p.name))
+    ax.errorbar([p.ν0 / ur], [p.r[8] / ur], [p.r[9] / ur]; fmt="o", ms=5, capsize=2, color="k",
                 label=p === pairs[1] ? "at rest" : nothing)
-    ax.errorbar([x + 0.012], [p.m[10] / u], [p.m[11] / u]; fmt="o", ms=5, capsize=2, color="C0", mfc="white",
+    x = p.ν0 / um
+    ax.errorbar([x + 0.012], [p.m[10] / um], [p.m[11] / um]; fmt="o", ms=5, capsize=2, color="C0", mfc="white",
                 label=p === pairs[1] ? "\$v=0.8\$, \$k\$ along the flow" : nothing)
-    ax.errorbar([x + 0.024], [p.m[12] / u], [p.m[13] / u]; fmt="s", ms=5, capsize=2, color="C3", mfc="white",
+    ax.errorbar([x + 0.024], [p.m[12] / um], [p.m[13] / um]; fmt="s", ms=5, capsize=2, color="C3", mfc="white",
                 label=p === pairs[1] ? "\$v=0.8\$, \$k\$ transverse" : nothing)
 end
 ax.plot([0, 1.3], [0, 1.3]; color="k", ls=":", lw=0.8, label="\$\\nu=\\nu_0\$")
 ax.set_xlim(-0.05, 1.3)
 ax.set_ylim(0, 1.8)
-ax.set_xlabel("\$\\nu_0/(h/\\sqrt{s_a})\$, \$s_a\$ at rest")
-ax.set_ylabel("\$\\nu/(h/\\sqrt{s_a})\$ at \$k_1h=0.52\$")
+ax.set_xlabel("\$\\nu_0/\\nu_{\\rm mic}\$")
+ax.set_ylabel("\$\\nu/\\nu_{\\rm mic}\$ at \$k_1h=0.52\$")
 ax.set_title("(b) measured against input viscosity")
 ax.legend(; fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2)
 fig.tight_layout()

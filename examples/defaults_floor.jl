@@ -16,11 +16,24 @@
 using Printf
 include(joinpath(@__DIR__, "plotsetup.jl"))
 
+# the unit of viscosity h√⟨v_x²⟩ (docs: sec:s3hfunit): UNIT_F = comma-separated files "set f", f = s_a⟨v_x²⟩
+# (rest; at v the fluid-frame value γ s_a⟨v'^2⟩, which includes the fluid-frame kernel scale √γ h), so that
+# the unit is (h/√s_a)·√f with the rest s_a.  Without UNIT_F (or for a set not listed) f = 1: h/√s_a.
+const UNITF = Dict{String,Float64}()
+for file in split(get(ENV, "UNIT_F", ""), ",")
+    isempty(file) && continue
+    for l in eachline(file)
+        w = split(l)
+        isempty(w) || (UNITF[w[1]] = parse(Float64, w[2]))
+    end
+end
+unitf(set) = get(UNITF, set, 1.0)
+
 rows = [split(l) for l in eachline(ARGS[1]) if !isempty(strip(l))]
 R = [(set=r[1], sa=parse(Float64, r[2]), ha=parse(Float64, r[3]), h=parse(Float64, r[4]),
       ν0=parse(Float64, r[5]), nv=r[6] == "1", j=parse(Int, r[7]), qh=parse(Float64, r[8]),
       ν=parse(Float64, r[9]), dν=parse(Float64, r[10])) for r in rows]
-u(r) = r.h / sqrt(r.sa)                   # the unit h/√s_a
+u(r) = r.h / sqrt(r.sa) * sqrt(unitf(r.set))      # the unit h√⟨v_x²⟩ (h/√s_a without UNIT_F)
 
 # η_H/η_0 (xy) of each set at its plateau lag
 HF = Dict{String,Tuple{Float64,Float64}}()
@@ -82,8 +95,8 @@ haskey(ENV, "DF_BOX") && for l in eachline(ENV["DF_BOX"])
 end
 x = range(0, 1.0; length=10)
 ax.plot(x, x, "k:"; lw=1)
-ax.set_xlabel("\$\\nu_0/(h/\\sqrt{s_a})\$  (input)")
-ax.set_ylabel("\$\\nu/(h/\\sqrt{s_a})\$  (measured, \$k_1h=0.52\$)")
+ax.set_xlabel("\$\\nu_0/\\nu_{\\rm mic}\$  (input), \$\\nu_{\\rm mic}=h\\sqrt{\\langle v_x^2\\rangle}\$")
+ax.set_ylabel("\$\\nu/\\nu_{\\rm mic}\$  (measured, \$k_1h=0.52\$)")
 ax.set_xlim(-0.05, 1.0); ax.set_ylim(0, 1.4)
 ax.set_title("(a) measured against input viscosity")
 hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "o"; color="C0", mfc="white")[1],
@@ -111,7 +124,7 @@ for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2
                 label=@sprintf("\$h/a=%g,\\ s_a=%.0f\$", r1.ha, r1.sa))
 end
 ax.set_xlabel("\$qh\$")
-ax.set_ylabel("\$\\nu_{\\rm int}/(h/\\sqrt{s_a})\$")
+ax.set_ylabel("\$\\nu_{\\rm int}/\\nu_{\\rm mic}\$")
 ax.set_ylim(0, 1.4)
 ax.set_title("(b) no viscous step: \$\\nu_{\\rm int}=\\Gamma_{\\rm shear}/q^2\$")
 ax.legend(; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=9)
