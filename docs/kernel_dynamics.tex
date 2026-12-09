@@ -1823,7 +1823,7 @@ $\Gamma\propto q^{1.2}$--$q^{1.3}$.  The sound speed without viscous step is $c_
 i.e.\ $\simeq1.2/s_a$, a fluctuation correction.
 
 \paragraph{\texttt{nv} in the moving fluid.}  Without the viscous step the two directions do not agree: against $k'h$ the transverse damping is
-25--30\% below the rest value at every $k$ (0.69, 0.47, 0.32 against 0.98, 0.62, 0.44), and along the flow is 3.3$\sigma$ above transverse at
+20--27\% below the rest value at every $k$ (0.72, 0.50, 0.34 against 0.98, 0.62, 0.44), and along the flow is 3.3$\sigma$ above transverse at
 the same $k'$.  \texttt{nv} is not a viscosity (\Sect{sec:s3stream}), so it need not transform as one.  This replaces
 the first reading, from two sets, that the record's $s_a$ sets the scale of \texttt{nv} in motion.
 
@@ -1938,18 +1938,48 @@ The question: does the shift of the viscosity depend only on the labels of the f
 $\sigma$): 192 runs, 16 per set, to $t=100$.  The lattice is at rest in the lab, so the record's entropy per particle is the lab value,
 $\gamma$ times the rest value ($\gamma=5/3$; $s_a=100$ for the centre).
 
-\emph{The unit in the moving fluid} is $\nu_{\rm mic}$ of the fluid frame: the particle velocity variance there times the kernel scale
-there.  The records hold only the total lab mean square displacement (drift removed), not its $x$ and $y$ parts, so the transverse
-variance cannot be read alone; the lab value $\avg{|\delta\bm v|^2}$ at $t\to0$ is inverted with the velocity transformation, assuming an
-isotropic Gaussian distribution in the fluid frame (to leading order $\avg{|\delta\bm v|^2}=\avg{v_x'^2}(1/\gamma^4+1/\gamma^2)$, the exact
-factor by Monte Carlo).  Result: $s_a\avg{v_x'^2}=0.68$--0.70 with the \emph{rest} $s_a$ in every set with $s_a\ge60$ (0.75 at $s_a=15$),
-i.e.\ $\avg{v_x'^2}\simeq1.15/(\gamma s_a)$: each particle carries $\gamma$ times the rest entropy and its velocity varies $\gamma$ times less.
-The kernel, fixed in the lab, covers a $\gamma$ times larger area in the fluid frame, a scale $\sqrt\gamma\,h$.  So
+\emph{The unit in the moving fluid} is $\nu_{\rm mic}$ of the fluid frame, with the variance \emph{transverse} to the flow: the particle
+velocity variance there times the kernel scale there.  Since \texttt{f653977} the records hold the $x$ and $y$ parts of the mean square
+displacement (\texttt{part\_MSDx}, \texttt{part\_MSDy}).  Five sets were rerun at $v=0.8$ with them (4 runs each, $t=20$,
+\nolinkurl{nersc/campaign_defaults_v08_msd.txt}, node job 62923736), and one set at rest as the control.  The lab variances at $t\to0$
+are inverted to the fluid frame with the velocity transformation (\nolinkurl{examples/defaults_v2xy.jl} for the lab values; Monte Carlo, Gaussian in the fluid frame with separate variances along
+and transverse; to leading order $\delta v_x=v_x'/\gamma^2$, $\delta v_y=v_y'/\gamma$).  With the \emph{rest} $s_a$:
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lcc|cc|cc}
+\toprule
+set & $v$ & $s_a$ (rest) & $s_a\avg{\delta v_x^2}$ lab & $s_a\avg{\delta v_y^2}$ lab & $s_a\avg{v_x'^2}$ & $s_a\avg{v_y'^2}$ \\ \midrule
+centre\_nv & 0 & 60 & 1.10 & 1.11 & 1.10 & 1.11 \\ \midrule
+centre & 0.8 & 60 & 0.121 & 0.227 & 0.86 & 0.61 \\
+centre\_nv & 0.8 & 60 & 0.123 & 0.234 & 0.88 & 0.63 \\
+s60\_eta0.125 & 0.8 & 60 & 0.116 & 0.224 & 0.83 & 0.61 \\
+lh03 & 0.8 & 241 & 0.111 & 0.225 & 0.84 & 0.62 \\
+lh12 & 0.8 & 15 & 0.144 & 0.279 & 0.80 & 0.69 \\
+\bottomrule
+\end{tabular}
+\caption{The particle velocity variance along ($x$) and transverse ($y$) to the flow, in the lab and in the fluid frame (primed),
+times the rest $s_a$.}
+\label{tab:s3v2xy}
+\end{table}
+
+What it shows:
+\begin{itemize}
+\item At rest the variance is isotropic (1.10, 1.11), as it must be.
+\item Transverse to the flow, $s_a\avg{v_y'^2}=0.61$--0.63 with the rest $s_a$, i.e.\ $\gamma s_a\avg{v_y'^2}=1.01$--1.05: the transverse
+variance is $1/s_a$ of the record ($\gamma$ times the rest $s_a$), each particle carrying $\gamma$ times the rest entropy.
+\item Along the flow the fluid-frame variance is 1.35--1.41 times the transverse one (1.15 at $s_a=15$).  In the fluid frame the particles
+are not isotropic: the kernel, fixed in the lab, is stretched by $\gamma$ along the flow there.  The earlier inversion of the total,
+which assumed isotropy, gave 0.68--0.70, between the two.
+\end{itemize}
+The kernel covers a $\gamma$ times larger area in the fluid frame, a scale $\sqrt\gamma\,h$.  So
 \st
-\nu_{\rm mic}'=\sqrt\gamma\,h\sqrt{\avg{v_x'^2}}=\frac{h}{\sqrt{s_a}}\sqrt{\gamma\,s_a\avg{v_x'^2}},
+\nu_{\rm mic}'=\sqrt\gamma\,h\sqrt{\avg{v_y'^2}}=\frac{h}{\sqrt{s_a}}\sqrt{\gamma\,s_a\avg{v_y'^2}},
 \stp
-with $\gamma s_a\avg{v_x'^2}=1.13$--1.16 against $s_a\avg{v_x^2}=1.08$--1.11 at rest: the moving unit is 2--3\% above the rest one.  With
-$h$ in place of $\sqrt\gamma h$ it would be $1/\sqrt\gamma=0.77$ of it, and the moving points would sit 29\% higher.  The shear viscosity from a lab mode of wave vector $\bm k$ is
+with $\gamma s_a\avg{v_y'^2}=1.01$--1.05 ($s_a\ge60$; 1.15 at $s_a=15$) against $s_a\avg{v_x^2}=1.08$--1.11 at rest: the moving unit is
+3--4\% below the rest one.  The seven sets at $v=0.8$ not rerun take the isotropic value times the mean ratio of the five, 0.90
+(0.92 at $s_a=15$).  The shear viscosity from a lab mode of wave vector $\bm k$ is
 \st
 \nu=\frac{\gamma\,\Gamma}{k_x^2/\gamma^2+k_y^2},
 \stp
@@ -1964,23 +1994,22 @@ moment $\gamma^2\eta_H$ (channel $xy$; \texttt{helfand\_analysis.jl}).
  & & & \multicolumn{2}{c|}{$\delta\eta/\eta_0$, modes $k_1$} & \multicolumn{2}{c|}{$\delta\eta/\eta_0$, Helfand} &
  \multicolumn{3}{c}{$\nu/\nu_{\rm mic}$ at $k_1$} \\
 set & $h/a$ & $\nu_0/\nu_{\rm mic}$ & rest & $v=0.8$ & rest & $v=0.8$ & rest & along & transverse \\ \midrule
-centre & 3 & 0.45 & 0.16(7) & 0.39(12) & 0.13(4) & 0.44(7) & 0.52 & 0.67 & 0.54 \\
-centre\_ha2 & 2 & 0.68 & 0.16(7) & 0.53(15) & 0.06(4) & 0.35(6) & 0.80 & 1.26 & 0.75 \\
-lam1 ($s_a=241$) & 3 & 0.92 & 0.03(7) & $-0.18(8)$ & 0.01(6) & 0.14(6) & 0.95 & 0.77 & 0.66 \\
-lh03 ($s_a=241$) & 3 & 0.46 & 0.20(8) & 0.34(19) & 0.17(4) & 0.28(6) & 0.55 & 0.70 & 0.47 \\
-lam16 ($s_a=15$) & 3 & 0.20 & 1.42(10) & 1.46(15) & 1.33(14) & 1.44(13) & 0.49 & 0.44 & 0.58 \\
-lh12 ($s_a=15$) & 3 & 0.41 & 0.12(4) & 0.33(10) & 0.16(5) & 0.30(8) & 0.46 & 0.49 & 0.62 \\
-s60\_eta1.0 & 3 & 0.90 & $-0.02(4)$ & 0.08(7) & $-0.11(3)$ & 0.09(4) & 0.88 & 1.02 & 0.84 \\
-s60\_eta0.354 & 3 & 0.31 & 0.48(7) & 0.49(14) & 0.28(4) & 0.55(6) & 0.47 & 0.47 & 0.45 \\
-s60\_eta0.25 & 3 & 0.22 & 0.98(10) & 0.86(20) & 0.60(6) & 0.95(10) & 0.44 & 0.44 & 0.36 \\
-s60\_eta0.125 & 3 & 0.11 & 2.25(24) & 3.21(46) & 2.22(12) & 2.36(18) & 0.36 & 0.55 & 0.36 \\
-s60\_eta0.0625 & 3 & 0.055 & 7.7(5) & 7.1(8) & 6.3(3) & 5.9(3) & 0.48 & 0.47 & 0.41 \\
-centre\_nv & 3 & 0 & -- & -- & -- & -- & 0.98 & 0.85 & 0.69 \\
+centre & 3 & 0.45 & 0.16(7) & 0.39(12) & 0.13(4) & 0.44(7) & 0.52 & 0.71 & 0.57 \\
+centre\_ha2 & 2 & 0.68 & 0.16(7) & 0.53(15) & 0.06(4) & 0.35(6) & 0.80 & 1.34 & 0.79 \\
+lam1 ($s_a=241$) & 3 & 0.92 & 0.03(7) & $-0.18(8)$ & 0.01(6) & 0.14(6) & 0.95 & 0.81 & 0.69 \\
+lh03 ($s_a=241$) & 3 & 0.46 & 0.20(8) & 0.34(19) & 0.17(4) & 0.28(6) & 0.55 & 0.73 & 0.49 \\
+lam16 ($s_a=15$) & 3 & 0.20 & 1.42(10) & 1.46(15) & 1.33(14) & 1.44(13) & 0.49 & 0.46 & 0.60 \\
+lh12 ($s_a=15$) & 3 & 0.41 & 0.12(4) & 0.33(10) & 0.16(5) & 0.30(8) & 0.46 & 0.51 & 0.64 \\
+s60\_eta1.0 & 3 & 0.90 & $-0.02(4)$ & 0.08(7) & $-0.11(3)$ & 0.09(4) & 0.88 & 1.07 & 0.89 \\
+s60\_eta0.354 & 3 & 0.31 & 0.48(7) & 0.49(14) & 0.28(4) & 0.55(6) & 0.47 & 0.50 & 0.48 \\
+s60\_eta0.25 & 3 & 0.22 & 0.98(10) & 0.86(20) & 0.60(6) & 0.95(10) & 0.44 & 0.46 & 0.38 \\
+s60\_eta0.125 & 3 & 0.11 & 2.25(24) & 3.21(46) & 2.22(12) & 2.36(18) & 0.36 & 0.59 & 0.39 \\
+s60\_eta0.0625 & 3 & 0.055 & 7.7(5) & 7.1(8) & 6.3(3) & 5.9(3) & 0.48 & 0.49 & 0.43 \\
 \bottomrule
 \end{tabular}
 \caption{The shear viscosity at $v=0.8$ against the same labels at rest.  Modes: the shear at $k_1h=0.52$, the mean of $k$ along and
 transverse to the flow; Helfand: $\gamma^2\eta_H/\eta_0-1$ at $\tau\simeq1.8$.  The last three columns: the rest value and the two
-directions at $v=0.8$ (errors about 10\%, 15\% along the flow), each in its own $\nu_{\rm mic}$ (rest; fluid frame).}
+directions at $v=0.8$ (errors about 10\%, 15\% along the flow), each in its own $\nu_{\rm mic}$ (rest; fluid frame, transverse variance, Table~\ref{tab:s3v2xy}).  \texttt{nv}: \Sect{sec:s3other}.}
 \label{tab:s3v08}
 \end{table}
 
@@ -2011,17 +2040,17 @@ What it shows:
 \item \textbf{The shift is a property of the fluid-frame labels, to 10--20\%.}  Across a factor 100 in the shift (0.1 to 7) the sets at
 $v=0.8$ lie on the line of the rest values (\Fig{fig:s3v08}a).  The floor is at the same height, about 0.36--0.55 in units of
 $\nu_{\rm mic}$ of each frame (\Fig{fig:s3v08}b).  The particles of the moving fluid have a fluid-frame velocity variance $\gamma$ times
-smaller and a kernel $\gamma$ times larger in area; $\nu_{\rm mic}$ combines the two and is the rest value within 3\%.
+smaller and a kernel $\gamma$ times larger in area; $\nu_{\rm mic}$ combines the two and is the rest value within 3--4\%.
 \item \textbf{$k$ transverse to the flow reproduces the rest values.}  For the sets with $s_a\ge60$ the transverse viscosity is within
 about 12\% of the rest value in 7 of 9 sets (not at $\lambda=1/9$, $s_a=241$, nor at $\eta/s=0.25$).
 \item \textbf{$k$ along and transverse to the flow agree at the same fluid-frame wave number.}  A lab wave number $k$ along the
 flow is $k'=k/\gamma$ in the fluid frame, so at the same lab $qh$ the two directions sample different $k'h$ (0.31, 0.63, 0.94 along;
 0.52, 1.05, 1.57 transverse), and the viscosity of the noise depends on $k'$ (\Fig{fig:s3other}b).  Plotted against $k'h$
 (\Fig{fig:s3v08lambda}b--e) the two directions and the rest values lie on one curve for the sets with the viscous step.  Where they
-overlap, along at $k'h=0.94$ against transverse at $1.05$: within $1.6\sigma$ in 10 of 11 viscous sets ($\chi^2=4.9$ for 10 without the
+overlap, along at $k'h=0.94$ against transverse at $1.05$: within $1.6\sigma$ in 10 of 11 viscous sets ($\chi^2=5.3$ for 10 without the
 exception), the exception $\eta/s=1$ ($-3.9\sigma$).  The only values above the rest curve are along the flow at the smallest
-$k'h=0.31$, below any wave number of the box at rest: $+0.15$ at the centre, $+0.19$ at $\eta/s=0.125$ (0.55(9) against 0.39(5) of the
-larger box at $qh=0.26$, $1.6\sigma$), $+0.47$ at $h/a=2$ ($2.5\sigma$), in units of $\nu_{\rm mic}$.  These modes decay slowest in the lab ($\Gamma_{\rm lab}=\nu k^2/\gamma^3$, 4.6
+$k'h=0.31$, below any wave number of the box at rest: $+0.19$ at the centre, $+0.23$ at $\eta/s=0.125$ (0.59(10) against 0.39(5) of the
+larger box at $qh=0.26$, $1.8\sigma$), $+0.54$ at $h/a=2$ ($2.8\sigma$), in units of $\nu_{\rm mic}$.  These modes decay slowest in the lab ($\Gamma_{\rm lab}=\nu k^2/\gamma^3$, 4.6
 times slower than at rest), so their fits have the fewest decay times.  The Helfand moment along the flow is also higher than at rest (\Sect{sec:s3other}).  Whether that is a
 real extra viscosity along the flow at small $k'$ is open; it is not seen at $k'h\gtrsim0.6$.
 \item The sets at $s_a=15$ (rest) are at the borderline at rest and are left out of the conclusions.
