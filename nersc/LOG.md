@@ -1487,3 +1487,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-09.  Larger box node job 62902518 COMPLETED (7 h 47 min, 48/48).  $SCRATCH/sph/defaults_s3box/analysis (nu.txt, helfand.txt).
   nu/(h/sqrt s_a) at qh 0.26/0.52/0.79: eta/s 1: 0.96/0.89/0.88; 0.5: 0.53/0.50/0.56; 0.125: 0.41/0.40/0.38 (Helfand 0.35).
   The floor is flat in q down to qh = 0.26 and equals Helfand: a k -> 0 viscosity.  Same as L/h = 12 at qh = 0.52.  docs sec:s3box.
+- 2026-12-09.  Unit of viscosity switched to nu_mic = h sqrt(<v_x^2>) (docs sec:s3floor "The unit", sec:s3hfunit).  s_a<v_x^2> from the
+  particle MSD at t -> 0 ($SCRATCH/sph/defaults_rest_all/unitf.txt; ~1 + 6/s_a).  At v = 0.8 the fluid-frame value from the total lab MSD
+  (no x/y split recorded), with the fluid-frame kernel scale sqrt(gamma) h ($SCRATCH/sph/defaults_v08_s3/analysis/unitf.txt, gamma s_a<v'^2> ~ 1.15).
+  Scripts take UNIT_F=<files> (defaults_floor, defaults_helfand_modes, defaults_v08_cross, defaults_v08_lambda).

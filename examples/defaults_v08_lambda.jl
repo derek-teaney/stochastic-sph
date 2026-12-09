@@ -12,6 +12,19 @@
 using Printf
 include(joinpath(@__DIR__, "plotsetup.jl"))
 
+# the unit of viscosity h√⟨v_x²⟩ (docs: sec:s3hfunit): UNIT_F = comma-separated files "set f", f = s_a⟨v_x²⟩
+# (rest; at v the fluid-frame value γ s_a⟨v'^2⟩, which includes the fluid-frame kernel scale √γ h), so that
+# the unit is (h/√s_a)·√f with the rest s_a.  Without UNIT_F (or for a set not listed) f = 1: h/√s_a.
+const UNITF = Dict{String,Float64}()
+for file in split(get(ENV, "UNIT_F", ""), ",")
+    isempty(file) && continue
+    for l in eachline(file)
+        w = split(l)
+        isempty(w) || (UNITF[w[1]] = parse(Float64, w[2]))
+    end
+end
+unitf(set) = get(UNITF, set, 1.0)
+
 const V = parse(Float64, get(ENV, "DV_V", "0.8"))
 const GAMMA = 1 / sqrt(1 - V^2)
 
@@ -72,19 +85,20 @@ for (i, n) in enumerate(("v08_centre_nv", "v08_s60_eta0.125", "v08_centre", "v08
     local ax = fig.add_subplot(2, 4, 4 + i)
     rr = R[restname(n)]
     mm = M[n]
-    u = rr[1][3] / sqrt(rr[1][1])
-    ax.errorbar([r[7] for r in rr], [r[8] / u for r in rr], [r[9] / u for r in rr]; fmt="o-", color="k", ms=5,
+    ur = rr[1][3] / sqrt(rr[1][1]) * sqrt(unitf(restname(n)))     # the unit at rest and in motion
+    um = rr[1][3] / sqrt(rr[1][1]) * sqrt(unitf(n))
+    ax.errorbar([r[7] for r in rr], [r[8] / ur for r in rr], [r[9] / ur for r in rr]; fmt="o-", color="k", ms=5,
                 capsize=2, label="rest")
-    ax.errorbar([m[7] / GAMMA for m in mm], [m[10] / u for m in mm], [m[11] / u for m in mm]; fmt=">-", color="C0",
+    ax.errorbar([m[7] / GAMMA for m in mm], [m[10] / um for m in mm], [m[11] / um for m in mm]; fmt=">-", color="C0",
                 mfc="white", ms=6, capsize=2, label="\$k\$ along")
-    ax.errorbar([m[7] for m in mm], [m[12] / u for m in mm], [m[13] / u for m in mm]; fmt="^-", color="C3",
+    ax.errorbar([m[7] for m in mm], [m[12] / um for m in mm], [m[13] / um for m in mm]; fmt="^-", color="C3",
                 mfc="white", ms=6, capsize=2, label="\$k\$ transverse")
-    rr[1][5] == 0 && ax.axhline(rr[1][4] / u; color="gray", ls=":", lw=0.8)
+    rr[1][5] == 0 && ax.axhline(rr[1][4] / ur; color="gray", ls=":", lw=0.8)
     ax.set_ylim(0, 1.6)
     ax.set_xlim(0.2, 1.7)
     ax.set_title("(" * "bcde"[i] * ") " * replace(n, "v08_" => ""); fontsize=10)
     ax.set_xlabel("fluid-frame \$k'h\$")
-    i == 1 && ax.set_ylabel("\$\\nu/(h/\\sqrt{s_a})\$")
+    i == 1 && ax.set_ylabel("\$\\nu/\\nu_{\\rm mic}\$")
     i == 1 && ax.legend(; fontsize=8, loc="upper right")
 end
 fig.tight_layout()

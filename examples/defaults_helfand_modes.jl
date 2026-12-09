@@ -12,6 +12,19 @@
 using Printf, Statistics
 include(joinpath(@__DIR__, "plotsetup.jl"))
 
+# the unit of viscosity h√⟨v_x²⟩ (docs: sec:s3hfunit): UNIT_F = comma-separated files "set f", f = s_a⟨v_x²⟩
+# (rest; at v the fluid-frame value γ s_a⟨v'^2⟩, which includes the fluid-frame kernel scale √γ h), so that
+# the unit is (h/√s_a)·√f with the rest s_a.  Without UNIT_F (or for a set not listed) f = 1: h/√s_a.
+const UNITF = Dict{String,Float64}()
+for file in split(get(ENV, "UNIT_F", ""), ",")
+    isempty(file) && continue
+    for l in eachline(file)
+        w = split(l)
+        isempty(w) || (UNITF[w[1]] = parse(Float64, w[2]))
+    end
+end
+unitf(set) = get(UNITF, set, 1.0)
+
 const V = 0.8
 const GAMMA = 1 / sqrt(1 - V^2)
 const TAU = 1.8
@@ -50,9 +63,10 @@ function collect_sets(args, moving)
             r[5] == 1 && continue                 # nv
             haskey(H, n) || continue
             sa = moving ? r[1] / GAMMA : r[1]
-            u = r[3] / sqrt(sa)
+            un = r[3] / sqrt(sa)                  # h/√s_a, for λ
+            u = un * sqrt(unitf(n))               # the unit h√⟨v_x²⟩
             ν0 = r[4]
-            λ = 1 / ((ν0 / u)^2 * (2 / sqrt(3)) * r[2]^2)
+            λ = 1 / ((ν0 / un)^2 * (2 / sqrt(3)) * r[2]^2)
             f = moving ? GAMMA^2 : 1.0
             νH = f * H[n][1] * ν0
             dνH = f * H[n][2] * ν0
@@ -129,7 +143,7 @@ for (row, (rows, moving)) in enumerate(((rest, false), (mov, true)))
     ax.minorticks_off()
     ax.set_ylim(-0.6, 0.6)
     ax.set_xlabel("\$\\lambda\$")
-    ax.set_ylabel(moving ? "\$(\\gamma^2\\eta_H/w-\\nu_{\\rm mode})/(h/\\sqrt{s_a})\$" : "\$(\\eta_H/w-\\nu_{k_1})/(h/\\sqrt{s_a})\$")
+    ax.set_ylabel(moving ? "\$(\\gamma^2\\eta_H/w-\\nu_{\\rm mode})/\\nu_{\\rm mic}\$" : "\$(\\eta_H/w-\\nu_{k_1})/\\nu_{\\rm mic}\$")
     ax.set_title(moving ? "(d) \$v=0.8\$: Helfand minus modes" : "(b) rest: Helfand minus modes at \$k_1\$")
 end
 hs = [axs[1, 1].plot([], [], "o"; color="C0")[1], axs[1, 1].plot([], [], "o"; color="C1")[1],
