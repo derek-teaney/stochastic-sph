@@ -1675,7 +1675,7 @@ jackknife over the runs.}
 \caption{Is there a smallest viscosity the method reaches, and what sets it?  (a) The measured shear viscosity
 $\nu=\Gamma_{\rm shear}/q^2$ at $k_1h=0.52$ against the input $\nu_0=(\eta/s)/T_{\rm rel}$, both in units of $h/\sqrt{s_a}$, the
 damping estimate of the run without the viscous step; the dotted line is $\nu=\nu_0$ (no shift); the runs without viscous step at
-$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$.
+$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$; grey diamonds: the Helfand moment $\eta_H$ of the same sets ($k\to0$, channel $xy$, $\tau\simeq1.8$; slightly shifted in $x$).
 (b) The runs without viscous step: $\nu_{\rm int}=\Gamma_{\rm shear}/q^2$ in units of $h/\sqrt{s_a}$ against $qh$.  Does it scale as
 $h/\sqrt{s_a}$ (one curve)?  What it shows: (a) for $\nu_0\gtrsim h/\sqrt{s_a}$ the measured viscosity is the input; below, it stays at
 a floor $\nu\simeq(0.4$--$0.55)\,h/\sqrt{s_a}$ at $h/a=3$, the same at $s_a=15$, 60 and 240, so the large $\delta\eta/\eta_0$ at large
@@ -1696,6 +1696,13 @@ discretization represents is
 \nu_{\rm min}\simeq0.5\,\frac{h}{\sqrt{s_a}}\qquad(h/a=3),
 \end{equation}
 and a run is a run at its input viscosity only when $\nu_0$ is above it, i.e.\ $\lambda nh^2\lesssim1$.
+
+\paragraph{The Helfand moment ($k\to0$).}  \nolinkurl{examples/helfand_analysis.jl} on the $\eta/s$ scan, channel $xy$ at $\tau\simeq1.8$
+(the plateau): $\eta_H/\eta_0=0.89(3)$, 1.13(4), 1.28(4), 1.60(6), 3.22(12), 7.27(32) at $\eta/s=1$, 0.5, 0.354, 0.25, 0.125, 0.0625, i.e.\
+$0.83$, 0.53, 0.42, 0.37, 0.37, 0.42 in units of $h/\sqrt{s_a}$.  Every set has a plateau (unlike \texttt{nv}).  So the floor is a viscosity
+at $k\to0$, $\simeq0.37$--$0.42\,h/\sqrt{s_a}$, a little below the mode at $k_1h=0.52$ and close to the modes at $qh=1.57$; its bottom is
+flat between $\nu_0=0.12$ and $0.23\,h/\sqrt{s_a}$, not a sharp minimum.  The box at $L/h=24$ ($k_1h=0.26$; job 62902518) tests the
+same at smaller $qh$.
 
 \paragraph{The floor is below the run without viscous step.}  \texttt{nv} at $s_a=60$ is at $1.03\,h/\sqrt{s_a}$, twice the floor; at the
 smallest input, $\nu_0=0.06$, the measured value turns back up (0.50 against 0.38 at 0.12).  A small viscous step therefore lowers the

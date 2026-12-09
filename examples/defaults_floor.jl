@@ -6,7 +6,10 @@
 #   (b) the runs without viscosity: ν_int/(h/√s_a) against qh at s_a = 15, 60, 240 (h/a = 3) and h/a = 2.
 #       Does ν_int scale as h/√s_a?
 #
-# Reads:  the rows of defaults_cross.jl DC_NUFILE (set, s_a, h/a, h, ν_0, novisc, j, qh, ν, dν).
+# Reads:  the rows of defaults_cross.jl DC_NUFILE (set, s_a, h/a, h, ν_0, novisc, j, qh, ν, dν); with
+#         DF_HELFAND=<file>[,<file>...] the curves η_H(τ)/η_0 of helfand_analysis.jl (HELFAND_OUT), channel xy at
+#         the τ nearest 1.8 (0.5 for the sets with the finer lag grid, whose plateau is earlier), drawn as
+#         diamonds in (a) for the sets with a viscous step (the runs without one have no plateau).
 # Writes: defaults_s3_floor.png in SR_FIGDIR; the table to stdout.
 #
 # Run (login node): julia --project=. examples/defaults_floor.jl <nu.txt>
@@ -18,6 +21,20 @@ R = [(set=r[1], sa=parse(Float64, r[2]), ha=parse(Float64, r[3]), h=parse(Float6
       ν0=parse(Float64, r[5]), nv=r[6] == "1", j=parse(Int, r[7]), qh=parse(Float64, r[8]),
       ν=parse(Float64, r[9]), dν=parse(Float64, r[10])) for r in rows]
 u(r) = r.h / sqrt(r.sa)                   # the unit h/√s_a
+
+# η_H/η_0 (xy) of each set at its plateau lag
+HF = Dict{String,Tuple{Float64,Float64}}()
+for file in split(get(ENV, "DF_HELFAND", ""), ",")
+    isempty(file) && continue
+    hr = [split(l) for l in eachline(file) if !startswith(l, "#")]
+    for set in unique(x[1] for x in hr)
+        R = [x for x in hr if x[1] == set && x[2] == "xy"]
+        τs = [parse(Float64, x[3]) for x in R]
+        target = minimum(τs) < 0.01 ? 0.5 : 1.8
+        i = argmin(abs.(τs .- target))
+        HF[set] = (parse(Float64, R[i][4]), parse(Float64, R[i][5]))
+    end
+end
 
 println("set                  s_a  h/a   nu0/u    nu/u(k1)   nu/nu0")
 for r in sort(filter(r -> r.j == 1, R); by=r -> (r.ha, r.sa, r.ν0))
@@ -37,6 +54,11 @@ for r in filter(r -> r.j == 1, R)
     ax.errorbar(r.ν0 / u(r), r.ν / u(r); yerr=r.dν / u(r), fmt=m, color=col[r.ha],
                 mfc=filled ? col[r.ha] : "white", capsize=2)
 end
+for r in filter(r -> r.j == 1 && !r.nv && haskey(HF, r.set), R)
+    m, e = HF[r.set]
+    ax.errorbar(r.ν0 / u(r) + 0.012, m * r.ν0 / u(r); yerr=e * r.ν0 / u(r), fmt="D", ms=4, color="0.35",
+                mfc="white", capsize=2)
+end
 x = range(0, 1.0; length=10)
 ax.plot(x, x, "k:"; lw=1)
 ax.set_xlabel("\$\\nu_0/(h/\\sqrt{s_a})\$  (input)")
@@ -45,9 +67,10 @@ ax.set_xlim(-0.05, 1.0); ax.set_ylim(0, 1.4)
 ax.set_title("(a) measured against input viscosity")
 hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "o"; color="C0", mfc="white")[1],
       ax.plot([], [], "v"; color="C0", mfc="white")[1], ax.plot([], [], "^"; color="C0", mfc="white")[1],
-      ax.plot([], [], "s"; color="C3", mfc="white")[1], ax.plot([], [], "k:")[1]]
+      ax.plot([], [], "s"; color="C3", mfc="white")[1], ax.plot([], [], "D"; color="0.35", mfc="white", ms=4)[1],
+      ax.plot([], [], "k:")[1]]
 ax.legend(hs, ["\$h/a=3,\\ s_a=60\$ (\$\\eta/s\$ scan)", "\$s_a=60\$, no viscous step",
-               "\$s_a=15\$", "\$s_a=240\$", "\$h/a=2\$", "\$\\nu=\\nu_0\$"]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
+               "\$s_a=15\$", "\$s_a=240\$", "\$h/a=2\$", "Helfand \$\\eta_H\$ (\$k\\to0\$)", "\$\\nu=\\nu_0\$"]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
 
 ax = axs[2]
 for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2"])
