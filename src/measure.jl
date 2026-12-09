@@ -142,7 +142,8 @@ end
 #
 #   D2[c](t) = ⟨|u_i − u_j|²⟩ over the pairs (i, j) at distance rs[c]·a at t = 0
 #              (saturates in a solid; grows as 4 D_rel t in a 2D fluid),
-#   MSD(t)   = ⟨|u_a|²⟩,
+#   MSD(t)   = ⟨|u_a|²⟩, and its parts MSDx(t) = ⟨u_{a,x}²⟩, MSDy(t) = ⟨u_{a,y}²⟩ (x along the
+#              flow of a moving fluid: at short t, ⟨v_x²⟩t² and ⟨v_y²⟩t² apart),
 #   B(t)     = ⟨|Σ_a e^{−i b·x_a}|²⟩_b / N²   (Bragg peak: ≈ 1 crystal, ≈ 1/N melted),
 #   Fs(t)    = ⟨Re (1/N) Σ_a e^{−i b·u_a}⟩_b   (self part: plateau in a solid, → 0 in a fluid),
 # over the shortest reciprocal-lattice vectors b of the starting arrangement (box wave
@@ -217,6 +218,8 @@ mutable struct ParticleRecorder
     t::Vector{Float64}
     D2::Vector{Vector{Float64}}
     MSD::Vector{Float64}
+    MSDx::Vector{Float64}
+    MSDy::Vector{Float64}
     B::Vector{Float64}
     Fs::Vector{Float64}
     # pair observables (docs/equilibrium_positions.tex, stage 1); empty without a cell list
@@ -268,6 +271,7 @@ function ParticleRecorder(particles::Vector{Particle}, params; rs=(1.0, 2.0, 4.0
     nbin = round(Int, 2params.h / dr)
     pr = ParticleRecorder(L, x0, copy(x0), copy(x0), collect(Float64, rs), pairs, bs,
                           Float64[], Vector{Float64}[], Float64[], Float64[], Float64[],
+                          Float64[], Float64[],
                           params.h, dr, nbin, collect(ks), Vector{Float64}[],
                           Vector{Float64}[], Vector{Float64}[],
                           Float64[], Float64[], Vector{ComplexF64}[], nothing,
@@ -373,6 +377,8 @@ function record!(pr::ParticleRecorder, particles::Vector{Particle}, t::Float64; 
           for P in pr.pairs]
     push!(pr.D2, D2)
     push!(pr.MSD, sum(sum(abs2, v) for v in u) / N)
+    push!(pr.MSDx, sum(v[1]^2 for v in u) / N)
+    push!(pr.MSDy, sum(v[2]^2 for v in u) / N)
 
     if isempty(pr.bs)
         push!(pr.B, NaN)
@@ -541,6 +547,8 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
             f["part_rs"] = prec.rs
             f["part_D2"] = reduce(hcat, prec.D2)
             f["part_MSD"] = prec.MSD
+            f["part_MSDx"] = prec.MSDx
+            f["part_MSDy"] = prec.MSDy
             f["part_B"] = prec.B
             f["part_Fs"] = prec.Fs
             f["part_npairs"] = length.(prec.pairs)
@@ -674,7 +682,8 @@ function read_equilibrium(path::AbstractString)
         rd(name) = haskey(f, name) ? read(f[name]) : nothing
         if haskey(f, "part_t")
             part = (t=read(f["part_t"]), rs=read(f["part_rs"]), D2=read(f["part_D2"]),
-                    MSD=read(f["part_MSD"]), B=read(f["part_B"]), Fs=read(f["part_Fs"]),
+                    MSD=read(f["part_MSD"]), MSDx=rd("part_MSDx"), MSDy=rd("part_MSDy"),
+                    B=read(f["part_B"]), Fs=read(f["part_Fs"]),
                     rbins=rd("part_rbins"), g=rd("part_g"), gpar=rd("part_gpar"),
                     gperp=rd("part_gperp"),
                     psi6=rd("part_psi6"), psi6loc=rd("part_psi6loc"), ks=rd("part_ks"),
