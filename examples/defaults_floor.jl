@@ -59,6 +59,14 @@ for r in filter(r -> r.j == 1 && !r.nv && haskey(HF, r.set), R)
     ax.errorbar(r.ν0 / u(r) + 0.012, m * r.ν0 / u(r); yerr=e * r.ν0 / u(r), fmt="D", ms=4, color="0.35",
                 mfc="white", capsize=2)
 end
+# DF_BOX: a ν file of the larger box (L/h = 24), drawn at its k_1h = 0.26 as stars
+haskey(ENV, "DF_BOX") && for l in eachline(ENV["DF_BOX"])
+    b = split(l)
+    b[7] == "1" || continue
+    ub = parse(Float64, b[4]) / sqrt(parse(Float64, b[2]))
+    ax.errorbar(parse(Float64, b[5]) / ub - 0.012, parse(Float64, b[9]) / ub; yerr=parse(Float64, b[10]) / ub,
+                fmt="*", ms=9, color="C2", capsize=2)
+end
 x = range(0, 1.0; length=10)
 ax.plot(x, x, "k:"; lw=1)
 ax.set_xlabel("\$\\nu_0/(h/\\sqrt{s_a})\$  (input)")
@@ -69,8 +77,12 @@ hs = [ax.plot([], [], "o"; color="C0")[1], ax.plot([], [], "o"; color="C0", mfc=
       ax.plot([], [], "v"; color="C0", mfc="white")[1], ax.plot([], [], "^"; color="C0", mfc="white")[1],
       ax.plot([], [], "s"; color="C3", mfc="white")[1], ax.plot([], [], "D"; color="0.35", mfc="white", ms=4)[1],
       ax.plot([], [], "k:")[1]]
+if haskey(ENV, "DF_BOX")
+    push!(hs, ax.plot([], [], "*"; color="C2", ms=9)[1])
+end
 ax.legend(hs, ["\$h/a=3,\\ s_a=60\$ (\$\\eta/s\$ scan)", "\$s_a=60\$, no viscous step",
-               "\$s_a=15\$", "\$s_a=240\$", "\$h/a=2\$", "Helfand \$\\eta_H\$ (\$k\\to0\$)", "\$\\nu=\\nu_0\$"]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
+               "\$s_a=15\$", "\$s_a=240\$", "\$h/a=2\$", "Helfand \$\\eta_H\$ (\$k\\to0\$)", "\$\\nu=\\nu_0\$",
+               "\$L/h=24\$, \$k_1h=0.26\$"][1:length(hs)]; loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=9)
 
 ax = axs[2]
 for (k, set) in enumerate(["s3_nv_s15", "s3_centre_nv", "s3_nv_s240", "s3_nv_ha2"])

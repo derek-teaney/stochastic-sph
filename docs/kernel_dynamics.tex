@@ -1549,15 +1549,47 @@ both shown.}
 \includegraphics[width=0.75\textwidth]{figs/defaults_s3_lambda.png}
 \caption{What orders the shift of the viscosity?  $\delta\eta/\eta_0$, the measured shear viscosity over the input minus one, against the
 strength of the noise $\lambda=1/[\sigma(\eta/s)^2]$ (log scale; $y$ linear within $\pm0.3$, logarithmic beyond).  Circles: the seven sets
-of the cross (the four at $\lambda=4/9$, which differ in $\ell/h$ and $h/a$, spread a little in $x$); diamonds: the $\eta/s$ scan at
+of the cross (the four at $\lambda=4/9$, which differ in $\ell/h$ and $h/a$, spread a little in $x$) and the two at $\lambda=8/9$
+(\Sect{sec:s3l89}); diamonds: the $\eta/s$ scan at
 fixed $s_a=60$, $h/a=3$ (\Sect{sec:s3floor}; $\lambda=1/9$, 8/9, 16/9, 64/9, 256/9, so $\ell/h\propto1/\sqrt\lambda$ moves with it).
 Filled: the shear mode at $k_1h=0.52$; open squares: the Helfand moment ($\tau\simeq2$).  Open circles: the two sets at $s_a=15$, at the
 borderline.  What it shows: at $\lambda=4/9$ the shift is the same whatever $\ell/h$ and $h/a$; the shift grows with $\lambda$, smoothly
-through the new point $\lambda=8/9$ (0.46(7), Helfand 0.28(4)); at $\lambda=16/9$ the set at $s_a=15$ (1.4) is above the one at $s_a=60$
+through $\lambda=8/9$, where three sets differ in $\ell/h$ and $h/a$ (\Sect{sec:s3l89}); at $\lambda=16/9$ the set at $s_a=15$ (1.4) is above the one at $s_a=60$
 (0.98), so at that $\lambda$ the shift is not independent of $\ell/h$ (or $s_a$).  The rise at large $\lambda$ is the floor of
 \Sect{sec:s3floor} over a small $\nu_0$.  \texttt{nv} has no input viscosity and is not shown.}
 \label{fig:s3lambda}
 \end{figure}
+
+\paragraph{Is the shift at $\lambda=8/9$ independent of $\ell/h$ and $h/a$?}\label{sec:s3l89}  At $\lambda=4/9$ the shift came out the
+same for every $\ell/h$ and $h/a$.  The floor (\Sect{sec:s3floor}) predicts that this holds at fixed $h/a$ but not between $h/a$: the
+input in the units of the floor is $\nu_0/(h/\sqrt{s_a})=1/\sqrt{\lambda\,nh^2}$, which depends on $\lambda$ and $h/a$ only.  Two sets of
+16 runs at $\lambda=8/9$ test it, with s3\_s60\_eta0.354 ($\ell/h=0.042$, $h/a=3$):
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+set & $\ell/h$ & $h/a$ & $s_a$ & $\nu_0/(h/\sqrt{s_a})$ & $\delta\eta/\eta_0$ (modes, $k_1$) & $\eta_H/\eta_0-1$ (Helfand) \\ \midrule
+s3\_s60\_eta0.354 & 0.042 & 3 & 60 & 0.33 & 0.48(7) & 0.28(4) \\
+s3\_l89\_lh021 & 0.021 & 3 & 241 & 0.33 & 0.33(10) & 0.28(4) \\
+s3\_l89\_ha2 & 0.042 & 2 & 135 & 0.49 & 0.19(9) & 0.21(5) \\
+\bottomrule
+\end{tabular}
+\caption{The shift at $\lambda=8/9$.  Helfand: channel $xy$ at $\tau\simeq1.8$.}
+\label{tab:s3l89}
+\end{table}
+
+What it shows:
+\begin{itemize}
+\item At $h/a=3$ the shift does not depend on $\ell/h$: halving $\ell/h$ (a factor 4 in $s_a$) gives the same Helfand shift, 0.28(4)
+against 0.28(4), and modes that agree within $1.2\sigma$.
+\item At $h/a=2$ the shift is smaller, 0.19(9) from the modes and 0.21(5) from Helfand, as the floor predicts: the same $\lambda$ puts the
+input further above the floor ($0.49$ against $0.33$ in units of $h/\sqrt{s_a}$).  The difference from $h/a=3$ is about $1\sigma$ in each
+estimator, so it is suggestive, not established.
+\item So $\lambda$ alone does not order the shift; $\lambda$ and $h/a$ do, through $\nu_0/(h/\sqrt{s_a})$.  The agreement at $\lambda=4/9$
+between $h/a=2$ and 3 is then partly a coincidence: there the input at $h/a=2$ is higher above a lower floor.
+\end{itemize}
 
 \paragraph{First: the two sets at $s_a=15$ are at the borderline of applicability.}  The $\lambda=16/9$ set and the $\ell/h=0.12$ set both have $s_a=15$
 ($s_a\lambda(\ell/h)^2nh^2=1$, the plan).  There 26\% of the residual proposals are rejected for $|v|\ge1$ (the guard; $5\times10^{-5}$ at the centre,
@@ -1662,7 +1694,9 @@ s3\_s60\_eta0.0625 & 3 & 60 & 28 & 0.06 & 0.50(3) & 8.6(4) \\
 s3\_centre\_nv & 3 & 60 & -- & 0 & 1.03(4) & -- \\ \midrule
 s3\_lam1, s3\_lh03 & 3 & 241 & 1/9, 4/9 & 0.93, 0.47 & 0.96(6), 0.56(4) & \\
 s3\_lam16, s3\_lh12 & 3 & 15 & 16/9, 4/9 & 0.23, 0.47 & 0.56(2), 0.52(2) & \\
+s3\_l89\_lh021 & 3 & 241 & 8/9 & 0.33 & 0.44(4) & 1.33(10) \\
 s3\_nv\_s240, s3\_nv\_s15 & 3 & 241, 15 & -- & 0 & 0.65(5), 1.24(3) & \\ \midrule
+s3\_l89\_ha2 & 2 & 135 & 8/9 & 0.49 & 0.59(4) & 1.19(9) \\
 s3\_centre\_ha2 & 2 & 135 & 4/9 & 0.70 & 0.81(5) & 1.16(7) \\
 s3\_nv\_ha2 & 2 & 135 & -- & 0 & 0.32(3) & -- \\
 \bottomrule
@@ -1677,7 +1711,8 @@ jackknife over the runs.}
 \caption{Is there a smallest viscosity the method reaches, and what sets it?  (a) The measured shear viscosity
 $\nu=\Gamma_{\rm shear}/q^2$ at $k_1h=0.52$ against the input $\nu_0=(\eta/s)/T_{\rm rel}$, both in units of $h/\sqrt{s_a}$, the
 damping estimate of the run without the viscous step; the dotted line is $\nu=\nu_0$ (no shift); the runs without viscous step at
-$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$; grey diamonds: the Helfand moment $\eta_H$ of the same sets ($k\to0$, channel $xy$, $\tau\simeq1.8$; slightly shifted in $x$).
+$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$; grey diamonds: the Helfand moment $\eta_H$ of the same sets ($k\to0$, channel $xy$, $\tau\simeq1.8$; slightly shifted in $x$); green
+stars: the larger box $L/h=24$ at its smallest wave number $k_1h=0.26$ (\Sect{sec:s3box}).
 (b) The runs without viscous step: $\nu_{\rm int}=\Gamma_{\rm shear}/q^2$ in units of $h/\sqrt{s_a}$ against $qh$.  Does it scale as
 $h/\sqrt{s_a}$ (one curve)?  What it shows: (a) for $\nu_0\gtrsim h/\sqrt{s_a}$ the measured viscosity is the input; below, it stays at
 a floor $\nu\simeq(0.4$--$0.55)\,h/\sqrt{s_a}$ at $h/a=3$, the same at $s_a=15$, 60 and 240, so the large $\delta\eta/\eta_0$ at large
@@ -1698,6 +1733,32 @@ discretization represents is
 \nu_{\rm min}\simeq0.5\,\frac{h}{\sqrt{s_a}}\qquad(h/a=3),
 \end{equation}
 and a run is a run at its input viscosity only when $\nu_0$ is above it, i.e.\ $\lambda nh^2\lesssim1$.
+
+\paragraph{The larger box.}\label{sec:s3box}  Is the floor a viscosity, or does it move with $q$?  Three sets of 16 runs in a box
+twice as large, $L=1.2$, $L/h=24$ (6048 particles), at $s_a=60$, $h/a=3$: $\eta/s=1$ (above the floor), 0.5 (the knee) and 0.125 (in
+the floor).  The measured $\nu/(h/\sqrt{s_a})$ (modes, mean of $k$ along $x$ and $y$; Helfand $xy$ at $\tau\simeq1.8$):
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lc|ccc|c|cc}
+\toprule
+ & & \multicolumn{3}{c|}{$L/h=24$, modes} & $L/h=12$, modes & \multicolumn{2}{c}{Helfand} \\
+$\eta/s$ & $\nu_0/(h/\sqrt{s_a})$ & $qh=0.26$ & 0.52 & 0.79 & $qh=0.52$ & $L/h=24$ & $L/h=12$ \\ \midrule
+1 & 0.93 & 0.96(7) & 0.89(3) & 0.88(2) & 0.92(4) & 0.94(4) & 0.83(3) \\
+0.5 & 0.47 & 0.53(8) & 0.50(3) & 0.56(2) & 0.54(3) & 0.56(2) & 0.53(2) \\
+0.125 & 0.12 & 0.41(5) & 0.40(2) & 0.38(2) & 0.38(3) & 0.35(1) & 0.37(1) \\
+\bottomrule
+\end{tabular}
+\caption{The larger box against the box of the scan.}
+\label{tab:s3box}
+\end{table}
+
+What it shows: in the floor ($\eta/s=0.125$, input 0.12) the measured viscosity is $0.41(5)$ at $qh=0.26$, $0.40$ at $0.52$, $0.38$ at
+$0.79$: flat in $q$, and equal to the Helfand value 0.35--0.37 within the errors.  At the same $qh=0.52$ the two boxes agree for every
+$\eta/s$, so the box size does not matter.  The floor is a $k\to0$ viscosity of about $0.4\,h/\sqrt{s_a}$, not an artefact of the
+smallest wave number of the box.  (At $qh=0.26$ the errors are larger, 10--15\%: the shear decays slowly and 16 runs to $t=100$ cover few
+decay times.)
 
 \paragraph{The Helfand moment ($k\to0$).}  \nolinkurl{examples/helfand_analysis.jl} on the $\eta/s$ scan, channel $xy$ at $\tau\simeq1.8$
 (the plateau): $\eta_H/\eta_0=0.89(3)$, 1.13(4), 1.28(4), 1.60(6), 3.22(12), 7.27(32) at $\eta/s=1$, 0.5, 0.354, 0.25, 0.125, 0.0625, i.e.\
@@ -1813,6 +1874,79 @@ In short: free streaming describes the first $x\lesssim1$ of the decay, not the 
 viscous step is the free-streaming–to–diffusion crossover with $\tau_c$ of a few $h$, and the floor is the diffusive end of it with a
 shorter $\tau_c$.  This is a reading of the stored correlators, not a derivation: $\tau_c$ comes from a one-parameter model that fails at
 large $q$.
+
+\subsection{The viscosity of the moving fluid ($v=0.8$)}\label{sec:s3v08}
+
+The question: does the shift of the viscosity depend only on the labels of the fluid in its own frame?  The twelve sets of stage 3
+(the cross, \texttt{nv} and the $\eta/s$ scan) were run again at $v=0.8$ along $x$ with the same labels ($\eta/s$, $T_{\rm rel}h$, $h/a$,
+$\sigma$): 192 runs, 16 per set, to $t=100$.  The lattice is at rest in the lab, so the record's entropy per particle is the lab value,
+$\gamma$ times the rest value ($\gamma=5/3$; $s_a=100$ for the centre).  Below, $h/\sqrt{s_a}$ uses the rest $s_a$, so the axes are those of
+\Fig{fig:s3floor}.  The shear viscosity from a lab mode of wave vector $\bm k$ is
+\st
+\nu=\frac{\gamma\,\Gamma}{k_x^2/\gamma^2+k_y^2},
+\stp
+the fluid-frame viscosity that gives the lab damping $\Gamma$ (time dilation, and $k_x/\gamma$ in the fluid frame), and from the Helfand
+moment $\gamma^2\eta_H$ (channel $xy$; \texttt{helfand\_analysis.jl}).
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lcc|cc|cc|ccc}
+\toprule
+ & & & \multicolumn{2}{c|}{$\delta\eta/\eta_0$, modes $k_1$} & \multicolumn{2}{c|}{$\delta\eta/\eta_0$, Helfand} &
+ \multicolumn{3}{c}{$\nu/(h/\sqrt{s_a})$ at $k_1$} \\
+set & $h/a$ & $\nu_0/(h/\sqrt{s_a})$ & rest & $v=0.8$ & rest & $v=0.8$ & rest & along & transverse \\ \midrule
+centre & 3 & 0.47 & 0.16(7) & 0.39(12) & 0.13(4) & 0.44(7) & 0.54 & 0.72 & 0.58 \\
+centre\_ha2 & 2 & 0.70 & 0.16(7) & 0.53(15) & 0.06(4) & 0.35(6) & 0.81 & 1.35 & 0.80 \\
+lam1 ($s_a=241$) & 3 & 0.93 & 0.03(7) & $-0.18(8)$ & 0.01(6) & 0.14(6) & 0.96 & 0.82 & 0.71 \\
+lh03 ($s_a=241$) & 3 & 0.47 & 0.20(8) & 0.34(19) & 0.17(4) & 0.28(6) & 0.56 & 0.75 & 0.50 \\
+lam16 ($s_a=15$) & 3 & 0.23 & 1.42(10) & 1.46(15) & 1.33(14) & 1.44(13) & 0.56 & 0.50 & 0.65 \\
+lh12 ($s_a=15$) & 3 & 0.47 & 0.12(4) & 0.33(10) & 0.16(5) & 0.30(8) & 0.52 & 0.55 & 0.69 \\
+s60\_eta1.0 & 3 & 0.93 & $-0.02(4)$ & 0.08(7) & $-0.11(3)$ & 0.09(4) & 0.92 & 1.10 & 0.91 \\
+s60\_eta0.354 & 3 & 0.33 & 0.48(7) & 0.49(14) & 0.28(4) & 0.55(6) & 0.49 & 0.50 & 0.48 \\
+s60\_eta0.25 & 3 & 0.23 & 0.98(10) & 0.86(20) & 0.60(6) & 0.95(10) & 0.46 & 0.47 & 0.39 \\
+s60\_eta0.125 & 3 & 0.12 & 2.25(24) & 3.21(46) & 2.22(12) & 2.36(18) & 0.38 & 0.59 & 0.39 \\
+s60\_eta0.0625 & 3 & 0.06 & 7.7(5) & 7.1(8) & 6.3(3) & 5.9(3) & 0.50 & 0.50 & 0.44 \\
+centre\_nv & 3 & 0 & -- & -- & -- & -- & 1.03 & 0.91 & 0.74 \\
+\bottomrule
+\end{tabular}
+\caption{The shear viscosity at $v=0.8$ against the same labels at rest.  Modes: the shear at $k_1h=0.52$, the mean of $k$ along and
+transverse to the flow; Helfand: $\gamma^2\eta_H/\eta_0-1$ at $\tau\simeq1.8$.  The last three columns: the rest value and the two
+directions at $v=0.8$ (errors about 10\%, 15\% along the flow).}
+\label{tab:s3v08}
+\end{table}
+
+\begin{figure}[h]
+\includegraphics[width=\textwidth]{figs/defaults_v08_s3.png}
+\caption{Is the shift of the viscosity the same in the moving fluid as at rest, with the same labels?  (a) $\delta\eta/\eta_0$ at $v=0.8$
+against at rest, set by set: the shear modes at $k_1h=0.52$ with $k$ along the flow (blue circles) and transverse (red squares), and
+the Helfand moment $\gamma^2\eta_H$ (grey diamonds); the dotted line is ``the same as at rest''.  (b) The measured viscosity against
+the input in units of $h/\sqrt{s_a}$ with the rest $s_a$, as \Fig{fig:s3floor}(a): black at rest, open at $v=0.8$ (shifted a little
+in $x$).  What it shows: the floor is there in the moving fluid at the same height in the rest units, and the large shifts at large
+$\lambda$ are reproduced; $k$ transverse to the flow follows the rest values, $k$ along the flow is often higher.}
+\label{fig:s3v08}
+\end{figure}
+
+What it shows:
+\begin{itemize}
+\item \textbf{The shift is a property of the fluid-frame labels, to 10--20\%.}  Across a factor 100 in the shift (0.1 to 7) the sets at
+$v=0.8$ lie on the line of the rest values (\Fig{fig:s3v08}a).  The floor is at the same height, about 0.4--0.6 in units of
+$h/\sqrt{s_a}$ with the \emph{rest} $s_a$ (\Fig{fig:s3v08}b).  So the floor is set by the entropy per particle in the fluid frame, not by
+the lab value $\gamma s_a$ the record shows: in the record's units it would be $\sqrt\gamma=1.29$ times higher.
+\item \textbf{$k$ transverse to the flow reproduces the rest values.}  For the sets with $s_a\ge60$ the transverse viscosity is within
+about 12\% of the rest value in 7 of 9 sets (not at $\lambda=1/9$, $s_a=241$, nor at $\eta/s=0.25$).
+\item \textbf{$k$ along the flow is often higher.}  At the centre $+0.18$, at $h/a=2$ $+0.53$, at $\eta/s=0.125$ $+0.21$ and at $\eta/s=1$
+$+0.18$ in units of $h/\sqrt{s_a}$ ($1.3$--$2\sigma$ each, $3\sigma$ at $h/a=2$); elsewhere it agrees.  The Helfand moment, which at
+$v$ measures the channel with $\hat{\bm k}\parallel\bm v$ (the factor $\gamma^2$), is higher than at rest by 0.1--0.35 in $\delta\eta/\eta_0$
+in every set with $\lambda\le16/9$, i.e.\ by about $0.1$--$0.2\,h/\sqrt{s_a}$.  So there is an extra viscosity along the flow of about
+0.1--0.2 $h/\sqrt{s_a}$, at the edge of the errors in the modes and clear in the Helfand moment.  The lab damping of these modes is small
+(time dilation, $k_x/\gamma$), so a small extra damping in the lab shows as a large fluid-frame viscosity; it may be the same effect as
+the extra damping of the sound down the flow (\Sect{sec:s2waves08}), which is also a mode with $k$ along the flow.  Not established.
+\item \textbf{\texttt{nv}.}  Without the viscous step the damping at $k_1$ is lower than at rest in the rest units (0.91 along, 0.74
+transverse against 1.03), while at $qh=1.05$ and 1.57 it agrees with the rest values (0.66 and 0.49 against 0.65 and 0.46).  This replaces
+the first reading, from two sets, that the record's $s_a$ sets the scale of \texttt{nv} in motion: with the full set the rest $s_a$ does.
+\item The sets at $s_a=15$ (rest) are at the borderline at rest and are left out of the conclusions.
+\end{itemize}
 
 \paragraph{For stage 4.}  The useful range of the labels is $\nu_0\gtrsim h/\sqrt{s_a}$, i.e.\ $\lambda\,nh^2\lesssim1$; at $\sigma=9$, $h/a=3$
 ($nh^2=10.4$) that is $\lambda\lesssim0.1$.  The centre ($\lambda=4/9$, $\sqrt{\lambda nh^2}=2.15$) sits on the knee: its 15\% shift is

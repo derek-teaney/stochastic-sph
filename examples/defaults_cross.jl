@@ -171,8 +171,13 @@ for name in SETS
             for j in 1:3
                 fs = [fits[(d, j, :shear)] for d in (:par, :perp)]
                 ν = mean_([nu_shear(f.Γ, f.k) for f in fs]);  dν = sqrt(sum(abs2, [nu_shear(f.dΓ, f.k) for f in fs])) / 2
-                @printf(io, "%s %g %g %g %g %d %d %.4f %.6g %.6g\n", name, q.sa, q.ha, q.h, q.novisc ? 0.0 : ν0, q.novisc,
-                        j, fs[1].kh, ν, dν)
+                # then ν with k along x (along the flow at DC_V > 0) and along y, each with its error
+                νx = nu_shear(fs[1].Γ, fs[1].k)
+                dνx = nu_shear(fs[1].dΓ, fs[1].k)
+                νy = nu_shear(fs[2].Γ, fs[2].k)
+                dνy = nu_shear(fs[2].dΓ, fs[2].k)
+                @printf(io, "%s %g %g %g %g %d %d %.4f %.6g %.6g %.6g %.6g %.6g %.6g\n", name, q.sa, q.ha, q.h,
+                        q.novisc ? 0.0 : ν0, q.novisc, j, fs[1].kh, ν, dν, νx, dνx, νy, dνy)
             end
         end
     end
@@ -208,7 +213,8 @@ if get(ENV, "DC_FIG", "0") == "1"
     include(joinpath(@__DIR__, "plotsetup.jl"))
     # the colours by set name (the sets of campaign_defaults_s3.txt); the η/s scan at s_a = 60 one colour
     cols = Dict("s3_centre" => "k", "s3_lam16" => "C3", "s3_lam1" => "C0", "s3_lh03" => "C2", "s3_lh12" => "C1",
-                "s3_centre_ha2" => "C4", "s3_centre_nv" => "0.55")
+                "s3_centre_ha2" => "C4", "s3_centre_nv" => "0.55", "s3_l89_ha2" => "C6",
+                "s3_l89_lh021" => "C5")
     for n in SETS
         haskey(cols, n) || (cols[n] = startswith(n, "s3_s60") ? "C9" : "0.4")
     end
@@ -250,12 +256,12 @@ if get(ENV, "DC_FIG", "0") == "1"
     fig.savefig(figpath("defaults_s3_dispersion.png"); dpi=200)
     # the shift against λ, the label that orders it (the plan's 7λℓ/h is not followed; the text).  Open
     # symbols: the sets at s_a = 15, the borderline of applicability.  The sets at λ = 4/9 are spread a
-    # little in x to be seen.
+    # little in x to be seen, as are those at λ = 8/9.
     fig, ax = subplots(1, 1; figsize=(7.5, 5.0))
-    at49 = [q for q in res if abs(q.lam - 4 / 9) < 1e-3]
     for q in res
-        j = findfirst(==(q), at49)
-        x = q.lam * (j === nothing ? 1.0 : 1 + 0.06 * (j - (length(at49) + 1) / 2))
+        same = [r for r in res if abs(r.lam / q.lam - 1) < 1e-3]
+        j = findfirst(==(q), same)
+        x = q.lam * (1 + 0.06 * (j - (length(same) + 1) / 2))
         open_ = q.sa < 30
         scan = startswith(q.name, "s3_s60")
         first_scan = scan && q === first(filter(r -> startswith(r.name, "s3_s60"), res))

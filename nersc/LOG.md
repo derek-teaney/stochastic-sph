@@ -1475,3 +1475,15 @@ note in `docs/` with the tables and figures.
 - nersc/campaign_defaults_s3l89.txt (lambda = 8/9 at h/a = 2, s_a = 135, and at l/h = 0.0212, h/a = 3, s_a = 241; with s3_s60_eta0.354, is
   the shift at fixed lambda independent of h/a and l/h?): node job 62904561 (regular, 1 node, THREADS=4, 5 h), $SCRATCH/sph/defaults_s3l89.
 - sec:s3stream (the free-streaming test, examples/nv_streaming.jl) and fig:s3lambda with the eta/s scan: commit a4da57c.
+- 2026-12-08 night.  lambda = 8/9 node job 62904561 COMPLETED (47 min, 32/32 runs).  delta eta/eta0 (modes k1; Helfand xy tau 1.8):
+  s3_s60_eta0.354 (l/h 0.042, h/a 3) 0.48(7), 0.28(4); s3_l89_lh021 (l/h 0.021, h/a 3) 0.33(10), 0.28(4); s3_l89_ha2 (h/a 2) 0.19(9), 0.21(5).
+  Independent of l/h at fixed h/a; smaller at h/a = 2 (about 1 sigma), as the floor (nu0/(h/sqrt s_a) = 1/sqrt(lambda n h^2)) predicts.
+  Analysis: $SCRATCH/sph/defaults_s3l89/analysis (helfand.txt), rows added to $SCRATCH/sph/defaults_rest_all/nu.txt.  docs sec:s3l89.
+- 2026-12-09.  v=0.8 stage 3 node job 62893265 COMPLETED (7 h 24 min, 192/192).  Analysis $SCRATCH/sph/defaults_v08_s3/analysis
+  (cross.txt, nu.txt with nu along/transverse in columns 11-14, helfand.txt; examples/defaults_v08_cross.jl, fig defaults_v08_s3.png).
+  The shift follows the rest values to 10-20% over 0.1-7; the floor is at the same height in units of h/sqrt(s_a) with the REST s_a
+  (not the record's gamma s_a).  k transverse ~ rest; k along the flow and Helfand gamma^2 eta_H higher by ~0.1-0.2 h/sqrt(s_a).
+  docs sec:s3v08.  The earlier note from two sets (nv scale set by the record's s_a) is withdrawn.
+- 2026-12-09.  Larger box node job 62902518 COMPLETED (7 h 47 min, 48/48).  $SCRATCH/sph/defaults_s3box/analysis (nu.txt, helfand.txt).
+  nu/(h/sqrt s_a) at qh 0.26/0.52/0.79: eta/s 1: 0.96/0.89/0.88; 0.5: 0.53/0.50/0.56; 0.125: 0.41/0.40/0.38 (Helfand 0.35).
+  The floor is flat in q down to qh = 0.26 and equals Helfand: a k -> 0 viscosity.  Same as L/h = 12 at qh = 0.52.  docs sec:s3box.
