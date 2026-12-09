@@ -1464,3 +1464,11 @@ note in `docs/` with the tables and figures.
   sec:s3floor, examples/defaults_floor.jl, $SCRATCH/sph/defaults_rest_all.
 - v0 = 0.8 stage 2: node job 62893268 COMPLETED (99 runs); the frequency shifts are the rest-frame cutoff seen in the lab, branch +1
   has extra damping (+38% at kh = 1).  Analysis to come.
+- 2026-12-08 evening.  Helfand on the eta/s scan ($SCRATCH/sph/defaults_s3eta/analysis/helfand.txt, tau = 1.8, xy): eta_H/eta0 = 0.89(3),
+  1.13(4), 1.28(4), 1.60(6), 3.22(12), 7.27(32) at eta/s = 1, 0.5, 0.354, 0.25, 0.125, 0.0625; in h/sqrt(s_a): 0.83, 0.53, 0.42, 0.37,
+  0.37, 0.42 against nu0/u = 0.93 ... 0.06.  The floor at k -> 0 is ~0.4 h/sqrt(s_a), with plateaus.
+- nersc/campaign_defaults_s3box.txt (the floor at k1 h = 0.26: L = 1.2, eta/s = 1, 0.5, 0.125, s_a = 60, 16 runs each, N = 6048):
+  node job 62902518 (regular, 1 node, THREADS=2, 14 h), $SCRATCH/sph/defaults_s3box.  <= 14 node-h.
+- v0 = 0.8 stage 3: examples/defaults_cross.jl takes DC_V (the modes of the moving fluid; delta eta against the exact lab damping;
+  nu through the rest frame).  First sets (centre_ha2, centre_nv): nv in h/sqrt(s_a) with the record's s_a = 100 is 1.07, 0.85, 0.63
+  (rest 1.03, 0.65, 0.46); the shear with k along the flow at k1 is twice the exact, equal to nv's.

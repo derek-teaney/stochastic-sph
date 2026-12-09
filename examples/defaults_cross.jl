@@ -31,6 +31,12 @@ const ROOT = length(ARGS) > 0 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "defau
 const SETS = haskey(ENV, "DC_SETS") ? String.(split(ENV["DC_SETS"], ",")) :
              ["s3_centre", "s3_lam16", "s3_lam1", "s3_lh03", "s3_lh12", "s3_centre_ha2", "s3_centre_nv"]
 const MODES = (:shear, :sound_plus, :sound_minus)
+# DC_V=v: the sets of a fluid moving at v along x (SR_BOOST); the modes are then those of the moving
+# fluid, δη/η_0 is the shear damping over the exact one of the moving fluid, and a damping Γ is a
+# viscosity through the rest frame: Γ = ν|k'|²/γ for the shear, k' = (k_x/γ, k_y)
+const V = parse(Float64, get(ENV, "DC_V", "0"))
+const GAMMA = 1 / sqrt(1 - V^2)
+nu_shear(Γ, k) = GAMMA * Γ / ((k[1] / GAMMA)^2 + k[2]^2)
 const WCUT = 0.25
 
 slope(x, z) = (xm = mean_(x); sum((x .- xm) .* (z .- mean_(z))) / sum(abs2, x .- xm))
@@ -59,13 +65,13 @@ end
 
 # the fits of the modes of one set (as mode_fits.jl)
 function set_fits(name)
-    r = load_set(name, [name], 0.0, "k", ROOT; strict=false)
+    r = load_set(name, [name], V, "k", ROOT; strict=false)
     r === nothing && error("$name: no complete runs")
     fits = Dict()
     for dir in (:par, :perp), j in 1:3
         c = r.C[(dir, j)]
         kv = SVector{2}(c.k)
-        m = bath_modes(r.Trel, 0.0, r.etas, kv)
+        m = bath_modes(r.Trel, V, r.etas, kv)
         B = m.beta
         X(C, a) = [transpose(B[:, a]) * C[:, :, i] * conj(B[:, a]) for i in axes(C, 3)]
         for mn in MODES
@@ -102,7 +108,9 @@ function dispersion(fits, h, s)
     # at the smallest k: the mean over the two directions (shear), the four sounds
     G1 = mean_([g(fits[(d, 1, :shear)], :Γ) for d in (:par, :perp)])
     S1 = mean_([g(fits[(d, 1, mn)], :Γ) for d in (:par, :perp), mn in (:sound_plus, :sound_minus)])
-    return (; a=ab[1], b=ab[2], as=as[1], bs=as[2], c0=cc[1], c2=cc[2], G1, S1)
+    # the shear at k_1 over the exact damping of the (moving) fluid, the mean of the two directions
+    G1r = mean_([g(fits[(d, 1, :shear)], :Γ) / -imag(fits[(d, 1, :shear)].ω) for d in (:par, :perp)])
+    return (; a=ab[1], b=ab[2], as=as[1], bs=as[2], c0=cc[1], c2=cc[2], G1, S1, G1r)
 end
 
 # η_H/η_0 of helfand_analysis.jl at the τ nearest DC_TAU
@@ -134,7 +142,7 @@ for name in SETS
     e(f) = jerr([f(q) for q in ps])
     cs = sqrt(r.cs2)
     q = (; name, info..., ν0, h=r.h, Trel=r.Trel, kh1=k1 * r.h, n=r.n,
-         dη=p.G1 / (ν0 * k1^2) - 1, ddη=e(q -> q.G1) / (ν0 * k1^2),
+         dη=p.G1r - 1, ddη=e(q -> q.G1r),
          a=p.a / ν0, da=e(q -> q.a) / ν0, b=p.b / ν0, db=e(q -> q.b) / ν0,
          as=p.as / ν0, das=e(q -> q.as) / ν0, bs=p.bs / ν0, dbs=e(q -> q.bs) / ν0,
          rs=p.S1 / p.G1, drs=e(q -> q.S1 / q.G1), c0=p.c0 / cs, dc0=e(q -> q.c0) / cs,
@@ -153,7 +161,7 @@ for name in SETS
     if q.novisc     # no ℓ: the shear damping in its own units, ν_int = Γ/q² against h/√s_a
         for j in 1:3
             fs = [fits[(d, j, :shear)] for d in (:par, :perp)]
-            ν = mean_([f.Γ / f.q^2 for f in fs]);  dν = sqrt(sum(abs2, [f.dΓ / f.q^2 for f in fs])) / 2
+            ν = mean_([nu_shear(f.Γ, f.k) for f in fs]);  dν = sqrt(sum(abs2, [nu_shear(f.dΓ, f.k) for f in fs])) / 2
             @printf("   nv: qh = %.3f  ν_int = Γ/q² = %.5f ± %.5f   ν_int/(h/√s_a) = %.3f ± %.3f\n", fs[1].kh, ν, dν,
                     ν / (q.h / sqrt(q.sa)), dν / (q.h / sqrt(q.sa)))
         end
@@ -162,7 +170,7 @@ for name in SETS
         open(ENV["DC_NUFILE"], "a") do io
             for j in 1:3
                 fs = [fits[(d, j, :shear)] for d in (:par, :perp)]
-                ν = mean_([f.Γ / f.q^2 for f in fs]);  dν = sqrt(sum(abs2, [f.dΓ / f.q^2 for f in fs])) / 2
+                ν = mean_([nu_shear(f.Γ, f.k) for f in fs]);  dν = sqrt(sum(abs2, [nu_shear(f.dΓ, f.k) for f in fs])) / 2
                 @printf(io, "%s %g %g %g %g %d %d %.4f %.6g %.6g\n", name, q.sa, q.ha, q.h, q.novisc ? 0.0 : ν0, q.novisc,
                         j, fs[1].kh, ν, dν)
             end
