@@ -1491,3 +1491,9 @@ note in `docs/` with the tables and figures.
   particle MSD at t -> 0 ($SCRATCH/sph/defaults_rest_all/unitf.txt; ~1 + 6/s_a).  At v = 0.8 the fluid-frame value from the total lab MSD
   (no x/y split recorded), with the fluid-frame kernel scale sqrt(gamma) h ($SCRATCH/sph/defaults_v08_s3/analysis/unitf.txt, gamma s_a<v'^2> ~ 1.15).
   Scripts take UNIT_F=<files> (defaults_floor, defaults_helfand_modes, defaults_v08_cross, defaults_v08_lambda).
+- 2026-12-09.  src/measure.jl: the particle recorder writes the x and y parts of the MSD (part_MSDx, part_MSDy; x along the flow),
+  for the velocity variance along and transverse to a moving fluid.  Gate against c0f0837 (debug 62923203; $SCRATCH/sph/inputs/gate_msdxy):
+  unit, physics, load pass; every driver output bit-identical except the two new datasets; the unit output differs only in
+  testleapfrog_fail, whose list of non-converged particles is not reproducible run to run at either commit (checked twice each).
+- 2026-12-09.  nersc/campaign_defaults_v08_msd.txt (24 runs, t = 20, code f653977 in ~/msdRun): node job 62923736 (regular, 1 node,
+  THREADS=4, 3 h), $SCRATCH/sph/defaults_v08_msd.  The velocity variance along/transverse to the flow from part_MSDx/MSDy.
