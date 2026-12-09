@@ -1472,3 +1472,6 @@ note in `docs/` with the tables and figures.
 - v0 = 0.8 stage 3: examples/defaults_cross.jl takes DC_V (the modes of the moving fluid; delta eta against the exact lab damping;
   nu through the rest frame).  First sets (centre_ha2, centre_nv): nv in h/sqrt(s_a) with the record's s_a = 100 is 1.07, 0.85, 0.63
   (rest 1.03, 0.65, 0.46); the shear with k along the flow at k1 is twice the exact, equal to nv's.
+- nersc/campaign_defaults_s3l89.txt (lambda = 8/9 at h/a = 2, s_a = 135, and at l/h = 0.0212, h/a = 3, s_a = 241; with s3_s60_eta0.354, is
+  the shift at fixed lambda independent of h/a and l/h?): node job 62904561 (regular, 1 node, THREADS=4, 5 h), $SCRATCH/sph/defaults_s3l89.
+- sec:s3stream (the free-streaming test, examples/nv_streaming.jl) and fig:s3lambda with the eta/s scan: commit a4da57c.
