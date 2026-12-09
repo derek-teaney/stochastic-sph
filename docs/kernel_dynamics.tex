@@ -1711,7 +1711,8 @@ jackknife over the runs.}
 \caption{Is there a smallest viscosity the method reaches, and what sets it?  (a) The measured shear viscosity
 $\nu=\Gamma_{\rm shear}/q^2$ at $k_1h=0.52$ against the input $\nu_0=(\eta/s)/T_{\rm rel}$, both in units of $h/\sqrt{s_a}$, the
 damping estimate of the run without the viscous step; the dotted line is $\nu=\nu_0$ (no shift); the runs without viscous step at
-$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$; grey diamonds: the Helfand moment $\eta_H$ of the same sets ($k\to0$, channel $xy$, $\tau\simeq1.8$; slightly shifted in $x$).
+$\nu_0=0$.  Filled circles: the $\eta/s$ scan at $s_a=60$, $h/a=3$; triangles: the sets at $s_a=15$ and 240; red squares: $h/a=2$; grey diamonds: the Helfand moment $\eta_H$ of the same sets ($k\to0$, channel $xy$, $\tau\simeq1.8$; slightly shifted in $x$); green
+stars: the larger box $L/h=24$ at its smallest wave number $k_1h=0.26$ (\Sect{sec:s3box}).
 (b) The runs without viscous step: $\nu_{\rm int}=\Gamma_{\rm shear}/q^2$ in units of $h/\sqrt{s_a}$ against $qh$.  Does it scale as
 $h/\sqrt{s_a}$ (one curve)?  What it shows: (a) for $\nu_0\gtrsim h/\sqrt{s_a}$ the measured viscosity is the input; below, it stays at
 a floor $\nu\simeq(0.4$--$0.55)\,h/\sqrt{s_a}$ at $h/a=3$, the same at $s_a=15$, 60 and 240, so the large $\delta\eta/\eta_0$ at large
@@ -1732,6 +1733,32 @@ discretization represents is
 \nu_{\rm min}\simeq0.5\,\frac{h}{\sqrt{s_a}}\qquad(h/a=3),
 \end{equation}
 and a run is a run at its input viscosity only when $\nu_0$ is above it, i.e.\ $\lambda nh^2\lesssim1$.
+
+\paragraph{The larger box.}\label{sec:s3box}  Is the floor a viscosity, or does it move with $q$?  Three sets of 16 runs in a box
+twice as large, $L=1.2$, $L/h=24$ (6048 particles), at $s_a=60$, $h/a=3$: $\eta/s=1$ (above the floor), 0.5 (the knee) and 0.125 (in
+the floor).  The measured $\nu/(h/\sqrt{s_a})$ (modes, mean of $k$ along $x$ and $y$; Helfand $xy$ at $\tau\simeq1.8$):
+
+\begin{table}[h]
+\small
+\centering
+\begin{tabular}{lc|ccc|c|cc}
+\toprule
+ & & \multicolumn{3}{c|}{$L/h=24$, modes} & $L/h=12$, modes & \multicolumn{2}{c}{Helfand} \\
+$\eta/s$ & $\nu_0/(h/\sqrt{s_a})$ & $qh=0.26$ & 0.52 & 0.79 & $qh=0.52$ & $L/h=24$ & $L/h=12$ \\ \midrule
+1 & 0.93 & 0.96(7) & 0.89(3) & 0.88(2) & 0.92(4) & 0.94(4) & 0.83(3) \\
+0.5 & 0.47 & 0.53(8) & 0.50(3) & 0.56(2) & 0.54(3) & 0.56(2) & 0.53(2) \\
+0.125 & 0.12 & 0.41(5) & 0.40(2) & 0.38(2) & 0.38(3) & 0.35(1) & 0.37(1) \\
+\bottomrule
+\end{tabular}
+\caption{The larger box against the box of the scan.}
+\label{tab:s3box}
+\end{table}
+
+What it shows: in the floor ($\eta/s=0.125$, input 0.12) the measured viscosity is $0.41(5)$ at $qh=0.26$, $0.40$ at $0.52$, $0.38$ at
+$0.79$: flat in $q$, and equal to the Helfand value 0.35--0.37 within the errors.  At the same $qh=0.52$ the two boxes agree for every
+$\eta/s$, so the box size does not matter.  The floor is a $k\to0$ viscosity of about $0.4\,h/\sqrt{s_a}$, not an artefact of the
+smallest wave number of the box.  (At $qh=0.26$ the errors are larger, 10--15\%: the shear decays slowly and 16 runs to $t=100$ cover few
+decay times.)
 
 \paragraph{The Helfand moment ($k\to0$).}  \nolinkurl{examples/helfand_analysis.jl} on the $\eta/s$ scan, channel $xy$ at $\tau\simeq1.8$
 (the plateau): $\eta_H/\eta_0=0.89(3)$, 1.13(4), 1.28(4), 1.60(6), 3.22(12), 7.27(32) at $\eta/s=1$, 0.5, 0.354, 0.25, 0.125, 0.0625, i.e.\

@@ -1484,3 +1484,6 @@ note in `docs/` with the tables and figures.
   The shift follows the rest values to 10-20% over 0.1-7; the floor is at the same height in units of h/sqrt(s_a) with the REST s_a
   (not the record's gamma s_a).  k transverse ~ rest; k along the flow and Helfand gamma^2 eta_H higher by ~0.1-0.2 h/sqrt(s_a).
   docs sec:s3v08.  The earlier note from two sets (nv scale set by the record's s_a) is withdrawn.
+- 2026-12-09.  Larger box node job 62902518 COMPLETED (7 h 47 min, 48/48).  $SCRATCH/sph/defaults_s3box/analysis (nu.txt, helfand.txt).
+  nu/(h/sqrt s_a) at qh 0.26/0.52/0.79: eta/s 1: 0.96/0.89/0.88; 0.5: 0.53/0.50/0.56; 0.125: 0.41/0.40/0.38 (Helfand 0.35).
+  The floor is flat in q down to qh = 0.26 and equals Helfand: a k -> 0 viscosity.  Same as L/h = 12 at qh = 0.52.  docs sec:s3box.
