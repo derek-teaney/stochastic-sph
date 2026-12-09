@@ -1927,6 +1927,17 @@ $\lambda$ are reproduced; $k$ transverse to the flow follows the rest values, $k
 \label{fig:s3v08}
 \end{figure}
 
+\begin{figure}[h]
+\includegraphics[width=\textwidth]{figs/defaults_v08_lambda.png}
+\caption{Are the shear modes along and transverse to the flow compatible in the moving fluid?  (a) As \Fig{fig:s3lambda}: the shift
+$\delta\eta/\eta_0$ at $k_1h=0.52$ against $\lambda$, at rest (filled) and at $v=0.8$ with $k$ along the flow ($\triangleright$) and transverse
+($\triangle$), slightly spread in $x$.  (b--e) $\nu/(h/\sqrt{s_a})$ (rest $s_a$) against the fluid-frame wave number $k'h$ ($k/\gamma$ along the
+flow, $k$ transverse) for four sets; black the rest values, the dotted line the input.  What it shows: with the viscous step, along,
+transverse and rest lie on one curve in $k'h$; the points above it are along the flow at the smallest $k'h=0.31$.  Without the viscous
+step (\texttt{nv}, b) the transverse damping is 20--25\% below the rest value at every $k$.}
+\label{fig:s3v08lambda}
+\end{figure}
+
 What it shows:
 \begin{itemize}
 \item \textbf{The shift is a property of the fluid-frame labels, to 10--20\%.}  Across a factor 100 in the shift (0.1 to 7) the sets at
@@ -1935,15 +1946,20 @@ $h/\sqrt{s_a}$ with the \emph{rest} $s_a$ (\Fig{fig:s3v08}b).  So the floor is s
 the lab value $\gamma s_a$ the record shows: in the record's units it would be $\sqrt\gamma=1.29$ times higher.
 \item \textbf{$k$ transverse to the flow reproduces the rest values.}  For the sets with $s_a\ge60$ the transverse viscosity is within
 about 12\% of the rest value in 7 of 9 sets (not at $\lambda=1/9$, $s_a=241$, nor at $\eta/s=0.25$).
-\item \textbf{$k$ along the flow is often higher.}  At the centre $+0.18$, at $h/a=2$ $+0.53$, at $\eta/s=0.125$ $+0.21$ and at $\eta/s=1$
-$+0.18$ in units of $h/\sqrt{s_a}$ ($1.3$--$2\sigma$ each, $3\sigma$ at $h/a=2$); elsewhere it agrees.  The Helfand moment, which at
-$v$ measures the channel with $\hat{\bm k}\parallel\bm v$ (the factor $\gamma^2$), is higher than at rest by 0.1--0.35 in $\delta\eta/\eta_0$
-in every set with $\lambda\le16/9$, i.e.\ by about $0.1$--$0.2\,h/\sqrt{s_a}$.  So there is an extra viscosity along the flow of about
-0.1--0.2 $h/\sqrt{s_a}$, at the edge of the errors in the modes and clear in the Helfand moment.  The lab damping of these modes is small
-(time dilation, $k_x/\gamma$), so a small extra damping in the lab shows as a large fluid-frame viscosity; it may be the same effect as
-the extra damping of the sound down the flow (\Sect{sec:s2waves08}), which is also a mode with $k$ along the flow.  Not established.
-\item \textbf{\texttt{nv}.}  Without the viscous step the damping at $k_1$ is lower than at rest in the rest units (0.91 along, 0.74
-transverse against 1.03), while at $qh=1.05$ and 1.57 it agrees with the rest values (0.66 and 0.49 against 0.65 and 0.46).  This replaces
+\item \textbf{$k$ along and transverse to the flow agree at the same fluid-frame wave number.}  A lab wave number $k$ along the
+flow is $k'=k/\gamma$ in the fluid frame, so at the same lab $qh$ the two directions sample different $k'h$ (0.31, 0.63, 0.94 along;
+0.52, 1.05, 1.57 transverse), and the viscosity of the noise depends on $k'$ (\Fig{fig:s3floor}b).  Plotted against $k'h$
+(\Fig{fig:s3v08lambda}b--e) the two directions and the rest values lie on one curve for the sets with the viscous step.  Where they
+overlap, along at $k'h=0.94$ against transverse at $1.05$: within $1.6\sigma$ in 10 of 11 viscous sets ($\chi^2=4.9$ for 10 without the
+exception), the exception $\eta/s=1$ ($-3.9\sigma$).  The only values above the rest curve are along the flow at the smallest
+$k'h=0.31$, below any wave number of the box at rest: $+0.18$ at the centre, $+0.21$ at $\eta/s=0.125$ (against 0.41(5) of the larger
+box at $qh=0.26$, $1.7\sigma$), $+0.53$ at $h/a=2$ ($3\sigma$).  These modes decay slowest in the lab ($\Gamma_{\rm lab}=\nu k^2/\gamma^3$, 4.6
+times slower than at rest), so their fits have the fewest decay times.  The Helfand moment at $v$, the channel with $\hat{\bm k}\parallel\bm v$,
+is also higher than at rest, by 0.1--0.35 in $\delta\eta/\eta_0$ for $\lambda\le16/9$ (about $0.1$--$0.2\,h/\sqrt{s_a}$).  Whether that is a
+real extra viscosity along the flow at small $k'$ is open; it is not seen at $k'h\gtrsim0.6$.
+\item \textbf{\texttt{nv}.}  Without the viscous step the two directions do not agree: against $k'h$ the transverse damping is
+20--25\% below the rest value at every $k$ (0.74, 0.51, 0.34 against 1.03, 0.65, 0.46), and along the flow is 3.3$\sigma$ above transverse at
+the same $k'$.  \texttt{nv} is not a viscosity (\Sect{sec:s3stream}), so it need not transform as one.  This replaces
 the first reading, from two sets, that the record's $s_a$ sets the scale of \texttt{nv} in motion: with the full set the rest $s_a$ does.
 \item The sets at $s_a=15$ (rest) are at the borderline at rest and are left out of the conclusions.
 \end{itemize}
