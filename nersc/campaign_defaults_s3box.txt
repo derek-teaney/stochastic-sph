@@ -1,0 +1,6 @@
+# campaign_defaults_s3box.txt — the floor of the measured viscosity at smaller qh (kernel_dynamics sec:s3floor): the eta/s scan
+# at L = 1.2 (L/h = 24, k1 h = 0.26) instead of 0.6, at T_rel h = 8.33 (s_a = 60), h/a = 3, sigma = 9; eta/s = 1 (above the floor),
+# 0.5 (the centre, at the knee), 0.125 (in the floor).  16 runs each, t = 100, at rest.  N = 6048 (4x the L = 0.6 sets).
+s3box_eta1.0            16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=1.0 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=6000 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 1.2 3 100 1 4 s3box_eta1.0
+s3box_eta0.5            16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.5 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=6100 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 1.2 3 100 1 4 s3box_eta0.5
+s3box_eta0.125          16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.125 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=6200 SR_RECORD_T=1 SR_RECORD_CHAN=1  -- examples/equilibrium.jl 1.2 3 100 1 4 s3box_eta0.125
