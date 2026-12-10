@@ -1516,3 +1516,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-10.  Strength scan 62964871 (5 min): residual acceptance 0.82, 0.74, 0.65, 0.53, 0.39, 0.24, 0.12 at f = SR_RESID_ETA = 1, 2, 4, 8, 16, 32, 64 (stress 0.987 throughout); A f grows to about 7.8 at f = 32.  Acceptance 1/2 at f = 9.  Submitted tasks 62-85 (B at f = 9, h/a = 3, N = 1, 4; A at N = 4, f = 9, 16 runs to t = 100) as node job 62965201 (4 h, at most 4 node-hours).
 - 2026-12-10.  Set B (node job 62964872, 54 min) and its f = 9 sets done; docs/residual_plan.tex sec:setB, fig:resid_B.  Frozen lattice at N = 1 decays at the input nu0 q^2; the residual's extra damping goes as q^4, scales with N A f (strength = repetition), and is set by h (same at h/a = 2 and 3).  examples/corr_lib.jl: CL_MINREC (the fewest records a run must have; B has 707).
 - 2026-12-10.  Node job 62965201 (1 h 22 min): A at N = 4, f = 9 (16 runs, t = 100) done.  Helfand 1.52(6) nu0 (N = 16: 1.46), tau_c 0.30 h; the floor excess has levelled off at about 0.5 nu0.  docs/residual_plan.tex sec:firstA, fig:resid_shearlog.
+- 2026-12-10.  Residual plan set D (L/h = 24, eta/s = 0.125, t = 100, 32 runs each) and A at N=1 f=9 (L/h = 12, 16 runs);
+  campaign_resid.txt tasks 86-197, run checkout 9747260, THREADS=4, out $SCRATCH/sph/resid:
+  62973093 rsD_n4_f9 (9 h), 62973094 rsD_n4_f1 (9 h), 62973095 rsD_n1_f9 (6 h), 62973096 rsA_n1_f9 (3 h).
+  N=1 f=1 at L/h = 24 is the existing s3box_eta0.125. Expected about 16-18 node-hours.
