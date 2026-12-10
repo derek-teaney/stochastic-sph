@@ -1,0 +1,207 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\let\lambdabar\relax
+\usepackage{newpxtext,newpxmath}
+\usepackage{bm}
+\usepackage[final]{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\def\Tab#1{Table~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\numic}{\nu_{\rm mic}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{Lowering the viscosity floor: the residual sweep, repeated}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The stochastic runs have a smallest shear viscosity, a floor of about $0.4\,\numic$ with $\numic=h\sqrt{\avg{v_x^2}}\simeq\ell_S\sqrt{nh^2}$
+(\nolinkurl{docs/kernel_dynamics.tex}, \texttt{sec:s3floor}).  It reads as the kinetic viscosity of the particles, whose individual
+velocities carry momentum for a few $h$ before they are forgotten.  The residual sweep of the stochastic step reshuffles momentum
+among neighbours with zero virial, so it shortens that memory without adding bare viscosity and without touching the equilibrium.
+This note is the plan to repeat the residual sweep many times per step and to measure where the floor goes.  It also fixes the
+reference runs that follow \nolinkurl{docs/kernel_dynamics.tex}, and it is where the results of this line of work are written
+(that note is long enough).  The plan is for the session at NERSC and was agreed with the owner on 2026-12-09.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{Where we are}
+\label{sec:where}
+
+We use the four scales of \nolinkurl{docs/defaults_plan.tex}.  The fluid has the viscous length and the entropy spacing,
+\st
+\ell=\nu_0=\frac{\eta/s}{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/2},\qquad \lambda=\Big(\frac{\ell_S}{\ell}\Big)^2=\frac{1}{\sigma(\eta/s)^2},
+\stp
+and the numerics have the kernel scale $h$ and the neighbour density $nh^2$ (10.39 at $h/a=3$, 4.62 at $h/a=2$).  The entropy per
+particle is $s_a=(h/\ell_S)^2/nh^2$.  The unit of the floor is the thermal speed of one particle times the kernel scale,
+\st
+\numic=h\sqrt{\avg{v_x^2}}\simeq\frac{h}{\sqrt{s_a}}=\ell_S\sqrt{nh^2} .
+\label{eq:numic}
+\stp
+What \nolinkurl{docs/kernel_dynamics.tex} found, at $h/a=3$ in two dimensions, is the following.
+\begin{enumerate}
+\item For $\nu_0\gtrsim\numic$ the measured shear viscosity is the input.  Below, it stays at a floor of $0.36$--$0.52\,\numic$ at
+  $k_1h=0.52$, the same at $s_a=15$, 60 and 240; the Helfand moment and the box at $L/h=24$ give $0.37\,\numic$ at $k\to0$.
+\item In units of the entropy spacing the floor is $1.2$--$1.6\,\ell_S$.  The input is controlled only for $\lambda\,nh^2\lesssim4$, and
+  refining $h$ does not help, since $\nu_0/\numic=1/\sqrt{\lambda\,nh^2}$.
+\item The floor reads as $\tau_c/s_a$ with a velocity memory $\tau_c\simeq3h$ with the stochastic step, against $5$--$10\,h$ without it
+  (a one-parameter reading of the shear correlators, not a derivation).
+\item The moving fluid at $v=0.8$ has the same floor in the fluid frame.
+\end{enumerate}
+The factor $\sqrt{nh^2}$ in \Eq{eq:numic} is the ratio of the velocity of one particle to that of a kernel cell.  A fluid cut off at $h$
+would carry momentum with the velocity of the cell, $\ell_S/h$, and its kinetic viscosity would be of order $\ell_S$.  The aim is to remove
+the part of the floor that is due to the scatter of the particles inside the kernel, and to see what multiple of $\ell_S$ is left.
+
+%=============================================================================
+\section{The reference runs}
+\label{sec:ref}
+
+The code defaults since stage 1 are the scheme only (\texttt{SPH\_RENORM=sscheme}, \texttt{SPH\_KERNEL=wc4}, $\omega$ on); the physics
+defaults are still the old ones and are not used.  Until stage 4 of the defaults plan is decided, the reference runs are two sets of the
+stochastic cross, at rest, with $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, $L=0.6$, $h=0.05$ ($L/h=12$, 1512 particles, $s_a=60$), 16 runs
+to $t=100$ with \texttt{SR\_RECORD\_T=1}:
+\begin{center}\small
+\begin{tabular}{llccccc}
+\toprule
+name & set & $\eta/s$ & $\lambda$ & $\nu_0/\numic$ & $\nu_0/\ell_S$ & measured $\nu/\nu_0$ at $k_1$ \\ \midrule
+the centre (the knee) & \texttt{s3\_centre} & 0.5 & 4/9 & 0.45 & 1.5 & 1.16(7) \\
+the bottom of the floor & \texttt{s3\_s60\_eta0.125} & 0.125 & 7.1 & 0.11 & 0.37 & 3.2(3) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The centre is the candidate default of stage 4.  The bottom of the floor is where a change of the floor shows most clearly, and it is
+the set this plan varies.  Their campaign lines are in \nolinkurl{nersc/campaign_defaults_s3.txt} and
+\nolinkurl{nersc/campaign_defaults_s3eta.txt}.
+
+%=============================================================================
+\section{The idea}
+\label{sec:idea}
+
+In the residual sweep particle $a$ draws a random momentum transfer on each bond of its star and removes the part that would be a net
+stress,
+\st
+\bm\delta_k=\bm y_k-Y\,\bm U_k,\qquad \sum_k\bm\delta_k\,\bm r_k^T=0 ,
+\stp
+and the move is accepted by the entropy vote.  It conserves the momentum of the star and its first moment, so it carries no flux at
+$\bm k=0$ (it adds nothing to the Helfand moment) and no bare viscosity.  It leaves the equilibrium exact at any strength.  What it
+does is resample the scatter of the particle velocities about the smooth flow.
+
+Repeating the sweep $N$ times per step multiplies its rate.  For bonds of length $r$ the damping it gives a velocity mode of wave number $q$
+has no $q^2$ term and is, in order of magnitude,
+\st
+\Gamma_{\rm res}(q)\sim N\,\gamma\,(qr)^4 ,
+\label{eq:gres}
+\stp
+with $\gamma$ the rate of one sweep and $r\sim h$ for the present star.  It thermalizes within a step the modes above
+$q_c\sim r^{-1}(N\gamma\Delta t)^{-1/4}$.  A damping $\propto q^4$ is a higher-order gradient term and does not change the hydrodynamics; it
+matters only for reading a viscosity from a mode at finite $qh$.  The same operator is what shortens the velocity memory, so the
+question is one of numbers: how large must $N$ be for the floor to stop moving, where does it stop, and how large is $\Gamma_{\rm res}$ at
+the wave numbers we measure.
+
+\paragraph{What we expect, and what would refute it.}  If the floor is the kinetic viscosity of the scatter, it falls with $N$ and
+saturates at a multiple of $\ell_S$ below the present $1.2$--$1.6$; the hydrodynamic loop alone would be a few tenths of $\ell_S$, so the gain
+is at most a factor 3 to 5.  If the floor does not move between $N=1$ and 64, the kinetic reading is wrong or the residual is not the
+lever, and that is a result too.
+
+%=============================================================================
+\section{Stage R0: the code}
+\label{sec:code}
+
+Branch \texttt{resid-sweeps} off \texttt{main}.
+\begin{enumerate}
+\item A setting \texttt{SR\_RESID\_SWEEPS} (Int, default 1) in \nolinkurl{src/settings.jl}, read into \texttt{StochOptions}.  In
+  \texttt{stochastic\_step!} (\nolinkurl{src/stochastic.jl}) the step is one stress sweep and $N$ residual sweeps, each residual sweep
+  with its own random shift of the checkerboard; the order of the stress sweep and the block of residual sweeps alternates with
+  \texttt{flip} as now.  With $N=1$ the run is bit-identical to \texttt{main} (the gate).
+\item The acceptance of the residual is the mean over the $N$ sweeps; the channel counters are summed.
+\item The Helfand record keeps the change of $G^{ij}$ of the stress sweep and of the residual sweeps apart (two sets of four rows in
+  \texttt{HG}, their sum the present rows 9--12).  The residual part must be zero to roundoff at every $N$; this is the diagnostic
+  noted earlier, and here it is the check that the repeated sweep carries no flux.
+\item The wall time of the stochastic step against $N$ is printed in the summary of the run, since the cost decides which $N$ is usable.
+\item The strength of the residual is not changed (the old \texttt{SR\_LAMBDA} of the tag \texttt{pre-prune} is not revived): larger
+  proposals lower the acceptance, repetition does not.
+\end{enumerate}
+Formatter, \texttt{test/run.sh all}, the gate in \nolinkurl{nersc/LOG.md}; then merge into \texttt{main}.
+
+%=============================================================================
+\section{Stage R1: the runs}
+\label{sec:runs}
+
+All at rest, $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, C4 with $\omega$, sscheme, \texttt{SR\_RECORD\_T=1}, \texttt{SR\_RECORD\_CHAN=1}, the
+particle recorder with \texttt{part\_MSDx}, \texttt{part\_MSDy}; 16 runs to $t=100$ unless said.  First a smoke at $N=1$, 4, 16, 64
+(one run, $t=3$) for the cost; if $N=64$ is too expensive for 16 runs, run 8 or stop at $t=50$ and say so.  In this order of priority:
+\begin{center}\small
+\begin{tabular}{llp{0.62\textwidth}}
+\toprule
+ & sets & purpose \\ \midrule
+A & $\eta/s=0.125$, $N=4$, 16, 64 & the floor against $N$ at its bottom; $N=1$ is \texttt{s3\_s60\_eta0.125} \\
+B & as A with \texttt{SR\_NOHAM=1}, $N=1$, 4, 16, 64 & the frozen lattice: the damping of the stochastic step alone against $q$, which measures
+ $\Gamma_{\rm res}(q)$ of \Eq{eq:gres}; 4 runs, $t=20$ are enough \\
+C & $\eta/s=1$, 0.5, 0.25, 0.0625 at $N=16$ & the curve of measured against input viscosity (\texttt{fig:s3floor}a) at one large $N$: does the knee move
+ down, and is the input still the measured value above it? \\
+D & $\eta/s=0.125$, $N=16$, $L/h=24$ & the mode at $qh=0.26$, where a $q^4$ term is 16 times smaller than at $k_1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+If A shows that the floor is still falling at $N=64$, add $N=256$ for 4 runs.  If it has saturated by $N=4$, rerun C and D at that $N$
+instead of 16.
+
+%=============================================================================
+\section{What to measure}
+\label{sec:measure}
+
+For each set, with the scripts of \nolinkurl{docs/kernel_dynamics.tex} (\texttt{defaults\_cross.jl}, \texttt{helfand\_analysis.jl}, the streaming
+analysis):
+\begin{enumerate}
+\item The Helfand viscosity $\eta_H$ (channel $xy$, the plateau), which the residual cannot touch directly.  It is the main number.
+\item The shear and sound modes at the three $q$ (and $qh=0.26$ in D): $\nu=\Gamma_T/q^2$, $2\Gamma_L/q^2$, the ratio $\Gamma_L/\Gamma_T$, and
+  the sound speed.  From B, $\Gamma_{\rm res}(q)$ and its coefficient of $q^4$, subtracted from the modes where it is not negligible.
+\item The velocity memory $\tau_c$ from the shear correlator and the particle displacements, and $\tau_c/s_a$ beside the floor.
+\item The statics, which must not change with $N$: $s_a\avg{v_x^2}$, the kinetic energy against equilibrium, the equal-time spectra,
+  $c_0/c_s$.  A change here is a bug.
+\item The acceptances of the two sweeps, the Helfand change of the residual sweeps (zero), and the cost per step.
+\end{enumerate}
+The viscosities are quoted in units of $\numic$ and of $\ell_S$,
+\st
+\frac{\nu}{\ell_S}=\frac{\nu}{\numic}\,\sqrt{nh^2\,s_a\avg{v_x^2}} ,
+\stp
+since the question is the multiple of $\ell_S$.  The figures are the floor against $N$ (Helfand and modes), \texttt{fig:s3floor}(a) with the
+$N=16$ points over the $N=1$ ones, and $\Gamma_{\rm res}(q)$ against $qh$ on a logarithmic scale with the line $q^4$.
+
+%=============================================================================
+\section{After the runs}
+\label{sec:after}
+
+\begin{itemize}
+\item The floor falls and saturates at a modest $N$: that $N$ becomes the default of the stochastic step, the stage 4 defaults are chosen
+  on the new curve, and the same scan is run at $h/a=2$.
+\item The floor falls but the cost or $\Gamma_{\rm res}$ at $k_1$ is the limit: look at a residual star of shorter range.  Only the product
+  $Nr^4$ enters $q_c$, so a shorter range needs more sweeps for the same effect and is not a gain by itself.
+\item The floor does not move: record that, and take up the alternatives (a coarse-grained equation of state with its transverse
+  sound, or living with $\lambda\,nh^2\lesssim4$).
+\end{itemize}
+Not in this plan: changing $nh^2$ (at fixed fluid and $h$ it lowers $s_a$), the moving fluid, three dimensions.
+
+\paragraph{Where things go.}  Results are added to this note as new sections, with their figures in \nolinkurl{docs/figs/} under names
+beginning \texttt{resid\_}; campaigns in \nolinkurl{nersc/campaign_resid.txt}; every gate and job in \nolinkurl{nersc/LOG.md}.
+\nolinkurl{docs/kernel_dynamics.tex} gets one line pointing here.
+
+\end{document}
