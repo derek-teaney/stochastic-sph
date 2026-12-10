@@ -1509,3 +1509,6 @@ note in `docs/` with the tables and figures.
 - 2026-12-09.  Resid smoke 62946037 (debug, t = 3, eta/s = 0.125): per 425 steps, N = 1: 70 s (stochastic 34 s); N = 4: 119 s (84 s), so 16.7 s per
   extra residual sweep; N = 16: 0.72 s/step (timed out: the hmc start alone takes about 1600 s).  KE/eq 0.985, 0.984.  HG rows 17:20 (residual) at most
   8e-12 against 4e3: no flux.  Set A (tasks 4-35, N = 16 first) as node job 62946609 (1 node, 6 h; expected about 1.6 h at N = 4, 3.3 h at N = 16).
+- 2026-12-10.  Set A done (node job 62946609, 3.7 h, 32/32).  First look in docs/residual_plan.tex sec:firstA: Helfand eta_H/eta_0 = 3.22, 1.84, 1.46 at
+  N = 1, 4, 16 (1.21, 0.69, 0.55 ell_S); velocity memory 3.1h, 1.14h, 0.36h; the k1 modes do not follow (q^4 damping of the residual, shear correlator
+  not one exponential at N >= 4).  Residual HG part <= 1.3e-10.  Stopped for the owner: N = 64 and sets B-D not started.

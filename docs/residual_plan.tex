@@ -195,6 +195,74 @@ since the question is the multiple of $\ell_S$.  The figures are the floor again
 $N=16$ points over the $N=1$ ones, and $\Gamma_{\rm res}(q)$ against $qh$ on a logarithmic scale with the line $q^4$.
 
 %=============================================================================
+\section{The first look at A}
+\label{sec:firstA}
+
+Set A, $\eta/s=0.125$ at rest, $s_a=60$, $h/a=3$, $L/h=12$, 16 runs to $t=100$ each at $N=4$ (\texttt{rsA\_n4}) and $N=16$
+(\texttt{rsA\_n16}), code \texttt{4620c04}, node job 62946609 (3.7 h); $N=1$ is \texttt{s3\_s60\_eta0.125}.  Gate of stage R0: bit-identical to
+\texttt{main} at $N=1$ (job 62945601).  Scripts: \nolinkurl{examples/resid_firstlook.jl}, \nolinkurl{examples/helfand_analysis.jl}; the
+particle displacements \texttt{part\_MSDx}.  Units: $\ell_S=0.0020$, $\numic=h\sqrt{\avg{v_x^2}}=0.0068$ with the static
+$s_a\avg{v_x^2}=1.10$ of $N=1$ for all three (see the statics below), $\nu_0=0.00075=0.111\,\numic=0.375\,\ell_S$.
+
+\paragraph{The numbers.}
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+ & $N=1$ & $N=4$ & $N=16$ \\ \midrule
+Helfand $\eta_H/\eta_0$ (xy, $\tau=1.8$) & 3.22(12) & 1.84(8) & 1.46(7) \\
+\quad the same in $\ell_S$ / in $\numic$ & 1.21 / 0.36 & 0.69 / 0.20 & 0.55 / 0.16 \\
+shear $\nu_T/\nu_0$, $qh=0.52$, 1.04, 1.56 & 3.25(29), 3.21(12), 3.12(7) & 2.40(12), 2.50(8), 3.24(4) & 3.00(21), 5.14(14), 7.87(15) \\
+sound $2\Gamma_L/(\nu_0q^2)$, same $q$ & 3.29(17), 2.49(9), 1.98(4) & 2.14(17), 2.57(9), 3.27(8) & 2.49(14), 4.69(10), 7.57(9) \\
+$\Gamma_L/\Gamma_T$, same $q$ & 0.51(5), 0.39(2), 0.32(1) & 0.45(4), 0.52(2), 0.50(2) & 0.42(3), 0.46(2), 0.48(1) \\
+velocity memory $\tau_c=D_x/\avg{v_x^2}$ & $3.1h$ & $1.14h$ & $0.36h$ \\
+self-diffusion $D_x$ in $\numic$ & 0.42 & 0.15 & 0.049 \\
+$(\nu_H-\nu_0)/D_x$ & 0.59 & 0.61 & 1.0 \\
+acceptance stress / residual & 0.987 / 0.817 & 0.987 / 0.817 & 0.987 / 0.817 \\
+KE/eq & 0.999 & 0.999 & 0.997 \\
+wall per step (stochastic step) & 169 ms (about 90) & 290 ms (213) & 790 ms (711) \\
+\bottomrule
+\end{tabular}
+\end{center}
+$\tau_c$ is the plateau of $D_x(t)/\avg{v_x^2}$ with $D_x(t)=\avg{\Delta x^2}/2t$, read at $t\simeq2$ (40$h$); the hybrid Monte Carlo start (about 1600 s) is
+not in the wall time.  Each extra residual sweep costs about 42 ms per step, a quarter of a step at $N=1$.
+
+\paragraph{The floor at $k\to0$ falls with $N$.}  The Helfand viscosity goes from $3.22\,\nu_0$ to 1.84 and 1.46, i.e.\ from $1.21\,\ell_S$ to
+$0.69$ and $0.55\,\ell_S$ (Fig.~\ref{fig:resid_firstlook}, right).  The excess over the input falls from $2.2\,\nu_0$ to $0.84$ and $0.46$, a factor
+5 between $N=1$ and 16.
+
+\paragraph{The velocity memory is what the plan expected.}  $\tau_c=3.1h$, $1.14h$, $0.36h$ against the expected $3h$, $1.2h$, $0.35h$.  The excess
+of the Helfand viscosity over the input tracks the self-diffusion of the particles, $(\nu_H-\nu_0)\simeq0.6\,D_x$ at $N=1$ and 4 and $\simeq D_x$ at
+$N=16$.  This supports the kinetic reading of the floor: it is the momentum the particles carry by their own velocities, and the residual
+sweep shortens that memory.
+
+\paragraph{The modes at finite $q$ do not show it.}  At $k_1h=0.52$ the shear goes $3.25\to2.40\to3.00\,\nu_0$, and at the larger $q$ it grows with
+$N$ ($7.9\,\nu_0$ at $qh=1.56$, $N=16$): the damping $\Gamma_{\rm res}\propto q^4$ of \Eq{eq:gres} is already large at $k_1$.  At $N\ge4$ the shear
+correlator at $k_1$ is no longer one exponential (Fig.~\ref{fig:resid_firstlook}, left): a faster initial fall, then a slower tail, and the fit on
+$|c|>0.25$ reads mostly the fast part.  So at $L/h=12$ the modes cannot measure the floor at $N\ge4$; set B (the frozen lattice, $\Gamma_{\rm res}(q)$)
+and set D ($L/h=24$, $qh=0.26$, where a $q^4$ term is 16 times smaller) are the ones that can.  $\Gamma_L/\Gamma_T$ moves toward $1/2$, the
+hydrodynamic value for $\zeta=0$ in two dimensions, at every $q$.
+
+\paragraph{The statics and the checks.}  The acceptances and KE/eq do not change with $N$.  The residual sweeps' part of the Helfand moment (rows
+17--20 of \texttt{HG}) is at most $1.3\times10^{-10}$ over all runs, against $5\times10^4$ for the stress sweep's: the repeated sweep carries no
+flux.  The variance $s_a\avg{v_x^2}$ read from \texttt{part\_MSDx} at the first record falls with $N$ (0.75 and 0.41 of the $N=1$ value);
+that is not a change of the statics: the first record is at $t=1.13h$, longer than the memory at $N\ge4$, so the displacement is
+already diffusive there.  The static value 1.10 is used for all three.
+
+\paragraph{Open, for the owner.}  Whether to run A$'$ ($N=64$): the Helfand excess still falls between 4 and 16 (0.84 to 0.46), so the floor
+has not saturated by $N=16$; and the order of B and D, since the modes need one of them before the curve of set C can be read.
+
+\begin{figure}[t]
+\includegraphics[width=\textwidth]{figs/resid_firstlook_k1.png}
+\caption{Does repeating the residual sweep lower the floor?  Set A, $\eta/s=0.125$, $s_a=60$, $h/a=3$, $L/h=12$, $N=1$, 4, 16 residual sweeps per
+step (16 runs each).  Left three panels: the projections of the correlator at $k_1h=0.52$ along $x$ on the exact shear and sound modes,
+multiplied by $e^{i{\rm Re}\,\omega\tau}$ (real part, solid), the exponential fitted on $|c|>0.25$ (dashed; the grey line is 0.25) and the input
+$e^{-\Gamma_{\rm exact}\tau}$ (black dotted).  Right: the Helfand viscosity $\eta_H/\eta_0$ (channel $xy$) against the lag $\tau$, jackknife errors.
+At $k\to0$ the floor falls from $3.2\,\eta_0$ to $1.5\,\eta_0$; at $k_1$ the modes hardly move, because the residual damps them as $q^4$ and the
+shear correlator is no longer one exponential.  \nolinkurl{examples/resid_firstlook.jl}.}
+\label{fig:resid_firstlook}
+\end{figure}
+
+%=============================================================================
 \section{After the runs}
 \label{sec:after}
 

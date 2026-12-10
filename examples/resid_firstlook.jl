@@ -12,7 +12,8 @@
 #
 # Figure (SR_FIGDIR/resid_firstlook_k1.png): the projections at k_1 along x, demodulated by
 # the exact frequency, one panel per mode, the sets in colours; the fit (dashed) and the
-# input e^{−Γ_exact τ} (black dotted).
+# input e^{−Γ_exact τ} (black dotted).  With RF_HELFAND=<helfand.txt of helfand_analysis.jl>
+# a fourth panel: η_H/η_0 (channel xy) against the lag τ.
 #
 # Run (login node): julia --project=. examples/resid_firstlook.jl ROOT
 #   ROOT holds the sets (links) named in RF_SETS (default rs_n1,rsA_n4,rsA_n16);
@@ -146,7 +147,8 @@ end
 # ── the figure ───────────────────────────────────────────────────────────────
 include(joinpath(@__DIR__, "plotsetup.jl"))
 cols = ["C0", "C1", "C3", "C2", "C4"]
-fig, axs = subplots(1, 3; figsize=(11, 3.6))
+const HF = get(ENV, "RF_HELFAND", "")
+fig, axs = subplots(1, isempty(HF) ? 3 : 4; figsize=(isempty(HF) ? 11 : 14.5, 3.6))
 for (p, mn) in enumerate(MODES)
     ax = axs[p]
     for (i, x) in enumerate(res)
@@ -165,7 +167,26 @@ for (p, mn) in enumerate(MODES)
     ax.set_title(Dict(:shear => "shear", :sound_plus => "sound +", :sound_minus => "sound −")[mn] *
                  @sprintf(", \$k_1h = %.2f\$", res[1].F[(:par, 1, mn)].q * res[1].h))
     p == 1 && ax.set_ylabel("projection, demodulated")
-    p == 3 && ax.legend(; loc="upper left", bbox_to_anchor=(1.02, 1))
+    p == 3 && isempty(HF) && ax.legend(; loc="upper left", bbox_to_anchor=(1.02, 1))
+end
+if !isempty(HF)
+    ax = axs[4]
+    rows = [split(l) for l in eachline(HF) if !startswith(l, "#")]
+    for (i, x) in enumerate(res)
+        r = [l for l in rows if l[1] == x.set && l[2] == "xy"]
+        τ = [parse(Float64, l[3]) for l in r]
+        y = [parse(Float64, l[4]) for l in r]
+        e = [parse(Float64, l[5]) for l in r]
+        ax.errorbar(τ, y; yerr=e, color=cols[i], marker="o", ms=3, lw=1, capsize=2,
+                    label=@sprintf("N = %d", x.rec.nres))
+    end
+    ax.axhline(1; color="k", ls=":", lw=1.2, label="input")
+    ax.set_xscale("log")
+    ax.set_ylim(0, 4)
+    ax.set_xlabel(L"$\tau$")
+    ax.set_ylabel(L"$\eta_H/\eta_0$")
+    ax.set_title(L"Helfand moment, $k \to 0$")
+    ax.legend(; loc="upper left", bbox_to_anchor=(1.02, 1))
 end
 tight_layout()
 out = figpath("resid_firstlook_k1.png")
