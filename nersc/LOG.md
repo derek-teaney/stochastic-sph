@@ -1500,3 +1500,5 @@ note in `docs/` with the tables and figures.
 - 2026-12-09.  v08 MSD runs done (62923736, 57 min).  Fluid-frame variance with the rest s_a: transverse 0.61-0.63 (gamma s_a<v_y'^2> = 1.01-1.05),
   along 0.83-0.88, anisotropic by 1.35-1.41 (1.15 at s_a = 15); rest control isotropic (1.10, 1.11).  nu_mic at v = 0.8 now uses the
   transverse variance (defaults_v08_s3/analysis/unitf.txt; the old isotropic one in unitf_iso.txt); docs tab:s3v2xy.
+- 2026-12-10.  v08 stage 2 long runs done: 119 of 120 (62892649_120, +1 at h/a=3, l/h=1, kl=0.1, hit 20 h).  The +1 extra damping
+  1+0.4(kh)^2 down to kh = 0.1, the same for l/h = 0.03-3 and h/a = 2, 3 (docs sec:s2waves08).
