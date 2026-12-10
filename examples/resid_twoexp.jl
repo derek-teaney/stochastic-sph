@@ -72,6 +72,10 @@ for set in SETS
         it = 2:(iend === nothing ? length(ym) : iend)
         f = fit2(τ[it], ym[it])
         ey = sqrt.((n - 1) / n .* sum(abs2.(y .- mean(Y)) for y in [(sum(Y) .- Y[i]) ./ (n - 1) for i in 1:n]))
+        g1 = fit1(τ[it], ym[it])
+        g1s = [fit1(τ[it], max.((sum(Y) .- Y[i])[it] ./ (n - 1), 1e-12)) for i in 1:n]
+        @printf("  qh=%.2f: one exponential Γ/q² = %.2f(%.0f) ν0  (to y = %.2f)\n", q * r.h,
+                g1 / q^2 / νin, 100 * jerr(g1s) / q^2 / νin, ym[it[end]])
         PL[(set, j)] = (; τ, ym, ey, q, νin, h=r.h, Γ1=fit1(τ[it], ym[it]), τmax=τ[it[end]])
         jk = [fit2(τ[it], (sum(Y) .- Y[i])[it] ./ (n - 1)) for i in 1:n]
         e(k) = jerr([x[k] for x in jk])
@@ -82,7 +86,7 @@ for set in SETS
 end
 
 include(joinpath(@__DIR__, "plotsetup.jl"))
-cols = ["C0", "C1", "C3", "C2", "C4"]
+cols = ["C0", "C1", "C3", "C2", "C4", "C5", "C6", "C7"]
 fig, axs = subplots(1, 3; figsize=(13, 3.8))
 for j in 1:3
     ax = axs[j]
@@ -112,7 +116,7 @@ for j in 1:3
 end
 axs[1].set_ylabel("shear projection \$c(\\tau)/c(0)\$")
 axs[1].plot([], []; color="0.3", ls="--", label="one-exponential fit")
-axs[1].plot([], []; color="0.3", ls="-.", label="Helfand \$\\nu_Hq^2\$")
+isempty(HELF) || axs[1].plot([], []; color="0.3", ls="-.", label="Helfand \$\\nu_Hq^2\$")
 fig.legend(; loc="center left", bbox_to_anchor=(1.0, 0.5))
 tight_layout()
 out = figpath("resid_shear_log.png")

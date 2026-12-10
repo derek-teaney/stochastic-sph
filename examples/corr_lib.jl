@@ -253,7 +253,8 @@ function load_set(run, dirs, v, col, DIR; strict=true)
     fs = vcat([files(joinpath(DIR, d)) for d in dirs]...)
     isempty(fs) && return nothing
     rs = [read_equilibrium(f) for f in fs]
-    keep = [r.rec.energies && length(r.rec.t) > 1000 && get(r.meta, :complete, true)
+    minrec = parse(Int, get(ENV, "CL_MINREC", "1000"))   # the fewest records a run must have
+    keep = [r.rec.energies && length(r.rec.t) > minrec && get(r.meta, :complete, true)
             for r in rs]
     rs = rs[keep]
     fs = fs[keep]                    # complete runs only (not checkpoints of runs in progress)
