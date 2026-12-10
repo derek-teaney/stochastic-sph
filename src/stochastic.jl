@@ -662,14 +662,19 @@ end
 # Adding an option is one field and one setting.
 # hastings: the Hastings correction of each move.
 # nresid: the number of residual sweeps per step (SR_RESID_SWEEPS, docs/residual_plan.tex).
+# reta: the factor on the proposal variance of the residual (SR_RESID_ETA): the residual
+#   proposals are drawn, and their Hastings ratio taken, with the step reta*dt.
 struct StochOptions
     hastings::Bool
     nresid::Int
+    reta::Float64
 end
 function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
-                      nresid::Int=setting("SR_RESID_SWEEPS", 1))
+                      nresid::Int=setting("SR_RESID_SWEEPS", 1),
+                      reta::Float64=setting("SR_RESID_ETA", 1.0))
     nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
-    return StochOptions(hastings, nresid)
+    reta > 0 || error("SR_RESID_ETA = $reta: must be positive")
+    return StochOptions(hastings, nresid, reta)
 end
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.
@@ -696,7 +701,7 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
                           flip::Bool=false, rng::AbstractRNG, rngs::Vector{Xoshiro},
                           groups=color_groups(cl),
                           frozen=nothing, cache=nothing)
-    (; hastings, nresid) = opts
+    (; hastings, nresid, reta) = opts
     @assert length(rngs) == length(particles) "rngs: one stream per particle (rng_streams, src/rng.jl)"
     check_stochastic_dims(params)
     fz = frozen === nothing ? stochastic_frozen(particles, params, cl, eos; cache) : frozen
@@ -741,9 +746,11 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
         u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
         cells = shifted_cells(particles, cl, u)
         g0 = GUARD_REJECTED[]
+        # the residual proposals with the step reta*dt (reta = 1: bit-identical)
+        dtk = kind === :resid && reta != 1.0 ? reta * dt : dt
         if hastings
             nh, ls, lq2, ln, ch, g = color_sweep_hastings!(m, Sc, e, V, stars, groups,
-                                                           cells, kind, dt, eos, rngs, rng,
+                                                           cells, kind, dtk, eos, rngs, rng,
                                                            params)
             chs[kind] .+= ch
             hgk[kind] .+= g
@@ -751,7 +758,7 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
             s1, s2, c = lqsum[kind]
             lqsum[kind] = (s1 + ls, s2 + lq2, c + ln)
         else
-            na, g = color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs, rng)
+            na, g = color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dtk, eos, rngs, rng)
             nacc[kind] += na
             hgk[kind] .+= g
         end

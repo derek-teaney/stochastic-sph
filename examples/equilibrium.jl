@@ -358,9 +358,9 @@ function one_realization(seed)
     @printf("seed %d: N=%d dt=%.2e steps=%d %.0f s  acc=(%.3f, %.3f)  KE/eq=%.3f  ΔH/H=%+.2e  guards=%s\n",
             seed, st.params.N, st.dt, st.nsteps, wall, acc[1], acc[2],
             sum(KE_late) / length(KE_late), Ht[end], guards())
-    if st.opts.nresid != 1
-        @printf("seed %d: %d residual sweeps per step; stochastic step %.1f of %.0f s\n",
-                seed, st.opts.nresid, stoch_wall(), wall)
+    if st.opts.nresid != 1 || st.opts.reta != 1.0
+        @printf("seed %d: %d residual sweeps per step, strength %g; stochastic step %.1f of %.0f s\n",
+                seed, st.opts.nresid, st.opts.reta, stoch_wall(), wall)
     end
     if SSCHEME
         c = sscheme_counts()
