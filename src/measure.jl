@@ -43,13 +43,14 @@ mutable struct Recorder
     #   TXX, TXY, TYY: T^ij_k = Σ_a (m_a^i v_a^j + p_a V_a δ^ij) e^{−i k·x_a}, the lab-frame stress
     #     of the particle states (the ideal constitutive form), at the wave vectors ks;
     #   T0: the same at k = 0, (T^xx, T^xy, T^yy);
-    #   HG: 12 rows.  1:8 with the unwrapped positions x_a = x0_a + u_a,
+    #   HG: 20 rows.  1:8 with the unwrapped positions x_a = x0_a + u_a,
     #     (G^xx, G^xy, G^yx, G^yy, X^x, X^y, P^x, P^y), G^ij = Σ_a x_a^i m_a^j, X = Σ_a x_a,
     #     P = Σ_a m_a; in a periodic box this G is NOT the integrated flux (the pairs across
     #     the boundary enter with the lever arm L; it stays bounded), kept for comparison.
     #     9:12 the Helfand moment accumulated in the steps (RunState.G): the kinetic flux,
     #     the pair virial of the forces and the bond transfers of the stochastic step, with
-    #     minimum-image lever arms.  Needs x0.
+    #     minimum-image lever arms.  13:16 the part of 9:12 from the stress sweeps, 17:20
+    #     from the residual sweeps (zero to roundoff).  Needs x0.
     tensor::Bool
     TXX::Vector{Vector{ComplexF64}}
     TXY::Vector{Vector{ComplexF64}}
@@ -199,10 +200,10 @@ function record_tensor!(rec::Recorder, ps::Vector{Particle}, u; G=nothing)
             g[7] += pa.m[1]
             g[8] += pa.m[2]
         end
-        # rows 9:12 the accumulated moment (RunState.G; NaN without it).  Rows 1:4, the state
-        # function Σ_a x_a m_a, are not the flux in a periodic box (the pairs across the
-        # boundary enter with the lever arm L): kept for comparison only.
-        push!(rec.HG, vcat(g, G === nothing ? fill(NaN, 4) : copy(G)))
+        # rows 9:20 the accumulated moment and its two parts (RunState.G; NaN without it).
+        # Rows 1:4, the state function Σ_a x_a m_a, are not the flux in a periodic box (the
+        # pairs across the boundary enter with the lever arm L): kept for comparison only.
+        push!(rec.HG, vcat(g, G === nothing ? fill(NaN, 12) : copy(G)))
     end
     return nothing
 end
@@ -532,7 +533,7 @@ function write_equilibrium_h5(path::AbstractString, meta::NamedTuple, rec::Recor
             f["TXY"] = stack(rec.TXY)
             f["TYY"] = stack(rec.TYY)
             f["T0"] = isempty(rec.T0) ? zeros(3, 0) : reduce(hcat, rec.T0)
-            f["HG"] = isempty(rec.HG) ? zeros(12, 0) : reduce(hcat, rec.HG)
+            f["HG"] = isempty(rec.HG) ? zeros(20, 0) : reduce(hcat, rec.HG)
         end
         f["H"] = H
         f["KE"] = KE

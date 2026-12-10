@@ -1502,3 +1502,7 @@ note in `docs/` with the tables and figures.
   transverse variance (defaults_v08_s3/analysis/unitf.txt; the old isotropic one in unitf_iso.txt); docs tab:s3v2xy.
 - 2026-12-10.  v08 stage 2 long runs done: 119 of 120 (62892649_120, +1 at h/a=3, l/h=1, kl=0.1, hit 20 h).  The +1 extra damping
   1+0.4(kh)^2 down to kh = 0.1, the same for l/h = 0.03-3 and h/a = 2, 3 (docs sec:s2waves08).
+- 2026-12-09.  Stage R0 of docs/residual_plan.tex: SR_RESID_SWEEPS (src/stochastic.jl, stochastic_step!: one stress sweep and N residual sweeps;
+  acceptance the mean over the residual sweeps; HG rows 13:16 the stress sweeps' part of the accumulated Helfand moment, 17:20 the residual sweeps';
+  stoch_wall_s in the run record).  Gate 62945601 against 95d8cc3: all driver regressions bit-identical; unit log differs only in the settings
+  count (testrunrecord, one setting more) and the nondeterministic particle list of testleapfrog_fail.  Campaign nersc/campaign_resid.txt.

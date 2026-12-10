@@ -660,10 +660,17 @@ end
 # resumed run continues with the method it started with.
 #
 # Adding an option is one field and one setting.
+# hastings: the Hastings correction of each move.
+# nresid: the number of residual sweeps per step (SR_RESID_SWEEPS, docs/residual_plan.tex).
 struct StochOptions
     hastings::Bool
+    nresid::Int
 end
-StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true)) = StochOptions(hastings)
+function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
+                      nresid::Int=setting("SR_RESID_SWEEPS", 1))
+    nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
+    return StochOptions(hastings, nresid)
+end
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.
 function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
@@ -671,8 +678,9 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
     return stochastic_step!(particles, params, cl, dt, eos, StochOptions(); kw...)
 end
 
-# One stochastic viscous step at fixed positions: a stress sweep and a residual sweep, in an
-# order that alternates with `flip`; each move is accepted by the single vote of its star.
+# One stochastic viscous step at fixed positions: a stress sweep and opts.nresid residual
+# sweeps, the block of residual sweeps after the stress sweep or (with `flip`) before it;
+# each move is accepted by the single vote of its star.
 #
 # The checkerboard grid is shifted at random for each sweep.
 #
@@ -688,7 +696,7 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
                           flip::Bool=false, rng::AbstractRNG, rngs::Vector{Xoshiro},
                           groups=color_groups(cl),
                           frozen=nothing, cache=nothing)
-    (; hastings) = opts
+    (; hastings, nresid) = opts
     @assert length(rngs) == length(particles) "rngs: one stream per particle (rng_streams, src/rng.jl)"
     check_stochastic_dims(params)
     fz = frozen === nothing ? stochastic_frozen(particles, params, cl, eos; cache) : frozen
@@ -713,16 +721,21 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
         Sc[a] = vote_entropy(e[a], m[a], V[a], eos; guess=vg(a))
     end
 
-    kinds = flip ? (:resid, :stress) : (:stress, :resid)
-    acc = Dict(:stress => NaN, :resid => NaN)
-    # the fraction of proposals rejected by the guard
+    resids = fill(:resid, nresid)
+    kinds = flip ? [resids; :stress] : [:stress; resids]
+    # the number of sweeps of each kind
+    nsw = Dict(:stress => 1, :resid => nresid)
+
+    # Summed over the sweeps of each kind, then divided by their number below:
+    # the accepted moves, the proposals rejected by the guard (a fraction of N per sweep),
+    # with hastings the sum, sum of squares and count of ln q′/q.
+    nacc = Dict(:stress => 0, :resid => 0)
     grj = Dict(:stress => 0.0, :resid => 0.0)
-    # with hastings: mean and rms of ln q′/q
-    lqs = Dict(:stress => (NaN, NaN), :resid => (NaN, NaN))
-    # with hastings: the channel counters of each sweep (color_sweep_hastings!)
+    lqsum = Dict(:stress => (0.0, 0.0, 0), :resid => (0.0, 0.0, 0))
+    # with hastings: the channel counters of each kind, summed (color_sweep_hastings!)
     chs = Dict(:stress => zeros(8), :resid => zeros(8))
-    # the change of the Helfand moment over both sweeps (helfand_move)
-    hg = zeros(4)
+    # the change of the Helfand moment (helfand_move) of each kind
+    hgk = Dict(:stress => zeros(4), :resid => zeros(4))
     for kind in kinds
         # random shift of the grid for each sweep
         u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
@@ -732,34 +745,48 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
             nh, ls, lq2, ln, ch, g = color_sweep_hastings!(m, Sc, e, V, stars, groups,
                                                            cells, kind, dt, eos, rngs, rng,
                                                            params)
-            chs[kind] = ch
-            hg .+= g
-            acc[kind] = nh / N
-            if ln > 0
-                lqs[kind] = (ls / ln, sqrt(lq2 / ln))
-            end
+            chs[kind] .+= ch
+            hgk[kind] .+= g
+            nacc[kind] += nh
+            s1, s2, c = lqsum[kind]
+            lqsum[kind] = (s1 + ls, s2 + lq2, c + ln)
         else
             na, g = color_sweep!(m, Sc, e, V, stars, groups, cells, kind, dt, eos, rngs, rng)
-            acc[kind] = na / N
-            hg .+= g
+            nacc[kind] += na
+            hgk[kind] .+= g
         end
-        grj[kind] = (GUARD_REJECTED[] - g0) / N
+        grj[kind] += GUARD_REJECTED[] - g0
     end
+
+    # per sweep: the acceptance, the fraction rejected by the guard, the log ratios
+    acc = Dict(k => nacc[k] / (N * nsw[k]) for k in (:stress, :resid))
+    grj = Dict(k => grj[k] / (N * nsw[k]) for k in (:stress, :resid))
+    lqs = Dict(:stress => (NaN, NaN), :resid => (NaN, NaN))
+    for k in (:stress, :resid)
+        s1, s2, c = lqsum[k]
+        c > 0 && (lqs[k] = (s1 / c, sqrt(s2 / c)))
+    end
+    hg = hgk[:stress] .+ hgk[:resid]
 
     for (a, pa) in enumerate(particles)
         pa.m = m[a]
         pa.s = particle_entropy(e[a], m[a], V[a], eos; guess=vg(a))
     end
 
-    # For the stress and the residual sweep: the acceptances, and the fractions of proposals
-    # rejected by the guard (a state no fluid can have; for the conformal EOS exactly
+    # For the stress and the residual sweeps (the mean over the residual sweeps): the
+    # acceptances, and the fractions of proposals rejected by the guard (a state no fluid can have; for the conformal EOS exactly
     # |v| ≥ 1).
     #
     # With hastings also the mean and rms of the log ratio ln q′/q of the proposals of each
     # sweep (NaN without).
     #
-    # With hastings also the channel counters of the two sweeps (color_sweep_hastings!).
+    # With hastings also the channel counters of the two kinds, summed over the sweeps
+    # (color_sweep_hastings!).
+    #
+    # hg the change of the Helfand moment, hg_stress and hg_resid its two parts (hg_resid is
+    # zero to roundoff: the residual moves carry no flux).
     return (stress=acc[:stress], resid=acc[:resid], gstress=grj[:stress],
             gresid=grj[:resid], lq_stress=lqs[:stress], lq_resid=lqs[:resid],
-            chan_stress=chs[:stress], chan_resid=chs[:resid], hg)
+            chan_stress=chs[:stress], chan_resid=chs[:resid], hg,
+            hg_stress=hgk[:stress], hg_resid=hgk[:resid])
 end

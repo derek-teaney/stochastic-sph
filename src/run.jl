@@ -88,7 +88,8 @@ mutable struct RunState
 
     # SR_RECORD_T: the Helfand moment (G^xx, G^xy, G^yx, G^yy) accumulated step by step from
     # the fluxes with minimum-image lever arms (the ideal step: generalized_leapfrog!, hmc.jl;
-    # the stochastic step: helfand_move, stochastic.jl); recorded as rows 9:12 of HG
+    # the stochastic step: helfand_move, stochastic.jl); 1:4 the total, 5:8 the part of the
+    # stress sweeps, 9:12 the part of the residual sweeps; recorded as rows 9:20 of HG
     G               :: Vector{Float64}
 end
 #! format: on
@@ -105,7 +106,7 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     0, nsteps, dt, H0,
                     V, w, T, Trel,
                     0.0, guards(), start, (NaN, NaN),
-                    recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(4))
+                    recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(12))
 end
 
 # Save a run so that it can be resumed (resume_run, below): the step, the wall time, the
@@ -136,6 +137,8 @@ function resume_run(chk)
     check_resume_settings(replace(chk, r"\.chk$" => ".toml"))
     st isa RunState || error("$chk: not the checkpoint of a run (a RunState)")
     restore_guards!(st.guards)
+    # a checkpoint from before the split of G by sweep (docs/residual_plan.tex)
+    length(st.G) == 4 && append!(st.G, fill(NaN, 8))
     check_split(st.params)
     check_sscheme(st.params)
     all(isfinite, st.ssref) && sscheme_reference!(st.ssref...)
@@ -252,12 +255,17 @@ end
 #   st.acc, st.win, st.lqwin and the monitor;
 #   record(st, n) every recn steps;
 #   after(st, n) after each step: :stop ends the loop (returns :stopped).
+# the wall time spent in the stochastic step by this process (seconds; for the cost against
+# SR_RESID_SWEEPS, docs/residual_plan.tex)
+const STOCH_WALL = Ref(0.0)
+stoch_wall() = STOCH_WALL[]
+
 function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, record, after,
                       failed)
     (; params, ps, cl, rngs, rng, dotm, nsteps, dt, acc, win, lqwin, mon, opts) = st
     hast = visc && opts.hastings
     cache = StochCache()
-    hg = st.rec.tensor ? st.G : nothing
+    hg = st.rec.tensor ? view(st.G, 1:4) : nothing
 
     for n in (st.n + 1):nsteps
         if !noham
@@ -271,10 +279,16 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
 
         if visc
             dt_stoch = n == nsteps ? dt / 2 : dt          # the last one is a half step
+            t0 = time_ns()
             a = stochastic_step!(ps, params, cl, dt_stoch, eos, opts; rng, rngs,
                                  flip=isodd(n), cache)
+            STOCH_WALL[] += (time_ns() - t0) / 1e9
             acc .+= (a.stress, a.resid) ./ nsteps
-            hg === nothing || (hg .+= a.hg)
+            if hg !== nothing
+                hg .+= a.hg
+                st.G[5:8] .+= a.hg_stress
+                st.G[9:12] .+= a.hg_resid
+            end
             win .+= (a.stress, a.resid, a.gstress, a.gresid)
             if hast
                 lqwin .+= (a.lq_stress[1], a.lq_stress[2]^2, a.lq_resid[1], a.lq_resid[2]^2)

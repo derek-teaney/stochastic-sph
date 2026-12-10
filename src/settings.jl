@@ -45,6 +45,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SPH_POSITIONAL"    => spec(Int, 1, "the positional counterterm ω: 1 on (default; Wendland C2 and C4), 0 off"),
     "SPH_POSITIONAL_A2" => spec(Float64, 0.0, "the coefficient a_2 of the positional counterterm"),
     "SPH_KERNEL"        => spec(String, "wc4", "the kernel: wc4 (Wendland C4, default since 2026-12-07), wc2, wc6"; allowed = ("wc2", "wc4", "wc6")),
+    "SR_RESID_SWEEPS"   => spec(Int, 1, "the number of residual sweeps per stochastic step, after (or before, with flip) the one stress sweep (stochastic.jl, stochastic_step!; docs/residual_plan.tex)"),
     "SPH_HASTINGS"      => spec(Bool, nothing, "the Hastings correction of the stochastic step (default on; off in hastings_baseline.jl)"),
     "SPH_GAMMA_MAX"     => spec(Float64, 100.0, "the largest Lorentz factor a particle may have"),
     "SPH_GLF_TOL"       => spec(Float64, 1e-10, "the tolerance of the implicit half steps of the generalized leapfrog"),

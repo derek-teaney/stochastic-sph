@@ -33,7 +33,7 @@ using .StochSPH: box_wavevectors, compute_dt, cs2,
                  stochastic_step!, StochOptions, strang_loop!,
                  stream_list, target_state, update_thermodynamics!, write_record,
                  write_run_h5, zeta_by_s
-using .StochSPH: SSCHEME, SS_FORM     # internals (docs/module_plan.tex)
+using .StochSPH: SSCHEME, SS_FORM, STOCH_WALL, stoch_wall    # internals (docs/module_plan.tex)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
 # Every input of a run, read once, in groups; printed at the start and written to the run
@@ -205,7 +205,8 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure=NamedTuple(
                  start=st.start,
                  numbers=run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
                                      stochastic=!TESTS.novisc, dt=st.dt),
-                 outcome=merge((steps_done=n, complete=complete, wall_s=wall), failure, res,
+                 outcome=merge((steps_done=n, complete=complete, wall_s=wall,
+                                stoch_wall_s=stoch_wall()), failure, res,
                                (monitor=monitor_summary(st.mon), guards=guards())))
 end
 
@@ -300,6 +301,7 @@ function one_realization(seed)
     REP = max(1, st.nsteps ÷ 20)                     # a log line every 5% of the run
     wall0 = st.wall
     t0 = time()
+    STOCH_WALL[] = 0.0          # the cost of the stochastic step of this run (since a resume)
     tchk = time()
     if st.n == 0
         print_numbers(run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
@@ -356,6 +358,10 @@ function one_realization(seed)
     @printf("seed %d: N=%d dt=%.2e steps=%d %.0f s  acc=(%.3f, %.3f)  KE/eq=%.3f  ΔH/H=%+.2e  guards=%s\n",
             seed, st.params.N, st.dt, st.nsteps, wall, acc[1], acc[2],
             sum(KE_late) / length(KE_late), Ht[end], guards())
+    if st.opts.nresid != 1
+        @printf("seed %d: %d residual sweeps per step; stochastic step %.1f of %.0f s\n",
+                seed, st.opts.nresid, stoch_wall(), wall)
+    end
     if SSCHEME
         c = sscheme_counts()
         ss = minimum(q.s for q in st.ps)
