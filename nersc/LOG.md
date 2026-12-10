@@ -1506,3 +1506,6 @@ note in `docs/` with the tables and figures.
   acceptance the mean over the residual sweeps; HG rows 13:16 the stress sweeps' part of the accumulated Helfand moment, 17:20 the residual sweeps';
   stoch_wall_s in the run record).  Gate 62945601 against 95d8cc3: all driver regressions bit-identical; unit log differs only in the settings
   count (testrunrecord, one setting more) and the nondeterministic particle list of testleapfrog_fail.  Campaign nersc/campaign_resid.txt.
+- 2026-12-09.  Resid smoke 62946037 (debug, t = 3, eta/s = 0.125): per 425 steps, N = 1: 70 s (stochastic 34 s); N = 4: 119 s (84 s), so 16.7 s per
+  extra residual sweep; N = 16: 0.72 s/step (timed out: the hmc start alone takes about 1600 s).  KE/eq 0.985, 0.984.  HG rows 17:20 (residual) at most
+  8e-12 against 4e3: no flux.  Set A (tasks 4-35, N = 16 first) as node job 62946609 (1 node, 6 h; expected about 1.6 h at N = 4, 3.3 h at N = 16).
