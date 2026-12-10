@@ -7,8 +7,12 @@
 # runs).  Γ_s/q² is the slow (hydrodynamic) viscosity, compared with the input ν0;
 # Γ_f the fast rate, 1 − A the weight of the slow part.
 #
+# The figure resid_shear_log.png: ln y against τ at k_1..k_3 (one panel each), the sets in
+# colours with the jackknife band, the one-exponential fit on the same window (dashed), the
+# input e^{−ν0 q² τ} (black dotted) and, with RT_HELF=set:η_H/η0,..., e^{−ν_H q² τ} (dash-dot).
+#
 # Run (login node): julia --project=. examples/resid_twoexp.jl ROOT
-#   RF_SETS as resid_firstlook.jl; RT_YCUT (default 0.05).
+#   RF_SETS as resid_firstlook.jl; RT_YCUT (default 0.05); RT_LABEL=set:label,...
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using StaticArrays, Printf, LinearAlgebra, TOML, HDF5, Statistics
 using .StochSPH: read_equilibrium, srel0_of, linear_modes, mode_index
@@ -17,6 +21,10 @@ include(joinpath(@__DIR__, "corr_lib.jl"))
 const ROOT = ARGS[1]
 const SETS = String.(split(get(ENV, "RF_SETS", "rs_n1,rsA_n4,rsA_n16"), ","))
 const YCUT = parse(Float64, get(ENV, "RT_YCUT", "0.05"))
+const HELF = Dict(String(split(p, ":")[1]) => parse(Float64, split(p, ":")[2])
+                 for p in split(get(ENV, "RT_HELF", ""), ",") if !isempty(p))
+const LABEL = Dict(String(split(p, ":")[1]) => String(split(p, ":")[2])
+                   for p in split(get(ENV, "RT_LABEL", ""), ",") if !isempty(p))
 const GF = exp.(range(log(0.05), log(50.0); length=161))   # the grid of Γ_f
 
 # the best (A, Γ_f, Γ_s) for y(τ) on the grid of Γ_f and Γ_s ≤ Γ_f, A linear
@@ -37,6 +45,7 @@ fit1(τ, y) = (g = -sum(τ .* log.(max.(y, 1e-12))) / sum(abs2, τ); g)
 
 jerr(v) = sqrt((length(v) - 1) / length(v) * sum(abs2, v .- mean(v)))
 
+PL = Dict()
 for set in SETS
     r = load_set(set, [set], 0.0, "k", ROOT; strict=false)
     @printf("\n%s  (%d runs)\n", set, length(r.C[(:par, 1)].Cs))
@@ -62,6 +71,8 @@ for set in SETS
         iend = findfirst(<(YCUT), ym)
         it = 2:(iend === nothing ? length(ym) : iend)
         f = fit2(τ[it], ym[it])
+        ey = sqrt.((n - 1) / n .* sum(abs2.(y .- mean(Y)) for y in [(sum(Y) .- Y[i]) ./ (n - 1) for i in 1:n]))
+        PL[(set, j)] = (; τ, ym, ey, q, νin, h=r.h, Γ1=fit1(τ[it], ym[it]), τmax=τ[it[end]])
         jk = [fit2(τ[it], (sum(Y) .- Y[i])[it] ./ (n - 1)) for i in 1:n]
         e(k) = jerr([x[k] for x in jk])
         @printf("  qh-index %d: A=%.2f(%.0f)  Γf/q²=%.2f(%.0f) ν0   Γs/q²=%.2f(%.0f) ν0   Γf/Γs=%.1f  rms=%.1e  (τ ≤ %.1f)\n",
@@ -69,3 +80,41 @@ for set in SETS
                 100e(4) / q^2 / νin, f[3] / f[4], sqrt(f[1] / length(it)), τ[it[end]])
     end
 end
+
+include(joinpath(@__DIR__, "plotsetup.jl"))
+cols = ["C0", "C1", "C3", "C2", "C4"]
+fig, axs = subplots(1, 3; figsize=(13, 3.8))
+for j in 1:3
+    ax = axs[j]
+    for (i, set) in enumerate(SETS)
+        p = PL[(set, j)]
+        k = findfirst(>(min(3 * p.τmax, p.τ[end])), p.τ)
+        r = 1:(k === nothing ? length(p.τ) : k)
+        lab = get(LABEL, set, set)
+        ax.fill_between(p.τ[r], max.(p.ym[r] .- p.ey[r], 1e-3), max.(p.ym[r] .+ p.ey[r], 1e-3);
+                        color=cols[i], alpha=0.25, lw=0)
+        ax.plot(p.τ[r], max.(p.ym[r], 1e-3); color=cols[i], label=(j == 1 ? lab : nothing))
+        tf = range(0, p.τmax; length=50)
+        ax.plot(tf, exp.(-p.Γ1 .* tf); color=cols[i], ls="--", lw=1.2)
+        if haskey(HELF, set)
+            ax.plot(tf, exp.(-HELF[set] * p.νin * p.q^2 .* tf); color=cols[i], ls="-.", lw=1.0)
+        end
+    end
+    p = PL[(SETS[1], j)]
+    tf = range(0, 1.5 * p.τmax; length=50)
+    ax.plot(tf, exp.(-p.νin * p.q^2 .* tf); color="k", ls=":", label=(j > 1 ? nothing : "input \$\\nu_0q^2\$"))
+    ax.axhline(YCUT; color="0.6", lw=0.8)
+    ax.set_yscale("log")
+    ax.set_ylim(0.01, 1.1)
+    ax.set_xlim(0, 1.5 * p.τmax)
+    ax.set_xlabel("\$\\tau\$")
+    ax.set_title(@sprintf("shear, \$qh=%.2f\$", p.q * p.h))
+end
+axs[1].set_ylabel("shear projection \$c(\\tau)/c(0)\$")
+axs[1].plot([], []; color="0.3", ls="--", label="one-exponential fit")
+axs[1].plot([], []; color="0.3", ls="-.", label="Helfand \$\\nu_Hq^2\$")
+fig.legend(; loc="center left", bbox_to_anchor=(1.0, 0.5))
+tight_layout()
+out = figpath("resid_shear_log.png")
+savefig(out; dpi=200, bbox_inches="tight")
+println("wrote ", out)
