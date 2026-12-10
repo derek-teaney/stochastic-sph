@@ -245,20 +245,33 @@ hydrodynamic value for $\zeta=0$ in two dimensions, at every $q$.
 one-exponential fit taken down to $c/c(0)=0.05$, the input and the Helfand rate $\nu_Hq^2$.  Down to about 0.1 every curve is close to a straight
 line: one rate.  Fitted with two exponentials (\nolinkurl{examples/resid_twoexp.jl}), the two rates come out equal at every $N$ and $q$, so the data
 do not separate a fast and a slow part.  (An earlier reading of the linear plot, Fig.~\ref{fig:resid_firstlook}, as a fast fall and a slow tail
-was wrong: the fit there stopped at 0.25.)  The one rate, $\Gamma_T/q^2$ in units of $\nu_0$:
+was wrong: the fit there stopped at 0.25.)  The one rate, $\Gamma_T/q^2$ in units of $\nu_0$ (fit of $\ln c$ through the origin on
+$c/c(0)>0.05$, jackknife errors), with the set at $N=4$ and the stronger residual $f=9$ (Sect.~\ref{sec:setB}) added:
 \begin{center}\small
-\begin{tabular}{lccc|c}
+\begin{tabular}{lcccc|cc}
 \toprule
- & $qh=0.52$ & 1.04 & 1.56 & Helfand \\ \midrule
-$N=1$ & 3.3 & 2.9 & 2.8 & 3.2 \\
-$N=4$ & 2.5 & 2.5 & 3.2 & 1.8 \\
-$N=16$ & 3.1 & 5.1 & 7.6 & 1.5 \\
+ & $NAf$ & $qh=0.52$ & 1.04 & 1.55 & Helfand & $\tau_c/h$ \\ \midrule
+$N=1$ & 0.8 & 3.5(4) & 3.1(2) & 3.1(1) & 3.22(12) & 3.1 \\
+$N=4$ & 3.3 & 2.9(3) & 2.7(1) & 3.4(1) & 1.84(8) & 1.14 \\
+$N=16$ & 13 & 3.3(4) & 5.2(2) & 7.9(3) & 1.46(7) & 0.36 \\
+$N=4$, $f=9$ & 18 & 3.7(5) & 6.3(2) & 10.3(3) & 1.52(6) & 0.30 \\
 \bottomrule
 \end{tabular}
 \end{center}
 At $N=1$ the rate is the Helfand value at every $q$.  At $N\ge4$ it lies above $\nu_Hq^2$ by an amount that grows with $q$ and $N$, faster than
 $q^2$ but slower than the $q^4$ of \Eq{eq:gres}: this is the residual's own damping, which set B measures with the positions frozen.  Below
 $c/c(0)\approx0.1$ the curves bend down at every $N$, including $N=1$; the jackknife bands are wide there, and the fits stop at 0.05.
+
+\paragraph{The stronger residual, $N=4$ at $f=9$.}  It does what $N\simeq16$ does: the Helfand viscosity is $1.52(6)\,\nu_0$ against $1.46(7)$ at
+$N=16$, and the memory $0.30h$ against $0.36h$, for $NAf=18$ against 13.  The step costs what $N=4$ costs.  The Helfand excess over the input,
+$0.84$, $0.46$, $0.52\,\nu_0$ at $NAf=3.3$, 13, 18, has stopped falling while the memory and $D_x$ still fall: $(\nu_H-\nu_0)/D_x$ goes from 0.6 at
+$N\le4$ to 1.0 at $N=16$ and 1.4 here.  So the floor no longer tracks the particles' self-diffusion; it levels off at about $0.5\,\nu_0=0.19\,\ell_S$,
+the order of the hydrodynamic loop estimated in Sect.~\ref{sec:idea}.
+
+\paragraph{The modes are the Helfand rate plus the residual's damping.}  With the extra $\Gamma_{\rm res}$ of the frozen lattice (Sect.~\ref{sec:setB}),
+$\nu_Hq^2+\Gamma_{\rm res}$ gives $\Gamma_T/q^2=8.3$, 10.5 at $qh=1.55$ for $N=16$ and $N=4$, $f=9$ (measured 7.9, 10.3), and 4.7, 5.3 at
+$qh=1.04$ (measured 5.2, 6.3).  At $qh=0.52$ the sum is about 2.0--2.5, below the measured 2.9--3.7 by 2--3 standard errors at every $N\ge4$;
+the larger box (set D) is where that is decided.
 
 \paragraph{The statics and the checks.}  The acceptances and KE/eq do not change with $N$.  The residual sweeps' part of the Helfand moment (rows
 17--20 of \texttt{HG}) is at most $1.3\times10^{-10}$ over all runs, against $5\times10^4$ for the stress sweep's: the repeated sweep carries no
@@ -282,7 +295,7 @@ At $k\to0$ the floor falls from $3.2\,\eta_0$ to $1.5\,\eta_0$; at $k_1$ the mod
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_shear_log.png}
-\caption{What does the shear fit read?  Set A as Fig.~\ref{fig:resid_firstlook}: the shear projection $c(\tau)/c(0)$ (mean of $k$ along $x$ and
+\caption{What does the shear fit read?  Set A as Fig.~\ref{fig:resid_firstlook}, with $N=4$ at $f=9$ added: the shear projection $c(\tau)/c(0)$ (mean of $k$ along $x$ and
 $y$) on a log scale at $qh=0.52$, 1.04, 1.56; solid with the jackknife band, the data; dashed, the one-exponential fit on $c/c(0)>0.05$ (grey
 line); dash-dot, $e^{-\nu_Hq^2\tau}$ with the Helfand viscosity of each $N$; black dotted, the input $e^{-\nu_0q^2\tau}$.  One rate down to about
 0.1; at $N\ge4$ it is above the Helfand rate by an amount growing with $q$.  \nolinkurl{examples/resid_twoexp.jl}.}
