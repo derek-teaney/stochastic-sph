@@ -146,14 +146,16 @@ Formatter, \texttt{test/run.sh all}, the gate in \nolinkurl{nersc/LOG.md}; then 
 \label{sec:runs}
 
 All at rest, $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, C4 with $\omega$, sscheme, \texttt{SR\_RECORD\_T=1}, \texttt{SR\_RECORD\_CHAN=1}, the
-particle recorder with \texttt{part\_MSDx}, \texttt{part\_MSDy}; 16 runs to $t=100$ unless said.  First a smoke at $N=1$, 4, 16, 64
-(one run, $t=3$) for the cost; if $N=64$ is too expensive for 16 runs, run 8 or stop at $t=50$ and say so.  In this order of priority:
+particle recorder with \texttt{part\_MSDx}, \texttt{part\_MSDy}; 16 runs to $t=100$ unless said.  First a smoke at $N=1$, 4, 16
+(one run, $t=3$) for the cost.  The first night is set A at $N=4$ and 16 only, with its first look (below); $N=64$ and the sets B to D
+wait until the owner has seen that.  In this order of priority:
 \begin{center}\small
 \begin{tabular}{llp{0.62\textwidth}}
 \toprule
  & sets & purpose \\ \midrule
-A & $\eta/s=0.125$, $N=4$, 16, 64 & the floor against $N$ at its bottom; $N=1$ is \texttt{s3\_s60\_eta0.125} \\
-B & as A with \texttt{SR\_NOHAM=1}, $N=1$, 4, 16, 64 & the frozen lattice: the damping of the stochastic step alone against $q$, which measures
+A & $\eta/s=0.125$, $N=4$, 16 & the floor against $N$ at its bottom; $N=1$ is \texttt{s3\_s60\_eta0.125} \\
+A$'$ & $\eta/s=0.125$, $N=64$ (4 runs) & a check of saturation, only after A has been looked at \\
+B & as A with \texttt{SR\_NOHAM=1}, $N=1$, 4, 16 & the frozen lattice: the damping of the stochastic step alone against $q$, which measures
  $\Gamma_{\rm res}(q)$ of \Eq{eq:gres}; 4 runs, $t=20$ are enough \\
 C & $\eta/s=1$, 0.5, 0.25, 0.0625 at $N=16$ & the curve of measured against input viscosity (\texttt{fig:s3floor}a) at one large $N$: does the knee move
  down, and is the input still the measured value above it? \\
@@ -161,8 +163,14 @@ D & $\eta/s=0.125$, $N=16$, $L/h=24$ & the mode at $qh=0.26$, where a $q^4$ term
 \bottomrule
 \end{tabular}
 \end{center}
-If A shows that the floor is still falling at $N=64$, add $N=256$ for 4 runs.  If it has saturated by $N=4$, rerun C and D at that $N$
-instead of 16.
+If the floor has saturated by $N=4$, run C and D at that $N$ instead of 16.
+
+\paragraph{The first look at A.}  As soon as $N=4$ and 16 are done, for $N=1$, 4, 16 side by side: the damping of the shear and sound modes at
+$k_1h=0.52$ (the fitted $\Gamma_T$ and $\Gamma_L$, the viscosities $\Gamma_T/k_1^2$ and $2\Gamma_L/k_1^2$ in units of $\numic$, $\ell_S$ and the input, and
+$\Gamma_L/\Gamma_T$), the same at the two larger $q$, the Helfand $\eta_H$, the velocity memory $\tau_c$, the acceptances and the cost per step.
+One table and one figure of the projected correlators at $k_1$ for the three $N$ (as \texttt{fig:c4fits16}: data, fit and the input), so that
+what the fit means can be seen.  The rough expectation, if the residual is what shortens the memory (rate about $0.17/h$ per sweep from the
+stored runs), is $\tau_c\simeq3h$, $1.2h$, $0.35h$ at $N=1$, 4, 16.
 
 %=============================================================================
 \section{What to measure}
