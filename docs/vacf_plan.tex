@@ -1,0 +1,136 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\let\lambdabar\relax
+\usepackage{newpxtext,newpxmath}
+\usepackage{bm}
+\usepackage[final]{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\definecolor{darkblue}{RGB}{20,60,140}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+\sloppy
+
+\title{The velocity autocorrelation of the particles: a diagnostic, and the checks of the mode puzzle}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The velocity memory of the particles has so far been inferred from their mean square displacement, sampled at the records, which is
+too coarse once the residual sweep is strong.  This note specifies a direct measurement, the velocity autocorrelation of the
+particles accumulated every step, split into the part a particle shares with its neighbours and the rest.  It also lists the checks,
+on stored runs, of the open result of \nolinkurl{docs/residual_plan.tex} (set D): the shear modes at small $q$ decay faster than the
+Helfand viscosity allows.  Written for the session at NERSC; agreed with the owner on 2026-12-11.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{Why}
+
+The floor of the viscosity reads as $\tau_c/s_a$, the thermal velocity of a particle squared times the time it keeps that velocity
+(\nolinkurl{docs/kernel_dynamics.tex}, \nolinkurl{docs/residual_plan.tex}).  The memory $\tau_c$ has been taken from the plateau of
+$\avg{\Delta x^2}/2t$, and the first record is at $t=1.13h$, longer than the memory once the residual is repeated.  The velocity
+autocorrelation
+\st
+C(t)=\avg{v_a(t_0+t)\,v_a(t_0)}
+\stp
+gives the memory directly, its integral is the self-diffusion, and its shape separates three things that the displacement mixes.
+The first is the fast loss of the scatter of a particle about its neighbours, which the residual sweep controls.  The second is the
+motion a particle shares with its neighbours, which the residual does not reach.  The third is the hydrodynamic long-time tail, which
+is physics and should stay.
+
+%=============================================================================
+\section{The measurement}
+\label{sec:code}
+
+A setting \texttt{SR\_RECORD\_VACF} (Bool, default off; the run is bit-identical without it), on a branch off \texttt{main} with the
+usual gate.
+\begin{enumerate}
+\item \emph{Where it samples.}  Once per step, after the ideal step, with the particle velocities $v_a$ up to date.  The mean velocity
+  of the box is subtracted at each sample.
+\item \emph{The lags.}  Two ring buffers over all particles: every step out to 256 steps, and every 16 steps out to 4096 steps (for the
+  tail).  The sums and the counts are stored, so that the accumulation survives a checkpoint and the runs of a set can be added.
+\item \emph{The components.}  $C_{xx}$ and $C_{yy}$ separately.
+\item \emph{The split.}  With $\bar v_a$ the kernel average of the velocities in the neighbourhood of $a$, the particle itself
+  included, and $\delta v_a=v_a-\bar v_a$, accumulate on the same lags
+  \st
+  \avg{\bar v_a(t)\,\bar v_a(0)},\qquad \avg{\delta v_a(t)\,\delta v_a(0)},\qquad \avg{\bar v_a(t)\,\delta v_a(0)} .
+  \stp
+\item \emph{Output.}  One dataset in the \texttt{.h5} per quantity (lags by components), with the lag times; the wall time it costs
+  in the run record.
+\end{enumerate}
+
+%=============================================================================
+\section{The runs}
+
+At rest, $\eta/s=0.125$, $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, C4 with $\omega$, sscheme; 4 runs to $t=60$ each.  $N$ is
+\texttt{SR\_RESID\_SWEEPS} and $f$ is \texttt{SR\_RESID\_ETA}.
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+box & sets & purpose \\ \midrule
+$L/h=12$ & $N=1$, $f=1$ & the present default \\
+ & $N=4$, $f=1$;\ \ $N=4$, $f=9$ & the residual stronger by about 4 and 20 \\
+ & \texttt{SR\_NOVISC=1} & the memory from the kernel forces alone \\
+$L/h=24$ & $N=1$, $f=1$;\ \ $N=4$, $f=9$ & a hydrodynamic tail is cut off later in a larger box \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=============================================================================
+\section{What to report}
+
+For each set, $C(t)/C(0)$ on log-linear and on log-log axes, and the following numbers.
+\begin{enumerate}
+\item The static values $s_a\avg{v_x^2}$ and the fractions of the variance in $\bar v$ and in $\delta v$.  The smooth part is expected
+  to hold a fraction of order $1/nh^2$; say what it is.
+\item The decay time of $\avg{\delta v\,\delta v}$ and of $\avg{\bar v\,\bar v}$, and whether the first follows the strength of the
+  residual ($NAf$) while the second does not.
+\item The self-diffusion $D_x=\int_0^\infty C_{xx}\,dt$ against the value from \texttt{part\_MSDx}, and the memory $\tau_c=D_x/\avg{v_x^2}$.
+\item The long-time tail against the hydrodynamic form in two dimensions,
+  \st
+  \frac{C(t)}{C(0)}\simeq\frac{1}{8\pi\,n\,(\nu+D)\,t},
+  \label{eq:tail}
+  \stp
+  with $\nu$ the Helfand viscosity of the set and $n$ the number density.  The coefficient is from the owner's discussion and must be
+  checked against the literature before it is used; relativistic corrections at these speeds are neglected.
+\item Whether anything in $C(t)$ lives on the time scale 25 to 50, where the shear modes of set D show their extra decay.
+\end{enumerate}
+The results go into a new section of \nolinkurl{docs/residual_plan.tex}, the figures as \texttt{docs/figs/resid\_vacf\_*}, the analysis
+script in \nolinkurl{examples/}.
+
+%=============================================================================
+\section{The checks of the mode puzzle, on stored runs}
+\label{sec:puzzle}
+
+Set D found that the shear modes at $qh=0.26$ read a viscosity about $1\,\nu_0$ above the Helfand value at every strength of the
+residual, the default included, and that the local decay rate grows with the lag.  In a hydrodynamic fluid the two agree to about one
+per cent (\nolinkurl{docs/shape_coefficient.tex}), so this is not the loop; the correlator is normalized by $n-l$, so it is not a bias
+of the estimator either.  Before any new run, on the set D files:
+\begin{enumerate}
+\item The shear correlator at $qh=0.26$ to the longest lags, on a linear scale with its band.  Does it cross zero or oscillate?  That
+  would be a transverse restoring force, a small transverse sound speed.
+\item The Helfand moment $\eta_H(\tau)$ out to $\tau=50$ with errors, and the stress autocorrelation itself beyond $\tau=2$.  A slow tail
+  worth $1\,\nu_0$ would have to show there.
+\item The first and the second half of each run analysed separately.  A rate that changes with the window points to a slow
+  equilibration.
+\item The same comparison of modes and Helfand at $\eta/s=0.25$ and 0.5 with the residual on (new runs, $L/h=24$).  An extra rate that is
+  the same in absolute units at every $\eta/s$ rules out a fluctuation correction.
+\item A statement of the residual's own damping from the difference of two sets at the same $q$ (strong minus weak), which needs no
+  model.  From set D it grows faster than $q^2$, with a power nearer 3.5 than 4.
+\end{enumerate}
+
+\end{document}
