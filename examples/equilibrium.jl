@@ -53,6 +53,8 @@ using .StochSPH: SSCHEME, SS_FORM, STOCH_WALL, stoch_wall    # internals (docs/m
 #           SR_RECORD_T: the stress T^ij_k and the Helfand moments (src/measure.jl,
 #           record_tensor!); SR_RECORD_CHAN: the channel counters of the stochastic step
 #           (src/stochastic.jl, color_sweep_hastings!).
+#           SR_RECORD_VACF: the velocity autocorrelation of the particles (src/vacf.jl;
+#           .h5 vacf_*, its wall time in the record as vacf_wall_s).
 #
 # start     SR_START: cold | hot | hmc (default), at target_state(s_rel,0, v)
 #           (src/measure.jl, src/run.jl start_run!):
@@ -108,6 +110,7 @@ function RunConfig(argv)
     numerics = (dtfac=setting("SR_DTFAC"), khmax=setting("SR_KHMAX", 1.5),
                 record_E=setting("SR_RECORD_E") || boost != 0,
                 record_T=setting("SR_RECORD_T"), record_chan=setting("SR_RECORD_CHAN"),
+                record_vacf=setting("SR_RECORD_VACF"),
                 kernel=setting("SPH_KERNEL"))
 
     st = setting("SR_START", :hmc)
@@ -206,7 +209,9 @@ function runinfo(base, st::RunState, eos, n, wall, complete; failure=NamedTuple(
                  numbers=run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
                                      stochastic=!TESTS.novisc, dt=st.dt),
                  outcome=merge((steps_done=n, complete=complete, wall_s=wall,
-                                stoch_wall_s=stoch_wall()), failure, res,
+                                stoch_wall_s=stoch_wall(),
+                                vacf_wall_s=st.vacf === nothing ? 0.0 : st.vacf.wall),
+                          failure, res,
                                (monitor=monitor_summary(st.mon), guards=guards())))
 end
 
@@ -283,7 +288,7 @@ function new_run(seed, eos)
                     rec=Recorder(ks; energies=NU.record_E, x0, L=params.L, tensor=NU.record_T),
                     prec=ParticleRecorder(ps, params; ks, cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start=merge(head, start),
-                    recchan=NU.record_chan)
+                    recchan=NU.record_chan, vacf=NU.record_vacf)
 end
 
 function one_realization(seed)

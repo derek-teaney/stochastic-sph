@@ -91,11 +91,15 @@ mutable struct RunState
     # the stochastic step: helfand_move, stochastic.jl); 1:4 the total, 5:8 the part of the
     # stress sweeps, 9:12 the part of the residual sweeps; recorded as rows 9:20 of HG
     G               :: Vector{Float64}
+
+    # SR_RECORD_VACF: the velocity autocorrelation (vacf.jl), or nothing
+    vacf            :: Union{Nothing,VacfRecorder}
 end
 #! format: on
 
 function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
-                  nsteps, dt, H0, V, w, T, Trel, start, recchan::Bool=false)
+                  nsteps, dt, H0, V, w, T, Trel, start, recchan::Bool=false,
+                  vacf::Bool=false)
     f() = Float64[]
     dotm = zeros(SVector{2,Float64}, params.N)
     return RunState(seed, params, ps, cl, rngs, rng, dotm, rec, prec,
@@ -106,7 +110,8 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     0, nsteps, dt, H0,
                     V, w, T, Trel,
                     0.0, guards(), start, (NaN, NaN),
-                    recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(12))
+                    recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(12),
+                    vacf ? VacfRecorder(params.N, dt) : nothing)
 end
 
 # Save a run so that it can be resumed (resume_run, below): the step, the wall time, the
@@ -229,6 +234,9 @@ function run_series(st::RunState)
                     hast_lq_resid_mean  = st.lqr_mean, hast_lq_resid_rms  = st.lqr_rms)
         series = merge(series, hastings)
     end
+    if st.vacf !== nothing
+        series = merge(series, vacf_series(st.vacf))
+    end
     if st.recchan
         series = merge(series, (hast_chan = isempty(st.chan) ? zeros(16, 0) :
                                             reduce(hcat, st.chan),))
@@ -275,6 +283,9 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
                 err isa LeapfrogFailure || rethrow()
                 failed(err, n)
             end
+
+            # SR_RECORD_VACF: after the ideal step, whose last refresh leaves v_a up to date
+            st.vacf === nothing || vacf_step!(st.vacf, ps, params, cl, n)
         end
 
         if visc
