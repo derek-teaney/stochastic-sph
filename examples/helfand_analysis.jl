@@ -14,11 +14,12 @@
 # The estimator, per run and per lag τ = L Δt_rec (L in LAGS records):
 #   ΔG(t0) = G(t0 + τ) − G(t0) over all overlapping origins t0 (step one record), the first tenth
 #   of the run dropped;  η_H(τ) = Var_t0[ΔG] / (2 τ A T_rel), divided by the bare η_0 = (η/s) w/T_rel.
-#   Var subtracts the mean increment over the origins of the run: this removes the deterministic
-#   part of the flux, linear in τ (in motion Σ Δx^x m^j ≈ v Δt P^j, P conserved; the mean ⟨T^ij⟩ A τ
-#   of the diagonal channels), at rest as in motion.  No X^i P^j/N correction is applied to rows 9:12
-#   (it was for the state function of rows 1:4).  The subtraction biases Var low at lags that are
-#   not small against the run (the fall beyond τ ≈ 10 at t = 100).
+#   The mean increment over the origins is subtracted only where the flux has a deterministic part
+#   linear in τ: the trace channel (the mean ⟨T^ii⟩ A τ), and dev in motion (Σ Δx^x m^x ≈ v Δt P^x).
+#   Elsewhere (xy, yx; dev at rest) the mean is zero by symmetry and the mean square is used:
+#   subtracting a run's own mean biases η_H low by about τ/T (2% at τ = 2, 30% at τ = 30 for
+#   T ≈ 90; residual_plan.tex sec:puzzle).  Before 2026-12-11 every channel was centred.
+#   No X^i P^j/N correction is applied to rows 9:12 (it was for the state function of rows 1:4).
 #   A = L_x L_y, the snapped box (the analysis of 2026-12-03 used N V_1, the SPH volume of particle 1
 #   on the lattice, 2.2e-4 smaller); T_rel = the target rest-frame temperature T_rel,0 of the run
 #   (record attribute Trel), not a measured one; w the target rest enthalpy.  In motion A is the
@@ -39,8 +40,14 @@ const LAGS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048]   # in records
 const CHANNELS = (:xy, :yx, :dev, :tr)
 const ITAU = parse(Int, get(ENV, "HELFAND_TAU", "8"))
 
-# the variance of the increments over lag L, the mean increment removed
-incvar(g, L) = var(g[(L + 1):end] .- g[1:(end - L)])
+# the second moment of the increments over lag L; centred: the mean increment removed
+function incvar(g, L, centred)
+    d = g[(L + 1):end] .- g[1:(end - L)]
+    return centred ? var(d) : mean(abs2, d)
+end
+
+# the channels with a deterministic drift linear in τ (see the header)
+centred(c, γ) = c === :tr || (c === :dev && γ > 1)
 
 function channel(HG, c)
     c === :xy && return HG[10, :]
@@ -62,9 +69,10 @@ function run_curves(f)
         size(HG, 1) >= 12 && all(isfinite, HG[10, :]) || error("$f: no accumulated moment (rows 9:12)")
         HG = HG[:, (size(HG, 2) ÷ 10):end]                     # drop the first tenth
         nL = count(l -> l < size(HG, 2) ÷ 2, LAGS)
-        cur = Dict(c => [incvar(channel(HG, c), LAGS[i]) / (2 * LAGS[i] * drec * A * Trel * η0)
-                         for i in 1:nL] for c in CHANNELS)
-        return (; cur, drec, γ=haskey(at, "gamma") ? a("gamma") : 1.0)
+        γ = haskey(at, "gamma") ? a("gamma") : 1.0
+        cur = Dict(c => [incvar(channel(HG, c), LAGS[i], centred(c, γ)) /
+                         (2 * LAGS[i] * drec * A * Trel * η0) for i in 1:nL] for c in CHANNELS)
+        return (; cur, drec, γ)
     end
 end
 
