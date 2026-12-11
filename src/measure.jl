@@ -629,7 +629,8 @@ end
 #
 # 2: RunState with opts and unequal_volumes (2026-11-28)
 # 3: RunState without unequal_volumes (the units, docs/units_plan.tex, 2026-11-28)
-const CHECKPOINT_HEADER = "StochSPH checkpoint 3\n"
+# 4: RunState with vacf (docs/vacf_plan.tex, 2026-12-11)
+const CHECKPOINT_HEADER = "StochSPH checkpoint 4\n"
 
 function save_checkpoint(path::AbstractString, state)
     tmp = path * ".tmp"
