@@ -11,6 +11,7 @@
 const T0BURN = parse(Float64, get(ENV, "BOOST_BURN", "5.0"))
 const DTS = 0.05
 const TAUMAX = 100.0
+const T1END = parse(Float64, get(ENV, "CL_TEND", "Inf"))   # the last time used (a window of the run)
 # with a burn-in other than 5 the figures get the suffix _burn<t>
 
 # The equation of state of the runs, e = (T/T_scale)^((1+c_s²)/c_s²), read from the first
@@ -176,7 +177,8 @@ function corr_run(rec, i, NV; stride=nothing)
     dtr = t[2] - t[1]
     stride = something(stride, max(1, round(Int, DTS / dtr)))
     i0 = findfirst(>=(T0BURN), t)
-    sel = i0:stride:length(t)
+    i1 = something(findlast(<=(T1END), t), length(t))
+    sel = i0:stride:i1
     us = [x[sel] for x in useries(rec, i)]
     n = length(sel)
     nl = min(round(Int, TAUMAX / (stride * dtr)), n ÷ 2)

@@ -1523,3 +1523,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-10.  Set D and A N=1 f=9 done (62973093-6, all runs complete, 15.5 node-hours).  docs/residual_plan.tex sec:setD:
   Helfand box-independent (1.6-1.9 nu0 with residual); shear modes at qh=0.26 read 2.8-2.9 nu0, ~1 nu0 above Helfand, local rate
   grows with lag; strength = repetition confirmed (N=1 f=9 ~ N=4 f=1).  examples/resid_twoexp.jl: free-amplitude fit, RT_BANDS.
+- 2026-12-11.  vacf_plan.tex sec:puzzle checks on stored set D runs (residual_plan.tex sec:puzzle, examples/resid_puzzle.jl):
+  the Helfand/Green-Kubo running viscosity has no plateau; it climbs ~0.2-0.3 eta0 per e-fold of tau, and read at tau = 1/Gamma
+  it gives the shear modes.  helfand_analysis.jl removes the mean increment per run (var): biases eta_H low by ~tau/T (2% at
+  tau=1.8, 30% at tau=29).  No drift between halves; no zero crossing at qh=0.26; residual damping ~ q^3.5-3.8.

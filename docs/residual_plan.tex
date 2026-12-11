@@ -371,8 +371,7 @@ $qh=0.52$, so the shear mode should read the Helfand viscosity, and the excess o
 (\Sect{sec:firstA}) should either vanish (a small-$q$ residual damping) or stay.
 
 \paragraph{Results.}  $\Gamma_T/(\nu_0q^2)$ from one exponential through $(0,1)$ fitted to $c/c(0)>0.3$ (the cut at 0.05 gives the
-same within the errors, which are then twice as large); $\nu_H/\nu_0$ the Helfand plateau (channel $xy$, $\tau=1.8$; flat to
-$\tau\simeq14$ within 0.1):
+same within the errors, which are then twice as large); $\nu_H/\nu_0$ the Helfand value at $\tau=1.8$ (channel $xy$; it is not a plateau, Sect.~\ref{sec:puzzle}):
 \begin{center}\small
 \begin{tabular}{lcccc}
 \toprule
@@ -423,6 +422,71 @@ loop falls as $\lambda$; and the stress autocorrelation itself at $\tau>2$ in th
 $c/c(0)>0.05$, dash-dot the Helfand rate $\nu_Hq^2$ of each set, dotted the input.  At $qh=0.26$ every set decays faster than its
 Helfand rate from the start.}
 \label{fig:resid_D}
+\end{figure}
+
+\section{The checks of the mode puzzle, on stored runs}
+\label{sec:puzzle}
+
+The checks of \nolinkurl{docs/vacf_plan.tex}, sec:puzzle, on the set D files; \nolinkurl{examples/resid_puzzle.jl} and
+\nolinkurl{examples/resid_twoexp.jl} (\texttt{CL\_TEND}, \texttt{BOOST\_BURN} for the windows), Fig.~\ref{fig:resid_puzzle}.
+
+\paragraph{1. The correlator at $qh=0.26$ to the longest lag ($\tau=47.5$).}  It does not cross zero in any set; at $\tau=47.5$ it is
+$0.00$--$0.07$ with a band of $\pm0.05$.  At $qh=0.52$ all four sets dip to $-0.01$ to $-0.05$ (1--2 standard errors each) between
+$\tau=12$ and 40, after the mode has decayed.  The band is correlated along $\tau$, and the minimum of a noisy curve is biased low, so
+this is no evidence of a transverse restoring force.
+
+\paragraph{2. The Helfand moment and the stress autocorrelation to $\tau=50$.}  The earlier analysis removed the mean increment of
+$G^{xy}$ in each run (\texttt{var} in \nolinkurl{examples/helfand_analysis.jl}).  At rest that mean is zero, and removing it lowers
+$\eta_H(\tau)$ by about $\tau/T$ of itself ($T\simeq90$ the kept length): 2\% at $\tau=1.8$, but 30\% at $\tau=29$, which is what made
+the curves look flat and then fall.  Without it (and the same for the Green--Kubo integral of the stress autocorrelation), in units of
+$\eta_0$:
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{4}{c}{Helfand $\eta_H(\tau)$} & \multicolumn{2}{c}{Green--Kubo} \\
+$\tau$ & 1.8 & 7.2 & 14.5 & 29 & 16 & 25 \\ \midrule
+$N=1$, $f=1$ & 3.05(10) & 3.13(27) & 3.61(48) & 3.88(64) & 3.78(81) & 3.33(95) \\
+$N=1$, $f=9$ & 1.77(6) & 2.02(14) & 2.16(24) & 2.55(37) & 2.44(39) & 2.81(53) \\
+$N=4$, $f=1$ & 1.93(7) & 2.10(13) & 2.15(16) & 2.00(26) & 2.19(32) & 1.62(42) \\
+$N=4$, $f=9$ & 1.62(6) & 1.93(12) & 2.02(19) & 2.46(33) & 2.49(35) & 2.78(52) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The running viscosity at $q=0$ has no plateau: with the residual it climbs by about $0.2$--$0.3\,\eta_0$ per e-fold of $\tau$, from
+1.6--1.9 at $\tau\simeq2$ to 2.0--2.8 at $\tau=15$--30.  Read at the decay time of each mode, $\tau=1/\Gamma$, it gives the mode
+(stars in Fig.~\ref{fig:resid_puzzle}): $qh=0.26$ decays in $\tau\simeq17$, where the Green--Kubo integral is 2.2--2.5 against the modes'
+2.8--2.9 (1--2 standard errors), and $qh=0.52$ and 0.78 ($\tau\simeq2$--6) agree within one.  So the shear modes and the stress
+autocorrelation are consistent; what differed was the time at which the Helfand moment was read.  A positive slow tail growing as
+$\ln\tau$ is what the 2D hydrodynamic loop gives, and its size, $\delta\nu\simeq\lambda\nu_0^2/(8\pi\nu)\simeq0.15$--$0.3\,\nu_0$ per
+e-fold at $\lambda=7.1$, is the one seen.  An elastic part would make the integral fall, not climb.
+
+\paragraph{3. The two halves of each run} ($t=5$--52.5 and 52.5--100, fit to $c/c(0)>0.3$): at $qh=0.26$, 2.89(28)/3.39(37) ($N=1$,
+$f=9$), 3.37(35)/3.09(34) ($N=4$, $f=1$), 3.37(36)/3.08(36) ($N=4$, $f=9$), 4.17(51)/4.75(70) ($N=1$, $f=1$); at the larger $q$
+within one standard error.  No drift: the runs are in equilibrium.
+
+\paragraph{5. The residual's own damping, model-free.}  The difference of the mode rates of two sets at the same $q$, strong minus
+weak, less the difference of their Helfand values at $\tau\simeq2$ ($-0.3$): $N=4$, $f=9$ minus $N=4$, $f=1$ in D gives
+$\Delta\Gamma/(\nu_0q^2)=0.2(3)$, 1.2(2), 2.2(1) at $qh=0.26$, 0.52, 0.78, and at $L/h=12$ ($N=4$, $f=9$ minus $N=4$, $f=1$) 1.1(5),
+3.8(2), 7.2(3) at $qh=0.52$, 1.04, 1.55.  Between successive $q$ the power of $\Delta\Gamma$ in $q$ is 3.5 (D, 0.52 to 0.78), 3.8 and
+3.6 ($L/h=12$): $\Delta\Gamma\propto q^{3.5\text{--}3.8}$.
+
+\paragraph{4.}  (The same at $\eta/s=0.25$ and 0.5 needs new runs; not done yet.)  With the reading of item 2, the climb should
+scale as $\lambda$: about four times smaller at $\eta/s=0.25$ and sixteen at 0.5.
+
+\paragraph{What this changes.}  The puzzle of \Sect{sec:setD} was the reading of the Helfand moment, not the modes: the floor with
+the residual is $\eta_H\simeq1.6$--$1.9\,\eta_0$ at $\tau\simeq2$, but the viscosity of a mode at $qh=0.26$ includes the slow tail
+and is about 2.5--2.9.  The residual removes the fast part of the floor (the velocity memory), and does not touch the slow tail, as it
+should not.  The earlier Helfand values (\Sect{sec:firstA}, \Sect{sec:setB}) are at $\tau\simeq2$, where the bias of the mean is 2\%.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_puzzle.png}
+\caption{Do the shear modes at small $q$ and the stress autocorrelation agree?  Set D ($L/h=24$, $\eta/s=0.125$).  (a), (b) the shear
+projection at $qh=0.26$ and 0.52 on a linear scale with its jackknife band, to the longest lag.  (c) The running viscosity at $q=0$:
+the Green--Kubo integral of the stress autocorrelation (lines, band) and the Helfand moment (points), no mean removed; stars, the
+viscosity read by the shear modes, $\Gamma/(\nu_0q^2)$, placed at $\tau=1/\Gamma$ ($N=4$, $f=9$ only at $qh=0.26$, where its own
+damping is small).  The stars sit on the running curves.}
+\label{fig:resid_puzzle}
 \end{figure}
 
 \section{After the runs}
