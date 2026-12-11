@@ -1527,3 +1527,6 @@ note in `docs/` with the tables and figures.
   the Helfand/Green-Kubo running viscosity has no plateau; it climbs ~0.2-0.3 eta0 per e-fold of tau, and read at tau = 1/Gamma
   it gives the shear modes.  helfand_analysis.jl removes the mean increment per run (var): biases eta_H low by ~tau/T (2% at
   tau=1.8, 30% at tau=29).  No drift between halves; no zero crossing at qh=0.26; residual damping ~ q^3.5-3.8.
+- 2026-12-11.  helfand_analysis.jl fixed (no centring for xy, yx; dev at rest).  Item 4 of vacf_plan sec:puzzle submitted:
+  L/h = 24, t = 100, 32 runs each, N = 1: 63041118 rsD_e25_f9 (eta/s 0.25, f 9), 63041120 rsD_e25_f1 (0.25, f 1),
+  63041121 rsD_e50_f9 (0.5, f 9); eta/s 0.5 f 1 is s3box_eta0.5.  Tasks 198-293, run checkout 1542cbf.  ~13-14 node-hours.
