@@ -1530,3 +1530,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-11.  helfand_analysis.jl fixed (no centring for xy, yx; dev at rest).  Item 4 of vacf_plan sec:puzzle submitted:
   L/h = 24, t = 100, 32 runs each, N = 1: 63041118 rsD_e25_f9 (eta/s 0.25, f 9), 63041120 rsD_e25_f1 (0.25, f 1),
   63041121 rsD_e50_f9 (0.5, f 9); eta/s 0.5 f 1 is s3box_eta0.5.  Tasks 198-293, run checkout 1542cbf.  ~13-14 node-hours.
+- 2026-12-11.  vacf merged into main (531eec0; gate 63041297: regression bit-identical, unit output differs only by the
+  new setting and the file list; smoke 63041298: L = 0.6, t = 3, vacf costs 0.7% of the wall time).  Checkpoint header 4.
+  VACF runs (vacf_plan.tex): node job 63042500, tasks 294-317 of campaign_resid.txt (rsV12_f1/f4/f9/nv, rsV24_f1/f9,
+  4 runs each, t = 60), run checkout cc61028, ~3 node-hours.
