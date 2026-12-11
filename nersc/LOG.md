@@ -1534,3 +1534,7 @@ note in `docs/` with the tables and figures.
   new setting and the file list; smoke 63041298: L = 0.6, t = 3, vacf costs 0.7% of the wall time).  Checkpoint header 4.
   VACF runs (vacf_plan.tex): node job 63042500, tasks 294-317 of campaign_resid.txt (rsV12_f1/f4/f9/nv, rsV24_f1/f9,
   4 runs each, t = 60), run checkout cc61028, ~3 node-hours.
+- 2026-12-11.  shear-kick merged into main (f458608; gate 63042586: regression bit-identical, unit output differs only by
+  the new settings; twin smoke 63042587: the kicked mode is the difference of the twins, which decorrelate in ~20 steps, so
+  the signal needs the average over pairs).  Checkpoint header 5.  Kick runs (vacf_plan.tex sec:kick): node job 63043979
+  (3 nodes, 5 h), tasks 318-421 of campaign_resid.txt, run checkout e08e9e8; ~8 node-hours.
