@@ -42,6 +42,16 @@ function fit2(τ, y)
     return best
 end
 fit1(τ, y) = (g = -sum(τ .* log.(max.(y, 1e-12))) / sum(abs2, τ); g)
+# log y = log A - Γ τ with a free amplitude A, on the points with y < YLATE (past the first fall)
+const YLATE = parse(Float64, get(ENV, "RT_YLATE", "0.7"))
+function fitA(τ, y)
+    i = findall(<(YLATE), y)
+    length(i) < 3 && return (NaN, NaN)
+    t = τ[i]; l = log.(max.(y[i], 1e-12))
+    tm = mean(t); lm = mean(l)
+    g = -sum((t .- tm) .* (l .- lm)) / sum(abs2, t .- tm)
+    return (exp(lm + g * tm), g)
+end
 
 jerr(v) = sqrt((length(v) - 1) / length(v) * sum(abs2, v .- mean(v)))
 
@@ -76,6 +86,24 @@ for set in SETS
         g1s = [fit1(τ[it], max.((sum(Y) .- Y[i])[it] ./ (n - 1), 1e-12)) for i in 1:n]
         @printf("  qh=%.2f: one exponential Γ/q² = %.2f(%.0f) ν0  (to y = %.2f)\n", q * r.h,
                 g1 / q^2 / νin, 100 * jerr(g1s) / q^2 / νin, ym[it[end]])
+        # the local rate -dln y/dτ over successive bands of y, in units of ν0 q² (RT_BANDS=1)
+        if get(ENV, "RT_BANDS", "0") == "1"
+            bands = [(1.0, 0.8), (0.8, 0.6), (0.6, 0.4), (0.4, 0.25), (0.25, 0.12), (0.12, 0.05)]
+            rate(y) = [(i = findall(x -> lo <= x < hi, y[it]); length(i) < 3 ? NaN :
+                        -sum((τ[it][i] .- mean(τ[it][i])) .* (log.(max.(y[it][i], 1e-12)) .- mean(log.(max.(y[it][i], 1e-12))))) /
+                        sum(abs2, τ[it][i] .- mean(τ[it][i])) / q^2 / νin) for (hi, lo) in bands]
+            rm = rate(ym)
+            rj = [rate((sum(Y) .- Y[i]) ./ (n - 1)) for i in 1:n]
+            @printf("          local rate in bands of y (1-.8,.8-.6,.6-.4,.4-.25,.25-.12,.12-.05):")
+            for b in eachindex(bands)
+                @printf(" %.2f(%.0f)", rm[b], 100 * jerr([r[b] for r in rj]))
+            end
+            println()
+        end
+        fa = fitA(τ[it], ym[it])
+        fas = [fitA(τ[it], max.((sum(Y) .- Y[i])[it] ./ (n - 1), 1e-12)) for i in 1:n]
+        @printf("          free amplitude (y < %.2f): A = %.3f(%.0f)  Γ/q² = %.2f(%.0f) ν0\n", YLATE,
+                fa[1], 1000 * jerr(first.(fas)), fa[2] / q^2 / νin, 100 * jerr(last.(fas)) / q^2 / νin)
         PL[(set, j)] = (; τ, ym, ey, q, νin, h=r.h, Γ1=fit1(τ[it], ym[it]), τmax=τ[it[end]])
         jk = [fit2(τ[it], (sum(Y) .- Y[i])[it] ./ (n - 1)) for i in 1:n]
         e(k) = jerr([x[k] for x in jk])

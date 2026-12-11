@@ -359,6 +359,72 @@ shear projection $c(\tau)/c(0)$ on a log scale at $qh=0.52$, 1.04, 1.55, with th
 \end{figure}
 
 %=============================================================================
+\section{Set D: the larger box, $L/h=24$}
+\label{sec:setD}
+
+\paragraph{The runs.}  $L=1.2$ ($L/h=24$, 6048 particles, $qh=0.26$, 0.52, 0.78), $\eta/s=0.125$, $s_a=60$, C4 at $h/a=3$, 32 runs
+each to $t=100$: $N=4$ at $f=1$ and $f=9$, $N=1$ at $f=9$; $N=1$ at $f=1$ is the earlier \texttt{s3box\_eta0.125} (16 runs).  With them
+$N=1$, $f=9$ at $L/h=12$ (16 runs).  Node jobs 62973093--6, 15.5 node-hours; \nolinkurl{nersc/campaign_resid.txt} tasks 86--197.
+
+\paragraph{What D was for.}  At $qh=0.26$ the residual's own damping (Set B, $\propto q^4$) is about 16 times smaller than at
+$qh=0.52$, so the shear mode should read the Helfand viscosity, and the excess of 0.8--1\,$\nu_0$ at $k_1$ of $L/h=12$
+(\Sect{sec:firstA}) should either vanish (a small-$q$ residual damping) or stay.
+
+\paragraph{Results.}  $\Gamma_T/(\nu_0q^2)$ from one exponential through $(0,1)$ fitted to $c/c(0)>0.3$ (the cut at 0.05 gives the
+same within the errors, which are then twice as large); $\nu_H/\nu_0$ the Helfand plateau (channel $xy$, $\tau=1.8$; flat to
+$\tau\simeq14$ within 0.1):
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+& $N=1$, $f=1$ & $N=1$, $f=9$ & $N=4$, $f=1$ & $N=4$, $f=9$ \\ \midrule
+$N A f$ & 0.8 & 4.6 & 3.3 & 18 \\
+$\nu_H/\nu_0$, $L/h=24$ & 2.98(11) & 1.71(6) & 1.90(7) & 1.56(6) \\
+$\nu_H/\nu_0$, $L/h=12$ & 3.22(12) & 1.67(8) & 1.84(8) & 1.52(6) \\
+$qh=0.26$ & 3.97(39) & 2.89(22) & 2.88(24) & 2.79(21) \\
+$qh=0.52$ & 3.38(11) & 2.18(8) & 2.29(11) & 3.18(11) \\
+$qh=0.78$ & 3.15(13) & 2.41(6) & 2.42(7) & 4.30(8) \\
+\bottomrule
+\end{tabular}
+\end{center}
+At $qh=0.52$ the two boxes agree for every set (cut 0.05: $L/h=12$ against 24, 3.53(41)/3.73(27), 2.28(35)/2.30(24),
+3.65(48)/3.68(26)), so the modes depend on $qh$, not on the box.
+
+\paragraph{What it shows.}
+\begin{enumerate}
+\item \emph{Strength is repetition}, now at three $q$ and in the Helfand moment: $N=1$, $f=9$ and $N=4$, $f=1$ ($NAf=4.6$ and 3.3)
+agree at every $q$ (2.89/2.88, 2.18/2.29, 2.41/2.42) and in $\nu_H$ (1.71/1.90).
+\item \emph{The Helfand viscosity does not depend on the box} ($L/h=12$ and 24 within the errors), so the floor at $k\to0$ is
+$\nu_H\simeq1.6$--$1.9\,\nu_0$ with the residual.
+\item \emph{The modes do not come down to it at small $q$.}  At $qh=0.26$ the three sets with the residual read
+$2.8$--$2.9\,\nu_0$, $1.0$--$1.2\,\nu_0$ above their Helfand values (4--6 standard errors each); at $qh=0.52$ and $0.78$ the
+excess of the two sets with small $NAf$ is 0.4--0.7\,$\nu_0$ (Set B's $q^4$ damping is at most about 0.3 there).  $N=1$, $f=1$
+is above its Helfand value by $1.0(4)$ at $qh=0.26$ and 0.2--0.4 at the larger $q$.  So the excess at $k_1$ of the small box was
+not the residual's damping: it grows as $q$ falls.
+\item \emph{The decay is not one exponential.}  The local rate $-d\ln c/d\tau$ grows with the lag at every $q$: at $qh=0.26$,
+$N=1$, $f=9$, it is $2.57(14)$, 2.89(19), 3.19(34), 3.72(35)\,$\nu_0q^2$ in the bands $c/c(0)=1$--0.8, 0.8--0.6, 0.6--0.4,
+0.4--0.25; $N=4$, $f=1$ the same.  Even the first band is $0.7$--$0.9\,\nu_0$ above Helfand at $qh=0.26$ and 0.3 at $qh=0.52$.
+For $N=1$, $f=1$ the rate at $qh=0.26$ is flat (3.8--4.1).
+\end{enumerate}
+
+\paragraph{Reading (open).}  The residual lowers the $k\to0$ Green--Kubo viscosity, but the shear modes at $qh\lesssim0.5$ keep a
+viscosity about $1\,\nu_0$ higher, which grows toward small $q$ and with the lag.  A decay that speeds up in time and is slower to
+converge at small $q$ is what the 2D hydrodynamic loop (long-time tail) does, and the excess is absent at small $\lambda$ (the
+$\eta/s=1$ and 0.5 sets of the earlier larger box read their input at $qh=0.26$), as a fluctuation correction should be.  But a loop of the
+size estimated here ($\delta\nu\simeq\lambda\nu_0^2/(8\pi\nu)\simeq0.15$--$0.3\,\nu_0$ per e-fold) is two to three times
+too small, and it would also make the Helfand moment grow with $\tau$ between 1.8 and 14, which it does not (to 0.1).  Not settled.
+Checks that would separate the readings: the same analysis at $\lambda=1.8$ and 0.44 ($\eta/s=0.25$, 0.5) with the residual, where a
+loop falls as $\lambda$; and the stress autocorrelation itself at $\tau>2$ in the D runs.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_D_shear_log.png}
+\caption{Is the shear mode at small $q$ the Helfand viscosity?  The shear projection of the transverse correlator in set D
+($L/h=24$, $\eta/s=0.125$), log scale, at $qh=0.26$, 0.52, 0.78, with its jackknife band; dashed the one-exponential fit to
+$c/c(0)>0.05$, dash-dot the Helfand rate $\nu_Hq^2$ of each set, dotted the input.  At $qh=0.26$ every set decays faster than its
+Helfand rate from the start.}
+\label{fig:resid_D}
+\end{figure}
+
 \section{After the runs}
 \label{sec:after}
 

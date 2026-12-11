@@ -1520,3 +1520,6 @@ note in `docs/` with the tables and figures.
   campaign_resid.txt tasks 86-197, run checkout 9747260, THREADS=4, out $SCRATCH/sph/resid:
   62973093 rsD_n4_f9 (9 h), 62973094 rsD_n4_f1 (9 h), 62973095 rsD_n1_f9 (6 h), 62973096 rsA_n1_f9 (3 h).
   N=1 f=1 at L/h = 24 is the existing s3box_eta0.125. Expected about 16-18 node-hours.
+- 2026-12-10.  Set D and A N=1 f=9 done (62973093-6, all runs complete, 15.5 node-hours).  docs/residual_plan.tex sec:setD:
+  Helfand box-independent (1.6-1.9 nu0 with residual); shear modes at qh=0.26 read 2.8-2.9 nu0, ~1 nu0 above Helfand, local rate
+  grows with lag; strength = repetition confirmed (N=1 f=9 ~ N=4 f=1).  examples/resid_twoexp.jl: free-amplitude fit, RT_BANDS.
