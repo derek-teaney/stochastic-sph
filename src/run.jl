@@ -94,12 +94,15 @@ mutable struct RunState
 
     # SR_RECORD_VACF: the velocity autocorrelation (vacf.jl), or nothing
     vacf            :: Union{Nothing,VacfRecorder}
+
+    # SR_KICK_MODES: the shear modes sampled every step (kick.jl), or nothing
+    kick            :: Union{Nothing,KickRecorder}
 end
 #! format: on
 
 function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                   nsteps, dt, H0, V, w, T, Trel, start, recchan::Bool=false,
-                  vacf::Bool=false)
+                  vacf::Bool=false, kick_modes::Vector{Int}=Int[])
     f() = Float64[]
     dotm = zeros(SVector{2,Float64}, params.N)
     return RunState(seed, params, ps, cl, rngs, rng, dotm, rec, prec,
@@ -111,7 +114,8 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     V, w, T, Trel,
                     0.0, guards(), start, (NaN, NaN),
                     recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(12),
-                    vacf ? VacfRecorder(params.N, dt) : nothing)
+                    vacf ? VacfRecorder(params.N, dt) : nothing,
+                    isempty(kick_modes) ? nothing : KickRecorder(kick_modes, params.L[2]))
 end
 
 # Save a run so that it can be resumed (resume_run, below): the step, the wall time, the
@@ -237,6 +241,9 @@ function run_series(st::RunState)
     if st.vacf !== nothing
         series = merge(series, vacf_series(st.vacf))
     end
+    if st.kick !== nothing
+        series = merge(series, kick_series(st.kick))
+    end
     if st.recchan
         series = merge(series, (hast_chan = isempty(st.chan) ? zeros(16, 0) :
                                             reduce(hcat, st.chan),))
@@ -311,6 +318,7 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
             observe_step!(mon, a)
         end
 
+        st.kick === nothing || kick_sample!(st.kick, ps, n * dt)
         n % recn == 0 && record(st, n)
         after(st, n) === :stop && return :stopped
     end

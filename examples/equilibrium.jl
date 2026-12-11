@@ -34,6 +34,7 @@ using .StochSPH: box_wavevectors, compute_dt, cs2,
                  stream_list, target_state, update_thermodynamics!, write_record,
                  write_run_h5, zeta_by_s
 using .StochSPH: SSCHEME, SS_FORM, STOCH_WALL, stoch_wall    # internals (docs/module_plan.tex)
+using .StochSPH: kick_modes, apply_kick!, kick_sample!          # internals (src/kick.jl)
 
 # ── The inputs ───────────────────────────────────────────────────────────────
 # Every input of a run, read once, in groups; printed at the start and written to the run
@@ -55,6 +56,8 @@ using .StochSPH: SSCHEME, SS_FORM, STOCH_WALL, stoch_wall    # internals (docs/m
 #           (src/stochastic.jl, color_sweep_hastings!).
 #           SR_RECORD_VACF: the velocity autocorrelation of the particles (src/vacf.jl;
 #           .h5 vacf_*, its wall time in the record as vacf_wall_s).
+#           SR_KICK_MODES, SR_KICK, SR_STRAIN: the shear kick or the step strain at the start
+#           of a new run, and its modes sampled every step (src/kick.jl; .h5 kick_*).
 #
 # start     SR_START: cold | hot | hmc (default), at target_state(s_rel,0, v)
 #           (src/measure.jl, src/run.jl start_run!):
@@ -111,6 +114,7 @@ function RunConfig(argv)
                 record_E=setting("SR_RECORD_E") || boost != 0,
                 record_T=setting("SR_RECORD_T"), record_chan=setting("SR_RECORD_CHAN"),
                 record_vacf=setting("SR_RECORD_VACF"),
+                kick_modes=kick_modes(), kick=setting("SR_KICK"), strain=setting("SR_STRAIN"),
                 kernel=setting("SPH_KERNEL"))
 
     st = setting("SR_START", :hmc)
@@ -288,7 +292,7 @@ function new_run(seed, eos)
                     rec=Recorder(ks; energies=NU.record_E, x0, L=params.L, tensor=NU.record_T),
                     prec=ParticleRecorder(ps, params; ks, cl),   # + pair observables
                     nsteps, dt, H0, V, w, T, Trel, start=merge(head, start),
-                    recchan=NU.record_chan, vacf=NU.record_vacf)
+                    recchan=NU.record_chan, vacf=NU.record_vacf, kick_modes=NU.kick_modes)
 end
 
 function one_realization(seed)
@@ -309,6 +313,11 @@ function one_realization(seed)
     STOCH_WALL[] = 0.0          # the cost of the stochastic step of this run (since a resume)
     tchk = time()
     if st.n == 0
+        # SR_KICK_MODES: the kick or the strain (none in the twin), then the first sample
+        if st.kick !== nothing
+            apply_kick!(st.ps, st.params, st.cl, eos, st.kick; eps=NU.kick, strain=NU.strain)
+            kick_sample!(st.kick, st.ps, 0.0)
+        end
         print_numbers(run_numbers(st.params, eos; srel0=P.srel0, Trel0=P.Trel0, v=P.boost,
                                   stochastic=!TESTS.novisc, dt=st.dt))
         runinfo(base, st, eos, 0, wall0, false)

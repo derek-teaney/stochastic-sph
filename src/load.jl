@@ -14,7 +14,7 @@ module StochSPH
 for f in
     ("settings", "sph", "celllist", "ideal", "pointwise", "positional", "renorm_split",
      "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
-     "measure", "vacf", "start", "hmc", "monitor", "runinfo", "run", "linear_modes")
+     "measure", "vacf", "kick", "start", "hmc", "monitor", "runinfo", "run", "linear_modes")
     include(joinpath(@__DIR__, "$f.jl"))
 end
 
