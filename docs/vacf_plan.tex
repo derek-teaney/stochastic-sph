@@ -21,7 +21,7 @@
 \begin{document}
 \sloppy
 
-\title{The velocity autocorrelation of the particles: a diagnostic, and the checks of the mode puzzle}
+\title{Two diagnostics of the particle dynamics: the velocity autocorrelation and the response to a shear kick}
 \author{D.~Teaney}
 \affiliation{Department of Physics and Astronomy, Stony Brook University,
 Stony Brook, New York 11794, USA}
@@ -29,10 +29,12 @@ Stony Brook, New York 11794, USA}
 
 \begin{abstract}
 The velocity memory of the particles has so far been inferred from their mean square displacement, sampled at the records, which is
-too coarse once the residual sweep is strong.  This note specifies a direct measurement, the velocity autocorrelation of the
-particles accumulated every step, split into the part a particle shares with its neighbours and the rest.  It also lists the checks,
-on stored runs, of the open result of \nolinkurl{docs/residual_plan.tex} (set D): the shear modes at small $q$ decay faster than the
-Helfand viscosity allows.  Written for the session at NERSC; agreed with the owner on 2026-12-11.
+too coarse once the residual sweep is strengthened.  This note specifies two direct measurements.  The first is the velocity
+autocorrelation of the particles accumulated every step, split into the part a particle shares with its neighbours and the rest.  The
+second is the response of an equilibrated fluid to a small shear kick, which shows how the viscosity builds up in time at a given wave
+number.  Both are run at three strengths of the residual sweep.  The note also lists the checks, on stored runs, of the open result of
+\nolinkurl{docs/residual_plan.tex} (set D): the shear modes at small $q$ decay faster than the Helfand viscosity allows.  Written for the
+session at NERSC; agreed with the owner on 2026-12-11.
 \end{abstract}
 
 \maketitle
@@ -74,18 +76,35 @@ usual gate.
 \end{enumerate}
 
 %=============================================================================
-\section{The runs}
+\section{The strengths of the residual and the two fluids}
+\label{sec:strengths}
 
-At rest, $\eta/s=0.125$, $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, C4 with $\omega$, sscheme; 4 runs to $t=60$ each.  $N$ is
-\texttt{SR\_RESID\_SWEEPS} and $f$ is \texttt{SR\_RESID\_ETA}.
+All runs are at rest with $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$ ($s_a=60$), C4 with $\omega$, sscheme.  The residual sweep is run once
+per step (\texttt{SR\_RESID\_SWEEPS=1}) at three strengths $f$ (\texttt{SR\_RESID\_ETA}); $Af$ is the strength times the acceptance.
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+name & $f$ & acceptance & $Af$ \\ \midrule
+default & 1 & 0.82 & 0.8 \\
+moderate & 4 & 0.65 & 2.6 \\
+medium & 9 & 0.53 & 4.6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The setting $N=4$, $f=9$ of \nolinkurl{docs/residual_plan.tex} is left out: it lowered the Helfand viscosity only marginally, added a
+large damping of its own at finite $q$, and did not change the mode at $qh=0.26$.  The fluids are the bottom of the floor,
+$\eta/s=0.125$, where the effects are largest and the stored runs are, and the knee, $\eta/s=0.5$, the candidate default.
+
+\section{The runs of the velocity autocorrelation}
+
+At the bottom of the floor, 4 runs to $t=60$ each.
 \begin{center}\small
 \begin{tabular}{lll}
 \toprule
 box & sets & purpose \\ \midrule
-$L/h=12$ & $N=1$, $f=1$ & the present default \\
- & $N=4$, $f=1$;\ \ $N=4$, $f=9$ & the residual stronger by about 4 and 20 \\
+$L/h=12$ & default, moderate, medium & the memory against the strength of the residual \\
  & \texttt{SR\_NOVISC=1} & the memory from the kernel forces alone \\
-$L/h=24$ & $N=1$, $f=1$;\ \ $N=4$, $f=9$ & a hydrodynamic tail is cut off later in a larger box \\
+$L/h=24$ & default, medium & a hydrodynamic tail is cut off later in a larger box \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -113,13 +132,76 @@ The results go into a new section of \nolinkurl{docs/residual_plan.tex}, the fig
 script in \nolinkurl{examples/}.
 
 %=============================================================================
+\section{The shear kick}
+\label{sec:kick}
+
+\paragraph{Why.}  A driven shear wave decays with the same law as the equilibrium correlator at that wave number, but its signal is
+deterministic, so it can be followed step by step from $t=0$.  We want the running viscosity
+\st
+\nu_q(t)=-\frac{1}{q^2}\,\frac{d}{dt}\ln\delta M_x(q,t),
+\label{eq:nuq}
+\stp
+which is the running integral of the stress memory at wave number $q$, as the Helfand curve $\eta_H(\tau)$ is at $q=0$.  The two are
+plotted against time on one figure, and the question of set D is where they separate.
+
+\paragraph{The code} (branch \texttt{shear-kick} off \texttt{main}; off by default, gate bit-identical).
+\begin{enumerate}
+\item The kick is applied once, to an equilibrated state (after the hybrid Monte Carlo start, or on resuming a checkpoint).  For the modes
+  $n$ along $y$,
+  \st
+  \bm m_a\to\bm m_a+\sum_n\varepsilon_n\,w_aV_a\,\sin(q_ny_a)\,\hat{\bm x},\qquad q_n=\frac{2\pi n}{L_y},
+  \stp
+  with $w_aV_a$ the enthalpy of the particle; positions and entropy labels are not touched.  The net momentum the kick adds is
+  subtracted, and the velocities and the thermodynamics are refreshed.  The kick draws no random numbers.  Settings: the amplitude
+  and the list of modes.
+\item The twin: the same state run without the kick, with the same random streams.  The signal is the difference of the two runs'
+  $\sum_am_{x,a}\sin(q_ny_a)$.  The runs report how long the difference stays smooth (the twins separate when moves are accepted in
+  one and not the other); after that the plain average over runs is used.
+\item The kicked modes are sampled every step in both runs.
+\item The step strain, the same code with a displacement $x_a\to x_a+(\gamma/q)\sin(qy_a)$ and no kick.
+\end{enumerate}
+Several parallel shear modes are kicked at once: a flow $v_x(y)$ has no self-advection, so they do not interact at this order.
+
+\paragraph{The runs.}  $L/h=24$, the modes $n=1$, 2, 3 ($qh=0.26$, 0.52, 0.78) together, $\varepsilon=0.02$ each (the thermal amplitude of one
+mode is about $\ell_S/L=0.0017$), 8 twin pairs.
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+fluid & sets & length \\ \midrule
+bottom of the floor, $\eta/s=0.125$ & default, moderate, medium & $t=60$ \\
+ & default at $\varepsilon=0.005$ & $t=60$ (linearity) \\
+ & step strain, default and medium & $t=60$ \\
+the knee, $\eta/s=0.5$ & default, medium & $t=20$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What to report.}
+\begin{enumerate}
+\item $\nu_q(t)$ of \Eq{eq:nuq} at the three $q$ for each set, with $\eta_H(\tau)$ of the same strength on the same axes.
+\item Its value at $t=0^+$, expected to be the input times the acceptance of the stress sweep plus the residual's own damping, which is
+  also instantaneous; from the difference between strengths, that damping and its power in $q$.
+\item The time of the rise and whether it is the velocity memory of \Sect{sec:code}, shortening with the strength.
+\item Whether $\nu_q(t)$ climbs at late times above the Helfand value (at $qh=0.26$ the stored correlators go from 2.6 to 3.7
+  $\nu_0$), when the climb starts, and how it depends on the strength, on $q$ and on the fluid.  At the knee: is the extra rate the same
+  in absolute units as at the bottom, or smaller as a fluctuation correction would be?
+\item The kick response against the normalized equilibrium correlator at the same $q$ and strength; they must agree.
+\item The step strain: is there a velocity response that oscillates (a transverse sound speed), and does it depend on the strength?
+\end{enumerate}
+
+\paragraph{What we would conclude.}  If the late climb is absent in the kick, the puzzle was in the reading of the equilibrium
+correlators.  If it is there and the same at every strength, there is a slow process the residual does not reach, and the step strain
+and the slow part of the velocity autocorrelation say whether it is elastic.  If it grows with the strength, the residual trades the
+kinetic floor for rigidity and its strength has an optimum.
+
+%=============================================================================
 \section{The checks of the mode puzzle, on stored runs}
 \label{sec:puzzle}
 
 Set D found that the shear modes at $qh=0.26$ read a viscosity about $1\,\nu_0$ above the Helfand value at every strength of the
 residual, the default included, and that the local decay rate grows with the lag.  In a hydrodynamic fluid the two agree to about one
 per cent (\nolinkurl{docs/shape_coefficient.tex}), so this is not the loop; the correlator is normalized by $n-l$, so it is not a bias
-of the estimator either.  Before any new run, on the set D files:
+of the estimator either.  These come first, before any new run, on the set D files:
 \begin{enumerate}
 \item The shear correlator at $qh=0.26$ to the longest lags, on a linear scale with its band.  Does it cross zero or oscillate?  That
   would be a transverse restoring force, a small transverse sound speed.
