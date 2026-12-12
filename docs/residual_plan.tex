@@ -821,6 +821,116 @@ response to a kick of unit velocity, with its jackknife band.}
 \label{fig:resid_kick}
 \end{figure}
 
+\section{The virial test at $h/a=2$, 3, 4}
+\label{sec:virial}
+
+At $(N,f)=(4,9)$ the remainder of the stress flux is mostly virial, with a slow part (Fig.~\ref{fig:resid_raw}, panels f).
+The question here: is that slow part the pair virial, does it come from the anisotropy of the neighbour arrangement, and how
+does it scale with the number of neighbours?
+
+\paragraph{Runs.}
+The set D fluid ($\ell/h=0.015$, $\ell_S/h=0.040$, $\lambda=7.11$), the same $h$, Wendland C4, $L/h=12$, a record at every step,
+to $t=7.76$ ($=20\,t_{\rm mic}$ at $h/a=3$, about $110\,h/c_s$ in every run).  Sixteen runs each of $(4,9)$ and $(1,1)$ at
+$h/a=2$, 3, 4 and of $(1,9)$ at $h/a=3$ (rsW), and eight more of $(4,9)$ at each $h/a$ with the pair virial recorded as a
+snapshot, split as below (rsWv, \texttt{SR\_RECORD\_VIR}).  The time step is the same in all, $\Delta t=0.141\,h=0.1\,h/c_s$.
+
+\paragraph{The parts of the flux.}
+With $J$ the increment of $G^{xy}$ per step over $\Delta t$ and $J_{\rm sw}$ its stress-sweep part,
+\st
+J_{\rm kin}=T_0^{xy}=\sum_a m_a^x v_a^y,\qquad J_{\rm vir}=J-J_{\rm sw}-J_{\rm kin},
+\stp
+$J_{\rm kin}$ the mean of the two snapshots of a step.  The correlators are $C(\tau)=\avg{J(\tau)J(0)}/(A\,T_{\rm rel}w)$, averaged
+over $xy$ and $yx$.  Units common to the three $h/a$: viscosities in $\ell_S c_s$ (so $\nu_0=0.53\,\ell_S c_s$ in all three),
+times in $h/c_s$, correlators in $\ell_S c_s^2/h$, so that the area under $C$ against $\tau/(h/c_s)$ is $\nu/(\ell_S c_s)$.
+
+\paragraph{The split of the virial.}
+The pair virial of the ideal force is exactly
+\st
+W^{xy}=\sum_a P_a M_a^{xy},\qquad M_a=-V_a^2\sum_b \bm r_{ab}\,(\nabla W(r_{ab}))^T,
+\stp
+$M_a$ the bond moment of particle $a$, so comparing $W^{xy}$ with $\sum_a P_aM_a^{xy}$ tests nothing.  What separates the
+two candidate causes is
+\st
+W^{xy}=\bar P\sum_a M_a^{xy}+\sum_a (P_a-\bar P)\,M_a^{xy},\qquad \bar P=\frac1N\sum_a P_a :
+\stp
+the arrangement of the neighbours at the mean pressure, and the pressure fluctuations weighted by each particle's moment.  The
+snapshot $W^{xy}$ is compared with $J_{\rm vir}$ through their areas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_virial.png}
+\caption{The stress flux at $(N,f)=(4,9)$, split into kinetic and virial, at $h/a=2$, 3, 4 (rsW, 16 runs each;
+$\ell/h=0.015$, $\ell_S/h=0.040$, $\lambda=7.11$; $nh^2=4.6$, 10.4, 18.5; $s_a=135$, 60.1, 33.8;
+$\nu_0/\nu_{\rm mic}=0.174$, 0.116, 0.087; $c_s/v_{\rm th}=8.0$, 5.2, 3.8).  Time in $h/c_s$, $C$ in $\ell_S c_s^2/h$,
+running sums in $\ell_S c_s$ ($\nu_0=0.53$).  Dashed lines: $t_{\rm mem}$; dotted: $t_{\rm mic}$ (per $h/a$ in the colour of the
+run in b).  (a) The three parts, one panel per $h/a$, the same vertical scale; the values at zero lag in the legends.
+(b) Virial $\times$ virial, cross, and kinetic $\times$ kinetic for the three $h/a$ overlaid.  (c) The running sums of each part
+and of the whole flux (Green--Kubo), with $\nu_0$.  Bands: one standard error over the runs.}
+\label{fig:resid_virial}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_virial_split.png}
+\caption{The snapshot pair virial at $(4,9)$ (rsWv, 8 runs per $h/a$, the fluid and units of Fig.~\ref{fig:resid_virial}),
+split into the arrangement at the mean pressure, $\bar P\sum_aM_a^{xy}$, and the pressure fluctuations,
+$\sum_a(P_a-\bar P)M_a^{xy}$, with their cross term; last panel: the running sums of the three parts.}
+\label{fig:resid_virial_split}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lc|ccc|cc|cc|cc|c|c|c}
+$(N,f)$, $h/a$ & runs & $nh^2$ & $\nu_0/\nu_{\rm mic}$ & $c_s/v_{\rm th}$ & $t_{\rm mem}$ & $t_{\rm mic}$ &
+$C_{\rm kin}(0)$ & $C_{\rm vir}(0)$ & $t_{1/e}$ & $t_0$ & areas: kin, vir, cross & $(\nu_{\rm bare}-\nu_0)$ & $D$ \\
+ & & & & & \multicolumn{2}{c|}{$h/c_s$} & \multicolumn{2}{c|}{$\ell_Sc_s^2/h$} & \multicolumn{2}{c|}{$h/c_s$} &
+ $\ell_S c_s$ & $\ell_S c_s$ & $\ell_S c_s$ \\ \hline
+(4,9), 2 & 16 & 4.62 & 0.174 & 8.0 & 0.28 & 8.2 & 0.25 & 0.43 & 2.6 & 24 & 0.06(1), 1.01(20), 0.06(7) & 1.30(30) & 0.108(5) \\
+(4,9), 3 & 16 & 10.4 & 0.116 & 5.2 & 0.24 & 5.5 & 0.58 & 0.43 & 1.5 & 11 & 0.14(2), 0.34(8), $-0.04(6)$ & 0.47(24) & 0.222(6) \\
+(4,9), 4 & 16 & 18.5 & 0.087 & 3.8 & 0.31 & 4.1 & 1.12 & 0.44 & 1.1 & 4 & 0.32(6), 0.17(3), $-0.02(8)$ & 0.37(18) & 0.548(7) \\ \hline
+(4,9), 2, rsWv & 8 & & & 0.30 & 0.26 & 0.47 & 3.1 & -- & 0.09(4), 1.52(30), $-0.13(21)$ & 1.29(37) & 0.118(7) \\
+(4,9), 3, rsWv & 8 & & & 0.24 & 0.55 & 0.44 & 1.6 & 20 & 0.09(3), 0.51(19), $-0.23(10)$ & 0.02(10) & 0.224(6) \\
+(4,9), 4, rsWv & 8 & & & 0.31 & 1.16 & 0.44 & 1.2 & 8 & 0.41(14), 0.22(7), $-0.06(7)$ & 0.25(18) & 0.542(10) \\ \hline
+(1,1), 2 & 16 & 4.62 & 0.174 & 8.0 & 1.90 & 8.2 & 0.33 & 0.32 & 0.8 & 19 & 0.40(11), 0.49(13), $-0.14(14)$ & 0.92(39) & 0.74(14) \\
+(1,1), 3 & 16 & 10.4 & 0.116 & 5.2 & 2.34 & 5.5 & 0.80 & 0.20 & 0.7 & 9 & 0.92(33), 0.20(5), $-0.13(20)$ & 1.26(35) & 2.18(19) \\
+(1,1), 4 & 16 & 18.5 & 0.087 & 3.8 & 3.01 & 4.1 & 1.53 & 0.15 & 0.7 & 10 & 3.56(70), 0.15(4), $-0.24(22)$ & 2.95(71) & 5.34(38) \\
+(1,9), 3 & 16 & 10.4 & 0.116 & 5.2 & 0.69 & 5.5 & 0.73 & 0.27 & 0.8 & 14 & 0.30(10), 0.27(6), $-0.20(13)$ & 0.29(24) & 0.642(10) \\
+\end{tabular}}
+\caption{The virial test, per set: $C(0)$ the equal-time values (the virial's includes a white part of one step);
+$t_{1/e}$, $t_0$ the times at which the virial correlation has fallen from its largest value at lags $\geq\Delta t$ to $1/e$
+of it and to zero (the latter noisy); the areas of the three parts and $\nu_{\rm bare}-\nu_0$ (the Green--Kubo sum) at
+$20\,h/c_s$, where none of them has saturated; $D$ the self-diffusion (MSD slope between $t=1$ and 5).  $t_{\rm mem}=D/v_{\rm th}^2$
+with $v_{\rm th}^2$ from the $(1,1)$ runs at the same $h/a$.  Units: $\ell_S c_s$, $h/c_s$; $\nu_0=0.53\,\ell_S c_s$.}
+\label{tab:virial}
+\end{table}
+
+\paragraph{What the runs say.}
+\begin{itemize}
+\item \emph{The slow part is the pair virial, and it is set by the neighbours.}  After a white part of one step at zero lag,
+  the virial correlation peaks near $0.2$--$0.3\,h/c_s$ and decays over a few $h/c_s$ (Fig.~\ref{fig:resid_virial} b), ten times
+  slower than the memory ($t_{\rm mem}=0.24$--$0.31\,h/c_s$ at $(4,9)$).  Its $1/e$ time is 2.6, 1.5, 1.1 $h/c_s$ at
+  $h/a=2$, 3, 4, i.e.\ $5.2$, $4.5$, $4.4\,a/c_s$: nearly a fixed number of sound crossings of the spacing $a$.
+\item \emph{It scales as one over the number of neighbours.}  The peak height times $nh^2$ is 1.3, 1.5, 1.2, and the area
+  at $20\,h/c_s$ times $nh^2$ is 4.6, 3.5, 3.1 (rsW; with the rsWv areas 7.0, 5.3, 4.1).
+\item \emph{The arrangement carries it at $h/a=2$ and 3.}  In the snapshot split (Fig.~\ref{fig:resid_virial_split}) the
+  arrangement at the mean pressure has zero-lag values 0.29, 0.14, 0.079 against 0.045, 0.037, 0.036 for the pressure
+  fluctuations, and areas 1.08, 0.33, 0.071 against 0.25, 0.087, 0.10 (cross 0.19, 0.095, 0.045).  The arrangement part
+  falls faster than $1/nh^2$; at $h/a=4$ the pressure fluctuations, slower and nearly the same at every $h/a$, are as large.
+\item \emph{The snapshot virial and the virial of the flux agree.}  Their areas are 1.52 against 1.52, 0.51 against 0.51,
+  0.22 against 0.22 (rsWv, the same runs), although step by step they correlate only partly: the flux averages over the
+  step and the stochastic move.
+\item \emph{The stronger residual enlarges the virial.}  Its area at $(1,1)$ is 0.49, 0.20, 0.15, at $(4,9)$ 1.0--1.5, 0.34--0.51,
+  0.17--0.22: twice as large at $h/a=2$ and 3, about the same at $h/a=4$.  The kinetic part, on the other hand, falls with the
+  memory, from 0.40, 0.92, 3.6 at $(1,1)$ to 0.06--0.09, 0.09--0.14, 0.32--0.41.
+\item \emph{Not saturated.}  None of the running sums has levelled off by 20--$40\,h/c_s$; the Green--Kubo sum keeps climbing
+  (the slow tail of sec:puzzle), and at $h/a=2$ so does the virial.  The areas are lower bounds, and the two sets of $(4,9)$
+  runs differ by up to 1.5 standard errors.
+\end{itemize}
+So the slow virial at $(4,9)$ is a lattice effect: a shear of the neighbour arrangement that relaxes over a few sound
+crossings of the spacing, with a weight of about $1/nh^2$.  More neighbours reduce it; the stronger residual increases it
+where the neighbours are few.
+
 \section{After the runs}
 \label{sec:after}
 

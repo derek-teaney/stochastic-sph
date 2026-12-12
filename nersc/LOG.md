@@ -1584,3 +1584,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-12.  rsWv submitted: (4,9) at h/a = 4, 2, 3 with SR_RECORD_VIR, 8 runs each, L/h = 12, every step, t = 7.76
   (campaign_resid tasks 538-561, node job 63088900, THREADS=4, SR_REPO=~/gateVir at 656f2b2).  About 1-2 node-hours.
   Do not move ~/gateVir until it finishes.
+- 2026-12-12.  Virial test done (rsW 63088281/2, rsWv 63088900; examples/resid_virial.jl; docs/residual_plan.tex sec:virial).
+  The slow part at (4,9) is the pair virial: decays in ~4.5 a/c_s, weight ~1/nh^2; the arrangement at the mean pressure carries
+  it at h/a = 2, 3 (at h/a = 4 the pressure fluctuations are as large).  Snapshot W and flux virial have equal areas.
+  Running sums not saturated by 20-40 h/c_s.
