@@ -566,9 +566,9 @@ The loop tail would be flat at $0.02$--$0.03\,\nu_{\rm mic}$: consistent, but no
 \caption{The raw stress data of set D: what are the numbers of \Sect{sec:puzzle} read from?  $\ell/h=0.015$, $\lambda=7.11$,
 $nh^2=10.4$, $\ell_S/h=0.040$, $h/a=3$, Wendland C4, $L/h=24$, $k_1h=0.26$.  Viscosities in $\nu_{\rm mic}=h/\sqrt{s_a}$, times in
 $t_{\rm mic}=h\sqrt{s_a}$, bands the standard error over runs.  (a) $C_J(\tau)\,t_{\rm mem}$ against $\tau/t_{\rm mem}$, from
-the first record to $10\,t_{\rm mem}$, each set with its own $t_{\rm mem}$: $t_{\rm mic}/t_{\rm mem}=2.30$, 7.75, 6.41, 21.7 for $(1,1)$, $(1,9)$, $(4,1)$,
-$(4,9)$ (from the memory table; the every-step runs give 25 at $(4,9)$); in these
-axes the area under a curve is $\nu/\nu_{\rm mic}$.  At $f=9$ one record is 0.6 and $1.6\,t_{\rm mem}$, so the first point is late.
+the first record to $10\,t_{\rm mem}$, each set with its own $t_{\rm mem}$: $t_{\rm mic}/t_{\rm mem}=2.30$, 7.75, 6.41, 25 for $(1,1)$, $(1,9)$, $(4,1)$,
+$(4,9)$ (from the memory table; at $(4,9)$ from the every-step runs); in these
+axes the area under a curve is $\nu/\nu_{\rm mic}$.  At $f=9$ one record is 0.6 and $1.8\,t_{\rm mem}$, so the first point is late.
 $C_J(0)\,t_{\rm mem}$, which holds the white noise of the stochastic step, is quoted in the legend.  (b) $\tau C_J(\tau)$ on log axes to
 $130\,t_{\rm mic}$, $C_J$ averaged in log-spaced bins of lag; open circles are negative bins (drawn as $-\tau C_J$); dashed
 $\tau_L=1/(\nu k_1^2)$, dotted $h^2/(2\nu)$, per set.  (c) $C_J$ split into the stress-sweep part (rows 14, 15 of the record), the
@@ -596,14 +596,16 @@ $(\nu_{\rm bare}-\nu_0)/\nu_{\rm mic}$ & $\dfrac{(\nu_{\rm bare}-\nu_0)/\nu_{\rm
 $(1,1)$ & 0.435(2) & 0.458(2) & 0.482(2) & 0.374(15) & 0.257(15) & 0.56(3) \\
 $(1,9)$ & 0.129(1) & 0.136(1) & 0.143(1) & 0.195(5) & 0.079(5) & 0.58(3) \\
 $(4,1)$ & 0.156(1) & 0.164(1) & 0.173(1) & 0.216(5) & 0.099(5) & 0.61(3) \\
-$(4,9)$ & 0.046(1) & 0.048(1) & 0.051(1) & 0.159(2) & 0.043(2) & 0.89(4) \\
+$(4,9)$ & 0.040(2)$^*$ & 0.042(2) & 0.051(1) & 0.159(2) & 0.043(2) & 1.02(4) \\
 \bottomrule
 \end{tabular}
 \end{center}
 For three of the four settings the excess over the input is proportional to the mean free path, $(\nu_{\rm bare}-\nu_0)/\nu_{\rm
-mic}\simeq0.57\,\ell_{\rm mfp}/h$, i.e.\ $\nu_{\rm bare}-\nu_0\simeq0.55\,\nu_{\rm kin}$.  At $(4,9)$ the memory is shorter than one
-record ($t_{\rm mem}=0.6\,\Delta t_{\rm rec}$), so $5\,t_{\rm mem}$ is the third record and the running sum there is still dominated by its
-zero-lag term.
+mic}\simeq0.57\,\ell_{\rm mfp}/h$, i.e.\ $\nu_{\rm bare}-\nu_0\simeq0.55\,\nu_{\rm kin}$.  At $(4,9)$ the ratio is 1.0, almost twice as large.  There the memory is
+shorter than one record ($t_{\rm mem}=0.55\,\Delta t_{\rm rec}$), so $5\,t_{\rm mem}$ is the third record and the running sum there is still
+dominated by its zero-lag term.  $^*$The $t_{\rm mem}$ of $(4,9)$ is the every-step value (below); $\nu_{\rm kin}$ is the $D$ of the long
+runs, $0.051\,\nu_{\rm mic}$, while $v_{\rm th}^2t_{\rm mem}=0.044$: the two differ because $D$ comes from different windows of
+$\langle|\Delta x|^2\rangle/(4t)$, which at $(4,9)$ still rises slowly (Fig.~\ref{fig:resid_mem}b).
 
 \paragraph{The every-step runs} (\texttt{rsS}: $(1,1)$ and $(4,9)$, two runs each to $t=10\,t_{\rm mic}$, a record at every step,
 $\Delta t=0.018\,t_{\rm mic}$; dashed in Fig.~\ref{fig:resid_mem}c).
@@ -615,8 +617,8 @@ $\Delta t=0.018\,t_{\rm mic}$; dashed in Fig.~\ref{fig:resid_mem}c).
 \item \emph{$t_{\rm mem}$ at $(4,9)$ is shorter than a step's ballistic flight.}  $\langle|\Delta x|^2\rangle/(2t^2)$ at one step gives
   $s_av_{\rm th}^2=0.86$ at $(4,9)$ against 1.08 at $(1,1)$: the velocity is already partly resampled within one step.  The static
   variance does not depend on $(N,f)$ (\Sect{sec:vacf}: $s_aC(0)=1.10$ at every $f$), so with $s_av_{\rm th}^2=1.109$ the late slope gives
-  $t_{\rm mem}=0.040(2)\,t_{\rm mic}$ (2.2 steps) at $(4,9)$, against 0.046 from the records above, and 0.445 at $(1,1)$, against 0.435.
-  With 0.040 the ratio in the last row becomes about 1.0 instead of 0.89.  At $(4,9)$ $t_{\rm mem}$ is at the limit of one step and is
+  $t_{\rm mem}=0.040(2)\,t_{\rm mic}$ (2.2 steps) at $(4,9)$, against 0.046 from the records alone, and 0.445 at $(1,1)$, against 0.435.
+  The table uses 0.040 at $(4,9)$ (marked $^*$); with the record value the ratio would be 0.89 instead of 1.02.  At $(4,9)$ $t_{\rm mem}$ is at the limit of one step and is
   known only to 10--15\%.
 \end{itemize}
 

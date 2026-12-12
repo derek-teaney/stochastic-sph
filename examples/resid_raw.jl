@@ -120,6 +120,8 @@ gk(r) = r.drec .* (cumsum(r.CJ) .- r.CJ[1] / 2)
 #   v_th² = <v_x²> = lim MSD/(2t²), linear in t from the first two records;
 #   D = slope of MSD/4 between t = 1 and 5; t_mem = D/v_th², ℓ_mfp = v_th t_mem, ν_kin = D
 const DWIN = (1.0, 5.0)
+const TMEMFIX = Dict(String(first(split(x, ":"))) => parse(Float64, last(split(x, ":")))
+                     for x in split(get(ENV, "RR_TMEM", "rsD_n4_f9:0.040"), ","; keepempty=false))
 function memory(rs; v2fix=nothing)
     tp = rs[1].tp
     n = minimum(length(r.msd) for r in rs)
@@ -220,6 +222,14 @@ for (name, _, _) in SETS
     @printf("  %-8s  s_a <v_x^2> from its own MSD at t -> 0: %.3f\n", R[name].lab,
             r0.sa * mean(q.v2 for q in memory(rs).per))
     mm = memory(rs; v2fix=V2)
+    #
+    # RR_TMEM=name:t_mem/t_mic,... replaces t_mem (e.g. from the every-step runs where it is
+    # shorter than a record); D, and so ν_kin, stays the one measured here
+    if haskey(TMEMFIX, name)
+        tfix = TMEMFIX[name] * TMIC
+        mm = (; mm.tp, mm.M, per=[(; q.v2, q.D, tmem=tfix) for q in mm.per])
+        @printf("  %-8s  t_mem set to %.4f t_mic (RR_TMEM)\n", R[name].lab, TMEMFIX[name])
+    end
     G = stack_(rs, gk)
     drec = rs[1].drec
     per = map(enumerate(mm.per)) do (j, q)
