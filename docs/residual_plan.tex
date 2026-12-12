@@ -470,8 +470,7 @@ $\Delta\Gamma/(\nu_0q^2)=0.2(3)$, 1.2(2), 2.2(1) at $qh=0.26$, 0.52, 0.78, and a
 3.8(2), 7.2(3) at $qh=0.52$, 1.04, 1.55.  Between successive $q$ the power of $\Delta\Gamma$ in $q$ is 3.5 (D, 0.52 to 0.78), 3.8 and
 3.6 ($L/h=12$): $\Delta\Gamma\propto q^{3.5\text{--}3.8}$.
 
-\paragraph{4.}  (The same at $\eta/s=0.25$ and 0.5 needs new runs; not done yet.)  With the reading of item 2, the climb should
-scale as $\lambda$: about four times smaller at $\eta/s=0.25$ and sixteen at 0.5.
+\paragraph{4.}  At $\eta/s=0.25$ and 0.5: \Sect{sec:item4}.
 
 \paragraph{What this changes.}  The puzzle of \Sect{sec:setD} was the reading of the Helfand moment, not the modes: the floor with
 the residual is $\eta_H\simeq1.6$--$1.9\,\eta_0$ at $\tau\simeq2$, but the viscosity of a mode at $qh=0.26$ includes the slow tail
@@ -487,6 +486,52 @@ the Green--Kubo integral of the stress autocorrelation (lines, band) and the Hel
 viscosity read by the shear modes, $\Gamma/(\nu_0q^2)$, placed at $\tau=1/\Gamma$ ($N=4$, $f=9$ only at $qh=0.26$, where its own
 damping is small).  The stars sit on the running curves.}
 \label{fig:resid_puzzle}
+\end{figure}
+
+\section{Item 4: the slow climb at $\eta/s=0.25$ and 0.5}
+\label{sec:item4}
+
+Set D at larger $\eta/s$ ($L/h=24$, $s_a=60$, $h/a=3$, one sweep, 32 runs to $t=100$; $\eta/s=0.5$, $f=1$ is the earlier larger box,
+16 runs); \nolinkurl{examples/resid_puzzle.jl}, \nolinkurl{examples/resid_twoexp.jl} (fit to $c/c(0)>0.3$), Fig.~\ref{fig:resid_item4}.
+In units of $\nu_0$:
+\begin{center}\footnotesize
+\begin{tabular}{lcccccccc}
+\toprule
+$\eta/s$ ($\lambda$), $f$ & $A$ & $\eta_H$, $\tau=1.8$ & $\eta_H$, $\tau=29$ & climb per e-fold & loop & \multicolumn{3}{c}{$\Gamma_T/(\nu_0q^2)$ at $qh=0.26$, 0.52, 0.78} \\ \midrule
+0.125 (7.1), 1 & 0.82 & 3.05(10) & 3.88(64) & 0.30(23) & 0.11 & 3.97(39) & 3.38(11) & 3.15(13) \\
+0.125 (7.1), 9 & 0.51 & 1.77(6) & 2.55(37) & 0.28(13) & 0.16 & 2.89(22) & 2.18(8) & 2.41(6) \\
+0.25 (1.8), 1 & 0.75 & 1.65(5) & 2.09(28) & 0.16(10) & 0.03 & 2.00(14) & 1.80(5) & 1.76(4) \\
+0.25 (1.8), 9 & 0.36 & 1.29(3) & 1.32(18) & 0.01(7) & 0.04 & 1.98(12) & 1.53(5) & 1.70(4) \\
+0.5 (0.44), 1 & -- & 1.23(4) & 1.31(23) & 0.03(8) & 0.01 & 1.26(8) & 1.15(6) & 1.20(4) \\
+0.5 (0.44), 9 & 0.22 & 1.08(3) & 1.19(16) & 0.04(6) & 0.01 & 1.25(6) & 1.25(4) & 1.27(3) \\
+\bottomrule
+\end{tabular}
+\end{center}
+$A$ is the acceptance of the residual; the climb is $[\eta_H(29)-\eta_H(1.8)]/\ln16$; "loop" is the estimate
+$\lambda\nu_0/(8\pi\nu)$ per e-fold of \Sect{sec:puzzle}, with $\nu=\eta_H(1.8)$.
+
+\paragraph{The floor.}  The residual lowers the viscosity at $\tau\simeq1.8$ at every $\eta/s$, and removes 55--65\% of the excess
+over the input: at $\eta/s=0.5$, $f=9$, the viscosity is within 8\% of the input.  At larger $\eta/s$ the acceptance at $f=9$ falls
+(0.51, 0.36, 0.22), so the same $f$ is a weaker residual there.
+
+\paragraph{The climb shrinks with $\lambda$,} from about 0.3 per e-fold at $\eta/s=0.125$ to below 0.05 at 0.5, as the loop
+predicts.  The errors are large (one or two standard errors on each climb), so this is consistent with the loop, not a measurement of
+its size.
+
+\paragraph{The mode at $qh=0.26$ against the running viscosity at $\tau=1/\Gamma$} (stars in Fig.~\ref{fig:resid_item4};
+$\tau\simeq10$--17).  They agree at $\eta/s=0.25$, $f=1$ (2.00 against $2.0(2)$) and at $\eta/s=0.5$ (1.25 against 1.1--1.3).  At
+$\eta/s=0.25$, $f=9$, the mode reads $1.98(12)$ while the Green--Kubo integral at $\tau\simeq12$--16 is 1.4--1.5(2): about two standard
+errors high.  At $f=9$ the mode at $qh=0.26$ is above the one at 0.52 for both $\eta/s=0.125$ and 0.25, although the residual's own
+damping is larger at 0.52; that is open.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_item4.png}
+\caption{Does the slow climb of the viscosity shrink with $\lambda$, and do the modes at $qh=0.26$ still read the running viscosity?
+$L/h=24$, $\eta/s=0.125$, 0.25, 0.5, one sweep at $f=1$ and 9.  (a), (b) The shear projection at $qh=0.26$ and 0.52 with its jackknife
+band.  (c) The running viscosity at $q=0$ (Green--Kubo, lines and band; Helfand, points), no mean removed; stars, the mode at
+$qh=0.26$ placed at $\tau=1/\Gamma$ (the stars of $f=1$ and $f=9$ at $\eta/s=0.25$ and at 0.5 fall on top of each other).}
+\label{fig:resid_item4}
 \end{figure}
 
 \section{The velocity autocorrelation}

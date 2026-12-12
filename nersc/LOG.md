@@ -1544,3 +1544,5 @@ note in `docs/` with the tables and figures.
   jobs that use it are pending; use a separate checkout per campaign if the code must change.
 - 2026-12-11.  VACF runs (63042500, rsV*, 24 runs) done in 3.6 h.  examples/resid_vacf.jl; docs/residual_plan.tex sec:vacf,
   figs/resid_vacf.png.  tau_c = 12.7h, 3.2h, 1.5h, 1.0h (no visc., f = 1, 4, 9); D from the VACF = D from the MSD.
+- 2026-12-11.  Item 4 done (63041118/20/21, 96 runs, about 4.3 h each node).  docs/residual_plan.tex sec:item4, figs/resid_item4.png.
+  eta_H(1.8)/eta0 f=1 -> f=9: 1.65 -> 1.29 (eta/s 0.25), 1.23 -> 1.08 (0.5); the slow climb shrinks with lambda.
