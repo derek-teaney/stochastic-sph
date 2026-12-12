@@ -488,6 +488,67 @@ damping is small).  The stars sit on the running curves.}
 \label{fig:resid_puzzle}
 \end{figure}
 
+\paragraph{The raw data.}  Fig.~\ref{fig:resid_raw} shows the curves the numbers above are read from, without fits or running
+integrals (\nolinkurl{examples/resid_raw.jl}).  The stress current is $J=\Delta G^{xy}/\Delta t_{\rm rec}$, the increment of the
+step-accumulated Helfand moment per record, and
+\st
+C_J(\tau)=\frac{\langle J(\tau)J(0)\rangle}{A\,T_{\rm rel}\,w},\qquad \nu=\int_0^\infty C_J(\tau)\,d\tau ,
+\stp
+with $G^{xy}$ and $G^{yx}$ averaged.  Viscosities are in $\nu_{\rm mic}=h/\sqrt{s_a}$ (here $\nu_0=0.116\,\nu_{\rm mic}$), times in $h$
+($\Delta t_{\rm rec}=0.57h$).  The numbers read from the figure:
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+set & runs & $C_J(0)\,h/\nu_{\rm mic}$ & $C_J(\Delta t_{\rm rec})\,h/\nu_{\rm mic}$ & $\int_0^{2}C_J\,d\tau/\nu_{\rm mic}$ &
+$\tau_L/h$ & $h^2/(2\nu)/h$ \\ \midrule
+$N=1$, $f=1$ & 16 & 0.511(2) & 0.112(2) & 0.357(21) & 317 & 10.9 \\
+$N=1$, $f=9$ & 32 & 0.490(2) & 0.064(2) & 0.225(12) & 502 & 17.2 \\
+$N=4$, $f=1$ & 32 & 0.494(2) & 0.074(2) & 0.251(13) & 451 & 15.5 \\
+$N=4$, $f=9$ & 32 & 0.452(1) & 0.030(2) & 0.222(11) & 509 & 17.4 \\
+\bottomrule
+\end{tabular}
+\end{center}
+($\tau_L=1/(\nu k_1^2)$ and $h^2/(2\nu)$ with $\nu$ the integral to $\tau=2$, i.e.\ $40h$.)  The split of panel (c), integrals to
+$\tau=2$ in units of $\nu_0$:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+& stress sweep $\times$ itself & remainder $\times$ itself & cross \\ \midrule
+$N=1$, $f=1$ (kick twins, 8 runs) & 0.81(14) & 2.31(25) & $-0.03(38)$ \\
+$N=1$, $f=9$ (32 runs) & 0.92(5) & 1.09(6) & $-0.07(6)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+What the curves say:
+\begin{itemize}
+\item The stress sweep is white noise.  Its autocorrelation is $0.37\,\nu_{\rm mic}/h$ at $\tau=0$ at both strengths and zero (within
+$\pm0.005$) at every later lag; its integral, $C(0)\Delta t_{\rm rec}/2$, is $0.8$--$0.9\,\nu_0$, close to the input.
+\item The excess is in the remainder, the ideal motion (the kinetic flux and the pair virial).  Its autocorrelation decays in about
+$6h$ at $f=1$ and $2h$ at $f=9$, and its integral falls from $2.3\,\nu_0$ to $1.1\,\nu_0$.  The cross term is zero.  So the floor is
+the correlated stress of the particles' own motion, and the residual shortens it.
+\item The tail (b).  Up to about $5h$, $\tau C_J$ is $0.02$--$0.08\,\nu_{\rm mic}$; beyond $15h$ the bins scatter with errors as large
+as their values.  Between $20h$ and $300h$ they lie at $0.015$--$0.05\,\nu_{\rm mic}$, mostly positive.  The loop tail would be flat
+at the climb per e-fold, $0.2$--$0.3\,\eta_0\simeq0.02$--$0.035\,\nu_{\rm mic}$: consistent, but not established by $C_J$ alone.
+\item The Helfand moment (e) is above $\nu_0\tau$ at every $\tau$, and bends up slightly: its mean slope to $\tau=900h$ is
+$0.47$, $0.31$, $0.22$, $0.33\,\nu_{\rm mic}$ against $0.36$, $0.23$, $0.25$, $0.22$ at $40h$ (the climb of the table above).
+\item $G^{xy}(t)$ (d) is a random walk, with no trend or jump in the three runs.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_raw.png}
+\caption{The raw stress data of set D: what are the numbers of \Sect{sec:puzzle} read from?  $L/h=24$, $h/a=3$, Wendland C4,
+$\ell/h=0.015$, $\ell_S/h=0.040$, $\lambda=7.11$, $nh^2=10.4$, $s_a=60.1$, $k_1h=0.26$.  Viscosities in $\nu_{\rm mic}=h/\sqrt{s_a}$,
+times in $h$, bands the standard error over runs.  (a) $C_J(\tau)$, linear, from the first record to $\tau=3$ ($60h$); $C_J(0)$, which
+holds the white noise of the stochastic step, is quoted in the legend.  (b) $\tau C_J(\tau)$ on log axes, $C_J$ averaged in
+log-spaced bins of lag; open circles are negative bins (drawn as $-\tau C_J$); dashed $\tau_L=1/(\nu k_1^2)$, dotted $h^2/(2\nu)$, per
+set.  (c) $C_J$ split into the stress-sweep part (rows 14, 15 of the record), the remainder and the cross term, for the default fluid
+(the $f=1$ twins of the kick, 8 runs to $t=60$, recorded with these rows; set D's $N=1$ runs predate them) and for $N=1$, $f=9$.  (d)
+$G^{xy}(t)$ of three $N=1$, $f=1$ runs, unprocessed; the dotted line is the start of the kept record.  (e) $\langle\Delta
+G^2\rangle(\tau)/(2AT_{\rm rel}w)$, linear, not divided by $\tau$, with $\nu_0\tau$ dashed.}
+\label{fig:resid_raw}
+\end{figure}
+
 \section{Item 4: the slow climb at $\eta/s=0.25$ and 0.5}
 \label{sec:item4}
 

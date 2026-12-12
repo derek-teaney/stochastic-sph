@@ -1549,3 +1549,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-12.  Kick runs (63043979) ended on TIMEOUT at 5 h: every set complete except rsK_e50_f9_kick (not started; its twin done).
   examples/resid_kick.jl; docs/residual_plan.tex sec:kick, figs/resid_kick.png.  nu_q(0+) not resolved (twins separate within
   t ~ 0.3-6); late nu_q agrees with the equilibrium modes; step strain: no response (|dv/gamma| < 0.1).
+- 2026-12-12.  Raw stress data of set D (owner's request): examples/resid_raw.jl, fig:resid_raw in docs/residual_plan.tex
+  (sec:puzzle).  The stress sweep is white noise (C_J at lag 0 only, integral 0.8-0.9 nu_0); the excess is the correlated
+  stress of the ideal motion (2.3 nu_0 at f=1, 1.1 at f=9).  Split (rows 14, 15) for the default fluid from rsK_f1_twin
+  (set D's N=1 runs have 12 HG rows).  Output $SCRATCH/sph/resid/analysis/raw/.
