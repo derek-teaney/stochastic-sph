@@ -1538,3 +1538,7 @@ note in `docs/` with the tables and figures.
   the new settings; twin smoke 63042587: the kicked mode is the difference of the twins, which decorrelate in ~20 steps, so
   the signal needs the average over pairs).  Checkpoint header 5.  Kick runs (vacf_plan.tex sec:kick): node job 63043979
   (3 nodes, 5 h), tasks 318-421 of campaign_resid.txt, run checkout e08e9e8; ~8 node-hours.
+- 2026-12-11.  Correction: node.sh runs the code of $SR_REPO when a task starts, not when it is submitted.  ~/s3Run was moved
+  to e08e9e8 before 63041118/20/21 (item 4) and 63042500 (rsV) started, so they run e08e9e8, not 1542cbf/cc61028.  The
+  physics is bit-identical (vacf and kick off by default; gates 63041297, 63042586).  Lesson: do not move ~/s3Run while
+  jobs that use it are pending; use a separate checkout per campaign if the code must change.
