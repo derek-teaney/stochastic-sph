@@ -604,6 +604,46 @@ $L/h=12$.}
 \label{fig:resid_vacf}
 \end{figure}
 
+\section{The shear kick: first results}
+\label{sec:kick}
+
+The kick runs of \nolinkurl{docs/vacf_plan.tex}, sec:kick ($L/h=24$, $\eta/s=0.125$ and 0.5, modes $n=1,2,3$ at $qh=0.26$, 0.52,
+0.78, $\varepsilon=0.02$, 8 twin pairs; \nolinkurl{src/kick.jl}); \nolinkurl{examples/resid_kick.jl}, Fig.~\ref{fig:resid_kick}.  The
+kick at $\eta/s=0.5$, $f=9$ did not run (the job reached its time limit); its twins did.  The response is $R(t)=\delta M_x(q,t)/\delta
+M_x(q,0)$, the kicked minus the twin $\sum_am_{x,a}\sin(qy_a)$ averaged over the pairs, or the kicked runs alone once their error is
+the smaller; the running viscosity $\nu_q(t)=-q^{-2}\,d\ln R/dt$ is taken over windows doubling in $t$.
+
+\paragraph{The twins separate early.}  The difference is quieter than the plain average only to $t\simeq0.3$--6 (shorter at larger
+$q$).  After that the error of $R$ is about $0.05$, the thermal noise of one mode over eight runs at this $\varepsilon$.
+
+\paragraph{The value at $t=0^+$ is not resolved.}  Over the first $t\simeq0.3$ the mode at $qh=0.26$ decays by only
+$q^2\nu t\sim10^{-3}$, far below that noise: $\nu_q$ there has errors of 1--4 $\nu_0$.  Items 2 and 3 of the plan (the value at
+$0^+$, the time of the rise) need either far more pairs or a larger $q$; $\varepsilon=0.005$ is four times noisier still and says
+nothing about linearity.
+
+\paragraph{At late times the kick agrees with the equilibrium modes.}  At $qh=0.26$, $\nu_q/\nu_0$ is 3.5--3.9($\pm0.5$) for $f=1$
+at $t=2$--10 (equilibrium 3.97(39)); 1.0--1.7 for $\eta/s=0.5$, $f=1$ (1.26(8)).  At $f=9$ it is 1.70(23) at $t\simeq10$ and
+3.12(42) at $t\simeq20$ (equilibrium 2.89(22)): a rise of three standard errors between the two windows, in the direction of the slow
+climb of \Sect{sec:puzzle}.  At $f=4$ there is no rise (3.3, 2.2, 1.8 at $t\simeq5$, 10, 20, each $\pm0.5$--0.7).  One set of eight
+pairs cannot settle this.
+
+\paragraph{The step strain gives no response.}  After a displacement $\gamma=0.02$ the momentum of the strained mode stays within
+$\pm0.002$ of zero (in units of a kick of unit velocity) at all three $q$, for $f=1$ and 9, with no oscillation; the largest value,
+$-0.0019(12)$ at $qh=0.26$, $f=9$, $t=10$, is under two standard errors.  So $\delta v/\gamma\lesssim0.1$: no transverse sound, and
+no elastic part that the strength turns on.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_kick.png}
+\caption{Does a kicked shear mode decay as the equilibrium correlator does, and does a step strain give an elastic response?  $L/h=24$;
+f1, f4, f9: $\eta/s=0.125$ at strengths 1, 4, 9; e50\_f1: $\eta/s=0.5$, $f=1$.  (a) $R(t)$ for $n=1,2,3$; the small jumps are where the
+estimate changes from the twin difference to the kicked runs alone.  (b) $\nu_q(t)$ over windows doubling in $t$, only where its
+error is below $1.5\,\nu_0$; bands, the equilibrium modes at $qh=0.26$ (\Sect{sec:item4}).  (c) The step strain, $\gamma=0.02$: the
+response of the strained mode, the strained minus the twin run, in units of the response to a kick of unit velocity, with its
+jackknife band.}
+\label{fig:resid_kick}
+\end{figure}
+
 \section{After the runs}
 \label{sec:after}
 

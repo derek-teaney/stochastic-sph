@@ -1546,3 +1546,6 @@ note in `docs/` with the tables and figures.
   figs/resid_vacf.png.  tau_c = 12.7h, 3.2h, 1.5h, 1.0h (no visc., f = 1, 4, 9); D from the VACF = D from the MSD.
 - 2026-12-11.  Item 4 done (63041118/20/21, 96 runs, about 4.3 h each node).  docs/residual_plan.tex sec:item4, figs/resid_item4.png.
   eta_H(1.8)/eta0 f=1 -> f=9: 1.65 -> 1.29 (eta/s 0.25), 1.23 -> 1.08 (0.5); the slow climb shrinks with lambda.
+- 2026-12-12.  Kick runs (63043979) ended on TIMEOUT at 5 h: every set complete except rsK_e50_f9_kick (not started; its twin done).
+  examples/resid_kick.jl; docs/residual_plan.tex sec:kick, figs/resid_kick.png.  nu_q(0+) not resolved (twins separate within
+  t ~ 0.3-6); late nu_q agrees with the equilibrium modes; step strain: no response (|dv/gamma| < 0.1).
