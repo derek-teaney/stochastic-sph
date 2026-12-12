@@ -12,16 +12,18 @@
 #   C(t)/C(0) = 1 / (8π n (ν + D) t),   n = N/L²,  ν = RV_NU (in units of ν0) × ν0.
 #
 # Run:  julia --project=. examples/resid_vacf.jl <root with the set directories>
-#       RV_SETS=rsV12_f1,...  RV_NU=rsV12_f1:2.7,...  RT_LABEL=set:label,...  SR_FIGDIR=<dir>
-# Writes resid_vacf.png in SR_FIGDIR.
+#       RV_SETS=rsV12_f1,...  RV_NU=rsV12_f1:2.7,...  RT_LABEL="set:label;set:label"  SR_FIGDIR=<dir>
+# (RT_LABEL pairs are separated by ";" so that labels may contain commas.)
+# Writes resid_vacf.png in SR_FIGDIR. Microscopic units: t_mic = h √s_a, ν_mic = h/√s_a;
+# the memory time t_mem = ∫C/C(0) (= τ_c), D = C(0) t_mem.
 
 using HDF5, Printf, Statistics, TOML
 
 const ROOT = ARGS[1]
 const SETS = String.(split(get(ENV, "RV_SETS",
     "rsV12_nv,rsV12_f1,rsV12_f4,rsV12_f9,rsV24_f1,rsV24_f9"), ","))
-const LABEL = Dict(String(split(p, ":")[1]) => String(split(p, ":")[2])
-                   for p in split(get(ENV, "RT_LABEL", ""), ",") if !isempty(p))
+const LABEL = Dict(String(split(p, ":"; limit=2)[1]) => String(split(p, ":"; limit=2)[2])
+                   for p in split(get(ENV, "RT_LABEL", ""), ";") if !isempty(p))
 const NUH = Dict(String(split(p, ":")[1]) => parse(Float64, split(p, ":")[2])
                  for p in split(get(ENV, "RV_NU", ""), ",") if !isempty(p))
 
@@ -113,6 +115,21 @@ for s in SETS
             100res[s].eDM / ν0, r1.L / h)
 end
 
+# the same in microscopic units: t_mic = h √s_a, ν_mic = h/√s_a; t_mem = ∫C/C(0) (= τ_c above)
+println("\nmicroscopic units: t_mic = h sqrt(s_a), nu_mic = h/sqrt(s_a); t_mem = D/C(0)")
+@printf("%-10s %6s %6s %7s %11s %8s %8s %8s %8s %13s %13s %9s\n", "set", "s_a", "h", "t_mic/h",
+        "t_mem/t_mic", "t1/2", "t1/e", "tb1/e", "td1/e", "D/nu_mic", "DMSD/nu_mic", "nu/nu_mic")
+@printf("%-10s %6s %6s %7s %11s %8s %8s %8s %8s %13s %13s %9s\n", "", "", "", "", "",
+        "/t_mic", "/t_mic", "/t_mic", "/t_mic", "", "", "")
+for s in SETS
+    x = res[s]; q = x.q; r1 = x.r1
+    tm = r1.h * sqrt(r1.sa); nm = r1.h / sqrt(r1.sa)
+    nus = haskey(NUH, s) ? @sprintf("%9.3f", NUH[s] * r1.ν0 / nm) : @sprintf("%9s", "-")
+    @printf("%-10s %6.2f %6.3f %7.3f %7.3f(%2.0f) %8.4f %8.4f %8.4f %8.4f %9.3f(%2.0f) %9.3f(%2.0f) %s\n",
+            s, r1.sa, r1.h, tm / r1.h, q.τc / tm, 1e3x.eτ / tm, q.th / tm, q.te / tm, q.tbe / tm,
+            q.tde / tm, q.D / nm, 1e3x.eD / nm, q.DM / nm, 1e3x.eDM / nm, nus)
+end
+
 # the tail against the hydrodynamic form
 println("\nthe tail: C(t)/C(0), its kernel-average part ⟨v̄v̄⟩/C(0), and the hydrodynamic tail")
 for s in SETS
@@ -122,8 +139,8 @@ for s in SETS
     for tt in (2.0, 4.0, 8.0, 16.0)
         i = argmin(abs.(q.t .- tt))
         pred = hydro_tail(q.t[i], ν + q.D, r1, q.C0)
-        @printf("  %-10s t = %5.2f  C/C0 = %+.4f(%3.0f)  v̄v̄/C0 = %+.4f  hydro %.4f\n", s,
-                q.t[i], q.y[i], 1e4x.ey[i], q.yb[i] * q.fb, pred)
+        @printf("  %-10s t = %5.2f (t/t_mic = %5.2f)  C/C0 = %+.4f(%3.0f)  v̄v̄/C0 = %+.4f  hydro %.4f\n", s,
+                q.t[i], q.t[i] / (r1.h * sqrt(r1.sa)), q.y[i], 1e4x.ey[i], q.yb[i] * q.fb, pred)
     end
 end
 
@@ -132,41 +149,41 @@ if haskey(ENV, "SR_FIGDIR")
     fig, axs = subplots(1, 3; figsize=(13, 4.2))
     cols = ["k", "C0", "C1", "C2", "C3", "C4", "C5"]
     for (i, s) in enumerate(SETS)
-        x = res[s]; q = x.q; h = x.r1.h
+        x = res[s]; q = x.q; tm = x.r1.h * sqrt(x.r1.sa)   # t_mic = h √s_a
         lab = get(LABEL, s, s)
         ax = axs[1]
-        ax.plot(q.t ./ h, q.y; color=cols[i], label=lab)
-        # the tail as t C(t)/C(0), so that a 1/t tail is flat; blocks of 8 coarse lags
+        ax.plot(q.t ./ tm, q.y; color=cols[i], label=lab)
+        # the tail as (t/t_mic) C(t)/C(0), so that a 1/t tail is flat; blocks of 8 coarse lags
         ax = axs[2]
         k = findall(τ -> 0.4 < τ, q.t)
         nb = length(k) ÷ 8
         tb = [mean(q.t[k[(8j-7):8j]]) for j in 1:nb]
         yb = [mean(q.t[k[(8j-7):8j]] .* q.y[k[(8j-7):8j]]) for j in 1:nb]
         eb = [jerr([mean(q.t[k[(8j-7):8j]] .* z.y[k[(8j-7):8j]]) for z in x.jk]) for j in 1:nb]
-        ax.errorbar(tb ./ h, yb; yerr=eb, color=cols[i], fmt="o-", ms=2.5, lw=0.8, capsize=1.5)
+        ax.errorbar(tb ./ tm, yb ./ tm; yerr=eb ./ tm, color=cols[i], fmt="o-", ms=2.5, lw=0.8, capsize=1.5)
         if haskey(NUH, s)
             ν = NUH[s] * x.r1.ν0
             tt = range(0.4, q.t[end]; length=40)
-            ax.plot(tt ./ h, tt .* [hydro_tail(τ, ν + q.D, x.r1, q.C0) for τ in tt];
+            ax.plot(tt ./ tm, tt ./ tm .* [hydro_tail(τ, ν + q.D, x.r1, q.C0) for τ in tt];
                     color=cols[i], ls="--", lw=1)
         end
         ax = axs[3]
         if s in ("rsV12_f1", "rsV12_f9", "rsV12_nv")
-            ax.plot(q.t ./ h, q.yb; color=cols[i], ls="-", label=lab * L", $\langle\bar v\bar v\rangle$")
-            ax.plot(q.t ./ h, q.yd; color=cols[i], ls=":", label=lab * L", $\langle\delta v\delta v\rangle$")
+            ax.plot(q.t ./ tm, q.yb; color=cols[i], ls="-", label=lab * L", $\langle\bar v\bar v\rangle$")
+            ax.plot(q.t ./ tm, q.yd; color=cols[i], ls=":", label=lab * L", $\langle\delta v\delta v\rangle$")
         end
     end
-    axs[1].set_xlim(0, 15); axs[1].set_ylim(-0.1, 1.02); axs[1].axhline(0; color="0.6", lw=0.6)
-    axs[1].set_xlabel(L"$t/h$"); axs[1].set_ylabel(L"$C(t)/C(0)$")
+    axs[1].set_xlim(0, 2); axs[1].set_ylim(-0.1, 1.02); axs[1].axhline(0; color="0.6", lw=0.6)
+    axs[1].set_xlabel(L"$t/t_{\rm mic}$"); axs[1].set_ylabel(L"$C(t)/C(0)$")
     axs[1].set_title("(a) velocity autocorrelation")
-    axs[2].set_xscale("log"); axs[2].set_ylim(-0.012, 0.012); axs[2].axhline(0; color="0.6", lw=0.6)
-    axs[2].set_xlabel(L"$t/h$"); axs[2].set_ylabel(L"$t\,C(t)/C(0)$")
+    axs[2].set_xscale("log"); axs[2].set_ylim(-0.031, 0.031); axs[2].axhline(0; color="0.6", lw=0.6)
+    axs[2].set_xlabel(L"$t/t_{\rm mic}$"); axs[2].set_ylabel(L"$(t/t_{\rm mic})\,C(t)/C(0)$")
     axs[2].set_title("(b) the tail; dashed: the hydrodynamic tail")
-    axs[3].set_xlim(0, 15); axs[3].set_ylim(-0.1, 1.02); axs[3].axhline(0; color="0.6", lw=0.6)
-    axs[3].set_xlabel(L"$t/h$"); axs[3].set_ylabel("each normalised to 1 at \$t=0\$")
+    axs[3].set_xlim(0, 2); axs[3].set_ylim(-0.1, 1.02); axs[3].axhline(0; color="0.6", lw=0.6)
+    axs[3].set_xlabel(L"$t/t_{\rm mic}$"); axs[3].set_ylabel("normalised to 1 at \$t=0\$")
     axs[3].set_title("(c) kernel average and remainder, \$L/h=12\$")
-    axs[1].legend(; loc="upper left", bbox_to_anchor=(0, -0.18), ncol=3, fontsize=9)
-    axs[3].legend(; loc="upper left", bbox_to_anchor=(0, -0.18), ncol=2, fontsize=9)
+    axs[1].legend(; loc="upper left", bbox_to_anchor=(0, -0.26), ncol=2, fontsize=9)
+    axs[3].legend(; loc="upper left", bbox_to_anchor=(0, -0.26), ncol=1, fontsize=9)
     tight_layout()
     out = joinpath(ENV["SR_FIGDIR"], "resid_vacf.png")
     savefig(out; dpi=200, bbox_inches="tight")

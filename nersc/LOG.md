@@ -1560,3 +1560,8 @@ note in `docs/` with the tables and figures.
   L/h = 24): debug jobs 63082074 (task 424 only: TASKS must be space-separated) and 63082217 (422 423 425).
 - 2026-12-12.  rsS debug jobs 63082074, 63082217 TIMEOUT at 30 min with no output (the hmc start at L/h = 24 takes most of
   it).  Resubmitted as regular node job 63082793 (4 tasks, 3 h limit, THREADS=32).
+- 2026-12-12.  docs/residual_plan.tex converted throughout to the owner's units and names (t_mic, nu_mic, ell/h, lambda, (N,f);
+  t_mem, ell_mfp, nu_kin, nu_bare).  nu_bare is now the Green-Kubo running sum at 5 t_mic everywhere (the note used to quote the
+  Helfand moment, which lies below the sum while it climbs: (1,1) 0.374 -> 0.421 nu_mic, (16,1) 0.170 -> 0.211).  All resid_* figures
+  redrawn in t_mic / nu_mic (examples/resid_{firstlook,twoexp,puzzle,vacf,kick}.jl; outputs $SCRATCH/sph/resid/analysis/units/).
+  Item 4 in nu_mic: the climb per e-fold is -0.02..0.04 nu_mic, errors 0.02-0.04, so its lambda-dependence is not measured.

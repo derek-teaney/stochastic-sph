@@ -5,15 +5,18 @@
 #   the fitted damping of the shear mode Γ_T and of the sound modes Γ_L (the mean of the two
 #   branches), as in defaults_cross.jl (the projection on the exact mode, the window
 #   |c/c(0)| > 0.25, jackknife over the runs);
-#   the viscosities ν_T = Γ_T/q² and ν_L = 2Γ_L/q² in units of ν_mic = h√⟨v_x²⟩, of the entropy
+#   the viscosities ν_T = Γ_T/q² and ν_L = 2Γ_L/q² in units of ν_mic = h/√s_a, of the entropy
 #   spacing ℓ_S and of the input ν_0; the ratio Γ_L/Γ_T.
 # From the run records: the acceptances of the two sweeps, KE/eq, the wall time of the run
 # and of the stochastic step.
 #
 # Figure (SR_FIGDIR/resid_firstlook_k1.png): the projections at k_1 along x, demodulated by
-# the exact frequency, one panel per mode, the sets in colours; the fit (dashed) and the
-# input e^{−Γ_exact τ} (black dotted).  With RF_HELFAND=<helfand.txt of helfand_analysis.jl>
-# a fourth panel: η_H/η_0 (channel xy) against the lag τ.
+# the exact frequency, one panel per mode, the sets in colours, against τ/t_mic (t_mic = h√s_a);
+# the fit (dashed) and the input e^{−Γ_exact τ} (black dotted).  A fourth panel: the Green–Kubo
+# running sum of the stress autocorrelation (rows 10, 11 of HG, as resid_puzzle.jl) in ν_mic
+# against τ/t_mic (log), mean and standard error over the runs, with ν_0 dotted; to lags
+# RF_TAUMAX (default 50, in the time units of the runs).
+# Sets are labelled (N,f) = (sweeps, strength SR_RESID_ETA).
 #
 # Run (login node): julia --project=. examples/resid_firstlook.jl ROOT
 #   ROOT holds the sets (links) named in RF_SETS (default rs_n1,rsA_n4,rsA_n16);
@@ -68,11 +71,44 @@ function records(d)
     out(k) = mean([get(u["outcome"], k, NaN) for u in ts])
     nres = get(get(t["settings"], "SR_RESID_SWEEPS", Dict()), "value", 1)
     nres isa String && (nres = parse(Int, nres))
-    return (; n=length(ts), nres, sa=t["numbers"]["derived"]["s_a"],
+    fres = get(get(t["settings"], "SR_RESID_ETA", Dict()), "value", 1.0)
+    fres isa String && (fres = parse(Float64, fres))
+    return (; n=length(ts), nres, fres, sa=t["numbers"]["derived"]["s_a"],
             ellS_ratio=t["numbers"]["derived"]["ell_over_ellS"],
             acc_stress=mon("acc_stress"), acc_resid=mon("acc_resid"),
             KE=out("KE_over_eq"), wall=out("wall_s"), swall=out("stoch_wall_s"),
             nsteps=t["driver"]["nsteps"])
+end
+
+# the Green–Kubo running sum of the stress autocorrelation of one run, over η_0
+# (as resid_puzzle.jl stress_curves): J = the increment of G^xy, G^yx per record, no mean removed
+const TAUGK = parse(Float64, get(ENV, "RF_TAUMAX", "50"))
+function gk_curve(f)
+    h5open(f) do g
+        at = attributes(g)
+        a(k) = read(at[k])
+        L = a("L")
+        η0 = a("etas") * a("w") / a("Trel")
+        norm0 = L[1] * L[2] * a("Trel") * η0
+        t = read(g["t"])
+        drec = t[2] - t[1]
+        HG = read(g["HG"])
+        HG = HG[:, (size(HG, 2) ÷ 10):end]
+        nl = min(round(Int, TAUGK / drec), size(HG, 2) ÷ 2)
+        CJ = zeros(nl + 1)
+        for row in (10, 11)
+            J = diff(HG[row, :])
+            n = length(J)
+            for l in 0:nl
+                s = 0.0
+                @inbounds for i in 1:(n - l)
+                    s += J[i+l] * J[i]
+                end
+                CJ[l+1] += s / (n - l) / 2
+            end
+        end
+        return (; τ=collect(0:nl) .* drec, GK=(cumsum(CJ) .- CJ[1] / 2) ./ (drec * norm0))
+    end
 end
 
 function fits(set)
@@ -121,16 +157,27 @@ for set in SETS
     r, F = fits(set)
     h = r.h
     nu0 = r.etas / r.Trel
-    numic = h * sqrt(vx / rec.sa)
+    numic = h / sqrt(rec.sa)          # ν_mic = h/√s_a (owner, 2026-12); was h√⟨v_x²⟩
+    tmic = h * sqrt(rec.sa)
     ellS = nu0 / rec.ellS_ratio
-    push!(res, (; set, rec, vx, r, F, h, nu0, numic, ellS))
+    G = [gk_curve(f) for f in h5s]
+    nG = minimum(length(g.GK) for g in G)
+    τG = G[1].τ[1:nG]
+    mG = [mean(g.GK[i] for g in G) for i in 1:nG]
+    eG = [std([g.GK[i] for g in G]) / sqrt(length(G)) for i in 1:nG]
+    push!(res, (; set, rec, vx, r, F, h, nu0, numic, tmic, ellS, τG, mG, eG))
 end
 
 println("\n== the first look at A (docs/residual_plan.tex): eta/s = 0.125, s_a = 60, h/a = 3, L/h = 12")
 for x in res
     (; set, rec, vx, nu0, numic, ellS) = x
-    @printf("\n%-10s N = %2d  %2d runs  s_a<v_x^2> = %.3f  nu_mic = %.5f  ell_S = %.5f  nu0 = %.5f  (nu0/nu_mic = %.3f, nu0/ell_S = %.3f)\n",
-            set, rec.nres, rec.n, vx, numic, ellS, nu0, nu0 / numic, nu0 / ellS)
+    @printf("\n%-10s (N,f) = (%d,%g)  %2d runs  s_a<v_x^2> = %.3f  nu_mic = h/sqrt(s_a) = %.5f  t_mic = h sqrt(s_a) = %.4f  ell_S = %.5f  nu0 = %.5f  (nu0/nu_mic = %.3f, nu0/ell_S = %.3f)\n",
+            set, rec.nres, rec.fres, rec.n, vx, numic, x.tmic, ellS, nu0, nu0 / numic, nu0 / ellS)
+    let u = nu0 / numic, show = [0.5, 1, 2, 4, 5, 8, 16, 32, 64, 128]
+        idx = [findfirst(>=(s * x.tmic), x.τG) for s in show]
+        @printf("   Green-Kubo nu(tau)/nu_mic at tau/t_mic: %s\n", join([@sprintf("%g: %.3f(%.0f)", show[j], x.mG[i] * u,
+                1000 * x.eG[i] * u) for (j, i) in enumerate(idx) if i !== nothing], "  "))
+    end
     @printf("   acc stress %.4f  resid %.4f   KE/eq %.4f   wall %.0f s, stochastic step %.0f s (%.2f ms per step)\n",
             rec.acc_stress, rec.acc_resid, rec.KE, rec.wall, rec.swall, 1e3 * rec.swall / rec.nsteps)
     for j in 1:3
@@ -147,48 +194,46 @@ end
 # ── the figure ───────────────────────────────────────────────────────────────
 include(joinpath(@__DIR__, "plotsetup.jl"))
 cols = ["C0", "C1", "C3", "C2", "C4"]
-const HF = get(ENV, "RF_HELFAND", "")
-fig, axs = subplots(1, isempty(HF) ? 3 : 4; figsize=(isempty(HF) ? 11 : 14.5, 3.6))
+lab(x) = @sprintf("\$(N,f)=(%d,%g)\$", x.rec.nres, x.rec.fres)
+fig, axs = subplots(1, 4; figsize=(15, 3.8))
 for (p, mn) in enumerate(MODES)
     ax = axs[p]
     for (i, x) in enumerate(res)
         f = x.F[(:par, 1, mn)]
         dem = real.(f.y .* exp.(1im * real(f.ω) .* f.τ))
         n = min(length(f.τ), something(findfirst(>(3 * f.τ[f.it[end]]), f.τ), length(f.τ)))
-        ax.plot(f.τ[1:n], dem[1:n]; color=cols[i], lw=1.2,
-                label=@sprintf("N = %d", x.rec.nres))
-        ax.plot(f.τ[1:n], exp.(-f.Γ .* f.τ[1:n]); color=cols[i], ls="--", lw=1)
-        i == 1 && ax.plot(f.τ[1:n], exp.(imag(f.ω) .* f.τ[1:n]); color="k", ls=":", lw=1.2,
+        u = x.tmic
+        ax.plot(f.τ[1:n] ./ u, dem[1:n]; color=cols[i], lw=1.2, label=lab(x))
+        ax.plot(f.τ[1:n] ./ u, exp.(-f.Γ .* f.τ[1:n]); color=cols[i], ls="--", lw=1)
+        i == 1 && ax.plot(f.τ[1:n] ./ u, exp.(imag(f.ω) .* f.τ[1:n]); color="k", ls=":", lw=1.2,
                           label="input")
     end
     ax.axhline(WCUT; color="0.6", lw=0.6)
     ax.axhline(0; color="0.8", lw=0.6)
-    ax.set_xlabel(L"$\tau$")
+    ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
     ax.set_title(Dict(:shear => "shear", :sound_plus => "sound +", :sound_minus => "sound −")[mn] *
                  @sprintf(", \$k_1h = %.2f\$", res[1].F[(:par, 1, mn)].q * res[1].h))
     p == 1 && ax.set_ylabel("projection, demodulated")
-    p == 3 && isempty(HF) && ax.legend(; loc="upper left", bbox_to_anchor=(1.02, 1))
 end
-if !isempty(HF)
-    ax = axs[4]
-    rows = [split(l) for l in eachline(HF) if !startswith(l, "#")]
+let ax = axs[4]
     for (i, x) in enumerate(res)
-        r = [l for l in rows if l[1] == x.set && l[2] == "xy"]
-        τ = [parse(Float64, l[3]) for l in r]
-        y = [parse(Float64, l[4]) for l in r]
-        e = [parse(Float64, l[5]) for l in r]
-        ax.errorbar(τ, y; yerr=e, color=cols[i], marker="o", ms=3, lw=1, capsize=2,
-                    label=@sprintf("N = %d", x.rec.nres))
+        k = findall(>(0), x.τG)
+        u = x.nu0 / x.numic
+        ax.fill_between(x.τG[k] ./ x.tmic, (x.mG[k] .- x.eG[k]) .* u, (x.mG[k] .+ x.eG[k]) .* u;
+                        color=cols[i], alpha=0.25, lw=0)
+        ax.plot(x.τG[k] ./ x.tmic, x.mG[k] .* u; color=cols[i], label=lab(x))
     end
-    ax.axhline(1; color="k", ls=":", lw=1.2, label="input")
+    ax.axhline(res[1].nu0 / res[1].numic; color="k", ls=":", lw=1.2, label="input \$\\nu_0\$")
     ax.set_xscale("log")
-    ax.set_ylim(0, 4)
-    ax.set_xlabel(L"$\tau$")
-    ax.set_ylabel(L"$\eta_H/\eta_0$")
-    ax.set_title(L"Helfand moment, $k \to 0$")
-    ax.legend(; loc="upper left", bbox_to_anchor=(1.02, 1))
+    ax.set_ylim(bottom=0)
+    ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
+    ax.set_ylabel("\$\\nu(\\tau)\\;[\\nu_{\\rm mic}]\$")
+    ax.set_title("Green–Kubo running sum, \$q=0\$")
 end
+h1, l1 = axs[1].get_legend_handles_labels()
+o = sortperm(l1 .== "input")       # the sets first, the input last
+fig.legend(h1[o], l1[o]; loc="center left", bbox_to_anchor=(1.0, 0.5))
 tight_layout()
 out = figpath("resid_firstlook_k1.png")
-savefig(out; dpi=200)
+savefig(out; dpi=200, bbox_inches="tight")
 println("\nwrote ", out)

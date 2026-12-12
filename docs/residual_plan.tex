@@ -24,20 +24,20 @@
 \begin{document}
 \sloppy
 
-\title{Lowering the viscosity floor: the residual sweep, repeated}
+\title{Lowering the bare viscosity: the residual sweep, repeated}
 \author{D.~Teaney}
 \affiliation{Department of Physics and Astronomy, Stony Brook University,
 Stony Brook, New York 11794, USA}
 \date{\today}
 
 \begin{abstract}
-The stochastic runs have a smallest shear viscosity, a floor of about $0.4\,\numic$ with $\numic=h\sqrt{\avg{v_x^2}}\simeq\ell_S\sqrt{nh^2}$
-(\nolinkurl{docs/kernel_dynamics.tex}, \texttt{sec:s3floor}).  It reads as the kinetic viscosity of the particles, whose individual
-velocities carry momentum for a few $h$ before they are forgotten.  The residual sweep of the stochastic step reshuffles momentum
-among neighbours with zero virial, so it shortens that memory without adding bare viscosity and without touching the equilibrium.
-This note is the plan to repeat the residual sweep many times per step and to measure where the floor goes.  It also fixes the
-reference runs that follow \nolinkurl{docs/kernel_dynamics.tex}, and it is where the results of this line of work are written
-(that note is long enough).  The plan is for the session at NERSC and was agreed with the owner on 2026-12-09.
+The stochastic runs have a smallest shear viscosity, the bare viscosity $\nu_{\rm bare}\simeq0.4\,\numic$ with $\numic=h/\sqrt{s_a}=\ell_S\sqrt{nh^2}$
+(\nolinkurl{docs/kernel_dynamics.tex}, \texttt{sec:s3floor}, where it was called the floor).  It reads as the kinetic viscosity of the particles,
+whose individual velocities carry momentum for a memory time $t_{\rm mem}$ before they are forgotten.  The residual sweep of the stochastic step
+reshuffles momentum among neighbours with zero virial, so it shortens that memory without adding bare viscosity and without touching the
+equilibrium.  This note is the plan to repeat the residual sweep many times per step and to measure where $\nu_{\rm bare}$ goes.  It also fixes the
+reference runs that follow \nolinkurl{docs/kernel_dynamics.tex}, and it is where the results of this line of work are written (that note is long
+enough).  The plan is for the session at NERSC and was agreed with the owner on 2026-12-09.
 \end{abstract}
 
 \maketitle
@@ -48,27 +48,34 @@ reference runs that follow \nolinkurl{docs/kernel_dynamics.tex}, and it is where
 
 We use the four scales of \nolinkurl{docs/defaults_plan.tex}.  The fluid has the viscous length and the entropy spacing,
 \st
-\ell=\nu_0=\frac{\eta/s}{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/2},\qquad \lambda=\Big(\frac{\ell_S}{\ell}\Big)^2=\frac{1}{\sigma(\eta/s)^2},
+\ell=\nu_0=\frac{\eta/s}{T_{\rm rel}},\qquad \ell_S=s_{\rm rel}^{-1/2},\qquad \lambda=\Big(\frac{\ell_S}{\ell}\Big)^2 ,
 \stp
 and the numerics have the kernel scale $h$ and the neighbour density $nh^2$ (10.39 at $h/a=3$, 4.62 at $h/a=2$).  The entropy per
-particle is $s_a=(h/\ell_S)^2/nh^2$.  The unit of the floor is the thermal speed of one particle times the kernel scale,
+particle is $s_a=(h/\ell_S)^2/nh^2$.  The units (the owner, 2026-12-12) are lengths in $h$, viscosities in
 \st
-\numic=h\sqrt{\avg{v_x^2}}\simeq\frac{h}{\sqrt{s_a}}=\ell_S\sqrt{nh^2} .
+\numic=\frac{h}{\sqrt{s_a}}=\ell_S\sqrt{nh^2} ,
 \label{eq:numic}
 \stp
+the thermal speed of one particle times the kernel scale, and times in $t_{\rm mic}=h^2/\numic=h\sqrt{s_a}$.  A set is named by the fluid,
+$\ell/h$, $\lambda$ and $nh^2$, and by the residual setting $(N,f)$: $N$ residual sweeps per step at strength $f$ (\Sect{sec:setB}).  The
+names: the memory time $t_{\rm mem}$ of a particle velocity, the mean free path $\ell_{\rm mfp}=v_{\rm th}t_{\rm mem}$, the kinetic viscosity
+$\nu_{\rm kin}=v_{\rm th}\ell_{\rm mfp}$, the input $\nu_0$, the bare viscosity $\nu_{\rm bare}$ (the stress autocorrelation summed over a few
+$t_{\rm mem}$, earlier ``the floor'') and the renormalized $\nu(q)$ read from a mode.  The measured thermal speed is
+$s_a\avg{v_x^2}\simeq1.1$ at $s_a=60$, so $h\sqrt{\avg{v_x^2}}\simeq1.05\,\numic$.
+
 What \nolinkurl{docs/kernel_dynamics.tex} found, at $h/a=3$ in two dimensions, is the following.
 \begin{enumerate}
-\item For $\nu_0\gtrsim\numic$ the measured shear viscosity is the input.  Below, it stays at a floor of $0.36$--$0.52\,\numic$ at
-  $k_1h=0.52$, the same at $s_a=15$, 60 and 240; the Helfand moment and the box at $L/h=24$ give $0.37\,\numic$ at $k\to0$.
-\item In units of the entropy spacing the floor is $1.2$--$1.6\,\ell_S$.  The input is controlled only for $\lambda\,nh^2\lesssim4$, and
+\item For $\nu_0\gtrsim\numic$ the measured shear viscosity is the input.  Below, it stays at $\nu_{\rm bare}\simeq0.38$--$0.55\,\numic$ at
+  $k_1h=0.52$, the same at $s_a=15$, 60 and 240; the Helfand moment and the box at $L/h=24$ give $0.39\,\numic$ at $k\to0$.
+\item In units of the entropy spacing that is $1.2$--$1.6\,\ell_S$.  The input is controlled only for $\lambda\,nh^2\lesssim4$, and
   refining $h$ does not help, since $\nu_0/\numic=1/\sqrt{\lambda\,nh^2}$.
-\item The floor reads as $\tau_c/s_a$ with a velocity memory $\tau_c\simeq3h$ with the stochastic step, against $5$--$10\,h$ without it
-  (a one-parameter reading of the shear correlators, not a derivation).
-\item The moving fluid at $v=0.8$ has the same floor in the fluid frame.
+\item $\nu_{\rm bare}$ reads as $t_{\rm mem}/s_a$ with a memory $t_{\rm mem}\simeq0.4\,t_{\rm mic}$ with the stochastic step, against
+  $0.6$--$1.3\,t_{\rm mic}$ without it (a one-parameter reading of the shear correlators, not a derivation).
+\item The moving fluid at $v=0.8$ has the same $\nu_{\rm bare}$ in the fluid frame.
 \end{enumerate}
 The factor $\sqrt{nh^2}$ in \Eq{eq:numic} is the ratio of the velocity of one particle to that of a kernel cell.  A fluid cut off at $h$
 would carry momentum with the velocity of the cell, $\ell_S/h$, and its kinetic viscosity would be of order $\ell_S$.  The aim is to remove
-the part of the floor that is due to the scatter of the particles inside the kernel, and to see what multiple of $\ell_S$ is left.
+the part of $\nu_{\rm bare}$ that is due to the scatter of the particles inside the kernel, and to see what multiple of $\ell_S$ is left.
 
 %=============================================================================
 \section{The reference runs}
@@ -76,18 +83,18 @@ the part of the floor that is due to the scatter of the particles inside the ker
 
 The code defaults since stage 1 are the scheme only (\texttt{SPH\_RENORM=sscheme}, \texttt{SPH\_KERNEL=wc4}, $\omega$ on); the physics
 defaults are still the old ones and are not used.  Until stage 4 of the defaults plan is decided, the reference runs are two sets of the
-stochastic cross, at rest, with $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, $L=0.6$, $h=0.05$ ($L/h=12$, 1512 particles, $s_a=60$), 16 runs
-to $t=100$ with \texttt{SR\_RECORD\_T=1}:
+stochastic cross, at rest, with $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$ ($nh^2=10.4$), $L=0.6$, $h=0.05$ ($L/h=12$, 1512 particles,
+$s_a=60$, $t_{\rm mic}=7.76h$), 16 runs to $t=258\,t_{\rm mic}$ with \texttt{SR\_RECORD\_T=1}:
 \begin{center}\small
 \begin{tabular}{llccccc}
 \toprule
-name & set & $\eta/s$ & $\lambda$ & $\nu_0/\numic$ & $\nu_0/\ell_S$ & measured $\nu/\nu_0$ at $k_1$ \\ \midrule
-the centre (the knee) & \texttt{s3\_centre} & 0.5 & 4/9 & 0.45 & 1.5 & 1.16(7) \\
-the bottom of the floor & \texttt{s3\_s60\_eta0.125} & 0.125 & 7.1 & 0.11 & 0.37 & 3.2(3) \\
+name & set & $\ell/h$ & $\lambda$ & $\nu_0/\numic$ & $\nu_0/\ell_S$ & measured $\nu(k_1)/\numic$ \\ \midrule
+the centre (the knee) & \texttt{s3\_centre} & 0.06 & 4/9 & 0.465 & 1.5 & 0.54(3) \\
+the bottom of $\nu_{\rm bare}$ & \texttt{s3\_s60\_eta0.125} & 0.015 & 7.1 & 0.116 & 0.375 & 0.37(3) \\
 \bottomrule
 \end{tabular}
 \end{center}
-The centre is the candidate default of stage 4.  The bottom of the floor is where a change of the floor shows most clearly, and it is
+The centre is the candidate default of stage 4.  The bottom is where a change of $\nu_{\rm bare}$ shows most clearly, and it is
 the set this plan varies.  Their campaign lines are in \nolinkurl{nersc/campaign_defaults_s3.txt} and
 \nolinkurl{nersc/campaign_defaults_s3eta.txt}.
 
@@ -113,12 +120,12 @@ has no $q^2$ term and is, in order of magnitude,
 with $\gamma$ the rate of one sweep and $r\sim h$ for the present star.  It thermalizes within a step the modes above
 $q_c\sim r^{-1}(N\gamma\Delta t)^{-1/4}$.  A damping $\propto q^4$ is a higher-order gradient term and does not change the hydrodynamics; it
 matters only for reading a viscosity from a mode at finite $qh$.  The same operator is what shortens the velocity memory, so the
-question is one of numbers: how large must $N$ be for the floor to stop moving, where does it stop, and how large is $\Gamma_{\rm res}$ at
+question is one of numbers: how large must $N$ be for $\nu_{\rm bare}$ to stop moving, where does it stop, and how large is $\Gamma_{\rm res}$ at
 the wave numbers we measure.
 
-\paragraph{What we expect, and what would refute it.}  If the floor is the kinetic viscosity of the scatter, it falls with $N$ and
+\paragraph{What we expect, and what would refute it.}  If $\nu_{\rm bare}$ is the kinetic viscosity of the scatter, it falls with $N$ and
 saturates at a multiple of $\ell_S$ below the present $1.2$--$1.6$; the hydrodynamic loop alone would be a few tenths of $\ell_S$, so the gain
-is at most a factor 3 to 5.  If the floor does not move between $N=1$ and 64, the kinetic reading is wrong or the residual is not the
+is at most a factor 3 to 5.  If $\nu_{\rm bare}$ does not move between $N=1$ and 64, the kinetic reading is wrong or the residual is not the
 lever, and that is a result too.
 
 %=============================================================================
@@ -137,7 +144,7 @@ Branch \texttt{resid-sweeps} off \texttt{main}.
   noted earlier, and here it is the check that the repeated sweep carries no flux.
 \item The wall time of the stochastic step against $N$ is printed in the summary of the run, since the cost decides which $N$ is usable.
 \item The strength of the residual is not changed (the old \texttt{SR\_LAMBDA} of the tag \texttt{pre-prune} is not revived): larger
-  proposals lower the acceptance, repetition does not.
+  proposals lower the acceptance, repetition does not.  (Later the strength $f$ was added after all, \Sect{sec:setB}.)
 \end{enumerate}
 Formatter, \texttt{test/run.sh all}, the gate in \nolinkurl{nersc/LOG.md}; then merge into \texttt{main}.
 
@@ -146,31 +153,31 @@ Formatter, \texttt{test/run.sh all}, the gate in \nolinkurl{nersc/LOG.md}; then 
 \label{sec:runs}
 
 All at rest, $\sigma=9$, $T_{\rm rel,0}h=8.33$, $h/a=3$, C4 with $\omega$, sscheme, \texttt{SR\_RECORD\_T=1}, \texttt{SR\_RECORD\_CHAN=1}, the
-particle recorder with \texttt{part\_MSDx}, \texttt{part\_MSDy}; 16 runs to $t=100$ unless said.  First a smoke at $N=1$, 4, 16
-(one run, $t=3$) for the cost.  The first night is set A at $N=4$ and 16 only, with its first look (below); $N=64$ and the sets B to D
+particle recorder with \texttt{part\_MSDx}, \texttt{part\_MSDy}; 16 runs to $t=258\,t_{\rm mic}$ unless said.  First a smoke at $N=1$, 4, 16
+(one run, $8\,t_{\rm mic}$) for the cost.  The first night is set A at $N=4$ and 16 only, with its first look (below); $N=64$ and the sets B to D
 wait until the owner has seen that.  In this order of priority:
 \begin{center}\small
-\begin{tabular}{llp{0.62\textwidth}}
+\begin{tabular}{llp{0.55\textwidth}}
 \toprule
  & sets & purpose \\ \midrule
-A & $\eta/s=0.125$, $N=4$, 16 & the floor against $N$ at its bottom; $N=1$ is \texttt{s3\_s60\_eta0.125} \\
-A$'$ & $\eta/s=0.125$, $N=64$ (4 runs) & a check of saturation, only after A has been looked at \\
+A & $\ell/h=0.015$ ($\lambda=7.1$), $N=4$, 16 & $\nu_{\rm bare}$ against $N$ at its bottom; $N=1$ is \texttt{s3\_s60\_eta0.125} \\
+A$'$ & the same, $N=64$ (4 runs) & a check of saturation, only after A has been looked at \\
 B & as A with \texttt{SR\_NOHAM=1}, $N=1$, 4, 16 & the frozen lattice: the damping of the stochastic step alone against $q$, which measures
- $\Gamma_{\rm res}(q)$ of \Eq{eq:gres}; 4 runs, $t=20$ are enough \\
-C & $\eta/s=1$, 0.5, 0.25, 0.0625 at $N=16$ & the curve of measured against input viscosity (\texttt{fig:s3floor}a) at one large $N$: does the knee move
+ $\Gamma_{\rm res}(q)$ of \Eq{eq:gres}; 4 runs to $52\,t_{\rm mic}$ are enough \\
+C & $\ell/h=0.12$, 0.06, 0.03, 0.0075 at $N=16$ & the curve of measured against input viscosity (\texttt{fig:s3floor}a) at one large $N$: does the knee move
  down, and is the input still the measured value above it? \\
-D & $\eta/s=0.125$, $N=16$, $L/h=24$ & the mode at $qh=0.26$, where a $q^4$ term is 16 times smaller than at $k_1$ \\
+D & $\ell/h=0.015$, $N=16$, $L/h=24$ & the mode at $qh=0.26$, where a $q^4$ term is 16 times smaller than at $k_1$ \\
 \bottomrule
 \end{tabular}
 \end{center}
-If the floor has saturated by $N=4$, run C and D at that $N$ instead of 16.
+If $\nu_{\rm bare}$ has saturated by $N=4$, run C and D at that $N$ instead of 16.
 
 \paragraph{The first look at A.}  As soon as $N=4$ and 16 are done, for $N=1$, 4, 16 side by side: the damping of the shear and sound modes at
 $k_1h=0.52$ (the fitted $\Gamma_T$ and $\Gamma_L$, the viscosities $\Gamma_T/k_1^2$ and $2\Gamma_L/k_1^2$ in units of $\numic$, $\ell_S$ and the input, and
-$\Gamma_L/\Gamma_T$), the same at the two larger $q$, the Helfand $\eta_H$, the velocity memory $\tau_c$, the acceptances and the cost per step.
+$\Gamma_L/\Gamma_T$), the same at the two larger $q$, the viscosity at $q=0$, the memory $t_{\rm mem}$, the acceptances and the cost per step.
 One table and one figure of the projected correlators at $k_1$ for the three $N$ (as \texttt{fig:c4fits16}: data, fit and the input), so that
-what the fit means can be seen.  The rough expectation, if the residual is what shortens the memory (rate about $0.17/h$ per sweep from the
-stored runs), is $\tau_c\simeq3h$, $1.2h$, $0.35h$ at $N=1$, 4, 16.
+what the fit means can be seen.  The rough expectation, if the residual is what shortens the memory (rate about $1.3/t_{\rm mic}$ per sweep from the
+stored runs), is $t_{\rm mem}\simeq0.39$, 0.15, $0.045\,t_{\rm mic}$ at $N=1$, 4, 16.
 
 %=============================================================================
 \section{What to measure}
@@ -179,126 +186,129 @@ stored runs), is $\tau_c\simeq3h$, $1.2h$, $0.35h$ at $N=1$, 4, 16.
 For each set, with the scripts of \nolinkurl{docs/kernel_dynamics.tex} (\texttt{defaults\_cross.jl}, \texttt{helfand\_analysis.jl}, the streaming
 analysis):
 \begin{enumerate}
-\item The Helfand viscosity $\eta_H$ (channel $xy$, the plateau), which the residual cannot touch directly.  It is the main number.
+\item The viscosity at $q=0$, the Green--Kubo running sum of the stress autocorrelation (equivalently the Helfand moment), which the residual
+  cannot touch directly.  It is the main number.
 \item The shear and sound modes at the three $q$ (and $qh=0.26$ in D): $\nu=\Gamma_T/q^2$, $2\Gamma_L/q^2$, the ratio $\Gamma_L/\Gamma_T$, and
   the sound speed.  From B, $\Gamma_{\rm res}(q)$ and its coefficient of $q^4$, subtracted from the modes where it is not negligible.
-\item The velocity memory $\tau_c$ from the shear correlator and the particle displacements, and $\tau_c/s_a$ beside the floor.
+\item The memory $t_{\rm mem}$ from the particle displacements and the velocity autocorrelation, and $\nu_{\rm kin}$ beside $\nu_{\rm bare}$.
 \item The statics, which must not change with $N$: $s_a\avg{v_x^2}$, the kinetic energy against equilibrium, the equal-time spectra,
   $c_0/c_s$.  A change here is a bug.
 \item The acceptances of the two sweeps, the Helfand change of the residual sweeps (zero), and the cost per step.
 \end{enumerate}
-The viscosities are quoted in units of $\numic$ and of $\ell_S$,
+The viscosities are quoted in units of $\numic$ and, where the question is the multiple of $\ell_S$, of $\ell_S$:
 \st
-\frac{\nu}{\ell_S}=\frac{\nu}{\numic}\,\sqrt{nh^2\,s_a\avg{v_x^2}} ,
+\frac{\nu}{\ell_S}=\frac{\nu}{\numic}\,\sqrt{nh^2} .
 \stp
-since the question is the multiple of $\ell_S$.  The figures are the floor against $N$ (Helfand and modes), \texttt{fig:s3floor}(a) with the
-$N=16$ points over the $N=1$ ones, and $\Gamma_{\rm res}(q)$ against $qh$ on a logarithmic scale with the line $q^4$.
+The figures are $\nu_{\rm bare}$ against $N$ (the running sum and the modes), \texttt{fig:s3floor}(a) with the $N=16$ points over the $N=1$
+ones, and $\Gamma_{\rm res}(q)$ against $qh$ on a logarithmic scale with the line $q^4$.
 
 %=============================================================================
 \section{The first look at A}
 \label{sec:firstA}
 
-Set A, $\eta/s=0.125$ at rest, $s_a=60$, $h/a=3$, $L/h=12$, 16 runs to $t=100$ each at $N=4$ (\texttt{rsA\_n4}) and $N=16$
-(\texttt{rsA\_n16}), code \texttt{4620c04}, node job 62946609 (3.7 h); $N=1$ is \texttt{s3\_s60\_eta0.125}.  Gate of stage R0: bit-identical to
-\texttt{main} at $N=1$ (job 62945601).  Scripts: \nolinkurl{examples/resid_firstlook.jl}, \nolinkurl{examples/helfand_analysis.jl}; the
-particle displacements \texttt{part\_MSDx}.  Units: $\ell_S=0.0020$, $\numic=h\sqrt{\avg{v_x^2}}=0.0068$ with the static
-$s_a\avg{v_x^2}=1.10$ of $N=1$ for all three (see the statics below), $\nu_0=0.00075=0.111\,\numic=0.375\,\ell_S$.
+Set A, $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$ at rest, $s_a=60$, $L/h=12$, 16 runs to $258\,t_{\rm mic}$ each at $(N,f)=(4,1)$
+(\texttt{rsA\_n4}) and $(16,1)$ (\texttt{rsA\_n16}), code \texttt{4620c04}, node job 62946609 (3.7 h); $(1,1)$ is \texttt{s3\_s60\_eta0.125}.
+Gate of stage R0: bit-identical to \texttt{main} at $N=1$ (job 62945601).  Scripts: \nolinkurl{examples/resid_firstlook.jl},
+\nolinkurl{examples/helfand_analysis.jl}; the particle displacements \texttt{part\_MSDx}.  Units: $\numic=h/\sqrt{s_a}=0.00645$,
+$t_{\rm mic}=0.388=7.76h$, $\ell_S=0.0020$, so $\nu/\ell_S=3.22\,\nu/\numic$; $\nu_0=0.00075=0.116\,\numic=0.375\,\ell_S$.
 
 \paragraph{The numbers.}
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccc}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccc}
 \toprule
- & $N=1$ & $N=4$ & $N=16$ \\ \midrule
-Helfand $\eta_H/\eta_0$ (xy, $\tau=1.8$) & 3.22(12) & 1.84(8) & 1.46(7) \\
-\quad the same in $\ell_S$ / in $\numic$ & 1.21 / 0.36 & 0.69 / 0.20 & 0.55 / 0.16 \\
-shear $\nu_T/\nu_0$, $qh=0.52$, 1.04, 1.56 & 3.25(29), 3.21(12), 3.12(7) & 2.40(12), 2.50(8), 3.24(4) & 3.00(21), 5.14(14), 7.87(15) \\
-sound $2\Gamma_L/(\nu_0q^2)$, same $q$ & 3.29(17), 2.49(9), 1.98(4) & 2.14(17), 2.57(9), 3.27(8) & 2.49(14), 4.69(10), 7.57(9) \\
+$(N,f)$ & $(1,1)$ & $(4,1)$ & $(16,1)$ \\ \midrule
+$\nu_{\rm bare}/\numic$ (Green--Kubo sum at $q=0$, $\tau=5\,t_{\rm mic}$) & 0.421(29) & 0.236(19) & 0.211(17) \\
+\quad the same in $\ell_S$ & 1.36 & 0.76 & 0.68 \\
+shear $\nu_T/\numic$, $qh=0.52$, 1.04, 1.56 & 0.378(34), 0.373(14), 0.363(8) & 0.279(14), 0.291(9), 0.377(5) & 0.349(24), 0.598(16), 0.915(17) \\
+sound $2\Gamma_L/(q^2\numic)$, same $q$ & 0.383(20), 0.290(10), 0.230(5) & 0.249(20), 0.299(10), 0.380(9) & 0.290(16), 0.545(12), 0.880(10) \\
 $\Gamma_L/\Gamma_T$, same $q$ & 0.51(5), 0.39(2), 0.32(1) & 0.45(4), 0.52(2), 0.50(2) & 0.42(3), 0.46(2), 0.48(1) \\
-velocity memory $\tau_c=D_x/\avg{v_x^2}$ & $3.1h$ & $1.14h$ & $0.36h$ \\
-self-diffusion $D_x$ in $\numic$ & 0.42 & 0.15 & 0.049 \\
-$(\nu_H-\nu_0)/D_x$ & 0.59 & 0.61 & 1.0 \\
+memory $t_{\rm mem}/t_{\rm mic}=D_x/(\avg{v_x^2}t_{\rm mic})$ & 0.40 & 0.147 & 0.046 \\
+$\nu_{\rm kin}/\numic=D_x/\numic$ & 0.44 & 0.157 & 0.051 \\
+$(\nu_{\rm bare}-\nu_0)/\nu_{\rm kin}$ & 0.69 & 0.76 & 1.9 \\
 acceptance stress / residual & 0.987 / 0.817 & 0.987 / 0.817 & 0.987 / 0.817 \\
 KE/eq & 0.999 & 0.999 & 0.997 \\
 wall per step (stochastic step) & 169 ms (about 90) & 290 ms (213) & 790 ms (711) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{center}
-$\tau_c$ is the plateau of $D_x(t)/\avg{v_x^2}$ with $D_x(t)=\avg{\Delta x^2}/2t$, read at $t\simeq2$ (40$h$); the hybrid Monte Carlo start (about 1600 s) is
-not in the wall time.  Each extra residual sweep costs about 42 ms per step, a quarter of a step at $N=1$.
+$t_{\rm mem}$ is the plateau of $D_x(t)/\avg{v_x^2}$ with $D_x(t)=\avg{\Delta x^2}/2t$, read at $t\simeq5\,t_{\rm mic}$; the hybrid Monte Carlo start
+(about 1600 s) is not in the wall time.  Each extra residual sweep costs about 42 ms per step, a quarter of a step at $N=1$.
 
-\paragraph{The floor at $k\to0$ falls with $N$.}  The Helfand viscosity goes from $3.22\,\nu_0$ to 1.84 and 1.46, i.e.\ from $1.21\,\ell_S$ to
-$0.69$ and $0.55\,\ell_S$ (Fig.~\ref{fig:resid_firstlook}, right).  The excess over the input falls from $2.2\,\nu_0$ to $0.84$ and $0.46$, a factor
-5 between $N=1$ and 16.
+\paragraph{$\nu_{\rm bare}$ falls with $N$.}  The Green--Kubo sum at $5\,t_{\rm mic}$ goes from $0.421\,\numic$ to 0.236 and 0.211, i.e.\ from
+$1.36\,\ell_S$ to $0.76$ and $0.68\,\ell_S$ (Fig.~\ref{fig:resid_firstlook}, right).  The excess over the input falls from $0.31\,\numic$ to $0.12$ and
+$0.095$, a factor 3 between $N=1$ and 16.  (An earlier version of this section quoted the Helfand moment at the same $\tau$, 0.374, 0.214, 0.170: the
+Helfand moment is the running average of this sum and lies below it while the sum still rises.)
 
-\paragraph{The velocity memory is what the plan expected.}  $\tau_c=3.1h$, $1.14h$, $0.36h$ against the expected $3h$, $1.2h$, $0.35h$.  The excess
-of the Helfand viscosity over the input tracks the self-diffusion of the particles, $(\nu_H-\nu_0)\simeq0.6\,D_x$ at $N=1$ and 4 and $\simeq D_x$ at
-$N=16$.  This supports the kinetic reading of the floor: it is the momentum the particles carry by their own velocities, and the residual
-sweep shortens that memory.
+\paragraph{The memory is what the plan expected.}  $t_{\rm mem}=0.40$, 0.147, $0.046\,t_{\rm mic}$ against the expected 0.39, 0.15, 0.045.  The
+excess $\nu_{\rm bare}-\nu_0$ tracks the kinetic viscosity of the particles, $\simeq0.7\,\nu_{\rm kin}$ at $N=1$ and 4, but is
+$1.9\,\nu_{\rm kin}$ at $N=16$.  This supports the kinetic reading: $\nu_{\rm bare}-\nu_0$ is the momentum the particles carry by their own velocities, and the
+residual sweep shortens that memory.
 
-\paragraph{The modes at finite $q$ do not show it.}  At $k_1h=0.52$ the shear goes $3.25\to2.40\to3.00\,\nu_0$, and at the larger $q$ it grows with
-$N$ ($7.9\,\nu_0$ at $qh=1.56$, $N=16$): the residual adds a damping of its own that grows with $q$ and $N$, already comparable to $\nu_Hq^2$ at $k_1$ for $N=16$.
-So at $L/h=12$ the modes cannot measure the floor at $N\ge4$; set B (the frozen lattice, $\Gamma_{\rm res}(q)$)
-and set D ($L/h=24$, $qh=0.26$, where a $q^4$ term is 16 times smaller) are the ones that can.  $\Gamma_L/\Gamma_T$ moves toward $1/2$, the
+\paragraph{The modes at finite $q$ do not show it.}  At $k_1h=0.52$ the shear goes $0.378\to0.279\to0.349\,\numic$, and at the larger $q$ it grows with
+$N$ ($0.92\,\numic$ at $qh=1.56$, $N=16$): the residual adds a damping of its own that grows with $q$ and $N$, already comparable to $\nu_{\rm bare}q^2$
+at $k_1$ for $N=16$.  So at $L/h=12$ the modes cannot measure $\nu_{\rm bare}$ at $N\ge4$; set B (the frozen lattice, $\Gamma_{\rm res}(q)$) and set
+D ($L/h=24$, $qh=0.26$, where a $q^4$ term is 16 times smaller) are the ones that can.  $\Gamma_L/\Gamma_T$ moves toward $1/2$, the
 hydrodynamic value for $\zeta=0$ in two dimensions, at every $q$.
 
 \paragraph{What the shear fit reads.}  Fig.~\ref{fig:resid_shearlog} shows the shear correlators on a log scale at the three $q$, with the
-one-exponential fit taken down to $c/c(0)=0.05$, the input and the Helfand rate $\nu_Hq^2$.  Down to about 0.1 every curve is close to a straight
+one-exponential fit taken down to $c/c(0)=0.05$, the input and the rate $\nu_{\rm bare}q^2$.  Down to about 0.1 every curve is close to a straight
 line: one rate.  Fitted with two exponentials (\nolinkurl{examples/resid_twoexp.jl}), the two rates come out equal at every $N$ and $q$, so the data
 do not separate a fast and a slow part.  (An earlier reading of the linear plot, Fig.~\ref{fig:resid_firstlook}, as a fast fall and a slow tail
-was wrong: the fit there stopped at 0.25.)  The one rate, $\Gamma_T/q^2$ in units of $\nu_0$ (fit of $\ln c$ through the origin on
-$c/c(0)>0.05$, jackknife errors), with the set at $N=4$ and the stronger residual $f=9$ (Sect.~\ref{sec:setB}) added:
+was wrong: the fit there stopped at 0.25.)  The one rate, $\Gamma_T/q^2$ in units of $\numic$ (fit of $\ln c$ through the origin on
+$c/c(0)>0.05$, jackknife errors), with $(4,9)$ (Sect.~\ref{sec:setB}) added:
 \begin{center}\small
 \begin{tabular}{lcccc|cc}
 \toprule
- & $NAf$ & $qh=0.52$ & 1.04 & 1.55 & Helfand & $\tau_c/h$ \\ \midrule
-$N=1$ & 0.8 & 3.5(4) & 3.1(2) & 3.1(1) & 3.22(12) & 3.1 \\
-$N=4$ & 3.3 & 2.9(3) & 2.7(1) & 3.4(1) & 1.84(8) & 1.14 \\
-$N=16$ & 13 & 3.3(4) & 5.2(2) & 7.9(3) & 1.46(7) & 0.36 \\
-$N=4$, $f=9$ & 18 & 3.7(5) & 6.3(2) & 10.3(3) & 1.52(6) & 0.30 \\
+$(N,f)$ & $NAf$ & $qh=0.52$ & 1.04 & 1.55 & $\nu_{\rm bare}/\numic$ & $t_{\rm mem}/t_{\rm mic}$ \\ \midrule
+$(1,1)$ & 0.8 & 0.41(5) & 0.36(2) & 0.36(1) & 0.421(29) & 0.40 \\
+$(4,1)$ & 3.3 & 0.34(3) & 0.31(1) & 0.40(1) & 0.236(19) & 0.147 \\
+$(16,1)$ & 13 & 0.38(5) & 0.60(2) & 0.92(3) & 0.211(17) & 0.046 \\
+$(4,9)$ & 18 & 0.43(6) & 0.73(2) & 1.20(3) & 0.182(9) & 0.039 \\
 \bottomrule
 \end{tabular}
 \end{center}
-At $N=1$ the rate is the Helfand value at every $q$.  At $N\ge4$ it lies above $\nu_Hq^2$ by an amount that grows with $q$ and $N$, faster than
+At $N=1$ the rate is $\nu_{\rm bare}$ at every $q$.  At $N\ge4$ it lies above $\nu_{\rm bare}q^2$ by an amount that grows with $q$ and $N$, faster than
 $q^2$ but slower than the $q^4$ of \Eq{eq:gres}: this is the residual's own damping, which set B measures with the positions frozen.  Below
 $c/c(0)\approx0.1$ the curves bend down at every $N$, including $N=1$; the jackknife bands are wide there, and the fits stop at 0.05.
 
-\paragraph{The stronger residual, $N=4$ at $f=9$.}  It does what $N\simeq16$ does: the Helfand viscosity is $1.52(6)\,\nu_0$ against $1.46(7)$ at
-$N=16$, and the memory $0.30h$ against $0.36h$, for $NAf=18$ against 13.  The step costs what $N=4$ costs.  The Helfand excess over the input,
-$0.84$, $0.46$, $0.52\,\nu_0$ at $NAf=3.3$, 13, 18, has stopped falling while the memory and $D_x$ still fall: $(\nu_H-\nu_0)/D_x$ goes from 0.6 at
-$N\le4$ to 1.0 at $N=16$ and 1.4 here.  So the floor no longer tracks the particles' self-diffusion; it levels off at about $0.5\,\nu_0=0.19\,\ell_S$,
-the order of the hydrodynamic loop estimated in Sect.~\ref{sec:idea}.
+\paragraph{The stronger residual, $(4,9)$.}  It does at least what $N\simeq16$ does: $\nu_{\rm bare}=0.182(9)\,\numic$ against $0.211(17)$ at $(16,1)$,
+and $t_{\rm mem}=0.039$ against $0.046\,t_{\rm mic}$, for $NAf=18$ against 13.  The step costs what $N=4$ costs.  The excess over the input,
+$0.12$, $0.095$, $0.066\,\numic$ at $NAf=3.3$, 13, 18, falls much more slowly than $t_{\rm mem}$ and $\nu_{\rm kin}$:
+$(\nu_{\rm bare}-\nu_0)/\nu_{\rm kin}$ goes from 0.7 at $N\le4$ to 1.9 at $(16,1)$ and 1.5 here.  So $\nu_{\rm bare}$ no longer tracks the
+particles' self-diffusion; it levels off at about $0.07$--$0.1\,\numic=0.2$--$0.3\,\ell_S$ above the input, the order of the hydrodynamic loop
+estimated in Sect.~\ref{sec:idea}.
 
-\paragraph{The modes are the Helfand rate plus the residual's damping.}  With the extra $\Gamma_{\rm res}$ of the frozen lattice (Sect.~\ref{sec:setB}),
-$\nu_Hq^2+\Gamma_{\rm res}$ gives $\Gamma_T/q^2=8.3$, 10.5 at $qh=1.55$ for $N=16$ and $N=4$, $f=9$ (measured 7.9, 10.3), and 4.7, 5.3 at
-$qh=1.04$ (measured 5.2, 6.3).  At $qh=0.52$ the sum is about 2.0--2.5, below the measured 2.9--3.7 by 2--3 standard errors at every $N\ge4$;
-the larger box (set D) is where that is decided.
+\paragraph{The modes are $\nu_{\rm bare}$ plus the residual's damping.}  With the extra $\Gamma_{\rm res}$ of the frozen lattice (Sect.~\ref{sec:setB}),
+$\nu_{\rm bare}q^2+\Gamma_{\rm res}$ gives $\Gamma_T/q^2=1.00$, $1.23\,\numic$ at $qh=1.55$ for $(16,1)$ and $(4,9)$ (measured 0.92, 1.20), and
+0.58, 0.62 at $qh=1.04$ (measured 0.60, 0.73).  At $qh=0.52$ the sum is about 0.21--$0.27\,\numic$, below the measured 0.34--0.43 by 2--3 standard
+errors at every $N\ge4$; the larger box (set D) is where that is decided.
 
 \paragraph{The statics and the checks.}  The acceptances and KE/eq do not change with $N$.  The residual sweeps' part of the Helfand moment (rows
 17--20 of \texttt{HG}) is at most $1.3\times10^{-10}$ over all runs, against $5\times10^4$ for the stress sweep's: the repeated sweep carries no
 flux.  The variance $s_a\avg{v_x^2}$ read from \texttt{part\_MSDx} at the first record falls with $N$ (0.75 and 0.41 of the $N=1$ value);
-that is not a change of the statics: the first record is at $t=1.13h$, longer than the memory at $N\ge4$, so the displacement is
+that is not a change of the statics: the first record is at $0.15\,t_{\rm mic}$, longer than the memory at $N\ge4$, so the displacement is
 already diffusive there.  The static value 1.10 is used for all three.
 
-\paragraph{Open, for the owner.}  Whether to run A$'$ ($N=64$): the Helfand excess still falls between 4 and 16 (0.84 to 0.46), so the floor
-has not saturated by $N=16$; and the order of B and D, since the modes need one of them before the curve of set C can be read.
+\paragraph{Open, for the owner.}  Whether to run A$'$ ($N=64$): the excess still falls between $N=4$ and 16 (0.12 to $0.095\,\numic$), so
+$\nu_{\rm bare}$ has not saturated by $N=16$; and the order of B and D, since the modes need one of them before the curve of set C can be read.
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_firstlook_k1.png}
-\caption{Does repeating the residual sweep lower the floor?  Set A, $\eta/s=0.125$, $s_a=60$, $h/a=3$, $L/h=12$, $N=1$, 4, 16 residual sweeps per
-step (16 runs each).  Left three panels: the projections of the correlator at $k_1h=0.52$ along $x$ on the exact shear and sound modes,
+\caption{Does repeating the residual sweep lower $\nu_{\rm bare}$?  Set A, $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $L/h=12$, $(N,f)=(1,1)$,
+$(4,1)$, $(16,1)$ (16 runs each).  Left three panels: the projections of the correlator at $k_1h=0.52$ along $x$ on the exact shear and sound modes,
 multiplied by $e^{i{\rm Re}\,\omega\tau}$ (real part, solid), the exponential fitted on $|c|>0.25$ (dashed; the grey line is 0.25) and the input
-$e^{-\Gamma_{\rm exact}\tau}$ (black dotted).  Right: the Helfand viscosity $\eta_H/\eta_0$ (channel $xy$) against the lag $\tau$, jackknife errors.
-At $k\to0$ the floor falls from $3.2\,\eta_0$ to $1.5\,\eta_0$; at $k_1$ the modes hardly move, because the residual adds a damping of its own that grows with $q$
-(Fig.~\ref{fig:resid_shearlog}).  \nolinkurl{examples/resid_firstlook.jl}.}
+$e^{-\Gamma_{\rm exact}\tau}$ (black dotted), against $\tau/t_{\rm mic}$.  Right: the Green--Kubo running sum of the stress autocorrelation in
+$\numic$ against $\tau/t_{\rm mic}$; dotted, $\nu_0$.  At $k\to0$ the viscosity at $5\,t_{\rm mic}$ falls from $0.42$ to $0.21\,\numic$; at $k_1$ the modes hardly move,
+because the residual adds a damping of its own that grows with $q$ (Fig.~\ref{fig:resid_shearlog}).  \nolinkurl{examples/resid_firstlook.jl}.}
 \label{fig:resid_firstlook}
 \end{figure}
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_shear_log.png}
-\caption{What does the shear fit read?  Set A as Fig.~\ref{fig:resid_firstlook}, with $N=4$ at $f=9$ added: the shear projection $c(\tau)/c(0)$ (mean of $k$ along $x$ and
-$y$) on a log scale at $qh=0.52$, 1.04, 1.56; solid with the jackknife band, the data; dashed, the one-exponential fit on $c/c(0)>0.05$ (grey
-line); dash-dot, $e^{-\nu_Hq^2\tau}$ with the Helfand viscosity of each $N$; black dotted, the input $e^{-\nu_0q^2\tau}$.  One rate down to about
-0.1; at $N\ge4$ it is above the Helfand rate by an amount growing with $q$.  \nolinkurl{examples/resid_twoexp.jl}.}
+\caption{What does the shear fit read?  Set A as Fig.~\ref{fig:resid_firstlook}, with $(4,9)$ added: the shear projection $c(\tau)/c(0)$ (mean of
+$k$ along $x$ and $y$) on a log scale at $qh=0.52$, 1.04, 1.56, against $\tau/t_{\rm mic}$; solid with the jackknife band, the data; dashed, the
+one-exponential fit on $c/c(0)>0.05$ (grey line); dash-dot, $e^{-\nu_{\rm bare}q^2\tau}$ of each set ($\nu_{\rm bare}$ the Green--Kubo sum at $5\,t_{\rm mic}$); black dotted, the input $e^{-\nu_0q^2\tau}$.
+One rate down to about 0.1; at $N\ge4$ it is above $\nu_{\rm bare}q^2$ by an amount growing with $q$.  \nolinkurl{examples/resid_twoexp.jl}.}
 \label{fig:resid_shearlog}
 \end{figure}
 
@@ -308,26 +318,27 @@ line); dash-dot, $e^{-\nu_Hq^2\tau}$ with the Helfand viscosity of each $N$; bla
 
 The positions are frozen (\texttt{SR\_NOHAM=1}): there is no ideal step, no sound and no motion of the particles, only the stochastic step acting
 on the momenta.  A shear mode then decays by the stress sweep (the bare viscosity $\nu_0$) and by whatever the residual sweeps add.  Four runs
-to $t=20$ per set, $\eta/s=0.125$, $L/h=12$, at $h/a=3$ ($N=1$, 4, 16 at $f=1$; $N=1$, 4 at $f=9$, where $f$ is \texttt{SR\_RESID\_ETA}, the
-factor on the residual's proposal variance) and at $h/a=2$ ($N=1$, 16; the same $h$).  Fig.~\ref{fig:resid_B} shows the correlators; the rate is
-fitted on $c/c(0)>0.3$, since four short runs give a noise floor near 0.1.
+to $t=20$ ($52\,t_{\rm mic}$ at $h/a=3$) per set, $\ell/h=0.015$, $\lambda=7.1$, $L/h=12$, at $h/a=3$ ($nh^2=10.4$, $s_a=60$; $(N,f)=(1,1)$,
+$(4,1)$, $(16,1)$, $(1,9)$, $(4,9)$, where $f$ is \texttt{SR\_RESID\_ETA}, the factor on the residual's proposal variance) and at $h/a=2$
+($nh^2=4.6$, $s_a=135$; $(1,1)$, $(16,1)$; the same $h$, so the same $\nu_0$ in absolute terms).  Fig.~\ref{fig:resid_B} shows the
+correlators; the rate is fitted on $c/c(0)>0.3$, since four short runs give a noise floor near 0.1.
 
-\paragraph{The strength scan.}  One run each ($N=1$, $t=1$): the residual acceptance is 0.82, 0.74, 0.65, 0.53, 0.39, 0.24, 0.12 at
-$f=1$, 2, 4, 8, 16, 32, 64; the stress acceptance stays 0.987.  The gain per sweep $Af$ grows to about 8 at $f=32$.  Acceptance $1/2$ is at
-$f=9$, $Af\simeq4.6$.
+\paragraph{The strength scan.}  One run each ($N=1$, $t=2.6\,t_{\rm mic}$): the residual acceptance $A$ is 0.82, 0.74, 0.65, 0.53, 0.39, 0.24,
+0.12 at $f=1$, 2, 4, 8, 16, 32, 64; the stress acceptance stays 0.987.  The gain per sweep $Af$ grows to about 8 at $f=32$.  Acceptance
+$1/2$ is at $f=9$, $Af\simeq4.6$.
 
-\paragraph{The rates.}  $\Gamma_T/q^2$ in units of $\nu_0$ (jackknife errors in brackets):
+\paragraph{The rates.}  $\Gamma_T/q^2$ in units of $\numic$ of each $h/a$ (jackknife errors in brackets):
 \begin{center}\small
-\begin{tabular}{lc|ccc}
+\begin{tabular}{lcc|ccc}
 \toprule
- & $NAf$ & $qh=0.52$ & 1.04 & 1.55 \\ \midrule
-$h/a=3$, $N=1$ & 0.8 & 0.8(2) & 1.1(3) & 1.0(1) \\
-$h/a=3$, $N=4$ & 3.3 & 2.2(7) & 1.4(1) & 2.3(1) \\
-$h/a=3$, $N=16$ & 13 & 1.9(5) & 4.2(4) & 7.8(3) \\
-$h/a=3$, $N=1$, $f=9$ & 4.6 & 2.4(8) & 2.2(5) & 3.1(3) \\
-$h/a=3$, $N=4$, $f=9$ & 18 & 2.2(3) & 4.8(1) & 10.0(5) \\
-$h/a=2$, $N=1$ & 0.9 & 0.9(2) & 1.3(2) & 1.0(2) \\
-$h/a=2$, $N=16$ & 14 & 3.3(7) & 5.0(7) & 8.5(1) \\
+ & $NAf$ & $\nu_0/\numic$ & $qh=0.52$ & 1.04 & 1.55 \\ \midrule
+$h/a=3$, $(1,1)$ & 0.8 & 0.116 & 0.09(2) & 0.13(3) & 0.116(12) \\
+$h/a=3$, $(4,1)$ & 3.3 & 0.116 & 0.26(8) & 0.16(1) & 0.27(1) \\
+$h/a=3$, $(16,1)$ & 13 & 0.116 & 0.22(6) & 0.49(5) & 0.91(3) \\
+$h/a=3$, $(1,9)$ & 4.6 & 0.116 & 0.28(9) & 0.26(6) & 0.36(3) \\
+$h/a=3$, $(4,9)$ & 18 & 0.116 & 0.26(3) & 0.56(1) & 1.16(6) \\
+$h/a=2$, $(1,1)$ & 0.9 & 0.174 & 0.16(3) & 0.23(3) & 0.17(3) \\
+$h/a=2$, $(16,1)$ & 14 & 0.174 & 0.57(12) & 0.87(12) & 1.48(2) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -335,26 +346,29 @@ $h/a=2$, $N=16$ & 14 & 3.3(7) & 5.0(7) & 8.5(1) \\
 \paragraph{What B says.}
 \begin{itemize}
 \item At $N=1$ the frozen lattice decays at the input rate $\nu_0q^2$ at every $q$ and both $h/a$.  The stress step gives the bare viscosity,
-  and one residual sweep adds little.  So the floor of $3.2\,\nu_0$ at $N=1$ with the particles moving is made by their motion: the kinetic reading.
+  and one residual sweep adds little.  So $\nu_{\rm bare}=0.42\,\numic$ at $(1,1)$ with the particles moving is made by their motion: the
+  kinetic reading.
 \item The residual's extra damping, $\Gamma_T/q^2-\nu_0$, grows with $q$ roughly as $q^2$, i.e.\ $\Gamma_{\rm res}\propto q^4$ as in \Eq{eq:gres}:
-  at $N=16$, $h/a=3$ it is $3.2\,\nu_0$ at $qh=1.04$ and $6.8\,\nu_0$ at 1.55 (ratio 2.1; $q^4$ gives 2.25).  At $qh=0.52$ the runs are too
-  short to read it.
-\item The strength does what the repetition does, in the product $NAf$: at $qh=1.55$ the extra is 1.3, 2.1, 6.8, 9.0 $\nu_0$ for $NAf=3.3$,
-  4.6, 13, 18, close to proportional.
-\item It is set by $h$, not by $a$: at $N=16$ the extra at $qh=1.04$ and 1.55 is $4.0$ and $7.5\,\nu_0$ at $h/a=2$ against $3.2$ and $6.8$ at
-  $h/a=3$.  If it went as $(qa)^4$ it would be five times larger at $h/a=2$.  The residual acts on the bonds of the star, whose length is $h$.
+  at $(16,1)$, $h/a=3$ it is $0.37\,\numic$ at $qh=1.04$ and $0.79\,\numic$ at 1.55 (ratio 2.1; $q^4$ gives 2.25).  At $qh=0.52$ the runs are
+  too short to read it.
+\item The strength does what the repetition does, in the product $NAf$: at $qh=1.55$ the extra is 0.15, 0.24, 0.79, $1.05\,\numic$ for
+  $NAf=3.3$, 4.6, 13, 18, close to proportional.
+\item It is set by $h$, not by $a$: at $(16,1)$ the extra at $qh=1.04$ and 1.55 is $0.70$ and $1.31\,\numic$ at $h/a=2$ against $0.37$ and
+  $0.79\,\numic$ at $h/a=3$.  Since $\numic$ differs by $\sqrt{135/60}$ between the two and $h$ is the same, in absolute terms that is 4.0 and
+  7.5 against 3.2 and 6.8 times the common $\nu_0$, about equal.  If it went as $(qa)^4$ it would be five times larger at $h/a=2$.  The residual
+  acts on the bonds of the star, whose length is $h$.
 \end{itemize}
-Extrapolated as $q^4$, at $N=16$ the extra is about $2.9\,(qh)^2\,\nu_0q^2$: $0.2\,\nu_0q^2$ at $qh=0.26$ (set D), against a floor of
-$1.5\,\nu_0$, so the mode there reads the floor to about 15\%.  A residual on a smaller star (bonds of length $\sim a$) would reduce the extra by
-about $(a/h)^4$ at the same rate; whether the velocity memory shortens as much is the question it would have to answer.
+Extrapolated as $q^4$, at $(16,1)$ the extra is about $0.34\,(qh)^2\,\numic q^2$: $0.023\,\numic q^2$ at $qh=0.26$ (set D), against
+$\nu_{\rm bare}=0.21\,\numic$, so the mode there reads $\nu_{\rm bare}$ to about 10\%.  A residual on a smaller star (bonds of length $\sim a$)
+would reduce the extra by about $(a/h)^4$ at the same rate; whether the memory shortens as much is the question it would have to answer.
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_B_shear_log.png}
-\caption{How much does the residual damp a mode by itself?  Set B, the frozen lattice ($\eta/s=0.125$, $L/h=12$, 4 runs to $t=20$ each): the
-shear projection $c(\tau)/c(0)$ on a log scale at $qh=0.52$, 1.04, 1.55, with the jackknife band; dashed, the one-exponential fit on $c/c(0)>0.3$
-(grey line); black dotted, the input $e^{-\nu_0q^2\tau}$.  At $N=1$ (both $h/a$) the decay is the input; more sweeps or a stronger residual
-($f=9$) add a damping that grows steeply with $q$, about the same at $h/a=2$ and 3.  \nolinkurl{examples/resid_twoexp.jl} with
-\texttt{RT\_YCUT=0.3}.}
+\caption{How much does the residual damp a mode by itself?  Set B, the frozen lattice ($\ell/h=0.015$, $\lambda=7.1$, $L/h=12$; $h/a=3$,
+$nh^2=10.4$, and $h/a=2$, $nh^2=4.6$; 4 runs each): the shear projection $c(\tau)/c(0)$ on a log scale at $qh=0.52$, 1.04, 1.55 against
+$\tau/t_{\rm mic}$ of each set, with the jackknife band; dashed, the one-exponential fit on $c/c(0)>0.3$ (grey line); black dotted, the input
+$e^{-\nu_0q^2\tau}$.  At $N=1$ (both $h/a$) the decay is the input; more sweeps or a stronger residual ($f=9$) add a damping that grows steeply
+with $q$, about the same at $h/a=2$ and 3.  \nolinkurl{examples/resid_twoexp.jl} with \texttt{RT\_YCUT=0.3}.}
 \label{fig:resid_B}
 \end{figure}
 
@@ -362,65 +376,66 @@ shear projection $c(\tau)/c(0)$ on a log scale at $qh=0.52$, 1.04, 1.55, with th
 \section{Set D: the larger box, $L/h=24$}
 \label{sec:setD}
 
-\paragraph{The runs.}  $L=1.2$ ($L/h=24$, 6048 particles, $qh=0.26$, 0.52, 0.78), $\eta/s=0.125$, $s_a=60$, C4 at $h/a=3$, 32 runs
-each to $t=100$: $N=4$ at $f=1$ and $f=9$, $N=1$ at $f=9$; $N=1$ at $f=1$ is the earlier \texttt{s3box\_eta0.125} (16 runs).  With them
-$N=1$, $f=9$ at $L/h=12$ (16 runs).  Node jobs 62973093--6, 15.5 node-hours; \nolinkurl{nersc/campaign_resid.txt} tasks 86--197.
+\paragraph{The runs.}  $L=1.2$ ($L/h=24$, 6048 particles, $qh=0.26$, 0.52, 0.78), $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60$, C4,
+32 runs each to $258\,t_{\rm mic}$: $(4,1)$, $(4,9)$, $(1,9)$; $(1,1)$ is the earlier \texttt{s3box\_eta0.125} (16 runs).  With them
+$(1,9)$ at $L/h=12$ (16 runs).  Node jobs 62973093--6, 15.5 node-hours; \nolinkurl{nersc/campaign_resid.txt} tasks 86--197.
 
 \paragraph{What D was for.}  At $qh=0.26$ the residual's own damping (Set B, $\propto q^4$) is about 16 times smaller than at
-$qh=0.52$, so the shear mode should read the Helfand viscosity, and the excess of 0.8--1\,$\nu_0$ at $k_1$ of $L/h=12$
+$qh=0.52$, so the shear mode should read $\nu_{\rm bare}$, and the excess of 0.09--$0.12\,\numic$ at $k_1$ of $L/h=12$
 (\Sect{sec:firstA}) should either vanish (a small-$q$ residual damping) or stay.
 
-\paragraph{Results.}  $\Gamma_T/(\nu_0q^2)$ from one exponential through $(0,1)$ fitted to $c/c(0)>0.3$ (the cut at 0.05 gives the
-same within the errors, which are then twice as large); $\nu_H/\nu_0$ the Helfand value at $\tau=1.8$ (channel $xy$; it is not a plateau, Sect.~\ref{sec:puzzle}):
+\paragraph{Results.}  $\Gamma_T/q^2$ in $\numic$ from one exponential through $(0,1)$ fitted to $c/c(0)>0.3$ (the cut at 0.05 gives the
+same within the errors, which are then twice as large); $\nu_{\rm bare}$ the Green--Kubo sum at $q=0$ at $\tau=5\,t_{\rm mic}$ (it is not
+a plateau, Sect.~\ref{sec:puzzle}):
 \begin{center}\small
 \begin{tabular}{lcccc}
 \toprule
-& $N=1$, $f=1$ & $N=1$, $f=9$ & $N=4$, $f=1$ & $N=4$, $f=9$ \\ \midrule
+$(N,f)$ & $(1,1)$ & $(1,9)$ & $(4,1)$ & $(4,9)$ \\ \midrule
 $N A f$ & 0.8 & 4.6 & 3.3 & 18 \\
-$\nu_H/\nu_0$, $L/h=24$ & 2.98(11) & 1.71(6) & 1.90(7) & 1.56(6) \\
-$\nu_H/\nu_0$, $L/h=12$ & 3.22(12) & 1.67(8) & 1.84(8) & 1.52(6) \\
-$qh=0.26$ & 3.97(39) & 2.89(22) & 2.88(24) & 2.79(21) \\
-$qh=0.52$ & 3.38(11) & 2.18(8) & 2.29(11) & 3.18(11) \\
-$qh=0.78$ & 3.15(13) & 2.41(6) & 2.42(7) & 4.30(8) \\
+$\nu_{\rm bare}/\numic$, $L/h=24$ & 0.356(20) & 0.226(12) & 0.249(13) & 0.219(10) \\
+$\nu_{\rm bare}/\numic$, $L/h=12$ & 0.421(29) & 0.226(20) & 0.236(19) & 0.182(9) \\
+$\nu(q)/\numic$, $qh=0.26$ & 0.462(45) & 0.336(26) & 0.335(28) & 0.324(24) \\
+$\nu(q)/\numic$, $qh=0.52$ & 0.393(13) & 0.254(9) & 0.266(13) & 0.370(13) \\
+$\nu(q)/\numic$, $qh=0.78$ & 0.366(15) & 0.280(7) & 0.281(8) & 0.500(9) \\
 \bottomrule
 \end{tabular}
 \end{center}
-At $qh=0.52$ the two boxes agree for every set (cut 0.05: $L/h=12$ against 24, 3.53(41)/3.73(27), 2.28(35)/2.30(24),
-3.65(48)/3.68(26)), so the modes depend on $qh$, not on the box.
+At $qh=0.52$ the two boxes agree for every set (cut 0.05: $L/h=12$ against 24, 0.41(5)/0.43(3), 0.265(41)/0.267(28), 0.42(6)/0.43(3)),
+so the modes depend on $qh$, not on the box.
 
 \paragraph{What it shows.}
 \begin{enumerate}
-\item \emph{Strength is repetition}, now at three $q$ and in the Helfand moment: $N=1$, $f=9$ and $N=4$, $f=1$ ($NAf=4.6$ and 3.3)
-agree at every $q$ (2.89/2.88, 2.18/2.29, 2.41/2.42) and in $\nu_H$ (1.71/1.90).
-\item \emph{The Helfand viscosity does not depend on the box} ($L/h=12$ and 24 within the errors), so the floor at $k\to0$ is
-$\nu_H\simeq1.6$--$1.9\,\nu_0$ with the residual.
-\item \emph{The modes do not come down to it at small $q$.}  At $qh=0.26$ the three sets with the residual read
-$2.8$--$2.9\,\nu_0$, $1.0$--$1.2\,\nu_0$ above their Helfand values (4--6 standard errors each); at $qh=0.52$ and $0.78$ the
-excess of the two sets with small $NAf$ is 0.4--0.7\,$\nu_0$ (Set B's $q^4$ damping is at most about 0.3 there).  $N=1$, $f=1$
-is above its Helfand value by $1.0(4)$ at $qh=0.26$ and 0.2--0.4 at the larger $q$.  So the excess at $k_1$ of the small box was
-not the residual's damping: it grows as $q$ falls.
-\item \emph{The decay is not one exponential.}  The local rate $-d\ln c/d\tau$ grows with the lag at every $q$: at $qh=0.26$,
-$N=1$, $f=9$, it is $2.57(14)$, 2.89(19), 3.19(34), 3.72(35)\,$\nu_0q^2$ in the bands $c/c(0)=1$--0.8, 0.8--0.6, 0.6--0.4,
-0.4--0.25; $N=4$, $f=1$ the same.  Even the first band is $0.7$--$0.9\,\nu_0$ above Helfand at $qh=0.26$ and 0.3 at $qh=0.52$.
-For $N=1$, $f=1$ the rate at $qh=0.26$ is flat (3.8--4.1).
+\item \emph{Strength is repetition}, now at three $q$ and at $q=0$: $(1,9)$ and $(4,1)$ ($NAf=4.6$ and 3.3) agree at every $q$
+(0.336/0.335, 0.254/0.266, 0.280/0.281) and in $\nu_{\rm bare}$ (0.226/0.249).
+\item \emph{$\nu_{\rm bare}$ depends little on the box}: $L/h=12$ and 24 agree within two standard errors except at $(4,9)$, 0.182(9) against
+0.219(10); with the residual it is $0.22$--$0.25\,\numic$ at $L/h=24$.
+\item \emph{The modes do not come down to it at small $q$.}  At $qh=0.26$ the three sets with the residual read 0.32--$0.34\,\numic$,
+0.09--$0.11\,\numic$ above their $\nu_{\rm bare}$ (3--4 standard errors each); at $qh=0.52$ and $0.78$ the excess of the two sets with small
+$NAf$ is 0.05--$0.08\,\numic$ (Set B's $q^4$ damping is at most about $0.035\,\numic$ there).  $(1,1)$ is above its $\nu_{\rm bare}$ by
+$0.11(5)$ at $qh=0.26$ and 0.01--0.04 at the larger $q$.  So the excess at $k_1$ of the small box was not the residual's damping: it grows as
+$q$ falls.
+\item \emph{The decay is not one exponential.}  The local rate $-d\ln c/d\tau$ grows with the lag at every $q$: at $qh=0.26$, $(1,9)$, it is
+0.299(16), 0.336(22), 0.371(40), $0.433(41)\,\numic q^2$ in the bands $c/c(0)=1$--0.8, 0.8--0.6, 0.6--0.4, 0.4--0.25; $(4,1)$ the same.
+Even the first band is about $0.07\,\numic$ above $\nu_{\rm bare}$ at $qh=0.26$.  For $(1,1)$ the rate at $qh=0.26$
+is flat (0.44--0.48).
 \end{enumerate}
 
-\paragraph{Reading (open).}  The residual lowers the $k\to0$ Green--Kubo viscosity, but the shear modes at $qh\lesssim0.5$ keep a
-viscosity about $1\,\nu_0$ higher, which grows toward small $q$ and with the lag.  A decay that speeds up in time and is slower to
-converge at small $q$ is what the 2D hydrodynamic loop (long-time tail) does, and the excess is absent at small $\lambda$ (the
-$\eta/s=1$ and 0.5 sets of the earlier larger box read their input at $qh=0.26$), as a fluctuation correction should be.  But a loop of the
-size estimated here ($\delta\nu\simeq\lambda\nu_0^2/(8\pi\nu)\simeq0.15$--$0.3\,\nu_0$ per e-fold) is two to three times
-too small, and it would also make the Helfand moment grow with $\tau$ between 1.8 and 14, which it does not (to 0.1).  Not settled.
-Checks that would separate the readings: the same analysis at $\lambda=1.8$ and 0.44 ($\eta/s=0.25$, 0.5) with the residual, where a
-loop falls as $\lambda$; and the stress autocorrelation itself at $\tau>2$ in the D runs.
+\paragraph{Reading (open; resolved in \Sect{sec:puzzle}).}  The residual lowers the $k\to0$ Green--Kubo viscosity, but the shear modes at
+$qh\lesssim0.5$ keep a viscosity about $0.1\,\numic$ higher, which grows toward small $q$ and with the lag.  A decay that speeds up in time and
+is slower to converge at small $q$ is what the 2D hydrodynamic loop (long-time tail) does, and the excess is absent at small $\lambda$ (the
+$\ell/h=0.12$ and 0.06 sets of the earlier larger box read their input at $qh=0.26$), as a fluctuation correction should be.  But a loop of
+the size estimated here ($\delta\nu\simeq\lambda\nu_0^2/(8\pi\nu)\simeq0.02$--$0.03\,\numic$ per e-fold) looked two to three times too small,
+and it would also make the Helfand moment grow with $\tau$ between 5 and $36\,t_{\rm mic}$, which it seemed not to (to $0.01\,\numic$).
+Checks that would separate the readings: the same analysis at $\lambda=1.8$ and 0.44 ($\ell/h=0.03$, 0.06) with the residual, where a loop
+falls as $\lambda$; and the stress autocorrelation itself at $\tau>5\,t_{\rm mic}$ in the D runs.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_D_shear_log.png}
-\caption{Is the shear mode at small $q$ the Helfand viscosity?  The shear projection of the transverse correlator in set D
-($L/h=24$, $\eta/s=0.125$), log scale, at $qh=0.26$, 0.52, 0.78, with its jackknife band; dashed the one-exponential fit to
-$c/c(0)>0.05$, dash-dot the Helfand rate $\nu_Hq^2$ of each set, dotted the input.  At $qh=0.26$ every set decays faster than its
-Helfand rate from the start.}
+\caption{Is the shear mode at small $q$ the viscosity at $q=0$?  The shear projection of the transverse correlator in set D ($L/h=24$,
+$\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$), log scale, at $qh=0.26$, 0.52, 0.78 against $\tau/t_{\rm mic}$, with its jackknife band; dashed the
+one-exponential fit to $c/c(0)>0.05$, dash-dot the rate $\nu_{\rm bare}q^2$ of each set ($\nu_{\rm bare}$ the Green--Kubo sum at $5\,t_{\rm mic}$), dotted the input.  At $qh=0.26$ every set decays faster
+than $\nu_{\rm bare}q^2$ from the start.}
 \label{fig:resid_D}
 \end{figure}
 
@@ -595,74 +610,80 @@ vertical line, $5\,t_{\rm mem}$, where $\nu_{\rm bare}$ is read; dotted, $\nu_0$
 \label{fig:resid_mem}
 \end{figure}
 
-\section{Item 4: the slow climb at $\eta/s=0.25$ and 0.5}
+\section{Item 4: the slow climb at $\lambda=1.78$ and 0.44}
 \label{sec:item4}
 
-Set D at larger $\eta/s$ ($L/h=24$, $s_a=60$, $h/a=3$, one sweep, 32 runs to $t=100$; $\eta/s=0.5$, $f=1$ is the earlier larger box,
-16 runs); \nolinkurl{examples/resid_puzzle.jl}, \nolinkurl{examples/resid_twoexp.jl} (fit to $c/c(0)>0.3$), Fig.~\ref{fig:resid_item4}.
-In units of $\nu_0$:
-\begin{center}\footnotesize
-\begin{tabular}{lcccccccc}
+Set D at larger $\ell$: $\ell/h=0.03$ ($\lambda=1.78$) and $0.06$ ($\lambda=0.44$), with the $\ell/h=0.015$ ($\lambda=7.1$) sets for comparison;
+$L/h=24$, $nh^2=10.4$, $s_a=60$, one sweep, 32 runs to $258\,t_{\rm mic}$ ($\ell/h=0.06$, $(1,1)$ is the earlier larger box, 16 runs);
+\nolinkurl{examples/resid_puzzle.jl}, \nolinkurl{examples/resid_twoexp.jl} (fit to $c/c(0)>0.3$), Fig.~\ref{fig:resid_item4}.  In units of
+$\numic$, $\nu(\tau)$ the Green--Kubo running sum at $q=0$:
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccccccccc}
 \toprule
-$\eta/s$ ($\lambda$), $f$ & $A$ & $\eta_H$, $\tau=1.8$ & $\eta_H$, $\tau=29$ & climb per e-fold & loop & \multicolumn{3}{c}{$\Gamma_T/(\nu_0q^2)$ at $qh=0.26$, 0.52, 0.78} \\ \midrule
-0.125 (7.1), 1 & 0.82 & 3.05(10) & 3.88(64) & 0.30(23) & 0.11 & 3.97(39) & 3.38(11) & 3.15(13) \\
-0.125 (7.1), 9 & 0.51 & 1.77(6) & 2.55(37) & 0.28(13) & 0.16 & 2.89(22) & 2.18(8) & 2.41(6) \\
-0.25 (1.8), 1 & 0.75 & 1.65(5) & 2.09(28) & 0.16(10) & 0.03 & 2.00(14) & 1.80(5) & 1.76(4) \\
-0.25 (1.8), 9 & 0.36 & 1.29(3) & 1.32(18) & 0.01(7) & 0.04 & 1.98(12) & 1.53(5) & 1.70(4) \\
-0.5 (0.44), 1 & -- & 1.23(4) & 1.31(23) & 0.03(8) & 0.01 & 1.26(8) & 1.15(6) & 1.20(4) \\
-0.5 (0.44), 9 & 0.22 & 1.08(3) & 1.19(16) & 0.04(6) & 0.01 & 1.25(6) & 1.25(4) & 1.27(3) \\
+$\ell/h$ ($\lambda$) & $(N,f)$ & $\nu_0/\numic$ & $A$ & $\nu(4\,t_{\rm mic})$ & $\nu(32\,t_{\rm mic})$ & climb per e-fold & loop &
+\multicolumn{3}{c}{$\nu(q)/\numic$ at $qh=0.26$, 0.52, 0.78} \\ \midrule
+0.015 (7.1) & $(1,1)$ & 0.116 & 0.82 & 0.364(19) & 0.436(80) & 0.035(40) & 0.010 & 0.462(45) & 0.393(13) & 0.366(15) \\
+0.015 (7.1) & $(1,9)$ & 0.116 & 0.51 & 0.216(11) & 0.274(44) & 0.028(22) & 0.018 & 0.336(26) & 0.254(9) & 0.280(7) \\
+0.03 (1.78) & $(1,1)$ & 0.233 & 0.75 & 0.401(19) & 0.479(63) & 0.037(32) & 0.010 & 0.465(33) & 0.419(12) & 0.409(9) \\
+0.03 (1.78) & $(1,9)$ & 0.233 & 0.36 & 0.320(13) & 0.338(42) & 0.009(21) & 0.012 & 0.461(28) & 0.356(12) & 0.395(9) \\
+0.06 (0.44) & $(1,1)$ & 0.465 & -- & 0.564(29) & 0.523(87) & $-0.020(44)$ & 0.007 & 0.586(37) & 0.535(28) & 0.558(19) \\
+0.06 (0.44) & $(1,9)$ & 0.465 & 0.22 & 0.507(21) & 0.505(71) & $-0.001(36)$ & 0.008 & 0.582(28) & 0.582(19) & 0.591(14) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{center}
-$A$ is the acceptance of the residual; the climb is $[\eta_H(29)-\eta_H(1.8)]/\ln16$; "loop" is the estimate
-$\lambda\nu_0/(8\pi\nu)$ per e-fold of \Sect{sec:puzzle}, with $\nu=\eta_H(1.8)$.
+$A$ is the acceptance of the residual; the climb is $[\nu(32)-\nu(4)]/\ln8$ (from the curves of Fig.~\ref{fig:resid_item4}c); ``loop'' is the
+estimate $\lambda\nu_0^2/(8\pi\nu)$ per e-fold of \Sect{sec:puzzle}, with $\nu=\nu(4\,t_{\rm mic})$.  Note that $\lambda\nu_0^2=\ell_S^2$ is the same for all three fluids ($0.096\,\numic^2$), so in units of $\numic$ the loop changes only
+through $\nu$.
 
-\paragraph{The floor.}  The residual lowers the viscosity at $\tau\simeq1.8$ at every $\eta/s$, and removes 55--65\% of the excess
-over the input: at $\eta/s=0.5$, $f=9$, the viscosity is within 8\% of the input.  At larger $\eta/s$ the acceptance at $f=9$ falls
-(0.51, 0.36, 0.22), so the same $f$ is a weaker residual there.
+\paragraph{$\nu_{\rm bare}$.}  The residual lowers the viscosity at $4\,t_{\rm mic}$ at every $\ell/h$, and removes about half of the excess over the
+input (60\%, 48\%, 58\% at $\ell/h=0.015$, 0.03, 0.06): at $\ell/h=0.06$, $(1,9)$, it is within 9\% of the input.  At larger $\ell$ the acceptance at
+$f=9$ falls (0.51, 0.36, 0.22), so the same $f$ is a weaker residual there.
 
-\paragraph{The climb shrinks with $\lambda$,} from about 0.3 per e-fold at $\eta/s=0.125$ to below 0.05 at 0.5, as the loop
-predicts.  The errors are large (one or two standard errors on each climb), so this is consistent with the loop, not a measurement of
-its size.
+\paragraph{The climb, in $\numic$, does not clearly shrink.}  Read in units of the input, the climb looked like it fell with $\lambda$ (0.3 to 0.03
+$\nu_0$ per e-fold).  In $\numic$ the six values are $-0.02$ to $0.04$ with errors of 0.02--0.04 each: all consistent with one another, and with the
+loop estimate (0.007--0.018), and none separately from zero by more than 1.3 standard errors.  The earlier impression came from dividing by a
+$\nu_0$ that grows with $\ell$.  These runs cannot measure the size of the tail.
 
 \paragraph{The mode at $qh=0.26$ against the running viscosity at $\tau=1/\Gamma$} (stars in Fig.~\ref{fig:resid_item4};
-$\tau\simeq10$--17).  They agree at $\eta/s=0.25$, $f=1$ (2.00 against $2.0(2)$) and at $\eta/s=0.5$ (1.25 against 1.1--1.3).  At
-$\eta/s=0.25$, $f=9$, the mode reads $1.98(12)$ while the Green--Kubo integral at $\tau\simeq12$--16 is 1.4--1.5(2): about two standard
-errors high.  At $f=9$ the mode at $qh=0.26$ is above the one at 0.52 for both $\eta/s=0.125$ and 0.25, although the residual's own
-damping is larger at 0.52; that is open.
+$\tau\simeq25$--$45\,t_{\rm mic}$).  They agree at $\ell/h=0.03$, $(1,1)$ (0.465 against $0.48(6)$) and at $\ell/h=0.06$ (0.58 against 0.51--0.60).  At
+$\ell/h=0.03$, $(1,9)$, the mode reads $0.461(28)$ while the running sum at $\tau\simeq32\,t_{\rm mic}$ is $0.34(4)$: about two and a half standard
+errors high.  At $f=9$ the mode at $qh=0.26$ is above the one at 0.52 for both $\ell/h=0.015$ and 0.03, although the residual's own damping is larger
+at 0.52; that is open.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_item4.png}
-\caption{Does the slow climb of the viscosity shrink with $\lambda$, and do the modes at $qh=0.26$ still read the running viscosity?
-$L/h=24$, $\eta/s=0.125$, 0.25, 0.5, one sweep at $f=1$ and 9.  (a), (b) The shear projection at $qh=0.26$ and 0.52 with its jackknife
-band.  (c) The running viscosity at $q=0$ (Green--Kubo, lines and band; Helfand, points), no mean removed; stars, the mode at
-$qh=0.26$ placed at $\tau=1/\Gamma$ (the stars of $f=1$ and $f=9$ at $\eta/s=0.25$ and at 0.5 fall on top of each other).}
+\caption{Does the slow climb of the viscosity depend on $\lambda$, and do the modes at $qh=0.26$ still read the running viscosity?  $L/h=24$,
+$nh^2=10.4$, $\ell/h=0.015$, 0.03, 0.06 ($\lambda=7.1$, 1.78, 0.44), $(N,f)=(1,1)$ and $(1,9)$.  (a), (b) The shear projection at $qh=0.26$ and 0.52
+with its jackknife band, against $\tau/t_{\rm mic}$.  (c) The Green--Kubo running sum at $q=0$ in $\numic$, no mean removed; dotted, $\nu_0$ of each
+fluid; stars, the mode at $qh=0.26$ placed at $\tau=1/\Gamma$ (the stars of $(1,1)$ and $(1,9)$ at $\ell/h=0.03$ and at 0.06 fall on top of each
+other).}
 \label{fig:resid_item4}
 \end{figure}
 
 \section{The velocity autocorrelation}
 \label{sec:vacf}
 
-The runs of \nolinkurl{docs/vacf_plan.tex} (sets \texttt{rsV}, $\eta/s=0.125$, $s_a=60$, $h/a=3$, one sweep, four runs each to
-$t=60$, \texttt{SR\_RECORD\_VACF=1}, \nolinkurl{src/vacf.jl}); \nolinkurl{examples/resid_vacf.jl}, Fig.~\ref{fig:resid_vacf}.  Per
-component, with the mean velocity of the box removed,
+The runs of \nolinkurl{docs/vacf_plan.tex} (sets \texttt{rsV}, $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60$, one sweep, four runs each to
+$155\,t_{\rm mic}$, \texttt{SR\_RECORD\_VACF=1}, \nolinkurl{src/vacf.jl}, sampled at every step, $\Delta t=0.018\,t_{\rm mic}$);
+\nolinkurl{examples/resid_vacf.jl}, Fig.~\ref{fig:resid_vacf}.  Per component, with the mean velocity of the box removed,
 \st
 C(t)=\tfrac12\big\langle\bm v_a(t)\cdot\bm v_a(0)\big\rangle,\qquad
 \bar{\bm v}_a=\frac{\sum_bW_{ab}V_b\bm v_b}{\sum_bW_{ab}V_b},\qquad \delta\bm v_a=\bm v_a-\bar{\bm v}_a,
 \stp
-and $\tau_c=\int_0^{29}C\,dt/C(0)$, $D=C(0)\tau_c$.  Errors: jackknife over the four runs.
-\begin{center}\footnotesize
+and $t_{\rm mem}=\int_0^{75t_{\rm mic}}C\,dt/C(0)$, $D=C(0)t_{\rm mem}=\nu_{\rm kin}$.  Errors: jackknife over the four runs.  Times in $t_{\rm mic}$,
+viscosities in $\numic$:
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lcccccccc}
 \toprule
-set & $s_aC(0)$ & $t_{1/e}/h$ & $\bar v\bar v$: $t_{1/e}/h$ & $\delta v\delta v$: $t_{1/e}/h$ & $\tau_c/h$ & $D/\nu_0$ & $D_{\rm MSD}/\nu_0$
-& $\nu_H/\nu_0$, $\tau\simeq1.8$ \\ \midrule
-no viscous step & 1.098(15) & 12.7 & 1.55 & 12.8 & 12.7(2) & 15.5(5) & 15.5(5) & -- \\
-$f=1$ & 1.100(5) & 3.33 & 1.49 & 3.44 & 3.18(13) & 3.88(15) & 3.84(12) & 2.66(18) \\
-$f=4$ & 1.098(3) & 1.37 & 1.40 & 1.39 & 1.49(2) & 1.82(2) & 1.81(5) & 1.68(25) \\
-$f=9$ & 1.094(5) & 0.90 & 1.33 & 0.88 & 1.01(4) & 1.23(4) & 1.27(4) & 1.69(26) \\
-$f=1$, $L/h=24$ & 1.101(1) & 3.35 & 1.51 & 3.45 & 3.29(5) & 4.02(6) & 4.07(8) & 3.09(41) \\
-$f=9$, $L/h=24$ & 1.096(1) & 0.91 & 1.35 & 0.88 & 1.04(3) & 1.26(3) & 1.21(3) & 1.72(11) \\
+set & $s_aC(0)$ & $t_{1/e}$ & $\bar v\bar v$: $t_{1/e}$ & $\delta v\delta v$: $t_{1/e}$ & $t_{\rm mem}/t_{\rm mic}$ & $D/\numic$ &
+$D_{\rm MSD}/\numic$ & $\nu_{\rm bare}/\numic$ \\ \midrule
+no viscous step & 1.098(15) & 1.63 & 0.200 & 1.65 & 1.64(3) & 1.80(5) & 1.80(6) & -- \\
+$(1,1)$ & 1.100(5) & 0.430 & 0.193 & 0.443 & 0.410(17) & 0.451(17) & 0.447(14) & 0.30(7) \\
+$(1,4)$ & 1.098(3) & 0.177 & 0.180 & 0.179 & 0.193(2) & 0.211(2) & 0.211(6) & 0.21(4) \\
+$(1,9)$ & 1.094(5) & 0.117 & 0.172 & 0.113 & 0.131(5) & 0.143(5) & 0.148(5) & 0.17(5) \\
+$(1,1)$, $L/h=24$ & 1.101(1) & 0.432 & 0.195 & 0.444 & 0.425(7) & 0.468(7) & 0.474(10) & 0.41(8) \\
+$(1,9)$, $L/h=24$ & 1.096(1) & 0.117 & 0.174 & 0.114 & 0.133(3) & 0.146(3) & 0.141(3) & 0.18(6) \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -671,31 +692,31 @@ $f=9$, $L/h=24$ & 1.096(1) & 0.91 & 1.35 & 0.88 & 1.04(3) & 1.26(3) & 1.21(3) & 
 6.5\%.  It is a static property, as it should be.  The particle velocity is almost all remainder: the kernel average carries about
 $1/N_{\rm nb}$ of it.
 
-\paragraph{The memory.}  The residual shortens the decay of $\delta v$ only; $\bar v$ decays in $1.3$--$1.5\,h$ whatever the
-strength.  $\tau_c$ falls from $12.7h$ (no viscous step) to $3.2h$, $1.5h$, $1.0h$ at $f=1$, 4, 9: as $(Af)^{-0.65}$, not as
-$(Af)^{-1}$.  The box size changes nothing.
+\paragraph{The memory.}  The residual shortens the decay of $\delta v$ only; $\bar v$ decays in 0.17--$0.20\,t_{\rm mic}$ whatever the
+strength.  $t_{\rm mem}$ falls from $1.64\,t_{\rm mic}$ (no viscous step) to 0.41, 0.19, $0.13\,t_{\rm mic}$ at $f=1$, 4, 9: as $(Af)^{-0.65}$, not
+as $(Af)^{-1}$.  The box size changes nothing.  The 1/e time and the integral agree within 5\%.
 
 \paragraph{$D$ two ways.}  The integral of $C$ and the late slope of the mean squared displacement agree within the errors in every
 set, so the record is right.
 
-\paragraph{$D$ and the floor.}  The excess of the viscosity at $\tau\simeq1.8$ over the input, $\nu_H-\nu_0$, is about $D/2$ at $f=1$
-and 4 (1.7--2.1 against 3.9; 0.7 against 1.8).  From $f=4$ to 9, $D$ falls by a third while $\nu_H$ does not move (0.7 both).  This is
-the levelling-off seen before (\Sect{sec:firstA}): beyond $f\simeq4$ the floor is no longer the velocity memory.  The Helfand values
-here are from four runs only.
+\paragraph{$\nu_{\rm kin}$ and $\nu_{\rm bare}$} ($\nu_{\rm bare}$ the Green--Kubo sum at $5\,t_{\rm mic}$, four runs only, so errors of
+0.04--$0.08\,\numic$).  The excess $\nu_{\rm bare}-\nu_0$ is about half of $\nu_{\rm kin}$ at $f=1$ and 4 (0.18--0.29 against 0.45--$0.47\,\numic$;
+0.09 against 0.21).  From $f=4$ to 9, $\nu_{\rm kin}$ falls by a third while the excess goes from 0.09 to 0.06, within its errors.  This is the
+levelling-off of \Sect{sec:firstA}, seen here only weakly: beyond $f\simeq4$, $\nu_{\rm bare}$ no longer follows the velocity memory.
 
-\paragraph{The tail} (Fig.~\ref{fig:resid_vacf}b, $t\,C(t)/C(0)$, so that $1/t$ is flat).  The dashed lines are the two-dimensional
+\paragraph{The tail} (Fig.~\ref{fig:resid_vacf}b, $(t/t_{\rm mic})\,C(t)/C(0)$, so that $1/t$ is flat).  The dashed lines are the two-dimensional
 hydrodynamic tail on the periodic box, the particle carried by the transverse fluid velocity,
 \st
 \frac{C(t)}{C(0)}=\frac{1}{2Ns_aC(0)}\sum_{\bm k\neq0}e^{-(\nu+D)k^2t}\;\simeq\;\frac{1}{8\pi n\,s_aC(0)\,(\nu+D)\,t},
 \stp
-with $\nu=\nu_H(\tau\simeq1.8)$ of the table.
+with $\nu$ as in the caption of Fig.~\ref{fig:resid_vacf}.
 \begin{itemize}
-\item At $f=4$ and 9 a positive tail $\propto1/t$ is seen from $t\simeq8h$ to $50h$, with $t\,C/C(0)\simeq0.002$: about half of the
-  estimate (0.0035).  At these times modes with $kh\simeq0.5$--0.8 still contribute, where the residual's own damping
-  (\Sect{sec:puzzle}, item 5) adds to $\nu$; that lowers the estimate, but by how much is not worked out.  Beyond $t\simeq100h$ the
+\item At $f=4$ and 9 a positive tail $\propto1/t$ is seen from $t\simeq1$ to $6.5\,t_{\rm mic}$, at $(t/t_{\rm mic})\,C/C(0)\simeq0.005$: about half of
+  the estimate (0.009).  At these times modes with $kh\simeq0.5$--0.8 still contribute, where the residual's own damping
+  (\Sect{sec:puzzle}, item 5) adds to $\nu$; that lowers the estimate, but by how much is not worked out.  Beyond $t\simeq13\,t_{\rm mic}$ the
   four runs are too noisy.
-\item At $f=1$ (both boxes) the tail is negative, $t\,C/C(0)\simeq-0.003$ to $-0.005$ from $t\simeq20h$ to $100h$ (several standard
-  errors), in the $\delta v$ part.  The particle's velocity reverses after its long memory, like backscattering in a dense liquid.  It
+\item At $f=1$ (both boxes) the tail is negative, $(t/t_{\rm mic})\,C/C(0)\simeq-0.008$ to $-0.013$ from $t\simeq2.6$ to $13\,t_{\rm mic}$ (several
+  standard errors), in the $\delta v$ part.  The particle's velocity reverses after its long memory, like backscattering in a dense liquid.  It
   lowers $D$ by a few per cent.
 \end{itemize}
 A test of the amplitude of the tail would need longer runs and the mode damping $\Gamma(k)$ in the sum in place of $\nu k^2$.
@@ -703,10 +724,10 @@ A test of the amplitude of the tail would need longer runs and the mode damping 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_vacf.png}
-\caption{How long does a particle remember its velocity, and how does the residual change that?  $\eta/s=0.125$, $s_a=60$, $h/a=3$,
-one sweep at strength $f$, and without the viscous step.  (a) $C(t)/C(0)$.  (b) The tail as $t\,C(t)/C(0)$ in blocks of 8 coarse
-lags, with jackknife errors; dashed, the hydrodynamic tail on the box with $\nu=\nu_H$ and the measured $D$.  (c) The kernel average
-$\langle\bar v\bar v\rangle$ (solid) and the remainder $\langle\delta v\delta v\rangle$ (dotted), each normalised to 1 at $t=0$,
+\caption{How long does a particle remember its velocity, and how does the residual change that?  $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$,
+$s_a=60$, $(N,f)=(1,f)$, and without the viscous step.  (a) $C(t)/C(0)$ against $t/t_{\rm mic}$.  (b) The tail as $(t/t_{\rm mic})\,C(t)/C(0)$ in
+blocks of 8 coarse lags, with jackknife errors; dashed, the hydrodynamic tail on the box with the measured $D$ and $\nu$ the Helfand value at $4.6\,t_{\rm mic}$ (0.31, 0.20, 0.20, 0.36, $0.20\,\numic$; within the errors of $\nu_{\rm bare}$ in the table).  (c) The
+kernel average $\langle\bar v\bar v\rangle$ (solid) and the remainder $\langle\delta v\delta v\rangle$ (dotted), each normalised to 1 at $t=0$,
 $L/h=12$.}
 \label{fig:resid_vacf}
 \end{figure}
@@ -714,40 +735,40 @@ $L/h=12$.}
 \section{The shear kick: first results}
 \label{sec:kick}
 
-The kick runs of \nolinkurl{docs/vacf_plan.tex}, sec:kick ($L/h=24$, $\eta/s=0.125$ and 0.5, modes $n=1,2,3$ at $qh=0.26$, 0.52,
+The kick runs of \nolinkurl{docs/vacf_plan.tex}, sec:kick ($L/h=24$, $nh^2=10.4$, $\ell/h=0.015$ and 0.06, modes $n=1,2,3$ at $qh=0.26$, 0.52,
 0.78, $\varepsilon=0.02$, 8 twin pairs; \nolinkurl{src/kick.jl}); \nolinkurl{examples/resid_kick.jl}, Fig.~\ref{fig:resid_kick}.  The
-kick at $\eta/s=0.5$, $f=9$ did not run (the job reached its time limit); its twins did.  The response is $R(t)=\delta M_x(q,t)/\delta
+kick at $\ell/h=0.06$, $(1,9)$ did not run (the job reached its time limit); its twins did.  The response is $R(t)=\delta M_x(q,t)/\delta
 M_x(q,0)$, the kicked minus the twin $\sum_am_{x,a}\sin(qy_a)$ averaged over the pairs, or the kicked runs alone once their error is
 the smaller; the running viscosity $\nu_q(t)=-q^{-2}\,d\ln R/dt$ is taken over windows doubling in $t$.
 
-\paragraph{The twins separate early.}  The difference is quieter than the plain average only to $t\simeq0.3$--6 (shorter at larger
+\paragraph{The twins separate early.}  The difference is quieter than the plain average only to $t\simeq1$--$15\,t_{\rm mic}$ (shorter at larger
 $q$).  After that the error of $R$ is about $0.05$, the thermal noise of one mode over eight runs at this $\varepsilon$.
 
-\paragraph{The value at $t=0^+$ is not resolved.}  Over the first $t\simeq0.3$ the mode at $qh=0.26$ decays by only
-$q^2\nu t\sim10^{-3}$, far below that noise: $\nu_q$ there has errors of 1--4 $\nu_0$.  Items 2 and 3 of the plan (the value at
+\paragraph{The value at $t=0^+$ is not resolved.}  Over the first $t\simeq0.8\,t_{\rm mic}$ the mode at $qh=0.26$ decays by only
+$q^2\nu t\sim10^{-3}$, far below that noise: $\nu_q$ there has errors of 0.1--$0.5\,\numic$.  Items 2 and 3 of the plan (the value at
 $0^+$, the time of the rise) need either far more pairs or a larger $q$; $\varepsilon=0.005$ is four times noisier still and says
 nothing about linearity.
 
-\paragraph{At late times the kick agrees with the equilibrium modes.}  At $qh=0.26$, $\nu_q/\nu_0$ is 3.5--3.9($\pm0.5$) for $f=1$
-at $t=2$--10 (equilibrium 3.97(39)); 1.0--1.7 for $\eta/s=0.5$, $f=1$ (1.26(8)).  At $f=9$ it is 1.70(23) at $t\simeq10$ and
-3.12(42) at $t\simeq20$ (equilibrium 2.89(22)): a rise of three standard errors between the two windows, in the direction of the slow
-climb of \Sect{sec:puzzle}.  At $f=4$ there is no rise (3.3, 2.2, 1.8 at $t\simeq5$, 10, 20, each $\pm0.5$--0.7).  One set of eight
-pairs cannot settle this.
+\paragraph{At late times the kick agrees with the equilibrium modes.}  At $qh=0.26$, $\nu_q$ is 0.41--$0.46(6)\,\numic$ for $\ell/h=0.015$,
+$(1,1)$ at $t=6$--$26\,t_{\rm mic}$ (equilibrium 0.46(5)); 0.45--0.79 for $\ell/h=0.06$, $(1,1)$ (0.59(4)).  At $(1,9)$ it is 0.20(3) at
+$t\simeq26\,t_{\rm mic}$ and 0.36(5) at $52\,t_{\rm mic}$ (equilibrium 0.34(3)): a rise of three standard errors between the two windows, in the
+direction of the slow climb of \Sect{sec:puzzle}.  At $(1,4)$ there is no rise (0.39, 0.25, 0.21 at $t\simeq13$, 26, $52\,t_{\rm mic}$, each
+$\pm0.06$--0.08).  One set of eight pairs cannot settle this.
 
 \paragraph{The step strain gives no response.}  After a displacement $\gamma=0.02$ the momentum of the strained mode stays within
 $\pm0.002$ of zero (in units of a kick of unit velocity) at all three $q$, for $f=1$ and 9, with no oscillation; the largest value,
-$-0.0019(12)$ at $qh=0.26$, $f=9$, $t=10$, is under two standard errors.  So $\delta v/\gamma\lesssim0.1$: no transverse sound, and
+$-0.0019(12)$ at $qh=0.26$, $(1,9)$, $t=26\,t_{\rm mic}$, is under two standard errors.  So $\delta v/\gamma\lesssim0.1$: no transverse sound, and
 no elastic part that the strength turns on.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_kick.png}
-\caption{Does a kicked shear mode decay as the equilibrium correlator does, and does a step strain give an elastic response?  $L/h=24$;
-f1, f4, f9: $\eta/s=0.125$ at strengths 1, 4, 9; e50\_f1: $\eta/s=0.5$, $f=1$.  (a) $R(t)$ for $n=1,2,3$; the small jumps are where the
-estimate changes from the twin difference to the kicked runs alone.  (b) $\nu_q(t)$ over windows doubling in $t$, only where its
-error is below $1.5\,\nu_0$; bands, the equilibrium modes at $qh=0.26$ (\Sect{sec:item4}).  (c) The step strain, $\gamma=0.02$: the
-response of the strained mode, the strained minus the twin run, in units of the response to a kick of unit velocity, with its
-jackknife band.}
+\caption{Does a kicked shear mode decay as the equilibrium correlator does, and does a step strain give an elastic response?  $L/h=24$,
+$nh^2=10.4$; $\ell/h=0.015$ ($\lambda=7.1$) at $(N,f)=(1,1)$, $(1,4)$, $(1,9)$, and $\ell/h=0.06$ ($\lambda=0.44$) at $(1,1)$.  (a) $R(t)$ for
+$n=1,2,3$ against $t/t_{\rm mic}$; the small jumps are where the estimate changes from the twin difference to the kicked runs alone.  (b)
+$\nu_q(t)$ in $\numic$ over windows doubling in $t$, only where its error is below $1.5\,\nu_0$; bands, the equilibrium modes at $qh=0.26$
+(\Sect{sec:item4}).  (c) The step strain, $\gamma=0.02$: the response of the strained mode, the strained minus the twin run, in units of the
+response to a kick of unit velocity, with its jackknife band.}
 \label{fig:resid_kick}
 \end{figure}
 
@@ -755,11 +776,11 @@ jackknife band.}
 \label{sec:after}
 
 \begin{itemize}
-\item The floor falls and saturates at a modest $N$: that $N$ becomes the default of the stochastic step, the stage 4 defaults are chosen
+\item $\nu_{\rm bare}$ falls and saturates at a modest $N$: that $N$ becomes the default of the stochastic step, the stage 4 defaults are chosen
   on the new curve, and the same scan is run at $h/a=2$.
-\item The floor falls but the cost or $\Gamma_{\rm res}$ at $k_1$ is the limit: look at a residual star of shorter range.  Only the product
+\item $\nu_{\rm bare}$ falls but the cost or $\Gamma_{\rm res}$ at $k_1$ is the limit: look at a residual star of shorter range.  Only the product
   $Nr^4$ enters $q_c$, so a shorter range needs more sweeps for the same effect and is not a gain by itself.
-\item The floor does not move: record that, and take up the alternatives (a coarse-grained equation of state with its transverse
+\item $\nu_{\rm bare}$ does not move: record that, and take up the alternatives (a coarse-grained equation of state with its transverse
   sound, or living with $\lambda\,nh^2\lesssim4$).
 \end{itemize}
 Not in this plan: changing $nh^2$ (at fixed fluid and $h$ it lowers $s_a$), the moving fluid, three dimensions.

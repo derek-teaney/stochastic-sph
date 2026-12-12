@@ -147,7 +147,7 @@ for (i, set) in enumerate(SETS)
     for (k, s) in enumerate((p.s1, p.s2))
         ax = axs[k]
         ax.fill_between(s.τ ./ p.tmic, s.ym .- s.ey, s.ym .+ s.ey; color=cols[i], alpha=0.25, lw=0)
-        ax.plot(s.τ ./ p.tmic, s.ym; color=cols[i], label="\$(N,f)=$lab\$")
+        ax.plot(s.τ ./ p.tmic, s.ym; color=cols[i], label="\$$lab\$")
         ax.set_title(@sprintf("shear, \$qh=%.2f\$", s.qh))
     end
     ax = axs[3]
@@ -167,7 +167,10 @@ for ax in axs[1:2]
     ax.set_ylabel("shear projection \$c(\\tau)/c(0)\$")
 end
 axs[3].plot([], []; color="k", label="Green–Kubo running sum of the stress autocorrelation")
-axs[3].axhline(PL[SETS[1]].ν0 / PL[SETS[1]].numic; color="k", ls=":", lw=1, label="\$\\nu_0\$")
+for (i, set) in enumerate(SETS)
+    axs[3].axhline(PL[set].ν0 / PL[set].numic; color=cols[i], ls=":", lw=1)
+end
+axs[3].plot([], []; color="k", ls=":", lw=1, label="\$\\nu_0\$ (per set)")
 isempty(MODES) || axs[3].plot([], []; marker="*", ms=12, color="w", mec="k", ls="none",
                               label="shear mode \$\\Gamma/q^2\$ at \$\\tau=1/\\Gamma\$")
 axs[3].set_xscale("log")
