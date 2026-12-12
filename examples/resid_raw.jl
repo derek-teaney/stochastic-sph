@@ -48,6 +48,24 @@ const TAUNU = 5.0     # ν for the markers: the running sum at this many t_mic
 const NMEM = 5.0      # ν_bare: the running sum at this many t_mem
 
 
+hassplit(f) = h5open(g -> size(g["HG"], 1) >= 16, f)
+const KVREC = "rsK_f1_twin"     # the (1,1) records split into kinetic and virial
+# the velocity autocorrelation runs at the same fluid (rsV, L/h = 24), for C_v² in (a), (c), (f)
+const VACFSETS = Dict("(1,1)" => "$S/resid/rsV24_f1", "(1,9)" => "$S/resid/rsV24_f9")
+
+# C_v(t)/C_v(0) on the fine grid (every step), mean over runs
+function vacf_norm(dir)
+    cs = map(files(dir)) do f
+        h5open(f) do g
+            F = read(g["vacf_fine_sums"])
+            cnt = read(g["vacf_fine_count"])
+            c = (F[1, :] .+ F[2, :]) ./ cnt
+            (; t=read(g["vacf_fine_t"]), c=c ./ c[1])
+        end
+    end
+    (; t=cs[1].t, c=vec(mean(reduce(hcat, [x.c for x in cs]); dims=2)))
+end
+
 # <x(i+l) y(i)> over i, l = 0..nl
 function xcorr(x, y, nl)
     n = length(x)
@@ -62,7 +80,7 @@ function xcorr(x, y, nl)
     c
 end
 
-function run_curves(f; split=false)
+function run_curves(f; split=false, kv=false)
     h5open(f) do g
         at = attributes(g)
         a(k) = read(at[k])
@@ -95,9 +113,25 @@ function run_curves(f; split=false)
             end
             sp = (; ss=ss ./ 2 ./ nrm, rr=rr ./ 2 ./ nrm, sr=sr ./ 2 ./ nrm)
         end
+        #
+        # the remainder split into kinetic and virial: T0^xy = Σ m_x v_y is the kinetic flux of
+        # both G^xy and G^yx (m_a ∥ v_a); a snapshot, averaged over the two ends of a record
+        kvs = nothing
+        if kv
+            T0 = read(g["T0"])[2, k0:end]
+            Jk = (T0[1:end-1] .+ T0[2:end]) ./ 2
+            kk = zeros(nl + 1); vv = zeros(nl + 1); kvx = zeros(nl + 1)
+            for (rt, rs) in ((10, 14), (11, 15))
+                Jv = J(rt) .- J(rs) .- Jk
+                kk .+= xcorr(Jk, Jk, nl)
+                vv .+= xcorr(Jv, Jv, nl)
+                kvx .+= xcorr(Jk, Jv, nl) .+ xcorr(Jv, Jk, nl)
+            end
+            kvs = (; kk=kk ./ 2 ./ nrm, vv=vv ./ 2 ./ nrm, kv=kvx ./ 2 ./ nrm)
+        end
         toml = TOML.parsefile(replace(f, r"\.h5$" => ".toml"))
         sa = toml["numbers"]["derived"]["s_a"]
-        (; CJ, τ=collect(0:nl) .* drec, D2, τD=ls .* drec, sp, drec, h=a("h"), sa,
+        (; CJ, τ=collect(0:nl) .* drec, D2, τD=ls .* drec, sp, kvs, nrm, cs2=a("cs2"), drec, h=a("h"), sa,
            ν0=a("etas") / a("Trel"), L, N=a("N"), λ=toml["numbers"]["fluid"]["lambda"],
            ell=toml["numbers"]["fluid"]["ell"], lls=toml["numbers"]["derived"]["ell_over_ellS"],
            Gxy=HGall[10, :], t, tp=read(g["part_t"]), msd=read(g["part_MSD"]))
@@ -141,15 +175,15 @@ end
 
 R = Dict{String,Any}()
 for (name, dir, lab) in SETS
-    R[name] = (; rs=[run_curves(f) for f in files(dir)], lab)
+    R[name] = (; rs=[run_curves(f; split=hassplit(f)) for f in files(dir)], lab)
 end
 RS = Dict{String,Any}()
 for (name, dir, lab) in SPLIT
-    RS[name] = (; rs=[run_curves(f; split=true) for f in files(dir)], lab)
+    RS[name] = (; rs=[run_curves(f; split=true, kv=(name == KVREC)) for f in files(dir)], lab)
 end
 RF = Dict{String,Any}()
 for (name, dir, lab) in FINE
-    RF[name] = (; rs=[run_curves(f) for f in files(dir)], lab)
+    RF[name] = (; rs=[run_curves(f; split=true, kv=true) for f in files(dir)], lab)
 end
 
 r0 = R[SETS[1][1]].rs[1]
@@ -260,8 +294,42 @@ end
 include(joinpath(@__DIR__, "plotsetup.jl"))
 cols = Dict(SETS[i][1] => "C$(i-1)" for i in eachindex(SETS))
 setlab(l) = endswith(l, " every step") ? "\$(N,f)=$(l[1:end-11])\$, every step" : "\$(N,f)=$l\$"
-fig, axs = subplots(2, 3; figsize=(15, 8.6))
 cu = NUMIC / TMIC                   # C_J unit
+#
+# the memory of a set (t_mem, ν_kin from the memory table); the twins and the every-step
+# runs take those of the set D run at the same (N, f)
+const MEMOF = Dict("rsK_f1_twin" => "rsD_n1", "rsS_n1_f1" => "rsD_n1", "rsS_n4_f9" => "rsD_n4_f9")
+memof(name) = PM[get(MEMOF, name, name)]
+νkin(name) = mean(q.D for q in memof(name).mm.per)
+#
+# the sound time h/c_s and the thermal speed
+const CS = sqrt(r0.cs2)
+const VTH = sqrt(V2)
+const THC = H / CS
+@printf("\nc_s = %.4f, v_th = %.4f, c_s/v_th = %.2f, h/c_s = %.3f t_mic\n", CS, VTH, CS / VTH, THC / TMIC)
+VC = Dict(k => vacf_norm(d) for (k, d) in VACFSETS if isdir(d))
+# a tick at h/c_s on a time axis, x in units of tu
+hcstick(ax, tu; c="k") = ax.plot([THC / tu], [1.0]; marker="v", ms=7, color=c, clip_on=false,
+                                 transform=ax.get_xaxis_transform(), ls="none")
+# the predictions on axes C t_mem [ν_mic] against τ/t_mem
+function predict!(ax, name, lab; c="k", vac=true)
+    tm = memof(name).tm
+    νk = νkin(name)
+    x = range(0, TAUM; length=200)
+    ax.plot(x, νk .* exp.(-2 .* x) ./ NUMIC; color=c, ls="--", lw=1)
+    if vac && haskey(VC, lab)
+        v = VC[lab]
+        k = v.t .<= TAUM * tm
+        ax.plot(v.t[k] ./ tm, νk .* v.c[k] .^ 2 ./ NUMIC; color=c, ls=":", lw=1.3)
+    end
+end
+# the remainder at zero lag, C_r(0) t_mem in ν_mic
+function rem0(name)
+    rs = R[name].rs[1].sp === nothing ? RS[KVREC].rs : R[name].rs
+    mean(r.sp.rr[1] for r in rs) * memof(name).tm / NUMIC
+end
+
+fig, axs = subplots(3, 3; figsize=(15, 12.6))
 
 # (a), against τ/t_mem; y = C_J t_mem/ν_mic, so the area under a curve is ν/ν_mic
 ax = axs[1, 1]
@@ -272,70 +340,109 @@ for (name, _, _) in SETS
     cm = NUMIC / tm
     ax.fill_between(p.τ[k] ./ tm, (p.m[k] .- p.e[k]) ./ cm, (p.m[k] .+ p.e[k]) ./ cm; color=cols[name], alpha=0.25, lw=0)
     ax.plot(p.τ[k] ./ tm, p.m[k] ./ cm; color=cols[name], lw=1, marker=".", ms=3,
-            label=@sprintf("%s;  \$C_J(0)=%.1f\$", setlab(p.lab), p.m[1] / cm))
+            label=@sprintf("%s;  at 0: %.2f, remainder %.2f", setlab(p.lab), p.m[1] / cm, rem0(name)))
+    predict!(ax, name, p.lab; c=cols[name])
+    hcstick(ax, tm; c=cols[name])
 end
+ax.plot([], []; color="k", ls="--", lw=1, label="\$\\nu_{\\rm kin}e^{-2\\tau/t_{\\rm mem}}\$")
+ax.plot([], []; color="k", ls=":", lw=1.3, label="\$\\nu_{\\rm kin}[C_v(\\tau)/C_v(0)]^2\$")
 ax.axhline(0; color="0.5", lw=0.8)
 ax.set_xlim(0, TAUM)
+ax.set_ylim(-0.03, 0.55)
 ax.set_xlabel("\$\\tau/t_{\\rm mem}\$")
 ax.set_ylabel("\$C_J(\\tau)\\,t_{\\rm mem}\\;[\\nu_{\\rm mic}]\$")
 ax.set_title("(a) stress autocorrelation, lags \$\\geq\\Delta t_{\\rm rec}\$")
-ax.legend(; fontsize=9, loc="upper right")
+ax.legend(; fontsize=8.5, loc="upper right")
 
-# (b)
+# (b) the remainder alone, τ C_r, log axes; the (1,1) curve is from the kick twins
 ax = axs[1, 2]
+println("\n(b) the remainder: tau C_r in nu_mic; the loop l_S^2/(8 pi nu)/nu_mic")
+lS = r0.ell / r0.lls
 for (name, _, _) in SETS
+    rs = R[name].rs[1].sp === nothing ? RS[KVREC].rs : R[name].rs
     p = P[name]
-    y = p.Bτ .* p.mB ./ NUMIC
-    ey = p.Bτ .* p.eB ./ NUMIC
+    n = minimum(length(r.sp.rr) for r in rs)
+    Cr = reduce(hcat, [r.sp.rr[1:n] for r in rs])
+    τ = rs[1].τ[1:n]
+    bins = logbins(n - 1)
+    Bτ = [mean(τ[(b[1]+1):(b[2]+1)]) for b in bins]
+    BC = reduce(hcat, [[mean(Cr[(b[1]+1):(b[2]+1), j]) for b in bins] for j in 1:size(Cr, 2)])
+    mB, eB = mse(BC)
+    y = Bτ .* mB ./ NUMIC
+    ey = Bτ .* eB ./ NUMIC
     pos = y .> 0
-    ax.errorbar(p.Bτ[pos] ./ TMIC, y[pos]; yerr=ey[pos], fmt="o-", ms=3, lw=0.8, color=cols[name], capsize=0)
-    ax.errorbar(p.Bτ[.!pos] ./ TMIC, -y[.!pos]; yerr=ey[.!pos], fmt="o", ms=4, mfc="none", color=cols[name], capsize=0)
+    c = cols[name]
+    ax.errorbar(Bτ[pos] ./ TMIC, y[pos]; yerr=ey[pos], fmt="o-", ms=3, lw=0.8, color=c, capsize=0,
+                label=setlab(p.lab) * (rs === RS[KVREC].rs ? ", kick twins" : ""))
+    ax.errorbar(Bτ[.!pos] ./ TMIC, -y[.!pos]; yerr=ey[.!pos], fmt="o", ms=4, mfc="none", color=c, capsize=0)
     for (τm, ls) in ((p.τL, "--"), (p.τh, ":"))
-        ax.axvline(τm / TMIC; color=cols[name], ls=ls, lw=0.9)
+        ax.axvline(τm / TMIC; color=c, ls=ls, lw=0.9)
     end
+    loop = lS^2 / (8π * p.ν) / NUMIC
+    ax.plot([p.τh, p.τL] ./ TMIC, [loop, loop]; color=c, lw=2.5, alpha=0.6)
+    @printf("  %-8s runs %2d  zero-lag C_r t_mic/nu_mic = %.3f (full flux %.3f)  loop = %.4f\n", p.lab, size(Cr, 2),
+            mean(Cr[1, :]) / cu, p.m[1] / cu, loop)
 end
+hcstick(ax, TMIC)
 ax.plot([], []; color="k", ls="--", label="\$\\tau_L=1/(\\nu k_1^2)\$")
 ax.plot([], []; color="k", ls=":", label="\$h^2/(2\\nu)\$")
-ax.plot([], []; color="k", marker="o", mfc="none", ls="none", label="\$-\\tau C_J\$ (negative bins)")
+ax.plot([], []; color="k", lw=2.5, alpha=0.6, label="loop \$\\ell_S^2/(8\\pi\\nu)\$")
+ax.plot([], []; color="k", marker="o", mfc="none", ls="none", label="\$-\\tau C_r\$ (negative bins)")
 ax.set_xscale("log"); ax.set_yscale("log")
 ax.set_xlim(nothing, 130)
+ax.set_ylim(1e-4, 1)
 ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
-ax.set_ylabel("\$\\tau\\,C_J(\\tau)\\;[\\nu_{\\rm mic}]\$")
-ax.set_title("(b) \$\\tau C_J\$: a \$1/\\tau\$ tail is flat")
-ax.legend(; fontsize=9, loc="lower left")
+ax.set_ylabel("\$\\tau\\,C_r(\\tau)\\;[\\nu_{\\rm mic}]\$")
+ax.set_title("(b) the remainder alone, \$\\tau C_r\$: a \$1/\\tau\$ tail is flat")
+ax.legend(; fontsize=8, loc="lower left", ncol=2)
 
-# (c) the split, one panel per set
-for (i, (name, _, _)) in enumerate(SPLIT)
-    local ax = i == 1 ? axs[1, 3] : axs[2, 1]
-    p = PS[name]
-    tm = haskey(PM, name) ? PM[name].tm : PM[SETS[1][1]].tm     # the twin runs are (1,1)
+# a split panel on the axes of (c): curves (key, colour, label), areas to TAUM t_mem
+function splitpanel!(ax, τ, out, keys, tm, title)
     cm = NUMIC / tm
-    k = 2:findlast(<=(TAUM * tm), p.τ)
-    for (key, c, lab) in ((:ss, "C3", "stress sweep \$\\times\$ itself"),
-                          (:rr, "C0", "remainder \$\\times\$ itself"),
-                          (:sr, "C2", "cross (both orders)"))
-        o = p.out[key]
-        ax.fill_between(p.τ[k] ./ tm, (o.m[k] .- o.e[k]) ./ cm, (o.m[k] .+ o.e[k]) ./ cm; color=c, alpha=0.25, lw=0)
-        ax.plot(p.τ[k] ./ tm, o.m[k] ./ cm; color=c, lw=1, marker=".", ms=3, label=@sprintf("%s; at 0: %.2f", lab, o.m[1] / cm))
+    k = 2:findlast(<=(TAUM * tm), τ)
+    kA = 1:last(k)
+    drec = τ[2] - τ[1]
+    for (key, c, lab) in keys
+        o = out[key]
+        area = drec * (sum(o.m[kA]) - o.m[1] / 2) / NUMIC
+        ax.fill_between(τ[k] ./ tm, (o.m[k] .- o.e[k]) ./ cm, (o.m[k] .+ o.e[k]) ./ cm; color=c, alpha=0.25, lw=0)
+        ax.plot(τ[k] ./ tm, o.m[k] ./ cm; color=c, lw=1, marker=".", ms=3,
+                label=@sprintf("%s; at 0: %.2f; area %.3f", lab, o.m[1] / cm, area))
+        @printf("    %-28s zero lag C t_mem/nu_mic = %7.3f   area to %g t_mem = %7.4f nu_mic\n", lab, o.m[1] / cm, TAUM, area)
     end
     ax.axhline(0; color="0.5", lw=0.8)
     ax.set_xlim(0, TAUM)
-    ax.set_xlabel("\$\\tau/t_{\\rm mem}\$  (\$t_{\\rm mem}=" * @sprintf("%.3f", tm / TMIC) * "\\,t_{\\rm mic}\$)")
-    ax.set_ylabel("\$C_J(\\tau)\\,t_{\\rm mem}\\;[\\nu_{\\rm mic}]\$")
-    ax.set_title("(c) the parts of \$C_J\$: $(setlab(p.lab)), $(p.n) runs")
-    ax.legend(; fontsize=9, loc="upper right")
+    ax.set_xlabel("\$\\tau/t_{\\rm mem}\$  (\$t_{\\rm mic}/t_{\\rm mem}=" * @sprintf("%.2f", TMIC / tm) * "\$)")
+    ax.set_ylabel("\$C(\\tau)\\,t_{\\rm mem}\\;[\\nu_{\\rm mic}]\$")
+    ax.set_title(title)
+    hcstick(ax, tm)
 end
 
-# (d) G^xy(t), three runs of the first set
+# (c) the split stress sweep / remainder / cross, one panel per set
+println("\n(c) stress sweep / remainder / cross")
+for (i, (name, _, _)) in enumerate(SPLIT)
+    local ax = i == 1 ? axs[1, 3] : axs[2, 1]
+    p = PS[name]
+    tm = memof(name).tm
+    println("  ", p.lab)
+    splitpanel!(ax, p.τ, p.out, ((:ss, "C3", "stress sweep \$\\times\$ itself"), (:rr, "C0", "remainder \$\\times\$ itself"),
+                                 (:sr, "C2", "cross (both orders)")), tm, "(c) the parts of \$C_J\$: $(setlab(p.lab)), $(p.n) runs")
+    predict!(ax, name, p.lab)
+    ax.plot([], []; color="k", ls="--", lw=1, label="\$\\nu_{\\rm kin}e^{-2\\tau/t_{\\rm mem}}\$")
+    haskey(VC, p.lab) && ax.plot([], []; color="k", ls=":", lw=1.3, label="\$\\nu_{\\rm kin}[C_v/C_v(0)]^2\$")
+    ax.legend(; fontsize=8, loc="upper right")
+end
+
+# (d) G^xy(t)/sqrt(2 A T_rel w) in h, three runs of the first set
 ax = axs[2, 2]
 rs = R[SETS[1][1]].rs
 for j in 1:3
     r = rs[j]
-    ax.plot(r.t ./ TMIC, r.Gxy; lw=0.7, label="run $j")
+    ax.plot(r.t ./ TMIC, r.Gxy ./ sqrt(2 * r.nrm) ./ H; lw=0.7, label="run $j")
 end
 ax.axvline(rs[1].t[size(rs[1].Gxy, 1) ÷ 10] / TMIC; color="0.5", ls=":", lw=0.9)
 ax.set_xlabel("\$t/t_{\\rm mic}\$")
-ax.set_ylabel("\$G^{xy}(t)\$ (code units)")
+ax.set_ylabel("\$G^{xy}(t)/\\sqrt{2AT_{\\rm rel}w}\\;[h]\$")
 ax.set_title("(d) \$G^{xy}(t)\$, $(setlab(R[SETS[1][1]].lab)), unprocessed")
 ax.legend(; fontsize=9)
 
@@ -353,6 +460,28 @@ ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
 ax.set_ylabel("\$\\langle\\Delta G^2\\rangle/(2AT_{\\rm rel}w)\\;[h^2]\$")
 ax.set_title("(e) the Helfand moment, not divided by \$\\tau\$")
 ax.legend(; fontsize=9, loc="upper left")
+
+# (f) the remainder split into kinetic and virial
+println("\n(f) kinetic / virial")
+KVP = [(RF["rsS_n1_f1"].rs, "rsS_n1_f1", "(1,1)", "every step"),
+       (RF["rsS_n4_f9"].rs, "rsS_n4_f9", "(4,9)", "every step"),
+       (RS[KVREC].rs, KVREC, "(1,1)", "records")]
+for (i, (rs, name, lab, how)) in enumerate(KVP)
+    local ax = axs[3, i]
+    n = minimum(length(r.kvs.kk) for r in rs)
+    out = Dict{Symbol,Any}()
+    for key in (:kk, :vv, :kv)
+        out[key] = NamedTuple{(:m, :e)}(mse(reduce(hcat, [getfield(r.kvs, key)[1:n] for r in rs])))
+    end
+    println("  ", lab, " ", how, ", ", length(rs), " runs")
+    splitpanel!(ax, rs[1].τ[1:n], out, ((:kk, "C1", "kinetic \$\\times\$ kinetic"), (:vv, "C4", "virial \$\\times\$ virial"),
+                                        (:kv, "C2", "cross (both orders)")), memof(name).tm,
+                "(f) kinetic, virial: \$(N,f)=$lab\$, $how, $(length(rs)) runs")
+    predict!(ax, name, lab)
+    ax.plot([], []; color="k", ls="--", lw=1, label="\$\\nu_{\\rm kin}e^{-2\\tau/t_{\\rm mem}}\$")
+    haskey(VC, lab) && ax.plot([], []; color="k", ls=":", lw=1.3, label="\$\\nu_{\\rm kin}[C_v/C_v(0)]^2\$")
+    ax.legend(; fontsize=8, loc="upper right")
+end
 
 fig.tight_layout()
 out = figpath("resid_raw.png")

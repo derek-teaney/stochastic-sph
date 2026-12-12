@@ -1568,3 +1568,6 @@ note in `docs/` with the tables and figures.
 - 2026-12-12.  Every-step runs rsS (job 63082793, 55 min, done): GK sum at zero lag = 1.04 nu_0 (1,1), 1.05 nu_0 (4,9).  At (4,9)
   MSD/(2 dt^2) at one step is 0.86/s_a (memory shorter than a step's flight); with the static v^2 = 1.109/s_a, t_mem = 0.040(2) t_mic
   (2.2 steps), against 0.046 from the records.  In residual_plan sec:puzzle, fig:resid_mem.
+- 2026-12-12.  Fig. resid_raw second version (owner's list): (b) the remainder alone with the loop l_S^2/(8 pi nu); (c), (a) with
+  nu_kin exp(-2 tau/t_mem) and nu_kin [C_v/C_v(0)]^2 (rsV24); (d) in h; (f) remainder split kinetic (T0^xy) / virial on rsS and the
+  (1,1) kick twins.  (1,1): remainder = kinetic memory to 10%; (4,9): mostly a slow virial tail (2 runs).  nu_0/nu_mic in all captions.

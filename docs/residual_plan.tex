@@ -294,7 +294,7 @@ $\nu_{\rm bare}$ has not saturated by $N=16$; and the order of B and D, since th
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_firstlook_k1.png}
-\caption{Does repeating the residual sweep lower $\nu_{\rm bare}$?  Set A, $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $L/h=12$, $(N,f)=(1,1)$,
+\caption{Does repeating the residual sweep lower $\nu_{\rm bare}$?  Set A, $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.116$, $L/h=12$, $(N,f)=(1,1)$,
 $(4,1)$, $(16,1)$ (16 runs each).  Left three panels: the projections of the correlator at $k_1h=0.52$ along $x$ on the exact shear and sound modes,
 multiplied by $e^{i{\rm Re}\,\omega\tau}$ (real part, solid), the exponential fitted on $|c|>0.25$ (dashed; the grey line is 0.25) and the input
 $e^{-\Gamma_{\rm exact}\tau}$ (black dotted), against $\tau/t_{\rm mic}$.  Right: the Green--Kubo running sum of the stress autocorrelation in
@@ -305,7 +305,7 @@ because the residual adds a damping of its own that grows with $q$ (Fig.~\ref{fi
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_shear_log.png}
-\caption{What does the shear fit read?  Set A as Fig.~\ref{fig:resid_firstlook}, with $(4,9)$ added: the shear projection $c(\tau)/c(0)$ (mean of
+\caption{What does the shear fit read?  Set A as Fig.~\ref{fig:resid_firstlook} ($\nu_0/\nu_{\rm mic}=0.116$), with $(4,9)$ added: the shear projection $c(\tau)/c(0)$ (mean of
 $k$ along $x$ and $y$) on a log scale at $qh=0.52$, 1.04, 1.56, against $\tau/t_{\rm mic}$; solid with the jackknife band, the data; dashed, the
 one-exponential fit on $c/c(0)>0.05$ (grey line); dash-dot, $e^{-\nu_{\rm bare}q^2\tau}$ of each set ($\nu_{\rm bare}$ the Green--Kubo sum at $5\,t_{\rm mic}$); black dotted, the input $e^{-\nu_0q^2\tau}$.
 One rate down to about 0.1; at $N\ge4$ it is above $\nu_{\rm bare}q^2$ by an amount growing with $q$.  \nolinkurl{examples/resid_twoexp.jl}.}
@@ -364,8 +364,7 @@ would reduce the extra by about $(a/h)^4$ at the same rate; whether the memory s
 
 \begin{figure}[t]
 \includegraphics[width=\textwidth]{figs/resid_B_shear_log.png}
-\caption{How much does the residual damp a mode by itself?  Set B, the frozen lattice ($\ell/h=0.015$, $\lambda=7.1$, $L/h=12$; $h/a=3$,
-$nh^2=10.4$, and $h/a=2$, $nh^2=4.6$; 4 runs each): the shear projection $c(\tau)/c(0)$ on a log scale at $qh=0.52$, 1.04, 1.55 against
+\caption{How much does the residual damp a mode by itself?  Set B, the frozen lattice ($\ell/h=0.015$, $\lambda=7.1$, $L/h=12$; $h/a=3$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.116$, and $h/a=2$, $nh^2=4.6$, $\nu_0/\nu_{\rm mic}=0.174$; 4 runs each): the shear projection $c(\tau)/c(0)$ on a log scale at $qh=0.52$, 1.04, 1.55 against
 $\tau/t_{\rm mic}$ of each set, with the jackknife band; dashed, the one-exponential fit on $c/c(0)>0.3$ (grey line); black dotted, the input
 $e^{-\nu_0q^2\tau}$.  At $N=1$ (both $h/a$) the decay is the input; more sweeps or a stronger residual ($f=9$) add a damping that grows steeply
 with $q$, about the same at $h/a=2$ and 3.  \nolinkurl{examples/resid_twoexp.jl} with \texttt{RT\_YCUT=0.3}.}
@@ -432,8 +431,7 @@ falls as $\lambda$; and the stress autocorrelation itself at $\tau>5\,t_{\rm mic
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_D_shear_log.png}
-\caption{Is the shear mode at small $q$ the viscosity at $q=0$?  The shear projection of the transverse correlator in set D ($L/h=24$,
-$\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$), log scale, at $qh=0.26$, 0.52, 0.78 against $\tau/t_{\rm mic}$, with its jackknife band; dashed the
+\caption{Is the shear mode at small $q$ the viscosity at $q=0$?  The shear projection of the transverse correlator in set D ($L/h=24$, $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.116$), log scale, at $qh=0.26$, 0.52, 0.78 against $\tau/t_{\rm mic}$, with its jackknife band; dashed the
 one-exponential fit to $c/c(0)>0.05$, dash-dot the rate $\nu_{\rm bare}q^2$ of each set ($\nu_{\rm bare}$ the Green--Kubo sum at $5\,t_{\rm mic}$), dotted the input.  At $qh=0.26$ every set decays faster
 than $\nu_{\rm bare}q^2$ from the start.}
 \label{fig:resid_D}
@@ -508,8 +506,7 @@ the bias of the mean is 2\%.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_puzzle.png}
-\caption{Do the shear modes at small $q$ and the stress autocorrelation agree?  Set D: $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$,
-$L/h=24$, the four residual settings $(N,f)$.  (a), (b) the shear projection at $qh=0.26$ and 0.52 on a linear scale with its
+\caption{Do the shear modes at small $q$ and the stress autocorrelation agree?  Set D: $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.116$, $L/h=24$, the four residual settings $(N,f)$.  (a), (b) the shear projection at $qh=0.26$ and 0.52 on a linear scale with its
 jackknife band, to the longest lag.  (c) The Green--Kubo running sum of the stress autocorrelation, no mean removed, in
 $\nu_{\rm mic}$; stars, the viscosity read by the shear modes, $\Gamma/q^2$, placed at $\tau=1/\Gamma$ ($(4,9)$ only at $qh=0.26$,
 where its own damping is small); dotted, $\nu_0$.  The stars sit on the running curves.}
@@ -564,22 +561,53 @@ The loop tail would be flat at $0.02$--$0.03\,\nu_{\rm mic}$: consistent, but no
 \centering
 \includegraphics[width=\textwidth]{figs/resid_raw.png}
 \caption{The raw stress data of set D: what are the numbers of \Sect{sec:puzzle} read from?  $\ell/h=0.015$, $\lambda=7.11$,
-$nh^2=10.4$, $\ell_S/h=0.040$, $h/a=3$, Wendland C4, $L/h=24$, $k_1h=0.26$.  Viscosities in $\nu_{\rm mic}=h/\sqrt{s_a}$, times in
-$t_{\rm mic}=h\sqrt{s_a}$, bands the standard error over runs.  (a) $C_J(\tau)\,t_{\rm mem}$ against $\tau/t_{\rm mem}$, from
-the first record to $10\,t_{\rm mem}$, each set with its own $t_{\rm mem}$: $t_{\rm mic}/t_{\rm mem}=2.30$, 7.75, 6.41, 25 for $(1,1)$, $(1,9)$, $(4,1)$,
-$(4,9)$ (from the memory table; at $(4,9)$ from the every-step runs); in these
-axes the area under a curve is $\nu/\nu_{\rm mic}$.  At $f=9$ one record is 0.6 and $1.8\,t_{\rm mem}$, so the first point is late.
-$C_J(0)\,t_{\rm mem}$, which holds the white noise of the stochastic step, is quoted in the legend.  (b) $\tau C_J(\tau)$ on log axes to
-$130\,t_{\rm mic}$, $C_J$ averaged in log-spaced bins of lag; open circles are negative bins (drawn as $-\tau C_J$); dashed
-$\tau_L=1/(\nu k_1^2)$, dotted $h^2/(2\nu)$, per set.  (c) $C_J$ split into the stress-sweep part (rows 14, 15 of the record), the
-remainder and the cross term, against $\tau/t_{\rm mem}$ in the same units as (a), for $(1,1)$ (the twins of the kick, 8 runs to $t=155\,t_{\rm mic}$, the same fluid, recorded with these
-rows; set D's $(1,1)$ runs predate them) and for $(1,9)$.  On this axis the remainder decays within about $2\,t_{\rm mem}$ at every
-setting: its time scale is the memory, while its size at $\tau\to0^+$ scales with $t_{\rm mem}$ itself (the excess
-$\nu_{\rm bare}-\nu_0\propto\ell_{\rm mfp}$).  (d) $G^{xy}(t)$ of three $(1,1)$ runs, unprocessed; the dotted line is the
-start of the kept record.  (e) $\langle\Delta G^2\rangle(\tau)/(2AT_{\rm rel}w)$, linear, not divided by $\tau$, in $h^2$, with
-$\nu_0\tau$ dashed.}
+$nh^2=10.4$, $\ell_S/h=0.040$, $\nu_0/\nu_{\rm mic}=0.116$, $c_s/v_{\rm th}=5.2$, $h/a=3$, Wendland C4, $L/h=24$, $k_1h=0.26$.  Viscosities in
+$\nu_{\rm mic}=h/\sqrt{s_a}$, times in $t_{\rm mic}=h\sqrt{s_a}$ or $t_{\rm mem}$, bands the standard error over runs; the triangles on the time
+axes of (a), (b), (c), (f) mark $h/c_s=0.18\,t_{\rm mic}$.  Dashed, $\nu_{\rm kin}e^{-2\tau/t_{\rm mem}}$, and dotted, $\nu_{\rm
+kin}[C_v(\tau)/C_v(0)]^2$ with $C_v$ the velocity autocorrelation of the \texttt{rsV} runs at the same $(N,f)$ (\Sect{sec:vacf}), both with
+$\nu_{\rm kin}$, $t_{\rm mem}$ of the memory table and no fitted number.  (a) $C_J(\tau)\,t_{\rm mem}$ against $\tau/t_{\rm mem}$, from the first
+record to $10\,t_{\rm mem}$, each set with its own $t_{\rm mem}$: $t_{\rm mic}/t_{\rm mem}=2.30$, 7.75, 6.41, 25 for $(1,1)$, $(1,9)$, $(4,1)$,
+$(4,9)$; the area under a curve is $\nu/\nu_{\rm mic}$; at $f=9$ one record is 0.6 and $1.8\,t_{\rm mem}$.  The legend gives the zero-lag
+value of the full flux and of the remainder ($(1,1)$ from the kick twins), which is $\nu_{\rm kin}$ on these axes if the remainder is the
+kinetic flux.  (b) $\tau C_r(\tau)$ of the remainder alone (the flux less the stress-sweep part), log axes to $130\,t_{\rm mic}$, in
+log-spaced bins of lag; open circles negative bins; dashed $\tau_L=1/(\nu k_1^2)$, dotted $h^2/(2\nu)$, and the thick bar between them the
+loop $\ell_S^2/(8\pi\nu)$, per set, $\nu$ the running sum at $5\,t_{\rm mic}$; $(1,1)$ from the kick twins (8 runs; set D's $(1,1)$ runs
+have no split).  (c) $C_J$ split into the stress-sweep part (rows 14, 15 of the record), the remainder and the cross term, against
+$\tau/t_{\rm mem}$, for $(1,1)$ (the kick twins, the same fluid) and $(1,9)$; the legend gives the zero-lag values and the areas to
+$10\,t_{\rm mem}$.  (d) $G^{xy}(t)/\sqrt{2AT_{\rm rel}w}$ in $h$ for three $(1,1)$ runs, unprocessed, so that the square of an excursion reads
+against (e); the dotted line is the start of the kept record.  (e) $\langle\Delta G^2\rangle(\tau)/(2AT_{\rm rel}w)$, linear, not divided by
+$\tau$, in $h^2$, with $\nu_0\tau$ dashed.  (f) The remainder split into the kinetic flux $T_0^{xy}=\sum_am_{x,a}v_{y,a}$ (a snapshot,
+averaged over the two ends of a record), and the virial (the rest: pair forces and the residual's bond transfers), with their cross term:
+the every-step runs at $(1,1)$ and $(4,9)$ (two runs each to $10\,t_{\rm mic}$) and the $(1,1)$ kick twins (records of four steps,
+$t_{\rm mem}=6$ records).}
 \label{fig:resid_raw}
 \end{figure}
+
+\paragraph{What the split curves say} (Fig.~\ref{fig:resid_raw}, second version, 2026-12-12; numbers in $\nu_{\rm mic}$, areas to
+$10\,t_{\rm mem}$).
+\begin{itemize}
+\item \emph{The remainder at $(1,1)$ is the kinetic flux of a particle that forgets its velocity in $t_{\rm mem}$.}  Its zero-lag value
+  is $0.49$ against $\nu_{\rm kin}=0.48$, and the curve lies on $\nu_{\rm kin}e^{-2\tau/t_{\rm mem}}$ and on $\nu_{\rm kin}[C_v/C_v(0)]^2$ with no
+  free number (Fig.~\ref{fig:resid_raw}a, c).  Its area, $0.263$, is $\nu_{\rm kin}/2=0.241$ to 10\%.  This is the
+  $(\nu_{\rm bare}-\nu_0)\simeq0.55\,\nu_{\rm kin}$ of the memory table, now seen curve by curve.
+\item \emph{With the residual the remainder lies above that prediction.}  At $(1,9)$ its first point ($0.57\,t_{\rm mem}$) is 0.064 against
+  0.046, its area 0.098 against $\nu_{\rm kin}/2=0.071$.  At $(4,1)$ and $(4,9)$ the zero-lag values are 0.15 and 0.03 against $\nu_{\rm kin}=0.17$
+  and 0.05.
+\item \emph{The split into kinetic and virial} ($(1,1)$, records, 8 runs): the kinetic part, 0.39 at zero lag (lowered by the average over
+  a record), area 0.285; the virial a spike of 0.11 that has gone by $0.5\,t_{\rm mem}$, area 0.050; the cross term negative out to
+  $4\,t_{\rm mem}$, area $-0.072$.  The three add to the remainder's 0.263.  So the pair forces take back about a quarter of the kinetic
+  flux over the memory.  The every-step $(1,1)$ runs agree at zero lag (kinetic 0.54, virial 0.12) but two runs to $10\,t_{\rm mic}$ are too
+  few beyond $t_{\rm mem}$ (kinetic and cross term $\pm0.1$ there).
+\item \emph{At $(4,9)$ the remainder is mostly virial, and slow.}  The kinetic part is 0.026 at zero lag (half of $\nu_{\rm kin}$) and has
+  decayed by $2\,t_{\rm mem}$, area 0.014.  The virial is small at zero lag, 0.022, but stays at 0.005--$0.01$ out to $10\,t_{\rm mem}=0.4\,t_{\rm mic}$:
+  area 0.072, five times the kinetic one.  This would explain why $\nu_{\rm bare}$ stops following $\ell_{\rm mfp}$ beyond $f\simeq4$
+  (\Sect{sec:firstA}, the memory table): once the velocity is resampled within a step, what remains is a force correlation that
+  outlives the memory.  Two runs only; it needs the every-step record at $(4,9)$ with more runs, and at $(1,9)$.
+\item \emph{The tail} (b): with the stress-sweep noise removed the zero-lag variance falls from 3.97 to $1.13\,\nu_{\rm mic}/t_{\rm mic}$ at
+  $(1,1)$ (3.5 times; 3.8 to 0.9--0.6 with the residual).  Between $h^2/(2\nu)$ and $\tau_L$, $\tau C_r$ lies at 0.01--$0.04\,\nu_{\rm mic}$
+  against the loop $\ell_S^2/(8\pi\nu)=0.011$--$0.018$: consistent with it, but the errors are still as large as the values beyond
+  $\tau\simeq5\,t_{\rm mic}$.
+\end{itemize}
 
 \paragraph{The memory and $\nu_{\rm bare}$.}  From the same runs, Fig.~\ref{fig:resid_mem}: the particle mean-square displacement
 $\langle|\Delta\bm x|^2\rangle(t)$ gives $v_{\rm th}^2=\langle v_x^2\rangle$ (its $t\to0$ limit, divided by $2t^2$) and the
@@ -625,7 +653,7 @@ $\Delta t=0.018\,t_{\rm mic}$; dashed in Fig.~\ref{fig:resid_mem}c).
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_mem.png}
-\caption{The curves of the memory table.  Set D, $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$.  (a) $s_a\langle|\Delta
+\caption{The curves of the memory table.  Set D, $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.116$.  (a) $s_a\langle|\Delta
 x|^2\rangle/(2t^2)$ against $t$: its limit at $t\to0$ is $s_av_{\rm th}^2$.  (b) $\langle|\Delta x|^2\rangle/(4t)$ in $\nu_{\rm mic}$:
 its value at long $t$ is $D=\nu_{\rm kin}$; shaded, the window of the slope.  (c) The Green--Kubo running sum against $\tau/t_{\rm mem}$;
 vertical line, $5\,t_{\rm mem}$, where $\nu_{\rm bare}$ is read; dotted, $\nu_0$; dashed, the every-step runs (two runs each, at $\tau=0$ both are at $\nu_0$).}
@@ -676,7 +704,7 @@ at 0.52; that is open.
 \centering
 \includegraphics[width=\textwidth]{figs/resid_item4.png}
 \caption{Does the slow climb of the viscosity depend on $\lambda$, and do the modes at $qh=0.26$ still read the running viscosity?  $L/h=24$,
-$nh^2=10.4$, $\ell/h=0.015$, 0.03, 0.06 ($\lambda=7.1$, 1.78, 0.44), $(N,f)=(1,1)$ and $(1,9)$.  (a), (b) The shear projection at $qh=0.26$ and 0.52
+$nh^2=10.4$, $\ell/h=0.015$, 0.03, 0.06 ($\lambda=7.1$, 1.78, 0.44; $\nu_0/\nu_{\rm mic}=0.116$, 0.233, 0.465), $(N,f)=(1,1)$ and $(1,9)$.  (a), (b) The shear projection at $qh=0.26$ and 0.52
 with its jackknife band, against $\tau/t_{\rm mic}$.  (c) The Green--Kubo running sum at $q=0$ in $\numic$, no mean removed; dotted, $\nu_0$ of each
 fluid; stars, the mode at $qh=0.26$ placed at $\tau=1/\Gamma$ (the stars of $(1,1)$ and $(1,9)$ at $\ell/h=0.03$ and at 0.06 fall on top of each
 other).}
@@ -746,8 +774,7 @@ A test of the amplitude of the tail would need longer runs and the mode damping 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_vacf.png}
-\caption{How long does a particle remember its velocity, and how does the residual change that?  $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$,
-$s_a=60$, $(N,f)=(1,f)$, and without the viscous step.  (a) $C(t)/C(0)$ against $t/t_{\rm mic}$.  (b) The tail as $(t/t_{\rm mic})\,C(t)/C(0)$ in
+\caption{How long does a particle remember its velocity, and how does the residual change that?  $\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.116$, $s_a=60$, $(N,f)=(1,f)$, and without the viscous step.  (a) $C(t)/C(0)$ against $t/t_{\rm mic}$.  (b) The tail as $(t/t_{\rm mic})\,C(t)/C(0)$ in
 blocks of 8 coarse lags, with jackknife errors; dashed, the hydrodynamic tail on the box with the measured $D$ and $\nu$ the Helfand value at $4.6\,t_{\rm mic}$ (0.31, 0.20, 0.20, 0.36, $0.20\,\numic$; within the errors of $\nu_{\rm bare}$ in the table).  (c) The
 kernel average $\langle\bar v\bar v\rangle$ (solid) and the remainder $\langle\delta v\delta v\rangle$ (dotted), each normalised to 1 at $t=0$,
 $L/h=12$.}
@@ -786,7 +813,7 @@ no elastic part that the strength turns on.
 \centering
 \includegraphics[width=\textwidth]{figs/resid_kick.png}
 \caption{Does a kicked shear mode decay as the equilibrium correlator does, and does a step strain give an elastic response?  $L/h=24$,
-$nh^2=10.4$; $\ell/h=0.015$ ($\lambda=7.1$) at $(N,f)=(1,1)$, $(1,4)$, $(1,9)$, and $\ell/h=0.06$ ($\lambda=0.44$) at $(1,1)$.  (a) $R(t)$ for
+$nh^2=10.4$; $\ell/h=0.015$ ($\lambda=7.1$, $\nu_0/\nu_{\rm mic}=0.116$) at $(N,f)=(1,1)$, $(1,4)$, $(1,9)$, and $\ell/h=0.06$ ($\lambda=0.44$, $\nu_0/\nu_{\rm mic}=0.465$) at $(1,1)$.  (a) $R(t)$ for
 $n=1,2,3$ against $t/t_{\rm mic}$; the small jumps are where the estimate changes from the twin difference to the kicked runs alone.  (b)
 $\nu_q(t)$ in $\numic$ over windows doubling in $t$, only where its error is below $1.5\,\nu_0$; bands, the equilibrium modes at $qh=0.26$
 (\Sect{sec:item4}).  (c) The step strain, $\gamma=0.02$: the response of the strained mode, the strained minus the twin run, in units of the
