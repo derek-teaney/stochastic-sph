@@ -489,6 +489,76 @@ damping is small).  The stars sit on the running curves.}
 \label{fig:resid_puzzle}
 \end{figure}
 
+\section{The velocity autocorrelation}
+\label{sec:vacf}
+
+The runs of \nolinkurl{docs/vacf_plan.tex} (sets \texttt{rsV}, $\eta/s=0.125$, $s_a=60$, $h/a=3$, one sweep, four runs each to
+$t=60$, \texttt{SR\_RECORD\_VACF=1}, \nolinkurl{src/vacf.jl}); \nolinkurl{examples/resid_vacf.jl}, Fig.~\ref{fig:resid_vacf}.  Per
+component, with the mean velocity of the box removed,
+\st
+C(t)=\tfrac12\big\langle\bm v_a(t)\cdot\bm v_a(0)\big\rangle,\qquad
+\bar{\bm v}_a=\frac{\sum_bW_{ab}V_b\bm v_b}{\sum_bW_{ab}V_b},\qquad \delta\bm v_a=\bm v_a-\bar{\bm v}_a,
+\stp
+and $\tau_c=\int_0^{29}C\,dt/C(0)$, $D=C(0)\tau_c$.  Errors: jackknife over the four runs.
+\begin{center}\footnotesize
+\begin{tabular}{lcccccccc}
+\toprule
+set & $s_aC(0)$ & $t_{1/e}/h$ & $\bar v\bar v$: $t_{1/e}/h$ & $\delta v\delta v$: $t_{1/e}/h$ & $\tau_c/h$ & $D/\nu_0$ & $D_{\rm MSD}/\nu_0$
+& $\nu_H/\nu_0$, $\tau\simeq1.8$ \\ \midrule
+no viscous step & 1.098(15) & 12.7 & 1.55 & 12.8 & 12.7(2) & 15.5(5) & 15.5(5) & -- \\
+$f=1$ & 1.100(5) & 3.33 & 1.49 & 3.44 & 3.18(13) & 3.88(15) & 3.84(12) & 2.66(18) \\
+$f=4$ & 1.098(3) & 1.37 & 1.40 & 1.39 & 1.49(2) & 1.82(2) & 1.81(5) & 1.68(25) \\
+$f=9$ & 1.094(5) & 0.90 & 1.33 & 0.88 & 1.01(4) & 1.23(4) & 1.27(4) & 1.69(26) \\
+$f=1$, $L/h=24$ & 1.101(1) & 3.35 & 1.51 & 3.45 & 3.29(5) & 4.02(6) & 4.07(8) & 3.09(41) \\
+$f=9$, $L/h=24$ & 1.096(1) & 0.91 & 1.35 & 0.88 & 1.04(3) & 1.26(3) & 1.21(3) & 1.72(11) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The split of the variance} is the same in every set: $\bar v\bar v$ 3.5\%, $\delta v\delta v$ 90\%, twice the cross term
+6.5\%.  It is a static property, as it should be.  The particle velocity is almost all remainder: the kernel average carries about
+$1/N_{\rm nb}$ of it.
+
+\paragraph{The memory.}  The residual shortens the decay of $\delta v$ only; $\bar v$ decays in $1.3$--$1.5\,h$ whatever the
+strength.  $\tau_c$ falls from $12.7h$ (no viscous step) to $3.2h$, $1.5h$, $1.0h$ at $f=1$, 4, 9: as $(Af)^{-0.65}$, not as
+$(Af)^{-1}$.  The box size changes nothing.
+
+\paragraph{$D$ two ways.}  The integral of $C$ and the late slope of the mean squared displacement agree within the errors in every
+set, so the record is right.
+
+\paragraph{$D$ and the floor.}  The excess of the viscosity at $\tau\simeq1.8$ over the input, $\nu_H-\nu_0$, is about $D/2$ at $f=1$
+and 4 (1.7--2.1 against 3.9; 0.7 against 1.8).  From $f=4$ to 9, $D$ falls by a third while $\nu_H$ does not move (0.7 both).  This is
+the levelling-off seen before (\Sect{sec:firstA}): beyond $f\simeq4$ the floor is no longer the velocity memory.  The Helfand values
+here are from four runs only.
+
+\paragraph{The tail} (Fig.~\ref{fig:resid_vacf}b, $t\,C(t)/C(0)$, so that $1/t$ is flat).  The dashed lines are the two-dimensional
+hydrodynamic tail on the periodic box, the particle carried by the transverse fluid velocity,
+\st
+\frac{C(t)}{C(0)}=\frac{1}{2Ns_aC(0)}\sum_{\bm k\neq0}e^{-(\nu+D)k^2t}\;\simeq\;\frac{1}{8\pi n\,s_aC(0)\,(\nu+D)\,t},
+\stp
+with $\nu=\nu_H(\tau\simeq1.8)$ of the table.
+\begin{itemize}
+\item At $f=4$ and 9 a positive tail $\propto1/t$ is seen from $t\simeq8h$ to $50h$, with $t\,C/C(0)\simeq0.002$: about half of the
+  estimate (0.0035).  At these times modes with $kh\simeq0.5$--0.8 still contribute, where the residual's own damping
+  (\Sect{sec:puzzle}, item 5) adds to $\nu$; that lowers the estimate, but by how much is not worked out.  Beyond $t\simeq100h$ the
+  four runs are too noisy.
+\item At $f=1$ (both boxes) the tail is negative, $t\,C/C(0)\simeq-0.003$ to $-0.005$ from $t\simeq20h$ to $100h$ (several standard
+  errors), in the $\delta v$ part.  The particle's velocity reverses after its long memory, like backscattering in a dense liquid.  It
+  lowers $D$ by a few per cent.
+\end{itemize}
+A test of the amplitude of the tail would need longer runs and the mode damping $\Gamma(k)$ in the sum in place of $\nu k^2$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_vacf.png}
+\caption{How long does a particle remember its velocity, and how does the residual change that?  $\eta/s=0.125$, $s_a=60$, $h/a=3$,
+one sweep at strength $f$, and without the viscous step.  (a) $C(t)/C(0)$.  (b) The tail as $t\,C(t)/C(0)$ in blocks of 8 coarse
+lags, with jackknife errors; dashed, the hydrodynamic tail on the box with $\nu=\nu_H$ and the measured $D$.  (c) The kernel average
+$\langle\bar v\bar v\rangle$ (solid) and the remainder $\langle\delta v\delta v\rangle$ (dotted), each normalised to 1 at $t=0$,
+$L/h=12$.}
+\label{fig:resid_vacf}
+\end{figure}
+
 \section{After the runs}
 \label{sec:after}
 

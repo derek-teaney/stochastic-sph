@@ -1542,3 +1542,5 @@ note in `docs/` with the tables and figures.
   to e08e9e8 before 63041118/20/21 (item 4) and 63042500 (rsV) started, so they run e08e9e8, not 1542cbf/cc61028.  The
   physics is bit-identical (vacf and kick off by default; gates 63041297, 63042586).  Lesson: do not move ~/s3Run while
   jobs that use it are pending; use a separate checkout per campaign if the code must change.
+- 2026-12-11.  VACF runs (63042500, rsV*, 24 runs) done in 3.6 h.  examples/resid_vacf.jl; docs/residual_plan.tex sec:vacf,
+  figs/resid_vacf.png.  tau_c = 12.7h, 3.2h, 1.5h, 1.0h (no visc., f = 1, 4, 9); D from the VACF = D from the MSD.
