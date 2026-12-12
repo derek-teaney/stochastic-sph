@@ -42,7 +42,7 @@ parsesets(s) = [Tuple(String.(split(p, ":"))) for p in split(s, ";") if !isempty
 const SETS = parsesets(get(ENV, "RR_SETS", DEFSETS))
 const SPLIT = parsesets(get(ENV, "RR_SPLIT", DEFSPLIT))
 const FINE = filter(x -> isdir(x[2]) && !isempty(files(x[2])), parsesets(get(ENV, "RR_FINE", DEFFINE)))
-const TAUA = 8.0      # panel (a), in t_mic
+const TAUM = 10.0     # panels (a), (c), in t_mem
 const TAUB = 50.0     # panels (b), (e), raw time (130 t_mic)
 const TAUNU = 5.0     # ν for the markers: the running sum at this many t_mic
 const NMEM = 5.0      # ν_bare: the running sum at this many t_mem
@@ -253,19 +253,21 @@ setlab(l) = endswith(l, " every step") ? "\$(N,f)=$(l[1:end-11])\$, every step" 
 fig, axs = subplots(2, 3; figsize=(15, 8.6))
 cu = NUMIC / TMIC                   # C_J unit
 
-# (a)
+# (a), against τ/t_mem; y = C_J t_mem/ν_mic, so the area under a curve is ν/ν_mic
 ax = axs[1, 1]
 for (name, _, _) in SETS
     p = P[name]
-    k = 2:findlast(<=(TAUA * TMIC), p.τ)
-    ax.fill_between(p.τ[k] ./ TMIC, (p.m[k] .- p.e[k]) ./ cu, (p.m[k] .+ p.e[k]) ./ cu; color=cols[name], alpha=0.25, lw=0)
-    ax.plot(p.τ[k] ./ TMIC, p.m[k] ./ cu; color=cols[name], lw=1,
-            label=@sprintf("%s;  \$C_J(0)=%.1f\$", setlab(p.lab), p.m[1] / cu))
+    tm = PM[name].tm
+    k = 2:findlast(<=(TAUM * tm), p.τ)
+    cm = NUMIC / tm
+    ax.fill_between(p.τ[k] ./ tm, (p.m[k] .- p.e[k]) ./ cm, (p.m[k] .+ p.e[k]) ./ cm; color=cols[name], alpha=0.25, lw=0)
+    ax.plot(p.τ[k] ./ tm, p.m[k] ./ cm; color=cols[name], lw=1, marker=".", ms=3,
+            label=@sprintf("%s;  \$C_J(0)=%.1f\$", setlab(p.lab), p.m[1] / cm))
 end
 ax.axhline(0; color="0.5", lw=0.8)
-ax.set_xlim(0, TAUA)
-ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
-ax.set_ylabel("\$C_J(\\tau)\\;[\\nu_{\\rm mic}/t_{\\rm mic}]\$")
+ax.set_xlim(0, TAUM)
+ax.set_xlabel("\$\\tau/t_{\\rm mem}\$")
+ax.set_ylabel("\$C_J(\\tau)\\,t_{\\rm mem}\\;[\\nu_{\\rm mic}]\$")
 ax.set_title("(a) stress autocorrelation, lags \$\\geq\\Delta t_{\\rm rec}\$")
 ax.legend(; fontsize=9, loc="upper right")
 
@@ -296,18 +298,20 @@ ax.legend(; fontsize=9, loc="lower left")
 for (i, (name, _, _)) in enumerate(SPLIT)
     local ax = i == 1 ? axs[1, 3] : axs[2, 1]
     p = PS[name]
-    k = 2:findlast(<=(TAUA / 2 * TMIC), p.τ)
+    tm = haskey(PM, name) ? PM[name].tm : PM[SETS[1][1]].tm     # the twin runs are (1,1)
+    cm = NUMIC / tm
+    k = 2:findlast(<=(TAUM * tm), p.τ)
     for (key, c, lab) in ((:ss, "C3", "stress sweep \$\\times\$ itself"),
                           (:rr, "C0", "remainder \$\\times\$ itself"),
                           (:sr, "C2", "cross (both orders)"))
         o = p.out[key]
-        ax.fill_between(p.τ[k] ./ TMIC, (o.m[k] .- o.e[k]) ./ cu, (o.m[k] .+ o.e[k]) ./ cu; color=c, alpha=0.25, lw=0)
-        ax.plot(p.τ[k] ./ TMIC, o.m[k] ./ cu; color=c, lw=1, label=@sprintf("%s; at 0: %.2f", lab, o.m[1] / cu))
+        ax.fill_between(p.τ[k] ./ tm, (o.m[k] .- o.e[k]) ./ cm, (o.m[k] .+ o.e[k]) ./ cm; color=c, alpha=0.25, lw=0)
+        ax.plot(p.τ[k] ./ tm, o.m[k] ./ cm; color=c, lw=1, marker=".", ms=3, label=@sprintf("%s; at 0: %.2f", lab, o.m[1] / cm))
     end
     ax.axhline(0; color="0.5", lw=0.8)
-    ax.set_xlim(0, TAUA / 2)
-    ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
-    ax.set_ylabel("\$C_J(\\tau)\\;[\\nu_{\\rm mic}/t_{\\rm mic}]\$")
+    ax.set_xlim(0, TAUM)
+    ax.set_xlabel("\$\\tau/t_{\\rm mem}\$  (\$t_{\\rm mem}=" * @sprintf("%.3f", tm / TMIC) * "\\,t_{\\rm mic}\$)")
+    ax.set_ylabel("\$C_J(\\tau)\\,t_{\\rm mem}\\;[\\nu_{\\rm mic}]\$")
     ax.set_title("(c) the parts of \$C_J\$: $(setlab(p.lab)), $(p.n) runs")
     ax.legend(; fontsize=9, loc="upper right")
 end
