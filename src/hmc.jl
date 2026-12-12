@@ -231,6 +231,35 @@ function pair_virial(ps, params, cl)
     return sum(acc)
 end
 
+# The xy pair virial split by where it comes from (SR_RECORD_VIR; docs/residual_plan.tex,
+# the virial test).  With M_a = −V_a² Σ_b r_ab (∇W(r_ab))ᵀ, the bond moment of particle a,
+# W^xy = Σ_a P_a M_a^xy exactly (pair_virial, above, symmetrized over the pair), and
+#   W^xy = P̄ Σ_a M_a^xy  +  Σ_a (P_a − P̄) M_a^xy,      P̄ = (1/N) Σ_a P_a:
+# the anisotropy of the neighbour arrangement at the mean pressure, and the pressure
+# fluctuations weighted by each particle's own moment.  Returned as
+# (W^xy, P̄ Σ_a M_a^xy, Σ_a (P_a − P̄) M_a^xy, Σ_a M_a^xy); the state must be up to date.
+function virial_split(ps, params, cl)
+    nl = neighbor_list!(cl, ps, params.h)
+    M = zeros(length(ps))
+    Threads.@threads for a in eachindex(ps)
+        s = 0.0
+        for b in neighbors(nl, a)
+            b == a && continue
+            r = minimum_image(ps[a].x - ps[b].x, params.L)
+            rm = sqrt(r[1]^2 + r[2]^2)
+            rm >= 2params.h && continue
+            g = kernel_gradW(r, rm, params.h, params.kernel)
+            s -= (r[1] * g[2] + r[2] * g[1]) / 2
+        end
+        M[a] = ps[a].V^2 * s
+    end
+    P = [q.p for q in ps]
+    Pbar = sum(P) / length(P)
+    arr = Pbar * sum(M)
+    fl = sum((P .- Pbar) .* M)
+    return [arr + fl, arr, fl, sum(M)]
+end
+
 # 2. A trajectory of nsteps generalized leapfrog steps; no acceptance test.
 #
 # Returns the iterations used, or −1.

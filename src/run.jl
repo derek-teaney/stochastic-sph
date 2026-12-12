@@ -188,6 +188,11 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
         update_thermodynamics!(tps, eos)
     end
     record!(st.rec, ps, n * dt, eos; u, tps, G=st.G)
+    # SR_RECORD_VIR: the xy pair virial and its split (hmc.jl, virial_split), as rows 4:7
+    # of T0 (W^xy, P̄ ΣM^xy, Σ δP M^xy, ΣM^xy), at the state the stress was recorded at
+    if st.rec.tensor && setting("SR_RECORD_VIR") && !isempty(st.rec.T0)
+        append!(st.rec.T0[end], virial_split(tps, params, cl))
+    end
 
     push!(st.Ht, sum(q.H for q in ps) / H0 - 1)
     if SSCHEME && isnan(st.Ht[end])
