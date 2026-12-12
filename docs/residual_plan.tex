@@ -427,126 +427,172 @@ Helfand rate from the start.}
 \section{The checks of the mode puzzle, on stored runs}
 \label{sec:puzzle}
 
-The checks of \nolinkurl{docs/vacf_plan.tex}, sec:puzzle, on the set D files; \nolinkurl{examples/resid_puzzle.jl} and
-\nolinkurl{examples/resid_twoexp.jl} (\texttt{CL\_TEND}, \texttt{BOOST\_BURN} for the windows), Fig.~\ref{fig:resid_puzzle}.
+The checks of \nolinkurl{docs/vacf_plan.tex}, sec:puzzle, on the set D files; \nolinkurl{examples/resid_puzzle.jl},
+\nolinkurl{examples/resid_twoexp.jl}, \nolinkurl{examples/resid_raw.jl}; Figs.~\ref{fig:resid_puzzle}, \ref{fig:resid_raw},
+\ref{fig:resid_mem}.
 
-\paragraph{1. The correlator at $qh=0.26$ to the longest lag ($\tau=47.5$).}  It does not cross zero in any set; at $\tau=47.5$ it is
-$0.00$--$0.07$ with a band of $\pm0.05$.  At $qh=0.52$ all four sets dip to $-0.01$ to $-0.05$ (1--2 standard errors each) between
-$\tau=12$ and 40, after the mode has decayed.  The band is correlated along $\tau$, and the minimum of a noisy curve is biased low, so
-this is no evidence of a transverse restoring force.
+\paragraph{Units and names} (the owner, 2026-12-12).  Lengths in $h$, times in $t_{\rm mic}=h^2/\nu_{\rm mic}=h\sqrt{s_a}$,
+viscosities in $\nu_{\rm mic}=\ell_S\sqrt{nh^2}=h/\sqrt{s_a}$.  A set is named by its residual setting $(N,f)$: $N$ sweeps at
+strength $f$.  The fluid of set D is the same in all four: $\ell/h=0.015$, $\lambda=(\ell_S/\ell)^2=7.11$, $nh^2=10.4$, $h/a=3$,
+Wendland C4, $L/h=24$, $s_a=60.1$, so $t_{\rm mic}=7.76h$, $\nu_0=0.116\,\nu_{\rm mic}$, $k_1h=0.26$, and one record is
+$\Delta t_{\rm rec}=0.073\,t_{\rm mic}$.  The memory time $t_{\rm mem}$ (the earlier $\tau_c$), the mean free path
+$\ell_{\rm mfp}=v_{\rm th}t_{\rm mem}$, the kinetic viscosity $\nu_{\rm kin}=v_{\rm th}\ell_{\rm mfp}$, the input $\nu_0$, the bare
+viscosity $\nu_{\rm bare}$ (the earlier ``floor'') and the renormalized $\nu(q)$ follow the names of the units section of the owner's
+note on the Helfand moments.
 
-\paragraph{2. The Helfand moment and the stress autocorrelation to $\tau=50$.}  The earlier analysis removed the mean increment of
-$G^{xy}$ in each run (\texttt{var} in \nolinkurl{examples/helfand_analysis.jl}).  At rest that mean is zero, and removing it lowers
-$\eta_H(\tau)$ by about $\tau/T$ of itself ($T\simeq90$ the kept length): 2\% at $\tau=1.8$, but 30\% at $\tau=29$, which is what made
-the curves look flat and then fall.  Without it (and the same for the Green--Kubo integral of the stress autocorrelation), in units of
-$\eta_0$:
+\paragraph{1. The correlator at $qh=0.26$ to the longest lag ($122\,t_{\rm mic}$).}  It does not cross zero in any set; at the longest
+lag it is $0.00$--$0.07$ with a band of $\pm0.05$.  At $qh=0.52$ all four sets dip to $-0.01$ to $-0.05$ (1--2 standard errors each)
+between 30 and $100\,t_{\rm mic}$, after the mode has decayed.  The band is correlated along $\tau$, and the minimum of a noisy curve is
+biased low, so this is no evidence of a transverse restoring force.
+
+\paragraph{2. The Green--Kubo running sum to $130\,t_{\rm mic}$.}  The earlier analysis removed the mean increment of $G^{xy}$ in each
+run (\texttt{var} in \nolinkurl{examples/helfand_analysis.jl}).  At rest that mean is zero, and removing it lowers the running viscosity
+by about $\tau/T$ of itself ($T$ the kept length): 2\% at $5\,t_{\rm mic}$, 30\% at $75\,t_{\rm mic}$, which made the curves look flat
+and then fall.  Without it, the running sum
+\st
+\nu(\tau_l)=\Delta t_{\rm rec}\Big[\tfrac12C_J(0)+\sum_{l'=1}^{l}C_J(\tau_{l'})\Big]
+\stp
+(panel c of Fig.~\ref{fig:resid_puzzle}; the Helfand ratio is its running average and is not drawn), in units of $\nu_{\rm mic}$:
 \begin{center}\small
-\begin{tabular}{lcccccc}
+\begin{tabular}{lcccccccc}
 \toprule
-& \multicolumn{4}{c}{Helfand $\eta_H(\tau)$} & \multicolumn{2}{c}{Green--Kubo} \\
-$\tau$ & 1.8 & 7.2 & 14.5 & 29 & 16 & 25 \\ \midrule
-$N=1$, $f=1$ & 3.05(10) & 3.13(27) & 3.61(48) & 3.88(64) & 3.78(81) & 3.33(95) \\
-$N=1$, $f=9$ & 1.77(6) & 2.02(14) & 2.16(24) & 2.55(37) & 2.44(39) & 2.81(53) \\
-$N=4$, $f=1$ & 1.93(7) & 2.10(13) & 2.15(16) & 2.00(26) & 2.19(32) & 1.62(42) \\
-$N=4$, $f=9$ & 1.62(6) & 1.93(12) & 2.02(19) & 2.46(33) & 2.49(35) & 2.78(52) \\
+$\tau/t_{\rm mic}$ & 0.5 & 1 & 2 & 4 & 8 & 16 & 32 & 64 \\ \midrule
+$(1,1)$ & 0.330(6) & 0.364(10) & 0.374(14) & 0.364(19) & 0.372(39) & 0.379(51) & 0.436(80) & 0.39(11) \\
+$(1,9)$ & 0.192(4) & 0.197(6) & 0.207(8) & 0.216(11) & 0.237(17) & 0.250(25) & 0.274(44) & 0.327(62) \\
+$(4,1)$ & 0.212(4) & 0.215(6) & 0.223(9) & 0.244(13) & 0.243(16) & 0.258(22) & 0.254(28) & 0.184(50) \\
+$(4,9)$ & 0.173(3) & 0.181(5) & 0.189(7) & 0.204(9) & 0.223(15) & 0.238(20) & 0.235(34) & 0.320(60) \\
 \bottomrule
 \end{tabular}
 \end{center}
-The running viscosity at $q=0$ has no plateau: with the residual it climbs by about $0.2$--$0.3\,\eta_0$ per e-fold of $\tau$, from
-1.6--1.9 at $\tau\simeq2$ to 2.0--2.8 at $\tau=15$--30.  Read at the decay time of each mode, $\tau=1/\Gamma$, it gives the mode
-(stars in Fig.~\ref{fig:resid_puzzle}): $qh=0.26$ decays in $\tau\simeq17$, where the Green--Kubo integral is 2.2--2.5 against the modes'
-2.8--2.9 (1--2 standard errors), and $qh=0.52$ and 0.78 ($\tau\simeq2$--6) agree within one.  So the shear modes and the stress
-autocorrelation are consistent; what differed was the time at which the Helfand moment was read.  A positive slow tail growing as
-$\ln\tau$ is what the 2D hydrodynamic loop gives, and its size, $\delta\nu\simeq\lambda\nu_0^2/(8\pi\nu)\simeq0.15$--$0.3\,\nu_0$ per
-e-fold at $\lambda=7.1$, is the one seen.  An elastic part would make the integral fall, not climb.
+The running viscosity at $q=0$ has no plateau: with the residual it climbs from 0.17--0.21 at $0.5\,t_{\rm mic}$ to 0.24--0.33 at
+$64\,t_{\rm mic}$, about $0.02$--$0.03\,\nu_{\rm mic}$ per e-fold of $\tau$.  Read at the decay time of each mode, $\tau=1/\Gamma$, it
+gives the mode (stars in Fig.~\ref{fig:resid_puzzle}, $\Gamma/q^2$): $qh=0.26$ decays in about $40\,t_{\rm mic}$, where the running sum
+is 0.25--0.27 against the modes' 0.32--0.34 (1--2 standard errors), and $qh=0.52$ and 0.78 (5--$15\,t_{\rm mic}$) agree within one.
+So the shear modes and the stress autocorrelation are consistent; what differed was the time at which the Helfand moment was read.  A
+positive slow tail growing as $\ln\tau$ is what the 2D hydrodynamic loop gives, $\delta\nu\simeq\lambda\nu_0^2/(8\pi\nu)\simeq0.02$--$0.03\,
+\nu_{\rm mic}$ per e-fold here.  An elastic part would make the sum fall, not climb.
 
-\paragraph{3. The two halves of each run} ($t=5$--52.5 and 52.5--100, fit to $c/c(0)>0.3$): at $qh=0.26$, 2.89(28)/3.39(37) ($N=1$,
-$f=9$), 3.37(35)/3.09(34) ($N=4$, $f=1$), 3.37(36)/3.08(36) ($N=4$, $f=9$), 4.17(51)/4.75(70) ($N=1$, $f=1$); at the larger $q$
-within one standard error.  No drift: the runs are in equilibrium.
+\paragraph{3. The two halves of each run} ($t=13$--$135$ and $135$--$258\,t_{\rm mic}$, fit to $c/c(0)>0.3$), $\Gamma/q^2$ at $qh=0.26$
+in $\nu_{\rm mic}$: 0.336(33)/0.394(43) for $(1,9)$, 0.392(41)/0.359(40) for $(4,1)$, 0.392(42)/0.358(42) for $(4,9)$, 0.485(59)/0.552(81)
+for $(1,1)$; at the larger $q$ within one standard error.  No drift: the runs are in equilibrium.
 
 \paragraph{5. The residual's own damping, model-free.}  The difference of the mode rates of two sets at the same $q$, strong minus
-weak, less the difference of their Helfand values at $\tau\simeq2$ ($-0.3$): $N=4$, $f=9$ minus $N=4$, $f=1$ in D gives
-$\Delta\Gamma/(\nu_0q^2)=0.2(3)$, 1.2(2), 2.2(1) at $qh=0.26$, 0.52, 0.78, and at $L/h=12$ ($N=4$, $f=9$ minus $N=4$, $f=1$) 1.1(5),
-3.8(2), 7.2(3) at $qh=0.52$, 1.04, 1.55.  Between successive $q$ the power of $\Delta\Gamma$ in $q$ is 3.5 (D, 0.52 to 0.78), 3.8 and
-3.6 ($L/h=12$): $\Delta\Gamma\propto q^{3.5\text{--}3.8}$.
+weak, less the difference of their running sums at $5\,t_{\rm mic}$: $(4,9)$ minus $(4,1)$ in D gives $\Delta\Gamma/q^2=0.02(3)$,
+0.14(2), $0.26(1)\,\nu_{\rm mic}$ at $qh=0.26$, 0.52, 0.78, and at $L/h=12$ 0.13(6), 0.44(2), $0.84(3)\,\nu_{\rm mic}$ at $qh=0.52$,
+1.04, 1.55.  Between successive $q$ the power of $\Delta\Gamma$ in $q$ is 3.5 (D, 0.52 to 0.78), 3.8 and 3.6 ($L/h=12$):
+$\Delta\Gamma\propto q^{3.5\text{--}3.8}$.
 
-\paragraph{4.}  At $\eta/s=0.25$ and 0.5: \Sect{sec:item4}.
+\paragraph{4.}  At other $\ell/h$: \Sect{sec:item4}.
 
-\paragraph{What this changes.}  The puzzle of \Sect{sec:setD} was the reading of the Helfand moment, not the modes: the floor with
-the residual is $\eta_H\simeq1.6$--$1.9\,\eta_0$ at $\tau\simeq2$, but the viscosity of a mode at $qh=0.26$ includes the slow tail
-and is about 2.5--2.9.  The residual removes the fast part of the floor (the velocity memory), and does not touch the slow tail, as it
-should not.  The earlier Helfand values (\Sect{sec:firstA}, \Sect{sec:setB}) are at $\tau\simeq2$, where the bias of the mean is 2\%.
+\paragraph{What this changes.}  The puzzle of \Sect{sec:setD} was the reading of the Helfand moment, not the modes: with the residual
+the running sum is 0.19--$0.22\,\nu_{\rm mic}$ at $5\,t_{\rm mic}$, but the viscosity of a mode at $qh=0.26$ includes the slow tail and
+is 0.29--$0.34\,\nu_{\rm mic}$.  The residual removes the fast part of $\nu_{\rm bare}$ (the velocity memory), and does not touch the
+slow tail, as it should not.  The earlier Helfand values (\Sect{sec:firstA}, \Sect{sec:setB}) are at $\tau\simeq5\,t_{\rm mic}$, where
+the bias of the mean is 2\%.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_puzzle.png}
-\caption{Do the shear modes at small $q$ and the stress autocorrelation agree?  Set D ($L/h=24$, $\eta/s=0.125$).  (a), (b) the shear
-projection at $qh=0.26$ and 0.52 on a linear scale with its jackknife band, to the longest lag.  (c) The running viscosity at $q=0$:
-the Green--Kubo integral of the stress autocorrelation (lines, band) and the Helfand moment (points), no mean removed; stars, the
-viscosity read by the shear modes, $\Gamma/(\nu_0q^2)$, placed at $\tau=1/\Gamma$ ($N=4$, $f=9$ only at $qh=0.26$, where its own
-damping is small).  The stars sit on the running curves.}
+\caption{Do the shear modes at small $q$ and the stress autocorrelation agree?  Set D: $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$,
+$L/h=24$, the four residual settings $(N,f)$.  (a), (b) the shear projection at $qh=0.26$ and 0.52 on a linear scale with its
+jackknife band, to the longest lag.  (c) The Green--Kubo running sum of the stress autocorrelation, no mean removed, in
+$\nu_{\rm mic}$; stars, the viscosity read by the shear modes, $\Gamma/q^2$, placed at $\tau=1/\Gamma$ ($(4,9)$ only at $qh=0.26$,
+where its own damping is small); dotted, $\nu_0$.  The stars sit on the running curves.}
 \label{fig:resid_puzzle}
 \end{figure}
 
 \paragraph{The raw data.}  Fig.~\ref{fig:resid_raw} shows the curves the numbers above are read from, without fits or running
-integrals (\nolinkurl{examples/resid_raw.jl}).  The stress current is $J=\Delta G^{xy}/\Delta t_{\rm rec}$, the increment of the
-step-accumulated Helfand moment per record, and
+sums.  The stress current is $J=\Delta G^{xy}/\Delta t_{\rm rec}$, the increment of the step-accumulated Helfand moment per record,
+and
 \st
 C_J(\tau)=\frac{\langle J(\tau)J(0)\rangle}{A\,T_{\rm rel}\,w},\qquad \nu=\int_0^\infty C_J(\tau)\,d\tau ,
 \stp
-with $G^{xy}$ and $G^{yx}$ averaged.  Viscosities are in $\nu_{\rm mic}=h/\sqrt{s_a}$ (here $\nu_0=0.116\,\nu_{\rm mic}$), times in $h$
-($\Delta t_{\rm rec}=0.57h$).  The numbers read from the figure:
+with $G^{xy}$ and $G^{yx}$ averaged.  The numbers read from it:
 \begin{center}\small
 \begin{tabular}{lcccccc}
 \toprule
-set & runs & $C_J(0)\,h/\nu_{\rm mic}$ & $C_J(\Delta t_{\rm rec})\,h/\nu_{\rm mic}$ & $\int_0^{2}C_J\,d\tau/\nu_{\rm mic}$ &
-$\tau_L/h$ & $h^2/(2\nu)/h$ \\ \midrule
-$N=1$, $f=1$ & 16 & 0.511(2) & 0.112(2) & 0.357(21) & 317 & 10.9 \\
-$N=1$, $f=9$ & 32 & 0.490(2) & 0.064(2) & 0.225(12) & 502 & 17.2 \\
-$N=4$, $f=1$ & 32 & 0.494(2) & 0.074(2) & 0.251(13) & 451 & 15.5 \\
-$N=4$, $f=9$ & 32 & 0.452(1) & 0.030(2) & 0.222(11) & 509 & 17.4 \\
+$(N,f)$ & runs & $C_J(0)\,t_{\rm mic}/\nu_{\rm mic}$ & $C_J(\Delta t_{\rm rec})\,t_{\rm mic}/\nu_{\rm mic}$ &
+$\nu(5t_{\rm mic})/\nu_{\rm mic}$ & $\tau_L/t_{\rm mic}$ & $h^2/(2\nu)/t_{\rm mic}$ \\ \midrule
+$(1,1)$ & 16 & 3.97(2) & 0.87(2) & 0.356(20) & 41 & 1.40 \\
+$(1,9)$ & 32 & 3.80(2) & 0.50(1) & 0.226(12) & 65 & 2.21 \\
+$(4,1)$ & 32 & 3.83(1) & 0.58(1) & 0.249(13) & 59 & 2.01 \\
+$(4,9)$ & 32 & 3.51(1) & 0.24(1) & 0.219(10) & 67 & 2.28 \\
 \bottomrule
 \end{tabular}
 \end{center}
-($\tau_L=1/(\nu k_1^2)$ and $h^2/(2\nu)$ with $\nu$ the integral to $\tau=2$, i.e.\ $40h$.)  The split of panel (c), integrals to
-$\tau=2$ in units of $\nu_0$:
+($\tau_L=1/(\nu k_1^2)$ and $h^2/(2\nu)$ with $\nu$ the running sum at $5\,t_{\rm mic}$.)  The split of panel (c), the running sums to
+$5\,t_{\rm mic}$:
 \begin{center}\small
 \begin{tabular}{lccc}
 \toprule
-& stress sweep $\times$ itself & remainder $\times$ itself & cross \\ \midrule
-$N=1$, $f=1$ (kick twins, 8 runs) & 0.81(14) & 2.31(25) & $-0.03(38)$ \\
-$N=1$, $f=9$ (32 runs) & 0.92(5) & 1.09(6) & $-0.07(6)$ \\
+$(N,f)$ & stress sweep $\times$ itself$/\nu_0$ & remainder $\times$ itself$/\nu_0$ & cross$/\nu_0$ \\ \midrule
+$(1,1)$, kick twins, 8 runs & 0.84(13) & 2.31(25) & 0.02(37) \\
+$(1,9)$, 32 runs & 0.93(5) & 1.08(6) & $-0.06(6)$ \\
 \bottomrule
 \end{tabular}
 \end{center}
 What the curves say:
 \begin{itemize}
-\item The stress sweep is white noise.  Its autocorrelation is $0.37\,\nu_{\rm mic}/h$ at $\tau=0$ at both strengths and zero (within
-$\pm0.005$) at every later lag; its integral, $C(0)\Delta t_{\rm rec}/2$, is $0.8$--$0.9\,\nu_0$, close to the input.
+\item The stress sweep is white noise.  Its autocorrelation is $2.9\,\nu_{\rm mic}/t_{\rm mic}$ at $\tau=0$ at both strengths and zero
+(within the band) at every later lag; its sum, $C(0)\Delta t_{\rm rec}/2$, is $0.8$--$0.9\,\nu_0$, close to the input.
 \item The excess is in the remainder, the ideal motion (the kinetic flux and the pair virial).  Its autocorrelation decays in about
-$6h$ at $f=1$ and $2h$ at $f=9$, and its integral falls from $2.3\,\nu_0$ to $1.1\,\nu_0$.  The cross term is zero.  So the floor is
-the correlated stress of the particles' own motion, and the residual shortens it.
-\item The tail (b).  Up to about $5h$, $\tau C_J$ is $0.02$--$0.08\,\nu_{\rm mic}$; beyond $15h$ the bins scatter with errors as large
-as their values.  Between $20h$ and $300h$ they lie at $0.015$--$0.05\,\nu_{\rm mic}$, mostly positive.  The loop tail would be flat
-at the climb per e-fold, $0.2$--$0.3\,\eta_0\simeq0.02$--$0.035\,\nu_{\rm mic}$: consistent, but not established by $C_J$ alone.
-\item The Helfand moment (e) is above $\nu_0\tau$ at every $\tau$, and bends up slightly: its mean slope to $\tau=900h$ is
-$0.47$, $0.31$, $0.22$, $0.33\,\nu_{\rm mic}$ against $0.36$, $0.23$, $0.25$, $0.22$ at $40h$ (the climb of the table above).
+$0.8\,t_{\rm mic}$ at $(1,1)$ and $0.3\,t_{\rm mic}$ at $(1,9)$, and its sum falls from $2.3\,\nu_0$ to $1.1\,\nu_0$.  The cross term is
+zero.  So $\nu_{\rm bare}-\nu_0$ is the correlated stress of the particles' own motion, and the residual shortens it.
+\item The tail (b).  Up to about $0.7\,t_{\rm mic}$, $\tau C_J$ is $0.02$--$0.08\,\nu_{\rm mic}$; beyond $2\,t_{\rm mic}$ the bins scatter
+with errors as large as their values.  Between 3 and $40\,t_{\rm mic}$ they lie at $0.015$--$0.05\,\nu_{\rm mic}$, mostly positive.
+The loop tail would be flat at $0.02$--$0.03\,\nu_{\rm mic}$: consistent, but not established by $C_J$ alone.
+\item The Helfand moment (e) is above $\nu_0\tau$ at every $\tau$, and bends up slightly (the climb of the running sum).
 \item $G^{xy}(t)$ (d) is a random walk, with no trend or jump in the three runs.
 \end{itemize}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/resid_raw.png}
-\caption{The raw stress data of set D: what are the numbers of \Sect{sec:puzzle} read from?  $L/h=24$, $h/a=3$, Wendland C4,
-$\ell/h=0.015$, $\ell_S/h=0.040$, $\lambda=7.11$, $nh^2=10.4$, $s_a=60.1$, $k_1h=0.26$.  Viscosities in $\nu_{\rm mic}=h/\sqrt{s_a}$,
-times in $h$, bands the standard error over runs.  (a) $C_J(\tau)$, linear, from the first record to $\tau=3$ ($60h$); $C_J(0)$, which
-holds the white noise of the stochastic step, is quoted in the legend.  (b) $\tau C_J(\tau)$ on log axes, $C_J$ averaged in
-log-spaced bins of lag; open circles are negative bins (drawn as $-\tau C_J$); dashed $\tau_L=1/(\nu k_1^2)$, dotted $h^2/(2\nu)$, per
-set.  (c) $C_J$ split into the stress-sweep part (rows 14, 15 of the record), the remainder and the cross term, for the default fluid
-(the $f=1$ twins of the kick, 8 runs to $t=60$, recorded with these rows; set D's $N=1$ runs predate them) and for $N=1$, $f=9$.  (d)
-$G^{xy}(t)$ of three $N=1$, $f=1$ runs, unprocessed; the dotted line is the start of the kept record.  (e) $\langle\Delta
-G^2\rangle(\tau)/(2AT_{\rm rel}w)$, linear, not divided by $\tau$, with $\nu_0\tau$ dashed.}
+\caption{The raw stress data of set D: what are the numbers of \Sect{sec:puzzle} read from?  $\ell/h=0.015$, $\lambda=7.11$,
+$nh^2=10.4$, $\ell_S/h=0.040$, $h/a=3$, Wendland C4, $L/h=24$, $k_1h=0.26$.  Viscosities in $\nu_{\rm mic}=h/\sqrt{s_a}$, times in
+$t_{\rm mic}=h\sqrt{s_a}$, bands the standard error over runs.  (a) $C_J(\tau)$, linear, from the first record to $8\,t_{\rm mic}$;
+$C_J(0)$, which holds the white noise of the stochastic step, is quoted in the legend.  (b) $\tau C_J(\tau)$ on log axes to
+$130\,t_{\rm mic}$, $C_J$ averaged in log-spaced bins of lag; open circles are negative bins (drawn as $-\tau C_J$); dashed
+$\tau_L=1/(\nu k_1^2)$, dotted $h^2/(2\nu)$, per set.  (c) $C_J$ split into the stress-sweep part (rows 14, 15 of the record), the
+remainder and the cross term, for $(1,1)$ (the twins of the kick, 8 runs to $t=155\,t_{\rm mic}$, the same fluid, recorded with these
+rows; set D's $(1,1)$ runs predate them) and for $(1,9)$.  (d) $G^{xy}(t)$ of three $(1,1)$ runs, unprocessed; the dotted line is the
+start of the kept record.  (e) $\langle\Delta G^2\rangle(\tau)/(2AT_{\rm rel}w)$, linear, not divided by $\tau$, in $h^2$, with
+$\nu_0\tau$ dashed.}
 \label{fig:resid_raw}
+\end{figure}
+
+\paragraph{The memory and $\nu_{\rm bare}$.}  From the same runs, Fig.~\ref{fig:resid_mem}: the particle mean-square displacement
+$\langle|\Delta\bm x|^2\rangle(t)$ gives $v_{\rm th}^2=\langle v_x^2\rangle$ (its $t\to0$ limit, divided by $2t^2$) and the
+self-diffusion $D$ (its slope over 4, between $t=2.6$ and $13\,t_{\rm mic}$); $t_{\rm mem}=D/v_{\rm th}^2$, $\ell_{\rm mfp}=v_{\rm th}
+t_{\rm mem}$, $\nu_{\rm kin}=v_{\rm th}\ell_{\rm mfp}=D$.  $\nu_{\rm bare}$ is the Green--Kubo running sum read at $5\,t_{\rm mem}$.
+$v_{\rm th}^2$ is a property of the equilibrium, the same for every $(N,f)$; its $t\to0$ limit is resolved only where $t_{\rm mem}\gg
+\Delta t_{\rm rec}$, so the value of $(1,1)$, $s_av_{\rm th}^2=1.109$, is used for all four (the sets' own limits are 1.072, 1.085 and
+0.842, low by the decay within the first record).
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+$(N,f)$ & $t_{\rm mem}/t_{\rm mic}$ & $\ell_{\rm mfp}/h$ & $\nu_{\rm kin}/\nu_{\rm mic}$ & $\nu_{\rm bare}/\nu_{\rm mic}$ &
+$(\nu_{\rm bare}-\nu_0)/\nu_{\rm mic}$ & $\dfrac{(\nu_{\rm bare}-\nu_0)/\nu_{\rm mic}}{\ell_{\rm mfp}/h}$ \\[1ex] \midrule
+$(1,1)$ & 0.435(2) & 0.458(2) & 0.482(2) & 0.374(15) & 0.257(15) & 0.56(3) \\
+$(1,9)$ & 0.129(1) & 0.136(1) & 0.143(1) & 0.195(5) & 0.079(5) & 0.58(3) \\
+$(4,1)$ & 0.156(1) & 0.164(1) & 0.173(1) & 0.216(5) & 0.099(5) & 0.61(3) \\
+$(4,9)$ & 0.046(1) & 0.048(1) & 0.051(1) & 0.159(2) & 0.043(2) & 0.89(4) \\
+\bottomrule
+\end{tabular}
+\end{center}
+For three of the four settings the excess over the input is proportional to the mean free path, $(\nu_{\rm bare}-\nu_0)/\nu_{\rm
+mic}\simeq0.57\,\ell_{\rm mfp}/h$, i.e.\ $\nu_{\rm bare}-\nu_0\simeq0.55\,\nu_{\rm kin}$.  At $(4,9)$ the memory is shorter than one
+record ($t_{\rm mem}=0.6\,\Delta t_{\rm rec}$), so $5\,t_{\rm mem}$ is the third record and the running sum there is still dominated by its
+zero-lag term; the every-step runs below decide whether the ratio really rises there.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/resid_mem.png}
+\caption{The curves of the memory table.  Set D, $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$.  (a) $s_a\langle|\Delta
+x|^2\rangle/(2t^2)$ against $t$: its limit at $t\to0$ is $s_av_{\rm th}^2$.  (b) $\langle|\Delta x|^2\rangle/(4t)$ in $\nu_{\rm mic}$:
+its value at long $t$ is $D=\nu_{\rm kin}$; shaded, the window of the slope.  (c) The Green--Kubo running sum against $\tau/t_{\rm mem}$;
+vertical line, $5\,t_{\rm mem}$, where $\nu_{\rm bare}$ is read; dotted, $\nu_0$; dashed, the every-step runs.}
+\label{fig:resid_mem}
 \end{figure}
 
 \section{Item 4: the slow climb at $\eta/s=0.25$ and 0.5}

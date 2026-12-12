@@ -15,7 +15,7 @@
 # (SR_FIGDIR): (a) c(τ)/c(0) at k_1, linear; (b) η_H and η_GK against τ, log τ.
 #
 # Run (login node): julia --project=. examples/resid_puzzle.jl ROOT
-#   RF_SETS=set,...; RT_LABEL=set:label,...; RP_TAUMAX (default 50) for η_GK
+#   RF_SETS=set,...; RT_LABEL=set:label;...; RP_TAUMAX (default 50) for η_GK
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using StaticArrays, Printf, LinearAlgebra, TOML, HDF5, Statistics
 using .StochSPH: read_equilibrium, srel0_of, linear_modes, mode_index
@@ -24,7 +24,7 @@ include(joinpath(@__DIR__, "corr_lib.jl"))
 const ROOT = ARGS[1]
 const SETS = String.(split(get(ENV, "RF_SETS", "rsD_n1,rsD_n1_f9,rsD_n4_f1,rsD_n4_f9"), ","))
 const LABEL = Dict(String(split(p, ":")[1]) => String(split(p, ":")[2])
-                   for p in split(get(ENV, "RT_LABEL", ""), ",") if !isempty(p))
+                   for p in split(get(ENV, "RT_LABEL", ""), ";") if !isempty(p))
 const TAUGK = parse(Float64, get(ENV, "RP_TAUMAX", "50"))
 # the viscosity read by the shear modes, set:qh:Γ/(ν0q²),...: drawn as stars at τ = 1/Γ
 const MODES = [(String(x[1]), parse(Float64, x[2]), parse(Float64, x[3]))
@@ -128,44 +128,51 @@ for set in SETS
     ν0 = h5open(fs[1]) do g
         read(attributes(g)["etas"]) / read(attributes(g)["Trel"])
     end
-    PL[set] = (; τH, mH, eH, τG, mG, eG, s1, s2, ν0, h=r.h)
+    sa = TOML.parsefile(replace(fs[1], r"\.h5$" => ".toml"))["numbers"]["derived"]["s_a"]
+    tmic = r.h * sqrt(sa)
+    numic = r.h / sqrt(sa)
+    show2 = [0.5, 1, 2, 4, 8, 16, 32, 64, 128]
+    idx2 = [findfirst(>=(x * tmic), τG) for x in show2]
+    @printf("  nu_GK/nu_mic at tau/t_mic: %s\n", join([@sprintf("%g: %.3f(%.0f)", show2[j], mG[i] * ν0 / numic,
+                                                       1000 * eG[i] * ν0 / numic) for (j, i) in enumerate(idx2) if i !== nothing], "  "))
+    PL[set] = (; τH, mH, eH, τG, mG, eG, s1, s2, ν0, h=r.h, tmic, numic)
 end
 
 include(joinpath(@__DIR__, "plotsetup.jl"))
-cols = ["C0", "C1", "C3", "C2", "C4", "C5"]
+cols = ["C0", "C1", "C2", "C3", "C4", "C5"]
 fig, axs = subplots(1, 3; figsize=(14, 3.9))
 for (i, set) in enumerate(SETS)
     p = PL[set]
     lab = get(LABEL, set, set)
     for (k, s) in enumerate((p.s1, p.s2))
         ax = axs[k]
-        ax.fill_between(s.τ, s.ym .- s.ey, s.ym .+ s.ey; color=cols[i], alpha=0.25, lw=0)
-        ax.plot(s.τ, s.ym; color=cols[i], label=lab)
+        ax.fill_between(s.τ ./ p.tmic, s.ym .- s.ey, s.ym .+ s.ey; color=cols[i], alpha=0.25, lw=0)
+        ax.plot(s.τ ./ p.tmic, s.ym; color=cols[i], label="\$(N,f)=$lab\$")
         ax.set_title(@sprintf("shear, \$qh=%.2f\$", s.qh))
     end
     ax = axs[3]
     k = findall(>(0.02), p.τG)
-    ax.fill_between(p.τG[k], p.mG[k] .- p.eG[k], p.mG[k] .+ p.eG[k]; color=cols[i], alpha=0.2, lw=0)
-    ax.plot(p.τG[k], p.mG[k]; color=cols[i])
-    ax.errorbar(p.τH, p.mH; yerr=p.eH, color=cols[i], fmt="o", ms=3, capsize=2)
+    u = p.ν0 / p.numic
+    ax.fill_between(p.τG[k] ./ p.tmic, (p.mG[k] .- p.eG[k]) .* u, (p.mG[k] .+ p.eG[k]) .* u; color=cols[i], alpha=0.2, lw=0)
+    ax.plot(p.τG[k] ./ p.tmic, p.mG[k] .* u; color=cols[i])
     for (ms, qh, v) in MODES
         ms == set || continue
         τm = 1 / (v * p.ν0 * (qh / p.h)^2)
-        ax.plot(τm, v; marker="*", ms=12, color=cols[i], mec="k", mew=0.6, ls="none")
+        ax.plot(τm / p.tmic, v * u; marker="*", ms=12, color=cols[i], mec="k", mew=0.6, ls="none")
     end
 end
 for ax in axs[1:2]
     ax.axhline(0; color="0.5", lw=0.8)
-    ax.set_xlabel("\$\\tau\$")
+    ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
     ax.set_ylabel("shear projection \$c(\\tau)/c(0)\$")
 end
-axs[3].plot([], []; color="k", label="Green–Kubo \$\\int_0^\\tau\$ of the stress autocorrelation")
-axs[3].errorbar([], []; color="k", fmt="o", ms=3, label="Helfand \$\\eta_H(\\tau)\$")
+axs[3].plot([], []; color="k", label="Green–Kubo running sum of the stress autocorrelation")
+axs[3].axhline(PL[SETS[1]].ν0 / PL[SETS[1]].numic; color="k", ls=":", lw=1, label="\$\\nu_0\$")
 isempty(MODES) || axs[3].plot([], []; marker="*", ms=12, color="w", mec="k", ls="none",
-                              label="shear mode \$\\Gamma/(\\nu_0q^2)\$ at \$\\tau=1/\\Gamma\$")
+                              label="shear mode \$\\Gamma/q^2\$ at \$\\tau=1/\\Gamma\$")
 axs[3].set_xscale("log")
-axs[3].set_xlabel("\$\\tau\$")
-axs[3].set_ylabel("\$\\eta(\\tau)/\\eta_0\$")
+axs[3].set_xlabel("\$\\tau/t_{\\rm mic}\$")
+axs[3].set_ylabel("\$\\nu(\\tau)\\;[\\nu_{\\rm mic}]\$")
 axs[3].set_title("the running viscosity at \$q=0\$")
 h1, l1 = axs[1].get_legend_handles_labels()
 h3, l3 = axs[3].get_legend_handles_labels()

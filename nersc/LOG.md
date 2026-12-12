@@ -1553,3 +1553,8 @@ note in `docs/` with the tables and figures.
   (sec:puzzle).  The stress sweep is white noise (C_J at lag 0 only, integral 0.8-0.9 nu_0); the excess is the correlated
   stress of the ideal motion (2.3 nu_0 at f=1, 1.1 at f=9).  Split (rows 14, 15) for the default fluid from rsK_f1_twin
   (set D's N=1 runs have 12 HG rows).  Output $SCRATCH/sph/resid/analysis/raw/.
+- 2026-12-12.  Owner's units and names (t_mic = h sqrt(s_a), nu_mic = h/sqrt(s_a), sets by (N,f); t_mem, ell_mfp, nu_kin,
+  nu_bare): sec:puzzle of residual_plan.tex rewritten; resid_puzzle.jl draws only the Green-Kubo running sum;
+  resid_raw.jl adds the memory table and fig resid_mem (nu_bare at 5 t_mem).  (nu_bare - nu_0)/nu_mic = 0.57 ell_mfp/h at
+  (1,1), (1,9), (4,1); 0.89 at (4,9), where t_mem < one record.  Every-step runs rsS (campaign_resid tasks 422-425, t = 4,
+  L/h = 24): debug jobs 63082074 (task 424 only: TASKS must be space-separated) and 63082217 (422 423 425).
