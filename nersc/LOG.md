@@ -1558,3 +1558,5 @@ note in `docs/` with the tables and figures.
   resid_raw.jl adds the memory table and fig resid_mem (nu_bare at 5 t_mem).  (nu_bare - nu_0)/nu_mic = 0.57 ell_mfp/h at
   (1,1), (1,9), (4,1); 0.89 at (4,9), where t_mem < one record.  Every-step runs rsS (campaign_resid tasks 422-425, t = 4,
   L/h = 24): debug jobs 63082074 (task 424 only: TASKS must be space-separated) and 63082217 (422 423 425).
+- 2026-12-12.  rsS debug jobs 63082074, 63082217 TIMEOUT at 30 min with no output (the hmc start at L/h = 24 takes most of
+  it).  Resubmitted as regular node job 63082793 (4 tasks, 3 h limit, THREADS=32).
