@@ -1571,3 +1571,7 @@ note in `docs/` with the tables and figures.
 - 2026-12-12.  Fig. resid_raw second version (owner's list): (b) the remainder alone with the loop l_S^2/(8 pi nu); (c), (a) with
   nu_kin exp(-2 tau/t_mem) and nu_kin [C_v/C_v(0)]^2 (rsV24); (d) in h; (f) remainder split kinetic (T0^xy) / virial on rsS and the
   (1,1) kick twins.  (1,1): remainder = kinetic memory to 10%; (4,9): mostly a slow virial tail (2 runs).  nu_0/nu_mic in all captions.
+- 2026-12-12.  Virial test (owner's plan): rsW, campaign_resid tasks 426-537, ~/s3Run at 5596ffb (src unchanged since b77d9f2).
+  (4,9) and (1,1) at h/a = 4 (job 63088281, THREADS=4) and h/a = 2, 3 plus (1,9) at h/a = 3 (job 63088282, THREADS=2),
+  16 runs each, L/h = 12, ell/h = 0.015, lambda = 7.11 (s_a = 135, 60.1, 33.8), every-step records, t = 7.76 = 20 t_mic(h/a=3).
+  Estimate 2-4 node-hours.
