@@ -1581,3 +1581,6 @@ note in `docs/` with the tables and figures.
   (Delta G/Delta t - sweep - kinetic), which averages over the step and the stochastic move.
   The rsW jobs 63088281/2 had started before the hold (scontrol hold does not stop running jobs); they run without the split.
   Do not move ~/s3Run until they finish.
+- 2026-12-12.  rsWv submitted: (4,9) at h/a = 4, 2, 3 with SR_RECORD_VIR, 8 runs each, L/h = 12, every step, t = 7.76
+  (campaign_resid tasks 538-561, node job 63088900, THREADS=4, SR_REPO=~/gateVir at 656f2b2).  About 1-2 node-hours.
+  Do not move ~/gateVir until it finishes.
