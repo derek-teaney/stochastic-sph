@@ -1565,3 +1565,6 @@ note in `docs/` with the tables and figures.
   Helfand moment, which lies below the sum while it climbs: (1,1) 0.374 -> 0.421 nu_mic, (16,1) 0.170 -> 0.211).  All resid_* figures
   redrawn in t_mic / nu_mic (examples/resid_{firstlook,twoexp,puzzle,vacf,kick}.jl; outputs $SCRATCH/sph/resid/analysis/units/).
   Item 4 in nu_mic: the climb per e-fold is -0.02..0.04 nu_mic, errors 0.02-0.04, so its lambda-dependence is not measured.
+- 2026-12-12.  Every-step runs rsS (job 63082793, 55 min, done): GK sum at zero lag = 1.04 nu_0 (1,1), 1.05 nu_0 (4,9).  At (4,9)
+  MSD/(2 dt^2) at one step is 0.86/s_a (memory shorter than a step's flight); with the static v^2 = 1.109/s_a, t_mem = 0.040(2) t_mic
+  (2.2 steps), against 0.046 from the records.  In residual_plan sec:puzzle, fig:resid_mem.

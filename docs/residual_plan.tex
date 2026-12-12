@@ -598,7 +598,22 @@ $(4,9)$ & 0.046(1) & 0.048(1) & 0.051(1) & 0.159(2) & 0.043(2) & 0.89(4) \\
 For three of the four settings the excess over the input is proportional to the mean free path, $(\nu_{\rm bare}-\nu_0)/\nu_{\rm
 mic}\simeq0.57\,\ell_{\rm mfp}/h$, i.e.\ $\nu_{\rm bare}-\nu_0\simeq0.55\,\nu_{\rm kin}$.  At $(4,9)$ the memory is shorter than one
 record ($t_{\rm mem}=0.6\,\Delta t_{\rm rec}$), so $5\,t_{\rm mem}$ is the third record and the running sum there is still dominated by its
-zero-lag term; the every-step runs below decide whether the ratio really rises there.
+zero-lag term.
+
+\paragraph{The every-step runs} (\texttt{rsS}: $(1,1)$ and $(4,9)$, two runs each to $t=10\,t_{\rm mic}$, a record at every step,
+$\Delta t=0.018\,t_{\rm mic}$; dashed in Fig.~\ref{fig:resid_mem}c).
+\begin{itemize}
+\item \emph{At zero lag the Green--Kubo sum is the input}: $1.04\,\nu_0$ at $(1,1)$ and $1.05\,\nu_0$ at $(4,9)$ (the white stress-sweep
+  spike, $\tfrac12C_J(0)\Delta t$).  At $(1,1)$ it then rises to 1.3, 1.5, 1.9, 2.4, $3.1\,\nu_0$ at 1, 2, 4, 8, 16 steps; at $(4,9)$ it
+  stays at 1.0--1.1 for two steps and reaches $1.5\,\nu_0$ by 16 steps.  So the excess over the input is built up over the memory, from
+  zero, as it should be.  Two runs are too few beyond about $5\,t_{\rm mem}$.
+\item \emph{$t_{\rm mem}$ at $(4,9)$ is shorter than a step's ballistic flight.}  $\langle|\Delta x|^2\rangle/(2t^2)$ at one step gives
+  $s_av_{\rm th}^2=0.86$ at $(4,9)$ against 1.08 at $(1,1)$: the velocity is already partly resampled within one step.  The static
+  variance does not depend on $(N,f)$ (\Sect{sec:vacf}: $s_aC(0)=1.10$ at every $f$), so with $s_av_{\rm th}^2=1.109$ the late slope gives
+  $t_{\rm mem}=0.040(2)\,t_{\rm mic}$ (2.2 steps) at $(4,9)$, against 0.046 from the records above, and 0.445 at $(1,1)$, against 0.435.
+  With 0.040 the ratio in the last row becomes about 1.0 instead of 0.89.  At $(4,9)$ $t_{\rm mem}$ is at the limit of one step and is
+  known only to 10--15\%.
+\end{itemize}
 
 \begin{figure}[t]
 \centering
@@ -606,7 +621,7 @@ zero-lag term; the every-step runs below decide whether the ratio really rises t
 \caption{The curves of the memory table.  Set D, $\ell/h=0.015$, $\lambda=7.11$, $nh^2=10.4$.  (a) $s_a\langle|\Delta
 x|^2\rangle/(2t^2)$ against $t$: its limit at $t\to0$ is $s_av_{\rm th}^2$.  (b) $\langle|\Delta x|^2\rangle/(4t)$ in $\nu_{\rm mic}$:
 its value at long $t$ is $D=\nu_{\rm kin}$; shaded, the window of the slope.  (c) The Green--Kubo running sum against $\tau/t_{\rm mem}$;
-vertical line, $5\,t_{\rm mem}$, where $\nu_{\rm bare}$ is read; dotted, $\nu_0$; dashed, the every-step runs.}
+vertical line, $5\,t_{\rm mem}$, where $\nu_{\rm bare}$ is read; dotted, $\nu_0$; dashed, the every-step runs (two runs each, at $\tau=0$ both are at $\nu_0$).}
 \label{fig:resid_mem}
 \end{figure}
 

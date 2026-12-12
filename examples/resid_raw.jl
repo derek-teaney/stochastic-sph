@@ -249,7 +249,7 @@ end
 
 include(joinpath(@__DIR__, "plotsetup.jl"))
 cols = Dict(SETS[i][1] => "C$(i-1)" for i in eachindex(SETS))
-setlab(l) = "\$(N,f)=$l\$"
+setlab(l) = endswith(l, " every step") ? "\$(N,f)=$(l[1:end-11])\$, every step" : "\$(N,f)=$l\$"
 fig, axs = subplots(2, 3; figsize=(15, 8.6))
 cu = NUMIC / TMIC                   # C_J unit
 
