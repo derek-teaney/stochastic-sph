@@ -1575,3 +1575,9 @@ note in `docs/` with the tables and figures.
   (4,9) and (1,1) at h/a = 4 (job 63088281, THREADS=4) and h/a = 2, 3 plus (1,9) at h/a = 3 (job 63088282, THREADS=2),
   16 runs each, L/h = 12, ell/h = 0.015, lambda = 7.11 (s_a = 135, 60.1, 33.8), every-step records, t = 7.76 = 20 t_mic(h/a=3).
   Estimate 2-4 node-hours.
+- 2026-12-12.  SR_RECORD_VIR merged into main (925d773; gate 63088345: regression bit-identical, unit output differs only by
+  the new setting in the settings test and the known testleapfrog_fail).  Smoke 63088346 ((4,9), L/h = 12, 43 steps): T0 rows
+  4:7 written, W^xy = arrangement + fluctuation to 5e-13; snapshot W^xy correlates 0.38 with the step virial flux
+  (Delta G/Delta t - sweep - kinetic), which averages over the step and the stochastic move.
+  The rsW jobs 63088281/2 had started before the hold (scontrol hold does not stop running jobs); they run without the split.
+  Do not move ~/s3Run until they finish.
