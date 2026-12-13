@@ -1626,3 +1626,6 @@ note in `docs/` with the tables and figures.
   reference (state form at h_e = h: 0.0084(15)); at h_e = h/2 no clear effect.  To firm it up: eE4_ref and eE4_star_he1.0,
   16 runs each, paired seeds 10201-10216, tasks 49-80 of campaign_eres3.txt, node job 63126609 (2 nodes, ~1.5 node-hours),
   SR_REPO ~/gateEres at 26694cc.
+- 2026-12-13.  E5 (owner): h/a = 4, campaign_eres_ha4.txt: eE5_A (8 more (4,9) reference runs, seeds 10109-10116; with
+  rsWv_ha4_n4_f9 = 16), eE5_B_n8 ((8,9)) and eE5_B_dt05 ((4,9), SR_DTFAC = 0.5), 16 runs each, seeds 10101-10116; node job
+  63127062 (2 nodes), SR_REPO ~/gateEres2 at e861d3e.  C (best of B + star energy sweep, h_e = h, gamma_E t_mic = 3) after B.
