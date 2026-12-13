@@ -63,6 +63,14 @@ function eres_c4_continuum(; kernel=WendlandC4_2D(), n=20000)
     return (3 / 32) * sum(ψ .* rr .^ 5) / sum(ψ .* rr)
 end
 
+# W̃(kh), the Fourier transform of the kernel normalized to 1 at k = 0 (J₀ by quadrature)
+function eres_kernel_ft(kh; kernel=WendlandC4_2D(), n=4000)
+    J0(x) = sum(cos(x * sin(θ)) for θ in range(0, π; length=201)[1:end-1]) / 200
+    rr = range(0, 2; length=n + 1)[2:end]
+    w = [StochSPH.kernel_W(r, 1.0, kernel) * r for r in rr]
+    return sum(w .* J0.(kh .* rr)) / sum(w)
+end
+
 # the reciprocal vectors and the average of f(Γ(k)/γ_E) over the Brillouin zone
 function eres_bz_average(f, rs, ws, (a1, a2); n=60)
     A = hcat(a1, a2)

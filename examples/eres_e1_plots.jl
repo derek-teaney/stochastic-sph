@@ -44,18 +44,35 @@ for he in HES
     # the variance of β⁰ against the white-noise prediction on the lattice,
     # ⟨(1 − Γ(k)Δt)^{2n}⟩ over the zone
     rs, ws, latt = eres_lattice_star(3.0, parse(Float64, he))
-    v = d[:, 3] ./ d[1, 3]
+
+    # the realizations: the first run and those of ERES_SEED, averaged
+    vs = [d[:, 3] ./ d[1, 3]]
+    for sd in 101:108
+        fs = joinpath(D, "eres_noise_he$(he)_s$sd", @sprintf("eres_noise_he%.2f_s%d.txt",
+                                                             parse(Float64, he), sd))
+        isfile(fs) || continue
+        ds = readnum(fs)
+        size(ds, 1) == size(d, 1) && push!(vs, ds[:, 3] ./ ds[1, 3])
+    end
+    for vv in vs[2:end]
+        axn.semilogy(gt, vv, COL[he]; lw=0.4, alpha=0.5)
+    end
+    v = sum(vs) ./ length(vs)
+    verr = length(vs) > 1 ? [std(getindex.(vs, i)) / sqrt(length(vs)) for i in eachindex(gt)] :
+           zero(v)
     pred = [eres_bz_average(g -> (1 - g * gdt)^(2 * round(Int, x / gdt)), rs, ws, latt; n=48)
             for x in gt]
     m0 = eres_bz_average(identity, rs, ws, latt)
-    axn.semilogy(gt, v, COL[he]; label="run, " * lab)
+    axn.semilogy(gt, v, COL[he]; lw=2, label="mean of $(length(vs)) runs, " * lab)
     axn.semilogy(gt, pred, COL[he] * "--"; lw=1, label="lattice theory (white noise)")
     axn.semilogy(gt, exp.(-2m0 .* gt), COL[he] * ":"; lw=1,
                  label=@sprintf("e^{-2 m₀ γ_E t}, m₀ = %.2f", m0))
-    @printf("noise h_e/h=%s: var(γt=1)/var0 = %.4f, theory %.4f; var(γt=5) = %.4f, theory %.4f; m₀ = %.4f; max |run/theory − 1| = %.1e\n",
-            he, v[findfirst(>=(1 - 1e-9), gt)], pred[findfirst(>=(1 - 1e-9), gt)],
-            v[findfirst(>=(5 - 1e-9), gt)], pred[findfirst(>=(5 - 1e-9), gt)], m0,
-            maximum(abs, v ./ pred .- 1))
+    i1 = findfirst(>=(1 - 1e-9), gt)
+    i5 = findfirst(>=(5 - 1e-9), gt)
+    i01 = findfirst(>=(0.1 - 1e-9), gt)
+    @printf("noise h_e/h=%s (%d runs): var/var0 at γt=0.1 %.4f(%.0f) theory %.4f; γt=1 %.4f(%.0f) theory %.4f; γt=5 %.4f(%.0f) theory %.4f; m₀ = %.4f\n",
+            he, length(vs), v[i01], 1e4 * verr[i01], pred[i01], v[i1], 1e4 * verr[i1], pred[i1],
+            v[i5], 1e4 * verr[i5], pred[i5], m0)
 end
 titles = ("(a) total energy, (ΣE − ΣE₀)/ΣE₀", "(b) energy dipole, |Δ Σ x E| / (ΣE₀ h)",
           "(c) entropy, Σs − Σs₀", "(d) momenta and positions")
@@ -137,12 +154,13 @@ for he in HES
            for x in t0[:, 2]]
     @printf("gradient h_e/h=%s: max |δE| far from the kinks (> 4 h_e) = %.1e, at the kinks %.1e\n",
             he, maximum(abs, t0[far, 4]), maximum(abs, t0[.!far, 4]))
-    for (gt, ls) in ((10.0, "--"), (100.0, "-"))
+    for (gt, ls) in ((10.0, "."), (100.0, "x"))
         dd = d[d[:, 1] .≈ gt, :]
         isempty(dd) && continue
         oo = sortperm(dd[:, 2])
         axs[2].plot(dd[oo, 2], (dd[oo, 3] .- t0[sortperm(t0[:, 2]), 3][1:length(oo)]) ./ t0[1, 3],
-                    "."; ms=1.5, color=COL[he], label="h_e/h = $he, γ_E t = $(Int(gt))")
+                    ls; ms=gt == 10 ? 2 : 3, color=COL[he],
+                    label="h_e/h = $he, γ_E t = $(Int(gt))")
     end
 end
 axs[1].set_ylabel("δE / (Δt γ_E C T² β⁰)")
@@ -164,7 +182,7 @@ function wave_record(tag)
     isfile(f) || return nothing
     r = Dict{String,Float64}()
     for l in eachline(f)
-        m = match(r"^(Gamma|Gamma_hydro|kh|h|dt|omega) = ([0-9.eE+-]+)$", l)
+        m = match(r"^(Gamma|Gamma_hydro|kh|h|dt|omega|omega_hydro) = ([0-9.eE+-]+)$", l)
         # the last occurrence: h and kh appear first as the inputs (config.physics), then
         # as the values of the run after the box is snapped to the lattice
         m === nothing || (r[m[1]] = parse(Float64, m[2]))
@@ -173,6 +191,7 @@ function wave_record(tag)
 end
 
 const KHS = ("0.33", "0.50", "0.67", "1.00")
+const SOUNDPTS = []
 const CS = 1 / sqrt(2)
 fig, axs = subplots(1, 2; figsize=(11, 4.3))
 rs1 = Dict(he => eres_lattice_star(3.0, parse(Float64, he)) for he in HES)
@@ -188,12 +207,17 @@ for (iw, wave) in enumerate(("sound", "shear"))
             γE = G * CS / r1["h"]
             ΔΓ = r1["Gamma"] - r0["Gamma"]
             th = eres_gamma(SVector(r1["kh"], 0.0), rs1[he][1], rs1[he][2])
-            pred = wave == "sound" ? th / 2 : 0.0
+            # the coupling of the particle temperatures to the wave: W̃(kh)² (c_s k/ω_R)², with
+            # ω_R measured in the run without the step
+            Wk = eres_kernel_ft(r1["kh"])
+            cpl = Wk^2 * (CS * r1["kh"] / r1["h"] / r0["omega"])^2
             push!(xs, r1["kh"])
             push!(ys, ΔΓ / γE)
-            @printf("  %-5s kh=%.3f G=%-3g h_e/h=%s: Γ0 = %.6f, ΔΓ/γ_E = %+.4e, ½Γ_E/γ_E = %.4e (ratio %.3f), ΔΓ/Γ0 = %+.3f, γ_E Δt = %.3f\n",
+            wave == "sound" && push!(SOUNDPTS, (r1["kh"], he, G, ΔΓ / γE, th / 2, cpl))
+            @printf("  %-5s kh=%.3f G=%-3g h_e/h=%s: Γ0 = %.6f, ΔΓ/γ_E = %+.4e, ½Γ_E/γ_E = %.4e (ratio %.3f; W̃²(c_s k/ω)² = %.3f), ΔΓ/Γ0 = %+.3f, γ_E Δt = %.3f\n",
                     wave, r1["kh"], G, he, r0["Gamma"], ΔΓ / γE, th / 2,
-                    wave == "sound" ? ΔΓ / γE / (th / 2) : NaN, ΔΓ / r0["Gamma"], γE * r1["dt"])
+                    wave == "sound" ? ΔΓ / γE / (th / 2) : NaN, cpl, ΔΓ / r0["Gamma"],
+                    γE * r1["dt"])
         end
         isempty(xs) && continue
         axs[iw].plot(xs, ys, mk; color=COL[he], mfc=G == 2 ? COL[he] : "none",
@@ -203,7 +227,13 @@ for (iw, wave) in enumerate(("sound", "shear"))
         th = [eres_gamma(SVector(k, 0.0), rs1[he][1], rs1[he][2]) / 2 for k in kk[kk .< 1.1]]
         wave == "sound" && axs[iw].plot(kk[kk .< 1.1], th, "-"; color=COL[he], lw=1,
                                         label="½ Γ_E(k)/γ_E, lattice, h_e/h = $he")
+        if wave == "sound"
+            p = sort([q for q in SOUNDPTS if q[2] == he && q[3] == 2]; by=first)
+            axs[iw].plot(first.(p), [q[5] * q[6] for q in p], "x"; color=COL[he], ms=8,
+                         label="× W̃² (c_s k/ω_R)², h_e/h = $he")
+        end
     end
+    wave == "sound" && axs[iw].set_yscale("log")
     axs[iw].axhline(0; color="k", lw=0.5)
     axs[iw].set_xlabel("k h")
     axs[iw].set_ylabel("ΔΓ / γ_E")

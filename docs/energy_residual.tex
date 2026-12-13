@@ -34,24 +34,348 @@ The stochastic move (E2 and later) is not started.
 \section{Setup}
 \label{sec:setup}
 
-%SETUP
+\paragraph{Units.}  As in \nolinkurl{docs/helfand2.tex}, sec:units: lengths in $h$, times in $t_{\rm mic}=h\sqrt{s_a}$, viscosities in
+$\nu_{\rm mic}=h/\sqrt{s_a}$.  The strength of the move is quoted as $\gamma_Et_{\rm mic}$ and $\gamma_E\Delta t$, its kernel as $h_e/h$.
+The deterministic waves of stage 2 are at the tree level with $T_{\rm rel}=1$ and $h\le0.16$, so their $s_a$ is far below one and
+$t_{\rm mic}$ has no meaning for them; their strength is quoted as $\gamma_Eh/c_s$, and converted to $\gamma_Et_{\rm mic}$ at the
+set D fluid ($s_a=60.1$, $t_{\rm mic}=5.48\,h/c_s$ at $h/a=3$) where a number in those units is needed.
+
+\paragraph{The code.}  \nolinkurl{src/energy_residual.jl} on the branch \texttt{energy-residual}: the stars of the move
+(\texttt{eres\_stars}, the neighbours within $2h_e$, $h_e\le h$), $K_E$ and its derivative at frozen $\kappa$, the conditioning of
+eq.~(emove) of residual\_moves.tex, the Hastings factor of its eq.~(elnq), and the deterministic step
+\texttt{energy\_residual\_step!}.  The step computes $\delta E_c=\Delta t\,\partial K_E/\partial\beta^0_c$ from the state at the
+start of the step and then sets the label of each particle to the one of energy $E_c+\delta E_c$ at its momentum and volume
+(\texttt{particle\_inverse}), so that $\sum_cE_c$ is conserved to the tolerance of that solve.  The variance of the energy of a
+particle, $C_aT_a^2=T_a^2/(\partial T_a/\partial E_a)_{\bm m,V}$, is a central difference of the inverse.  In
+\texttt{generic\_step!} the step follows each viscous half step when \texttt{SR\_ERES\_GAMMA} ($\gamma_E$, code units) is set;
+\texttt{SR\_ERES\_HE} is $h_e/h$ (default 1).  Without \texttt{SR\_ERES\_GAMMA} nothing is read and nothing changes: the
+regression gate (job 63120497, against 79d7d92) is %GATE%.
+
+\paragraph{The runs.}  All on the hexagonal lattice with the Wendland C4 kernel at $h/a=3$ ($nh^2=10.4$), the 2D conformal fluid.
+\begin{center}
+\footnotesize
+\begin{tabular}{p{2.1cm}p{6.4cm}p{1.7cm}p{2.6cm}p{0.9cm}}
+\toprule
+stage, test & state & $L/h$, $N$ & strength & $h_e/h$ \\ \midrule
+E0, unit tests & tree level, $\sigma=1$; $s/V=1+0.3\sin(0.7x)\cos(0.4y)$, $\bm M\ne0$ varying, jitter $0.3a$ & 18, 3348 &
+  $\gamma_E\Delta t=0.004$ & 1 \\
+E1, noise & set D ($T_{\rm rel}h=8.33$, $\sigma=9$, $s_a=60.1$, $\nu_0/\nu_{\rm mic}=0.116$) at rest; white
+  $\delta s/s=10^{-3}$ in $|x-L/2|_\infty<8h$; 9 realizations & 24, 6048 & $\gamma_Et_{\rm mic}=1$, $\gamma_E\Delta t=0.1$ &
+  1, 0.5 \\
+E1, wave & set D; $\delta s/s=10^{-4}\cos kx$, $kL/2\pi=1,2,3,4,6,8$ & 24, 6048 & as above & 1, 0.5 \\
+E1, gradient & set D; $\beta^0\propto1+0.002\,{\rm tri}(x/h)$, kinks at $L/4$, $3L/4$ & 24, 6048 & as above & 1, 0.5 \\
+E1, waves & stage 2 (\texttt{sound.jl}, campaign\_defaults\_s2): tree level, $T_{\rm rel}=1$, $\ell/h=0.03$; $kh=0.33$,
+  0.50, 0.67, 1.0; sound and shear & $2\pi/kh$, 418--3700 & $\gamma_Eh/c_s=0.5$, 2 ($\gamma_E\Delta t=0.1$, 0.4) & 1, 0.5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Scripts: \nolinkurl{test/testenergyresidual.jl} and \nolinkurl{examples/eres_e0_plots.jl} (E0),
+\nolinkurl{examples/eres_det.jl} (the lattice runs of E1), \nolinkurl{examples/sound.jl} (the waves).
+In E1 the energy step runs alone (no ideal and no viscous step) except in the waves, where it is added to the deterministic step
+of \texttt{sound.jl}.  The campaign is \nolinkurl{nersc/campaign_eres.txt} (node job 63120499 and debug job 63120786), the
+figures come from \nolinkurl{examples/eres_e0_plots.jl} and \nolinkurl{examples/eres_e1_plots.jl}, and the linear theory of the
+step on the lattice from \nolinkurl{examples/eres_dispersion.jl}.
 
 %=============================================================================
 \section{E0: derivations and unit tests}
 \label{sec:e0}
 
-%E0
+\paragraph{The tests.}  Fig.~\ref{fig:e0}, on single stars of the random moving state of the setup table, about 126 members per
+star.
+\begin{itemize}
+\item \emph{Conditioning.}  The conditioned transfers have $|\sum_b\mathcal E_{ab}\bm r_{ab}|\le1.4\times10^{-14}$ in units of
+  their spread times $h$.  Their sample covariance over $2\times10^5$ draws is the conditional covariance
+  $2\Delta t\,(K-KXR^{-1}X^TK)$, $K={\rm diag}\,\kappa_{ab}$, to $0.5\%$ of its largest element (panel a), which is the
+  sampling error.
+\item \emph{The Hastings factor.}  Eq.~(elnq) of residual\_moves.tex agrees with the log ratio of the conditioned proposal
+  densities computed directly, on an orthonormal basis of the subspace $\sum_b\mathcal E_{ab}\bm r_{ab}=0$, to $5\times10^{-13}$
+  over 200 cases (panel b): 100 stars with $\kappa'$ of the new energy of the centre, and 100 with $\kappa$ and $\kappa'$ drawn
+  independently on every bond.  The formula is correct as written.  For the stars of the state the direct evaluation is done on
+  the bonds with $\kappa_{ab}>10^{-4}\max\kappa$: with all of them the coefficients span ten decades (the bond weight vanishes at
+  the edge of the kernel) and the direct density is not computable in double precision.
+\item \emph{The derivative.}  Eq.~(estep) of residual\_moves.tex equals a central difference of $K_E$ at frozen $\kappa$ to
+  $4\times10^{-8}$ (panel c).
+\item \emph{Linear fields and the moments.}  A linear $\beta^0$ gives $K_E=3\times10^{-29}$ on the interior stars, and
+  $\sum_b\kappa_{ab}\delta^0_{ab}\bm r_{ab}=0$ to $6\times10^{-16}$ on every star for a random field.  One step on a perfect
+  moving lattice with local noise conserves $\sum E$ to $4\times10^{-14}$ of the total and $\sum\bm xE$ to $2\times10^{-11}$ of
+  $\sum|\delta E|\,L$; $\Sigma\Delta s=2K_E\Delta t$ to $0.5\%$, the second order of the step.
+\end{itemize}
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_e0.png}
+\caption{Stage E0, the unit tests drawn from the random moving state of the setup table ($L/h=18$, $h/a=3$, jitter $0.3a$,
+$\gamma_E\Delta t=0.004$, $h_e=h$).  (a) The sample covariance of the conditioned transfers of one star (124 members, $2\times10^5$
+draws) against the conditional covariance, both over the largest element.  (b) The Hastings log ratio $\ln(q'/q)$ from
+eq.~(elnq) of residual\_moves.tex against the ratio of the proposal densities on the allowed subspace; blue, $\kappa'$ of the new
+state; red, $\kappa,\kappa'$ random per bond.  (c) $\partial K_E/\partial\beta^0_c$ of eq.~(estep) against a central difference
+of $K_E$ at frozen $\kappa$, 60 particles; units of the code.}
+\label{fig:e0}
+\end{figure}
+
+\paragraph{The linear theory and the normalization.}  On a uniform state $\kappa_{ab}=\gamma_EC T^2w_{ab}$, and the linearized step
+is $\partial_t\beta^0=-\gamma_E\,\mathbb M\beta^0$ with $\mathbb M$ the quadratic form of $K_E/(\gamma_ECT^2)$.  A plane wave is
+an eigenvector,
+\st
+\frac{\Gamma_E(k)}{\gamma_E}=\sum_bw_b\,\big|\rho_b(k)\big|^2,\qquad
+\rho_b(k)=\big(e^{i\bm k\cdot\bm r_b}-1\big)-\bm Y(k)\cdot\bm r_b,
+\stp
+\st
+\bm Y(k)=R^{-1}\sum_bw_b\big(e^{i\bm k\cdot\bm r_b}-1\big)\bm r_b ,
+\label{gammaE}
+\stp
+with $R=\sum_bw_b\bm r_b\bm r_b^T$.  The fit removes the term linear in $k$; the star has no third moment, so
+$\rho_b\simeq-\tfrac12(\bm k\cdot\bm r_b)^2$ and
+\st
+\Gamma_E(k)\simeq D_4k^4,\qquad D_4=\tfrac14\gamma_E\avg{(\hat{\bm k}\cdot\bm r)^4}_w=c_4\,\gamma_E\,h_e^4,\qquad
+c_4=\frac{3}{32}\frac{\avg{r^4}_w}{h_e^4} .
+\label{D4}
+\stp
+For the Wendland C4 kernel in the continuum $c_4=0.0354$.  On the lattice (sums over the star, the same along $x$ and $y$):
+\begin{center}
+\begin{tabular}{cccccc}
+\toprule
+$h/a$ & $h_e/h$ & members & $c_4$ & $m_0$ & $\max_k\Gamma_E/\gamma_E$ \\ \midrule
+3 & 1 & 124 & 0.0381 & 1.963 & 2.15 \\
+3 & 0.75 & 72 & 0.0404 & 1.930 & \\
+3 & 0.5 & 34 & 0.0492 & 1.819 & 2.63 \\
+2 & 1 & 58 & 0.0420 & 1.908 & \\
+2 & 0.5 & 16 & 0.0953 & 1.669 & \\
+4 & 1 & 238 & 0.0368 & 1.980 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+Fig.~\ref{fig:disp} shows $\Gamma_E(k)$; it follows $c_4(kh_e)^4$ to $5\%$ up to $kh_e\approx0.5$ and falls below it after.  The
+number $m_0=\mathbb M_{cc}$, the average of $\Gamma_E/\gamma_E$ over the Brillouin zone, is the rate in units of $\gamma_E$ at
+which a single particle's $\beta^0$ relaxes; it is the centre's share (1) plus its share as a member of its neighbours' stars,
+less the fits.  So with the normalization of eq.~(kappa) of residual\_moves.tex the rate that the note calls $\gamma_E$ is close
+to half the relaxation rate of one hot particle, and the fraction of the thermal variance of a particle's energy that one move
+draws, before conditioning, is $2\gamma_E\Delta t$ (the variance of the draws of a centre is $2\Delta t\sum_b\kappa_{ab}$).  We
+keep eq.~(kappa) as it is and quote $m_0$.  The explicit step is stable for $\gamma_E\Delta t<2/\max_k(\Gamma_E/\gamma_E)$, 0.93 at
+$h_e=h$ and 0.76 at $h_e=h/2$.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_dispersion.png}
+\caption{The linear theory of the step, \Eq{gammaE}, on the perfect hexagonal lattice.  (a) The rate of a plane wave of $\beta^0$
+in units of $\gamma_E$ against $kh_e$, at $h/a=3$ and 2, $h_e/h=1$ and 0.5, $\bm k$ along $x$ (and along $y$, dotted), with the
+continuum $0.0354(kh_e)^4$.  (b) The same over $c_4(kh_e)^4$ at $h/a=3$.}
+\label{fig:disp}
+\end{figure}
 
 %=============================================================================
 \section{E1: the deterministic step}
 \label{sec:e1}
 
-%E1
+The step alone on the lattice at rest (the set D fluid, $\gamma_Et_{\rm mic}=1$, $\gamma_E\Delta t=0.1$), then added to the
+deterministic sound and shear waves.
+
+\paragraph{Conservation.}  Fig.~\ref{fig:cons}, the noise runs.  The total energy is constant to $1.6\times10^{-11}$, the tolerance
+of the solve for the new labels; the momenta and positions do not change at all; the summed labels $\Sigma s$ rise at every one
+of the 200 records (the smallest increase between records is $5\times10^{-7}$, against $10^{-2}$ at the start), and level off as
+the noise is dissipated.  The energy dipole $\Sigma\bm xE$, measured from the centre of the box with minimum-image positions, is
+constant to $10^{-11}$ of $\Sigma E\,h$ only until energy moved by the step reaches the seam of the periodic box: the noise
+occupies $|x-L/2|_\infty<8h$ and the step reaches $4h_e$ beyond it, so at $h_e=h$ it touches the seam at once and the dipole drifts
+to $2\times10^{-6}$ of $\Sigma E\,h$, at $h_e=h/2$ only late and to $4\times10^{-8}$.  The dipole of each star,
+$\sum_b\kappa_{ab}\delta^0_{ab}\bm r_{ab}$, which is what the step conserves, is zero to roundoff (E0).  A larger margin would have
+made this panel clean; it was not rerun.
+
+\begin{figure}[t]
+\includegraphics[width=0.85\linewidth]{figs/eres_conservation.png}
+\caption{Stage E1, noise runs: the step alone on the set D lattice at rest ($L/h=24$, $h/a=3$, $nh^2=10.4$, $s_a=60.1$,
+$\nu_0/\nu_{\rm mic}=0.116$), white noise $\delta s/s=10^{-3}$ in $|x-L/2|_\infty<8h$, $\gamma_Et_{\rm mic}=1$, $\gamma_E\Delta t=0.1$,
+$h_e/h=1$ (blue) and 0.5 (red), against $t/t_{\rm mic}$.  (a) The total energy.  (b) The energy dipole from the box centre, over
+$\Sigma E_0\,h$.  (c) The summed labels.  (d) The largest change of a momentum and of a position (both identically zero).}
+\label{fig:cons}
+\end{figure}
+
+\paragraph{Noise at the scale of the spacing.}  Fig.~\ref{fig:noise}.  For white noise the variance of $\beta^0$ relaxes as the
+average over the Brillouin zone of $(1-\Gamma_E(k)\Delta t)^{2n}$, with $\Gamma_E$ of \Eq{gammaE} and no free parameter.  The
+mean of 9 realizations follows it:
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+$h_e/h$ & & $\gamma_Et=0.1$ & 1 & 5 \\ \midrule
+1 & runs & 0.6486(7) & 0.0438(15) & 0.0121(9) \\
+  & theory & 0.6480 & 0.0432 & 0.0125 \\
+0.5 & runs & 0.6760(9) & 0.1210(19) & 0.0442(17) \\
+  & theory & 0.6762 & 0.1193 & 0.0433 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The variance falls initially at $2m_0\gamma_E$, $m_0=1.96$ and 1.82: most of the noise, the part at the scale of the spacing, is
+gone by $\gamma_Et\approx1$.  What remains is the long-wavelength part, which the step damps only as $k^4$.  Single realizations
+scatter at late times because few modes survive.
+
+\begin{figure}[t]
+\includegraphics[width=0.6\linewidth]{figs/eres_noise.png}
+\caption{Stage E1, noise runs (as Fig.~\ref{fig:cons}): the variance of $\beta^0$ over the particles, over its initial value,
+against $\gamma_Et$.  Thin lines, single realizations; thick, the mean of 9; dashed, the lattice theory for white noise (the
+zone average of $(1-\Gamma_E\Delta t)^{2n}$); dotted, $e^{-2m_0\gamma_Et}$.}
+\label{fig:noise}
+\end{figure}
+
+\paragraph{A smooth temperature wave.}  Fig.~\ref{fig:wave}.  The amplitude of the $\cos kx$ mode of $\beta^0$ decays
+exponentially at every $k$, and the rate agrees with \Eq{gammaE} on the lattice to $10^{-5}$ at all twelve points,
+$kh_e=0.13$--2.1:
+\begin{center}
+\begin{tabular}{ccccccc}
+\toprule
+$kh$ & 0.262 & 0.524 & 0.785 & 1.047 & 1.571 & 2.094 \\ \midrule
+$10^3\,\Gamma/\gamma_E$, $h_e=h$ & 0.1773 & 2.764 & 13.41 & 39.92 & 170.9 & 429.6 \\
+$10^3\,\Gamma/\gamma_E$, $h_e=h/2$ & 0.01442 & 0.2292 & 1.148 & 3.573 & 17.32 & 51.57 \\
+\bottomrule
+\end{tabular}
+\end{center}
+At $kh_e\lesssim0.5$ this is $D_4k^4$ with $c_4=0.0381$ and 0.0492 (\Eq{D4}); there is no term in $k^2$, that is no heat
+conduction.  Halving $h_e$ lowers the rate at fixed $kh$ by $12$ ($c_4h_e^4$: $16\times0.0381/0.0492$).
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_wave.png}
+\caption{Stage E1, the temperature wave: the step alone on the set D lattice at rest ($L/h=24$, $h/a=3$, $s_a=60.1$),
+$\delta s/s=10^{-4}\cos kx$ with $kL/2\pi=1$, 2, 3, 4, 6, 8, $\gamma_Et_{\rm mic}=1$, $\gamma_E\Delta t=0.1$.  (a) $\ln|A(t)/A(0)|$
+of the $\cos kx$ mode of $\beta^0$ against $\gamma_Et$ (the runs at $kL/2\pi\le2$ are five times longer; the curve at the bottom
+reaches the roundoff floor).  (b) The fitted rate over $\gamma_E$ against $kh_e$, with \Eq{gammaE} on the lattice (solid) and
+$c_4(kh_e)^4$ (dotted).}
+\label{fig:wave}
+\end{figure}
+
+\paragraph{A uniform gradient.}  The box is periodic, so a uniform gradient is tested as the straight parts of a triangle wave of
+$\beta^0$ in $x$, with kinks at $L/4$ and $3L/4$ (Fig.~\ref{fig:grad}).  The transfer of one step is $2\times10^{-15}$ (relative to
+$\Delta t\gamma_ECT^2\beta^0$) at every particle farther than $4h_e$ from a kink, and up to $10^{-3}$ at the kinks.  Over longer
+times only the kinks round off, by the $k^4$ smoothing of their harmonics.
+
+\begin{figure}[t]
+\includegraphics[width=0.75\linewidth]{figs/eres_gradient.png}
+\caption{Stage E1, the uniform gradient: the step alone on the set D lattice at rest ($L/h=24$, $h/a=3$), $\beta^0$ a triangle wave
+in $x$ of slope $0.002\,\beta^0/h$, $\gamma_Et_{\rm mic}=1$, $\gamma_E\Delta t=0.1$, $h_e/h=1$ (blue) and 0.5 (red).  (a) The energy
+transfer of the first step, $\delta E/(\Delta t\,\gamma_ECT^2\beta^0)$, of every particle against $x/h$.  (b) The change of
+$\beta^0/\beta^0_0$ since $t=0$ at $\gamma_Et=10$ and 100.  Vertical lines, the kinks.}
+\label{fig:grad}
+\end{figure}
+
+\paragraph{Sound and shear.}  The waves of stage 2 (\texttt{sound.jl}, the setup table) with the step added after each viscous half
+step, against the same runs without it.  Fig.~\ref{fig:wavesraw} shows the mode amplitudes; Fig.~\ref{fig:waves} and the table
+the extra rate $\Delta\Gamma=\Gamma-\Gamma(\gamma_E=0)$ of the fitted decay.
+\begin{itemize}
+\item \emph{Shear}: $|\Delta\Gamma|/\Gamma<2\times10^{-5}$ in all 16 runs.  The step does not touch the shear wave.
+\item \emph{Sound}: $\Delta\Gamma/\gamma_E$ is the same at $\gamma_Eh/c_s=0.5$ and 2 to $2\times10^{-3}$ (linear in $\gamma_E$, and
+  independent of $\gamma_E\Delta t=0.1$ and 0.4).  It is
+  \st
+  \Delta\Gamma=\tfrac12\Gamma_E(k)\;\tilde W(kh)^2\Big(\frac{c_sk}{\omega_R}\Big)^2 ,
+  \label{dGsound}
+  \stp
+  with $\Gamma_E$ the lattice rate of \Eq{gammaE} along $x$, $\tilde W$ the Fourier transform of the kernel normalized to one, and
+  $\omega_R$ the measured frequency of the wave.  The factor $\tfrac12$ is the share of the energy of a sound wave in $\delta e$:
+  in the conformal fluid a change of the energy density at fixed positions and momenta is pure sound, and the step relaxes it at
+  $\Gamma_E$.  The second factor is the coupling of the particles to the wave: the temperature of a particle follows the
+  kernel-smoothed density, one $\tilde W$, and a change of its pressure acts through the kernel gradient, another; the restoring
+  force of the wave is $\omega_R^2$.  It is 0.97, 0.94, 0.87 at $kh=0.5$, 0.67, 1 and tends to one as $kh\to0$.  It was found
+  from the runs, as the ratio of the measured $\Delta\Gamma$ to $\tfrac12\Gamma_E$ that did not depend on $h_e$, and has not been
+  derived in full.
+\end{itemize}
+\begin{center}
+\begin{tabular}{cccccc}
+\toprule
+$kh$ & $\Gamma(\gamma_E=0)\,h/c_s$ & $\Delta\Gamma/\gamma_E$, $h_e=h$ & $\Delta\Gamma/\gamma_E$, $h_e=h/2$ &
+$\Delta\Gamma\big/\tfrac12\Gamma_E$ & $\tilde W^2(c_sk/\omega_R)^2$ \\ \midrule
+0.331 & $2.33\times10^{-3}$ & $2.210\times10^{-4}$ & $1.804\times10^{-5}$ & 0.985 & 0.984 \\
+0.496 & $5.31\times10^{-3}$ & $1.079\times10^{-3}$ & $8.923\times10^{-5}$ & 0.966 & 0.965 \\
+0.673 & $1.00\times10^{-2}$ & $3.467\times10^{-3}$ & $2.922\times10^{-4}$ & 0.939 & 0.937 \\
+0.992 & $2.28\times10^{-2}$ & $1.420\times10^{-2}$ & $1.257\times10^{-3}$ & 0.871 & 0.870 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The ratio $\Delta\Gamma/\tfrac12\Gamma_E$ is the same for both $h_e$ and both strengths to $2\times10^{-3}$; the values at
+$\gamma_Eh/c_s=0.5$ are shown.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_waves_raw.png}
+\caption{Stage E1, the deterministic waves of stage 2 (tree level, $T_{\rm rel}=1$, $h/a=3$, Wendland C4, $\ell/h=0.03$) at $kh=0.67$
+($L/h=9.4$, $N=896$): $|c(t)|/|c(0)|$ of the projected mode against $tc_s/h$, without the step (black) and with
+$\gamma_Eh/c_s=0.5$ (dashed) and 2 (solid) at $h_e/h=1$ (blue) and 0.5 (red).  (a) Sound; (b) shear, where all five curves lie
+on each other.}
+\label{fig:wavesraw}
+\end{figure}
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_waves.png}
+\caption{Stage E1, the deterministic waves (as Fig.~\ref{fig:wavesraw}) at $kh=0.33$--1: the extra rate $\Delta\Gamma/\gamma_E$ of the
+fitted decay against $kh$, at $\gamma_Eh/c_s=0.5$ (open) and 2 (filled), $h_e/h=1$ (blue) and 0.5 (red).  (a) Sound, with
+$\tfrac12\Gamma_E(k)/\gamma_E$ on the lattice (lines) and \Eq{dGsound} (crosses).  (b) Shear.}
+\label{fig:waves}
+\end{figure}
+
+\paragraph{The range of $\gamma_E$ and $h_e$.}  The sound wave of the fluid is damped at $\tfrac12\nu k^2$ in two dimensions, with
+$\nu\ge\nu_0$ the viscosity.  By \Eq{dGsound} and \Eq{D4}, with the coupling factor below one, the relative extra damping is at most
+\st
+\frac{\Delta\Gamma}{\Gamma_{\rm sound}}\le\frac{c_4\gamma_Eh_e^4k^2}{\nu_0}
+=c_4\,(\gamma_Et_{\rm mic})\Big(\frac{h_e}{h}\Big)^4(kh)^2\,\frac{\nu_{\rm mic}}{\nu_0} ,
+\label{ratio}
+\stp
+since $t_{\rm mic}\nu_{\rm mic}=h^2$.  It grows as $k^2$, so its largest value at $kh<0.5$ is the one at $kh=0.5$.  The stage 2 waves
+check it: at $kh=0.5$, $\gamma_Eh/c_s=2$, $h_e=h$, $\nu_0=0.03h$ it gives 0.44, and the runs give 0.40 against
+$\Gamma(\gamma_E=0)$, which is itself $2\%$ above $\tfrac12\nu_0k^2$.  At $h/a=3$ and the set D fluid,
+$\nu_0/\nu_{\rm mic}=0.116$:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+$h_e/h$ & $c_4$ & $\Delta\Gamma/\Gamma_{\rm sound}$ at $kh=0.5$ & $\gamma_Et_{\rm mic}$ for $\le5\%$ ($\le1\%$) \\ \midrule
+1 & 0.0381 & $0.082\,\gamma_Et_{\rm mic}$ & 0.6 (0.12) \\
+0.75 & 0.0404 & $0.028\,\gamma_Et_{\rm mic}$ & 1.8 (0.36) \\
+0.5 & 0.0492 & $0.0066\,\gamma_Et_{\rm mic}$ & 7.5 (1.5) \\
+\bottomrule
+\end{tabular}
+\end{center}
+For another fluid the bound scales with $\nu_0/\nu_{\rm mic}=1/\sqrt{\lambda nh^2}$: at $\nu_0/\nu_{\rm mic}=0.5$ the allowed
+$\gamma_Et_{\rm mic}$ is 4.3 times larger.  Using $\nu_0$ is conservative, since the measured viscosity of the stochastic runs is
+larger.  The explicit step is stable for $\gamma_E\Delta t<0.93$ ($h_e=h$) and 0.76 ($h_e=h/2$); at set D,
+$\Delta t=0.018\,t_{\rm mic}$, so stability allows $\gamma_Et_{\rm mic}$ up to about 40.
+
+The rate the move should reach is set by its target.  The pressure-fluctuation part of the virial decays in about $4.5\,a/c_s$,
+$0.27\,t_{\rm mic}$ at set D (\nolinkurl{docs/residual_plan.tex}, sec:virial), and a particle's $\beta^0$ relaxes under the step at
+$m_0\gamma_E\approx2\gamma_E$, so the move competes with the ideal step when $\gamma_Et_{\rm mic}\gtrsim2$.  With $h_e=h$ that costs
+10--20\% of the sound damping at $kh=0.5$; with $h_e=h/2$ it costs 1--3\%.  So, within what was tested here, the range for which the
+extra sound damping is negligible ($\lesssim5\%$) at $kh<0.5$ is
+\st
+h_e/h=1:\ \gamma_Et_{\rm mic}\lesssim0.6;\qquad h_e/h=0.75:\ \lesssim1.8;\qquad h_e/h=0.5:\ \lesssim7.5 ,
+\stp
+at $\nu_0/\nu_{\rm mic}=0.116$, and the useful window, $\gamma_Et_{\rm mic}$ of a few, is open only for $h_e\lesssim h/2$.
 
 %=============================================================================
 \section{What in residual\_moves.tex turned out wrong or unclear}
 \label{sec:flags}
 
-%FLAGS
+\begin{enumerate}
+\item \emph{The derivative at frozen $\kappa$} (sec:edet, eq.~(estep)).  The coefficients $\kappa_{ab}$ depend on the
+  state of the centre through $C_aT_a^2$, so eq.~(estep) is the derivative of $K_E$ only with $\kappa$ held fixed, and ``since
+  $K_E$ is quadratic in the $\beta^0_c$'' is true only then.  The entropy of one step is $2K_E\Delta t$ to first order in
+  $\Delta t$ ($0.4\%$ apart at $\gamma_E\Delta t=0.004$ in E0).  The mean of the stochastic move will contain in addition a drift
+  from the dependence of $\kappa$ on the state, of the same order in $\Delta t$; this matters for E3, where the mean of the move
+  is compared with the deterministic step.
+\item \emph{The Hastings factor} (eq.~(elnq)) is correct; no change.  The ratio
+  $r\equiv\kappa'_{ab}/\kappa_{ab}=C'_aT_a'^2/(C_aT_a^2)$ is the same on every bond of a star, so it reduces to
+  \st
+  \ln\frac{q'}{q}=-\frac{1}{4\Delta t}\Big(\frac1r-1\Big)\sum_b\frac{\mathcal E_{ab}^2}{\kappa_{ab}}-\Big(\frac{n_b}{2}-1\Big)\ln r ,
+  \stp
+  $n_b$ the number of members, which is cheaper to evaluate.
+\item \emph{The normalization of $\kappa$} (eq.~(kappa)).  ``$\gamma_E\Delta t$ is the fraction of the thermal variance of a particle's
+  energy that one move exchanges'' is off by two: the draws of a centre have variance $2\Delta t\sum_b\kappa_{ab}=2\gamma_E\Delta
+  t\,CT^2$ before conditioning.  The deterministic rate at which one hot particle relaxes is $m_0\gamma_E$, $m_0=1.96$ ($h_e=h$) and
+  1.82 ($h_e=h/2$) at $h/a=3$.  The definition is fine; the text should quote these factors.
+\item \emph{$D_4$} (sec:edet).  The factor is $D_4=c_4\gamma_Eh_e^4$, $c_4=\frac{3}{32}\avg{r^4}_w/h_e^4=0.0354$ for Wendland C4 in
+  the continuum, 0.038--0.049 on the lattice at $h/a=3$ (table of \Sect{sec:e0}); and it is the rate of the amplitude of $\beta^0$, not
+  of $e$ alone (the same in the linear regime).
+\item \emph{Sound} (sec:edet, ``a sound wave is damped at a rate of the order of $\gamma_E(kh_e)^4$'').  The rate is
+  $\tfrac12\Gamma_E(k)$ times a kernel coupling factor (\Eq{dGsound}); the $\tfrac12$ should be stated, and the coupling factor is
+  measured, not derived.  For a fluid that is not conformal the $\tfrac12$ will change, since a change of $e$ at fixed positions
+  then also excites the entropy mode.
+\item \emph{The uniform gradient in a strip} (E1, ``in a strip with the gradient along the short direction'').  The box is periodic,
+  so a uniform gradient cannot be imposed; it was tested as the straight parts of a triangle wave.
+\item \emph{$h_e>h$} is not supported: the cells of the neighbour search are $2h$ wide.  The note's defaults ($h_e=h$) and the
+  conclusion above ($h_e\le h/2$) do not need it.
+\item \emph{The stability of the explicit step} (``stable for $\gamma_E\Delta t$ below a number of order one''): it is
+  $2/\max_k(\Gamma_E/\gamma_E)$, 0.93 at $h_e=h$ and 0.76 at $h_e=h/2$ ($h/a=3$).
+\item \emph{The units of the deterministic waves.}  The stage 2 runs are at $T_{\rm rel}=1$ with $s_a\ll1$, where $t_{\rm mic}$ has no
+  meaning; the plan's request to quote $\gamma_Et_{\rm mic}$ was met through \Eq{ratio}, which carries the waves' result to any fluid.
+\end{enumerate}
 
 \end{document}

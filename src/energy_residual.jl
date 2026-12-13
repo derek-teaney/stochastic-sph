@@ -185,11 +185,10 @@ function energy_residual_step!(particles::Vector{Particle}, params::SimParams,
     return K, ΣΔs, stars
 end
 
-# The settings of the deterministic step, read only when set, so that the default path is
-# untouched: (γ_E, h_e).  γ_E = 0 is off.
+# The settings of the deterministic step: (γ_E, h_e).  γ_E = 0 (the default) is off.
 function eres_settings(params::SimParams)
-    haskey(ENV, "SR_ERES_GAMMA") || return (0.0, params.h)
     γE = setting("SR_ERES_GAMMA")
+    γE > 0 || return (0.0, params.h)
     he = setting("SR_ERES_HE") * params.h
     return (γE, he)
 end
