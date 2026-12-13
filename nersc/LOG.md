@@ -1606,3 +1606,8 @@ note in `docs/` with the tables and figures.
 - 2026-12-13.  E3 at s_a = 15 (owner: push to small s_a): campaign_eres3s15.txt, the (4,9) reference and one energy sweep at
   gamma_E t_mic = 3 with h_e = h/2 and h, 8 runs each, L/h = 12 to 20 t_mic (t = 3.873), seeds 10301-10308; node job
   63124414, SR_REPO ~/gateEres3 (new worktree) at ab9641b.  Estimate ~1 node-hour.
+- 2026-12-13.  E3 results: set D (eE3_*, job 63123764/63124262) and s_a = 15 (eE3s15_*, 63124414): statics unchanged
+  within errors (examples/eres_statics.jl); the s_a spread relaxes faster with the move (the HMC start leaves it high).
+  The state form of kappa fails at s_a = 15 (acceptance 0.37 at h_e = h/2, 0.14 at h_e = h; ln q tails ~1e4).
+  SR_ERES_KAPPA = star (400f7f7): gate 63124656 bit-identical (same unit diffs); testeressweep 20/20; mean of the move
+  (63124657) slope 0.94/0.90/0.83/0.69/0.51 at gamma dt 0.003-0.3, the same at h_e = h/2 and h.
