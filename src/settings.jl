@@ -78,6 +78,8 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_KICK_MODES"     => spec(String, "", "the shear modes n along y (\"1,2,3\"; q_n = 2πn/L_y) sampled every step, Σ m_x sin and cos (kick.jl; .h5 kick_*); empty: off"),
     "SR_KICK"           => spec(Float64, 0.0, "with SR_KICK_MODES: the kick, m_a += ε w_aV_a sin(q_n y_a) x̂ at the start of a new run (kick.jl); 0 is the twin"),
     "SR_STRAIN"         => spec(Float64, 0.0, "with SR_KICK_MODES: the step strain, x_a += (γ/q_n) sin(q_n y_a) x̂ at the start of a new run (kick.jl)"),
+    "SR_ERES_GAMMA"     => spec(Float64, 0.0, "the rate γ_E of the deterministic energy residual in generic_step! (energy_residual.jl; docs/residual_moves.tex sec:edet); 0 is off"),
+    "SR_ERES_HE"        => spec(Float64, 1.0, "h_e/h, the length of the kernel of the energy residual (≤ 1)"),
     "SR_RECORD_VIR"     => spec(Bool, false, "with SR_RECORD_T: record the xy pair virial and its split into the neighbour arrangement at the mean pressure and the pressure fluctuations (hmc.jl, virial_split; .h5 T0 rows 4:7)"),
     "SR_RECORD_VACF"    => spec(Bool, false, "record the velocity autocorrelation of the particles, with its split into the kernel average and the rest (vacf.jl; docs/vacf_plan.tex; .h5 vacf_*)"),
     "SR_RECORD_T"       => spec(Bool, false, "record the stress T^ij_k, T^ij at k = 0 and the Helfand moments G^ij = Σ x^i m^j (measure.jl, record_tensor!; docs/kernel_dynamics.tex sec:aniso)"),

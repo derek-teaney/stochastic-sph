@@ -256,10 +256,17 @@ function viscous_step_energy!(particles::Vector{Particle}, params::SimParams,
 end
 
 # Full GENERIC step: Strang splitting D(dt/2) · H(dt) · D(dt/2).
+#
+# D is the viscous step and, when SR_ERES_GAMMA is set, the deterministic energy residual
+# after it (energy_residual.jl).
 function generic_step!(particles::Vector{Particle}, params::SimParams,
                        cl::CellList2D, dt::Float64, eos::AbstractEOS,
                        dotm::Vector{SVector{2,Float64}})
+    γE, he = eres_settings(params)
+
     viscous_step!(particles, params, cl, dt/2, eos)
+    γE > 0 && energy_residual_step!(particles, params, cl, dt/2, eos; γE, he)
     leapfrog_step!(particles, params, cl, dt, eos, dotm)
     viscous_step!(particles, params, cl, dt/2, eos)
+    γE > 0 && energy_residual_step!(particles, params, cl, dt/2, eos; γE, he)
 end

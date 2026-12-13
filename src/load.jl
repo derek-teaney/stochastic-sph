@@ -13,7 +13,7 @@ module StochSPH
 
 for f in
     ("settings", "sph", "celllist", "ideal", "pointwise", "positional", "renorm_split",
-     "sscheme_exact", "sscheme", "viscous", "setup", "rng", "stochastic",
+     "sscheme_exact", "sscheme", "viscous", "energy_residual", "setup", "rng", "stochastic",
      "measure", "vacf", "kick", "start", "hmc", "monitor", "runinfo", "run", "linear_modes")
     include(joinpath(@__DIR__, "$f.jl"))
 end
@@ -40,7 +40,7 @@ export stochastic_step!, StochOptions, StochCache, make_phys_rng, guards, reset_
 # the random numbers
 export rng_stream, rng_streams, stream_seed, stream_list
 # deterministic viscous step
-export viscous_step!, generic_step!
+export viscous_step!, generic_step!, energy_residual_step!
 # the start
 export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!,
        start_streams, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!,
