@@ -24,8 +24,9 @@ Stony Brook, New York 11794, USA}
 \begin{abstract}
 The results of stages E0 and E1 of the plan in \nolinkurl{docs/residual_moves.tex} (sec:eplan): the derivations and unit tests
 of the energy residual on single stars, and its deterministic step on the lattice and in the deterministic sound and shear
-waves.  The code is on the branch \texttt{energy-residual}; the step is off by default and the default is bit-identical.
-The stochastic move (E2 and later) is not started.
+waves; and of stage E2, the stochastic move, tested alone on the lattice and run once through the driver.  The code is on the
+branch \texttt{energy-residual}; the step and the move are off by default and the default is bit-identical.  Stages E3 and later
+are not started.
 \end{abstract}
 
 \maketitle
@@ -49,7 +50,9 @@ start of the step and then sets the label of each particle to the one of energy 
 particle, $C_aT_a^2=T_a^2/(\partial T_a/\partial E_a)_{\bm m,V}$, is a central difference of the inverse.  In
 \texttt{generic\_step!} the step follows each viscous half step when \texttt{SR\_ERES\_GAMMA} ($\gamma_E$, code units) is set;
 \texttt{SR\_ERES\_HE} is $h_e/h$ (default 1).  Without \texttt{SR\_ERES\_GAMMA} nothing is read and nothing changes: the
-regression gate (job 63120497, against 79d7d92) is %GATE%.
+regression gate against 79d7d92 (jobs 63120497 and, after the settings were read through \texttt{setting}, 63121031) is
+bit-identical in every physics test; the unit-test output differs only in the list of settings of \texttt{testrunrecord} and in
+\texttt{testleapfrog\_fail}, which does not repeat from run to run.
 
 \paragraph{The runs.}  All on the hexagonal lattice with the Wendland C4 kernel at $h/a=3$ ($nh^2=10.4$), the 2D conformal fluid.
 \begin{center}
@@ -66,6 +69,10 @@ E1, wave & set D; $\delta s/s=10^{-4}\cos kx$, $kL/2\pi=1,2,3,4,6,8$ & 24, 6048 
 E1, gradient & set D; $\beta^0\propto1+0.002\,{\rm tri}(x/h)$, kinks at $L/4$, $3L/4$ & 24, 6048 & as above & 1, 0.5 \\
 E1, waves & stage 2 (\texttt{sound.jl}, campaign\_defaults\_s2): tree level, $T_{\rm rel}=1$, $\ell/h=0.03$; $kh=0.33$,
   0.50, 0.67, 1.0; sound and shear & $2\pi/kh$, 418--3700 & $\gamma_Eh/c_s=0.5$, 2 ($\gamma_E\Delta t=0.1$, 0.4) & 1, 0.5 \\
+E2, sweeps & tree level, $\sigma=1$, $s_a=60$, perfect lattice, $\bm M=0$ and $v=0.58$ along $x$; energy sweeps only; 1000 sweeps &
+  9, 864 & $\gamma_E\Delta t=0.03$, 0.1, 0.3 & 1, 0.5 \\
+E2, driver & set D, $(N,f)=(4,9)$, full step with one energy sweep; 8 steps & 12, 1512 & $\gamma_Et_{\rm mic}=3$
+  ($\gamma_E\Delta t=0.055$) & 0.5 \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -339,6 +346,75 @@ extra sound damping is negligible ($\lesssim5\%$) at $kh<0.5$ is
 h_e/h=1:\ \gamma_Et_{\rm mic}\lesssim0.6;\qquad h_e/h=0.75:\ \lesssim1.8;\qquad h_e/h=0.5:\ \lesssim7.5 ,
 \stp
 at $\nu_0/\nu_{\rm mic}=0.116$, and the useful window, $\gamma_Et_{\rm mic}$ of a few, is open only for $h_e\lesssim h/2$.
+
+%=============================================================================
+\section{E2: the stochastic move}
+\label{sec:e2}
+
+\paragraph{The code.}  A third kind of sweep in \texttt{stochastic\_step!} (\texttt{eres\_sweep!}, \nolinkurl{src/stochastic.jl}),
+a block of \texttt{SR\_ERES\_SWEEPS} sweeps (default 0, off) after the residual sweeps, or before them on the steps whose order is
+reversed.  It uses the checkerboard of the momentum sweeps.  The energies $E_a$, frozen data of the momentum sweeps, become
+variables; the positions, momenta and volumes are fixed during the sweep.  The star of particle $a$ is the part of its momentum
+star within $2h_e$, with the weights $w_{ab}$ of eq.~(kappa) of residual\_moves.tex.  For each proposal, $C_aT_a^2$ is taken at
+the present state of the centre, the draws are conditioned as in eq.~(emove), and the vote is eq.~(evote) with the vote entropy of
+the momentum moves ($\mathcal S_c-\ln T_c$ at the tree level, the Liouville measure, and that of the S-scheme by default).  Since
+$\kappa'_{ab}/\kappa_{ab}=\rho$ on every bond, eq.~(elnq) is evaluated in its short form,
+\st
+\ln\frac{q'}{q}=-\Big(\frac1\rho-1\Big)\frac{1}{4\Delta t}\sum_b\frac{\mathcal E_{ab}^2}{\kappa_{ab}}-\Big(\frac{n_b}{2}-1\Big)\ln\rho ,
+\stp
+which agrees with the full form to $3\times10^{-14}$ (unit test).  A proposal whose new centre has no state, or no curvature, is
+rejected and counted by the guard.  The settings are \texttt{SR\_ERES\_SWEEPS}, \texttt{SR\_ERES\_GAMMA} ($\gamma_E$, code units)
+and \texttt{SR\_ERES\_HE} ($h_e/h$).  The record of a run gains the series \texttt{eres}, per record window: the acceptance, the
+guard fraction, the mean and rms of $\ln q'/q$, the largest flux $|\sum_b\mathcal E_{ab}\bm r_{ab}|/\sum_b|\mathcal E_{ab}||\bm
+r_{ab}|$ of an accepted move, the largest $|\Delta\sum_cE_c/\sum_cE_c|$ of a step, and $\sum\mathcal E^2$ of the accepted moves
+per particle and sweep.  The checkpoint format is 6.  The regression gate (job 63121637) is bit-identical in every physics test,
+with the same two differences of the unit-test output as above.
+
+\paragraph{The sweeps alone.}  \nolinkurl{examples/eres_sweep.jl}, \nolinkurl{test/testeressweep.jl}.  A perfect lattice at the
+tree level with $s_a=60$, the energy sweeps only.  With the positions and momenta fixed, the energies of the particles are
+distributed, up to the two conserved charges, with the single-particle weight
+\st
+P(E_a)\propto\exp\big[\mathcal S_a(E_a,\bm m_a,V_a)-\ln T_a-\bar\beta E_a\big] ,
+\label{weight}
+\stp
+$\bar\beta$ fixed by the mean energy.  The energies are drawn from it, and the sweeps should leave them there (Fig.~\ref{fig:e2}).
+Over 1000 sweeps:
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+case & $h_e/h$ & $\gamma_E\Delta t$ & ${\rm var}\,E_a/{\rm var}_P$ & acceptance & largest flux, $|\Delta\Sigma E/\Sigma E|$ \\ \midrule
+rest & 1 & 0.1 & 0.992(7) & 0.568 & $7\times10^{-16}$, $1\times10^{-15}$ \\
+rest & 0.5 & 0.03 & 1.002(7) & 0.831 & \\
+rest & 0.5 & 0.1 & 0.998(7) & 0.702 & $1\times10^{-15}$, $7\times10^{-16}$ \\
+rest & 0.5 & 0.3 & 0.998(7) & 0.525 & \\
+$v=0.58$ & 0.5 & 0.1 & 0.990(7) & 0.610 & $1\times10^{-15}$, $7\times10^{-16}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The errors are the standard deviation over windows of 20 sweeps.  The histogram over the second half of the sweeps follows the
+weight, which is skewed (the energy of a particle at rest grows as $T^3$), to densities of $10^{-4}$.  The acceptance falls with the
+strength, from 0.83 at $\gamma_E\Delta t=0.03$ to 0.53 at 0.3; it is lower with $h_e=h$ (0.57) than with $h_e=h/2$ (0.70) at the
+same $\gamma_E\Delta t$, since the larger star moves energy over more bonds at once.  This tests the vote and the Hastings factor
+together, but only for the one-particle distribution; the correlations between particles and the mean of the move are stage E3.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_e2.png}
+\caption{Stage E2, the energy sweeps alone: tree level, $\sigma=1$, perfect hexagonal lattice, $h/a=3$ ($nh^2=10.4$), $L/h=9$,
+$N=864$, $s_a=60$, positions and momenta fixed, energies drawn from the weight \Eq{weight}.  (a) The variance of $E_a$ over the
+particles, over the variance of the weight, against the sweep, $\gamma_E\Delta t=0.1$: at rest with $h_e/h=1$ (blue) and 0.5
+(red), and in a fluid moving at $v=0.58$ along $x$ with $h_e/h=0.5$ (green).  (b) The histogram of $(E_a-\langle E\rangle)/\sigma$
+over the particles and the second half of the sweeps (points) and the weight (lines), $\sigma$ the standard deviation of the
+weight; density times $\sigma$, logarithmic.  (c) The acceptance against $\gamma_E\Delta t$, at rest, $h_e/h=0.5$.}
+\label{fig:e2}
+\end{figure}
+
+\paragraph{Through the driver.}  One run of \nolinkurl{examples/equilibrium.jl} at set D ($L/h=12$, $N=1512$, the S-scheme, HMC
+start), with $(N,f)=(4,9)$ and one energy sweep per step at $\gamma_Et_{\rm mic}=3$ ($\gamma_E\Delta t=0.055$) and $h_e/h=0.5$, for 8
+steps.  The record \texttt{eres}: acceptance 0.76--0.80, guard fraction $3\times10^{-4}$ in the first window and 0 after, $\ln
+q'/q$ of mean $-0.17$ and rms 0.8, largest flux $7\times10^{-16}$, largest $|\Delta\Sigma E/\Sigma E|$ of a step $2\times10^{-16}$.
+The momentum sweeps accept as without the move (stress 0.99, residual 0.52).  This only shows that the move runs in the full step;
+whether it leaves the statics alone is E3.
+(The start, the HMC at $L/h=12$, took 1500\,s of the run's 1510\,s.)
 
 %=============================================================================
 \section{What in residual\_moves.tex turned out wrong or unclear}

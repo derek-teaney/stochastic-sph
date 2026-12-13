@@ -1592,3 +1592,8 @@ note in `docs/` with the tables and figures.
   at 86062d7, worktree ~/gateEres (SR_REPO of the jobs: do not move it until they finish).  Gate 63120497 (debug, against
   79d7d92).  E1 campaign nersc/campaign_eres.txt, node job 63120499 (regular, 1 node, 2 h, THREADS=4), output
   $SCRATCH/sph/eres.  At most 2 node-hours.
+- 2026-12-13.  Energy residual E2 (branch energy-residual): the stochastic energy sweep (SR_ERES_SWEEPS, SR_ERES_GAMMA,
+  SR_ERES_HE; checkpoint format 6).  Gate 63121637 bit-identical (unit diffs: settings list, testleapfrog_fail).
+  Debug job 63121638: smoke run of equilibrium.jl at set D with one energy sweep (acceptance 0.77, flux 6e-16), and
+  examples/eres_sweep.jl (output $SCRATCH/sph/eres/e2).  Lesson: the HMC start at L/h = 12 takes ~25 min on a node;
+  a smoke run of equilibrium.jl does not fit on the login node.

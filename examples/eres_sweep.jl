@@ -70,7 +70,7 @@ function sweep_case(Mx, heh, γdt, name; seed=11)
         @printf(io, "# %s: N = %d, |v| = %.4f, E_a = %.6g, C T^2 = %.6g, var_weight = %.6g, h_e/h = %.2f, gamma_E dt = %.3f, star %.2f\n",
                 name, N, norm(ps[1].v), Ē, ct2, vth, heh, γdt,
                 sum(length(g.b) for g in geo) / N)
-        @printf(io, "%.6e 0 NaN 0 0\n", sum(abs2, e .- Ē) / N / vth)
+        @printf(io, "0 %.6e NaN 0 0\n", sum(abs2, e .- Ē) / N / vth)
         for n in 1:NSW
             u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
             cells = S.shifted_cells(ps, cl, u)
