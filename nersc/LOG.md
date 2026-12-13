@@ -1621,3 +1621,8 @@ note in `docs/` with the tables and figures.
   that the conditioning needs no state of the centre alone.
 - 2026-12-13.  Owner: complete set D first, then s_a = 15.  E3 at set D with star: tasks 33-48 of campaign_eres3.txt
   (eE3_star_he0.5, eE3_star_he1.0), node job 63125802, SR_REPO ~/gateEres at 63c99f8.
+- 2026-12-13.  E3/E4 at set D with the star form (63125802): statics unchanged; energy-sweep acceptance 0.82 (h_e = h/2),
+  0.81 (h_e = h).  E4: the pressure-fluctuation area at 2 t_mic is 0.0066(11) nu_mic at h_e = h against 0.0176(46) for the
+  reference (state form at h_e = h: 0.0084(15)); at h_e = h/2 no clear effect.  To firm it up: eE4_ref and eE4_star_he1.0,
+  16 runs each, paired seeds 10201-10216, tasks 49-80 of campaign_eres3.txt, node job 63126609 (2 nodes, ~1.5 node-hours),
+  SR_REPO ~/gateEres at 26694cc.
