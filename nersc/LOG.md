@@ -1597,3 +1597,6 @@ note in `docs/` with the tables and figures.
   Debug job 63121638: smoke run of equilibrium.jl at set D with one energy sweep (acceptance 0.77, flux 6e-16), and
   examples/eres_sweep.jl (output $SCRATCH/sph/eres/e2).  Lesson: the HMC start at L/h = 12 takes ~25 min on a node;
   a smoke run of equilibrium.jl does not fit on the login node.
+- 2026-12-13.  E3 statics submitted: campaign_eres3.txt (rsWv_ha3_n4_f9 + one energy sweep, h_e = h/2, gamma_E t_mic =
+  1, 3, 8; seeds 10141-10148 as the reference), node job 63123764, SR_REPO ~/gateEres at 7793648, output
+  $SCRATCH/sph/eres/eE3_g*.  Estimate 1.5 node-hours.
