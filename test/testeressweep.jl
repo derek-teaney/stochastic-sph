@@ -6,7 +6,8 @@
 #   3. the stationary distribution: from energies drawn from the single-particle weight
 #      e^{S_a(E) − ln T_a(E) − β̄E} (the vote entropy of the momentum moves, the Liouville
 #      measure), the spread of E_a over the particles stays that of the weight;
-#      at rest and in a fluid moving with v ≈ 0.5 along x.
+#      at rest and in a fluid moving with v ≈ 0.5 along x, with κ at the centre's state and
+#      at the mean state of the star (SR_ERES_KAPPA = star).
 using StaticArrays, LinearAlgebra, Random, Printf
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
@@ -25,7 +26,7 @@ function check(name, ok, msg)
     println(ok ? "  ✓ " : "  ✗ FAIL: ", name, "  ", msg)
 end
 
-function sweep_case(Mx, heh, label)
+function sweep_case(Mx, heh, label; ekappa=:state)
 println("\n── ", label, " ──")
 eos = conformal_eos(2; η_by_s=0.5)
 params, ps, cl, eos = setup_ic(5.0, 3.0, eos, (x, y) -> 25.0, (x, y) -> SVector(Mx, 0.0);
@@ -85,7 +86,7 @@ local vars
 for n in 1:nsw
     u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
     cells = S.shifted_cells(ps, cl, u)
-    out = S.eres_sweep!(e, Sc, m, V, geo, groups, cells, dt, γE, eos, rngs, rng)
+    out = S.eres_sweep!(e, Sc, m, V, geo, groups, cells, dt, γE, eos, rngs, rng; ekappa)
     acc += out[1] / N / nsw
     flux = max(flux, out[6])
     push!(vars, sum(abs2, e .- E0 / N) / N)
@@ -129,6 +130,8 @@ end
 sweep_case(0.0, 1.0, "at rest, h_e = h")
 sweep_case(0.0, 0.5, "at rest, h_e = h/2")
 sweep_case(80.0, 0.5, "moving along x, h_e = h/2")
+sweep_case(0.0, 1.0, "at rest, h_e = h, κ at the star mean"; ekappa=:star)
+sweep_case(80.0, 0.5, "moving along x, h_e = h/2, κ at the star mean"; ekappa=:star)
 
 println("\n", "=" ^ 60)
 println("testeressweep.jl: $npass passed, $nfail FAILED")

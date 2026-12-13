@@ -666,7 +666,10 @@ end
 #   proposals are drawn, and their Hastings ratio taken, with the step reta*dt.
 # nener: the number of energy residual sweeps per step (SR_ERES_SWEEPS, default 0;
 #   energy_residual.jl, docs/residual_moves.tex sec:energy), with the rate γE
-#   (SR_ERES_GAMMA) and the kernel length heh = h_e/h (SR_ERES_HE).
+#   (SR_ERES_GAMMA), the kernel length heh = h_e/h (SR_ERES_HE) and the state at which
+#   C T² of κ is taken, ekappa (SR_ERES_KAPPA): :state, the centre's own state (with the
+#   Hastings factor), or :star, the mean state of the star, which its own move leaves
+#   unchanged (no Hastings factor).
 struct StochOptions
     hastings::Bool
     nresid::Int
@@ -674,13 +677,15 @@ struct StochOptions
     nener::Int
     γE::Float64
     heh::Float64
+    ekappa::Symbol
 end
 function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       nresid::Int=setting("SR_RESID_SWEEPS", 1),
                       reta::Float64=setting("SR_RESID_ETA", 1.0),
                       nener::Int=setting("SR_ERES_SWEEPS", 0),
                       γE::Float64=setting("SR_ERES_GAMMA", 0.0),
-                      heh::Float64=setting("SR_ERES_HE", 1.0))
+                      heh::Float64=setting("SR_ERES_HE", 1.0),
+                      ekappa::Symbol=Symbol(setting("SR_ERES_KAPPA", "state")))
     nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
     reta > 0 || error("SR_RESID_ETA = $reta: must be positive")
     nener >= 0 || error("SR_ERES_SWEEPS = $nener: must be ≥ 0")
@@ -688,7 +693,8 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
         γE > 0 || error("SR_ERES_SWEEPS = $nener needs SR_ERES_GAMMA > 0")
         0 < heh <= 1 || error("SR_ERES_HE = $heh: must be in (0, 1]")
     end
-    return StochOptions(hastings, nresid, reta, nener, γE, heh)
+    ekappa in (:state, :star) || error("SR_ERES_KAPPA = $ekappa: state or star")
+    return StochOptions(hastings, nresid, reta, nener, γE, heh, ekappa)
 end
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.
@@ -777,7 +783,7 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
         dtk = kind === :resid && reta != 1.0 ? reta * dt : dt
         if kind === :ener
             es = eres_sweep!(e, Sc, m, V, egeom, groups, cells, dt, opts.γE, eos, rngs,
-                             rng)
+                             rng; ekappa=opts.ekappa)
             estat[1:5] .+= es[1:5]
             estat[2] += GUARD_REJECTED[] - g0
             estat[6] = max(estat[6], es[6])
@@ -888,11 +894,20 @@ const EMOVED = Ref(0.0)
 # eq. elnq).  κ_ab = γE C_a T_a² w_ab depends only on the state of the centre, so
 # κ′/κ = ρ on every bond and ln q′/q = −(1/ρ − 1) Σ 𝓔²/κ / 4Δt − (n/2 − 1) ln ρ.
 #
+# With ekappa = :star, C T² is taken at the mean state of the star (the centre and its
+# members: the means of E, m and V), which the move leaves unchanged since it conserves the
+# energy of the star; then κ′ = κ and ln q′/q = 0.
+#
 # Returns (accepted, ln q′/q, the flux ratio, Σ 𝓔²).
-function eres_move!(e, Sc, m, V, a, g::EnergyGeom, dt, γE, eos, rng, 𝓔, Snew)
+function eres_move!(e, Sc, m, V, a, g::EnergyGeom, dt, γE, eos, rng, 𝓔, Snew;
+                    ekappa::Symbol=:state)
     n = length(g.b)
     n >= 3 || return (false, NaN, 0.0, 0.0)
-    ct2 = eres_curvature(e[a], m[a], V[a], eos)
+    if ekappa === :star
+        ct2 = eres_star_curvature(e, m, V, a, g, eos)
+    else
+        ct2 = eres_curvature(e[a], m[a], V[a], eos)
+    end
     (isfinite(ct2) && ct2 > 0) || return (false, NaN, 0.0, 0.0)
 
     # the draws, and their first moment removed with the weights κ
@@ -919,13 +934,17 @@ function eres_move!(e, Sc, m, V, a, g::EnergyGeom, dt, γE, eos, rng, 𝓔, Snew
 
     # the new state of the centre, and the reverse proposal's coefficients
     ea′ = e[a] - tot
-    ct2′ = eres_curvature(ea′, m[a], V[a], eos)
-    if !(isfinite(ct2′) && ct2′ > 0)
-        Threads.atomic_add!(GUARD_REJECTED, 1)
-        return (false, NaN, 0.0, 0.0)
+    if ekappa === :star
+        lq = 0.0
+    else
+        ct2′ = eres_curvature(ea′, m[a], V[a], eos)
+        if !(isfinite(ct2′) && ct2′ > 0)
+            Threads.atomic_add!(GUARD_REJECTED, 1)
+            return (false, NaN, 0.0, 0.0)
+        end
+        ρ = ct2′ / ct2
+        lq = -(1 / ρ - 1) * Q / (4dt) - (n / 2 - 1) * log(ρ)
     end
-    ρ = ct2′ / ct2
-    lq = -(1 / ρ - 1) * Q / (4dt) - (n / 2 - 1) * log(ρ)
 
     # the vote of the star
     Sa = vote_entropy(ea′, m[a], V[a], eos; guess=vg(a))
@@ -962,9 +981,24 @@ function eres_move!(e, Sc, m, V, a, g::EnergyGeom, dt, γE, eos, rng, 𝓔, Snew
     return (true, lq, norm(fl) / fn, E2)
 end
 
+# C T² at the mean state of the star of a: the means of E, m and V over a and its members.
+function eres_star_curvature(e, m, V, a, g::EnergyGeom, eos)
+    Es = e[a]
+    ms = m[a]
+    Vs = V[a]
+    for b in g.b
+        Es += e[b]
+        ms += m[b]
+        Vs += V[b]
+    end
+    k = length(g.b) + 1
+    return eres_curvature(Es / k, ms / k, Vs / k, eos)
+end
+
 # One checkerboard sweep of energy moves (as color_sweep!).  Returns (accepted, rejected by
 # the guard, the number, sum and sum of squares of ln q′/q, the largest flux ratio).
-function eres_sweep!(e, Sc, m, V, geo, groups, cells, dt, γE, eos, rngs, rng)
+function eres_sweep!(e, Sc, m, V, geo, groups, cells, dt, γE, eos, rngs, rng;
+                     ekappa::Symbol=:state)
     out = zeros(6)
     lk = ReentrantLock()
     for gi in shuffle(rng, collect(eachindex(groups)))
@@ -980,7 +1014,7 @@ function eres_sweep!(e, Sc, m, V, geo, groups, cells, dt, γE, eos, rngs, rng)
                 resize!(𝓔, length(g.b))
                 resize!(Snew, length(g.b))
                 ok, lq, fr, E2 = eres_move!(e, Sc, m, V, a, g, dt, γE, eos, rngs[a], 𝓔,
-                                            Snew)
+                                            Snew; ekappa)
                 ok && (loc[1] += 1)
                 if isfinite(lq)
                     loc[3] += 1

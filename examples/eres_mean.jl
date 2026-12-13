@@ -33,6 +33,9 @@ fz = S.stochastic_frozen(ps, params, cl, eos)
 V, e0, stars = fz.V, copy(fz.e), fz.stars
 m = [pa.m for pa in ps]
 const HEH = parse(Float64, get(ENV, "ERES_HEH", "0.5"))
+# SR_ERES_KAPPA's choice: state (the centre's C T², prediction (iii)) or star (the star's mean
+# state, unchanged by the move: no Hastings factor and no drift of the coefficients, so (iii) = (ii))
+const KMODE = Symbol(get(ENV, "ERES_KAPPA", "state"))
 geo = S.eres_geometry(stars, V, params, HEH * params.h)
 ct2_0 = S.eres_curvature(e0[1], m[1], V[1], eos)
 
@@ -54,8 +57,9 @@ function star_case(a, γE, dt)
     g = geo[a]
     n = length(g.b)
     idx = [a; g.b]
-    ct2 = S.eres_curvature(e0[a], m[a], V[a], eos)
-    dct2 = (S.eres_curvature(e0[a] * (1 + 1e-4), m[a], V[a], eos) -
+    ct2 = KMODE === :star ? S.eres_star_curvature(e0, m, V, a, g, eos) :
+          S.eres_curvature(e0[a], m[a], V[a], eos)
+    dct2 = KMODE === :star ? 0.0 : (S.eres_curvature(e0[a] * (1 + 1e-4), m[a], V[a], eos) -
             S.eres_curvature(e0[a] * (1 - 1e-4), m[a], V[a], eos)) / (2e-4 * e0[a])
 
     # C on (E_a, E_b…)
@@ -85,7 +89,8 @@ function star_case(a, γE, dt)
     Snew = zeros(n)
     r = Xoshiro(1000 + a)
     for _ in 1:NDRAW
-        ok, _, _, _ = S.eres_move!(e, Sc, m, V, a, g, dt, γE, eos, r, 𝓔, Snew)
+        ok, _, _, _ = S.eres_move!(e, Sc, m, V, a, g, dt, γE, eos, r, 𝓔, Snew;
+                                   ekappa=KMODE)
         for (j, c) in enumerate(idx)
             d = e[c] - e0[c]
             sum1[j] += d
@@ -110,7 +115,7 @@ for γdt in GDTS
     Threads.@threads for i in 1:NSTAR
         res[i] = star_case(centres[i], γE, dt)
     end
-    open(joinpath(OUT, @sprintf("eres_mean_he%.2f_g%.3f.txt", HEH, γdt)), "w") do io
+    open(joinpath(OUT, @sprintf("eres_mean_%s_he%.2f_g%.3f.txt", KMODE, HEH, γdt)), "w") do io
         @printf(io, "# gamma_E dt = %.3f, h_e/h = %.2f, %d draws per star; star, is_centre, mean/dt, se/dt, (i), (ii), (iii), acceptance\n",
                 γdt, HEH, NDRAW)
         for i in 1:NSTAR
