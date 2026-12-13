@@ -1629,3 +1629,6 @@ note in `docs/` with the tables and figures.
 - 2026-12-13.  E5 (owner): h/a = 4, campaign_eres_ha4.txt: eE5_A (8 more (4,9) reference runs, seeds 10109-10116; with
   rsWv_ha4_n4_f9 = 16), eE5_B_n8 ((8,9)) and eE5_B_dt05 ((4,9), SR_DTFAC = 0.5), 16 runs each, seeds 10101-10116; node job
   63127062 (2 nodes), SR_REPO ~/gateEres2 at e861d3e.  C (best of B + star energy sweep, h_e = h, gamma_E t_mic = 3) after B.
+- 2026-12-13.  E5 A, B landed (63127062, 74 min on 2 nodes).  t_mem/t_mic 0.074 (4,9), 0.043 (8,9), 0.054 ((4,9), dt/2);
+  kinetic + virial at 2 t_mic 0.91, 0.76, 0.67 nu_0 (h/a = 3: 0.61).  C = (8,9) + star energy sweep h_e = h,
+  gamma_E t_mic = 3 (gamma_E = 10.3159): tasks 41-56 of campaign_eres_ha4.txt, node job 63129305, ~/gateEres2 at 5f62152.

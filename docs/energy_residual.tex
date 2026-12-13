@@ -595,6 +595,66 @@ $\tau=2\,t_{\rm mic}$ (dotted), with $\nu_0$ dashed on the right.}
 \end{figure}
 
 %=============================================================================
+\section{E5: a stronger momentum bath at $h/a=4$}
+\label{sec:e5}
+
+The fluid of sec:virial of residual\_plan.tex at $h/a=4$: the same $h$, $\ell$ and $\ell_S$ as set D ($\ell/h=0.015$, $\lambda=7.1$),
+so $nh^2=18.5$, $s_a=33.8$, $\nu_0/\nu_{\rm mic}=0.087$, $t_{\rm mic}=0.291$ (code units).  $L/h=12$, every step recorded with the
+virial split, 16 paired runs per set (seeds 10101--10116; \nolinkurl{nersc/campaign_eres_ha4.txt}, node job 63127062):
+A, $(N,f)=(4,9)$ (rsWv\_ha4\_n4\_f9 and 8 more); B, a stronger momentum bath: $(8,9)$, and $(4,9)$ with $\Delta t/2$
+(\texttt{SR\_DTFAC}=0.5).  Analysis as in E4 (\nolinkurl{examples/eres_e4.jl}; $v_{\rm th}^2$ from rsW\_ha4\_n1\_f1), areas at
+$\tau=2\,t_{\rm mic}$ in $\nu_0$:
+\begin{center}
+\footnotesize
+\begin{tabular}{lccccccccc}
+\toprule
+set & $t_{\rm mem}/t_{\rm mic}$ & kinetic & arrangement & pressure fl. & kin$\times$vir & arr$\times$pres & sum & total GK &
+  acc.\ stress, resid. \\ \midrule
+A $(4,9)$ & 0.074 & 0.63(8) & 0.13(3) & 0.13(3) & 0.00(7) & 0.03(3) & 0.91(10) & 1.79(30) & 0.99, 0.33 \\
+B $(8,9)$ & 0.043 & 0.37(4) & 0.17(2) & 0.14(2) & 0.02(10) & 0.07(3) & 0.76(11) & 1.51(26) & 0.99, 0.33 \\
+B $(4,9)$, $\Delta t/2$ & 0.054 & 0.40(5) & 0.14(3) & 0.12(2) & 0.00(6) & 0.01(3) & 0.67(10) & 1.76(21) & 0.99, 0.45 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The exact split of the total (as in E4), in $\nu_0$:
+\begin{center}
+\footnotesize
+\begin{tabular}{lccccccc}
+\toprule
+set & $ss$ & $kk$ & $vv$ & $s\times k$ & $s\times v$ & $k\times v$ & total \\ \midrule
+A $(4,9)$ & 0.61(11) & 0.63(8) & 0.28(6) & 0.24(13) & 0.03(11) & 0.00(7) & 1.79(30) \\
+B $(8,9)$ & 0.86(14) & 0.37(4) & 0.38(6) & $-0.05(12)$ & $-0.06(10)$ & 0.02(10) & 1.51(26) \\
+B $(4,9)$, $\Delta t/2$ & 0.79(9) & 0.40(5) & 0.27(5) & 0.18(12) & 0.13(9) & 0.00(6) & 1.76(21) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The zero-lag spike of $ss$ is 0.83, 0.85 and 0.85\,$\nu_0$.  The figures are Fig.~\ref{fig:e5}.
+
+\paragraph{What it shows.}  At $h/a=4$ the virial is small, as the larger number of neighbours predicts: arrangement and pressure
+fluctuations $0.13\,\nu_0$ each against $0.38$ and $0.18$ at $h/a=3$.  But at the same $(4,9)$ the memory is longer,
+$t_{\rm mem}=0.074$ against $0.044\,t_{\rm mic}$, and in units of $\nu_0$ (smaller in $\nu_{\rm mic}$ at $h/a=4$) the kinetic part
+is $0.63\,\nu_0$, so kinetic $+$ virial is $0.91(10)$, against $0.61(10)$ at $h/a=3$ read the same way.  A stronger bath shortens the
+memory, to $0.043$ with $(8,9)$ and $0.054$ with $\Delta t/2$; the kinetic part follows ($\propto t_{\rm mem}$, as $v_{\rm
+th}^2t_{\rm mem}$), and kinetic $+$ virial falls to $0.76(11)$ and $0.67(10)$.  That is not well below the $h/a=3$ value: the answer
+to the question of the plan is no, not with these baths; with $(8,9)$ the virial rises a little ($vv$ 0.28 to 0.38).  The two baths
+agree within the errors; $(8,9)$ has the shorter memory, the lower total and costs less than halving $\Delta t$, so C uses it.
+
+\paragraph{C.}  $(8,9)$ plus one energy sweep per step, star form, $h_e=h$, $\gamma_Et_{\rm mic}=3$ ($\gamma_E=10.32$), 16 runs, the
+same seeds (node job 63129305): pending.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_e4_ha4_A_n4_f9.png}
+\includegraphics[width=\linewidth]{figs/eres_e4_ha4_B_n8_f9.png}
+\includegraphics[width=\linewidth]{figs/eres_e4_ha4_B_n4_f9_dt05.png}
+\caption{Stage E5, $h/a=4$ ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=18.5$, $s_a=33.8$, $\nu_0/\nu_{\rm mic}=0.087$), $L/h=12$, 16 runs per
+set: from the top A $(4,9)$, B $(8,9)$, B $(4,9)$ with $\Delta t/2$.  In each block, top: the correlators times $t_{\rm mic}/\nu_0$
+against $\tau/t_{\rm mic}$, (left) the kinetic flux and the kinetic $\times$ virial cross term, (middle) the arrangement and
+pressure-fluctuation parts of the snapshot virial and their cross term, (right) the total stress flux; bottom: their running integrals
+in $\nu_0$, read at $\tau=2\,t_{\rm mic}$ (dotted), $\nu_0$ dashed on the right; bands one standard error over the runs.}
+\label{fig:e5}
+\end{figure}
+
+%=============================================================================
 \section{What in residual\_moves.tex turned out wrong or unclear}
 \label{sec:flags}
 

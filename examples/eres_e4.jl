@@ -261,7 +261,7 @@ close(fig)
 
 # one figure per set: the correlators the areas were read from, and their running sums, in ν0
 for s in sets
-    fig, axs = subplots(2, 3; figsize=(14, 7.2))
+    local fig, axs = subplots(2, 3; figsize=(14, 7.2))
     u = ν0u(s)
     for (p, ks, ttl) in ((1, ((:kk, "kinetic", "C0"), (:kv, "kinetic × virial", "C1")), "kinetic"),
                          (2, ((:aa, "arrangement", "C2"), (:ff, "pressure fl.", "C3"), (:af, "arr × pres", "C4")),
