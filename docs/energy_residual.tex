@@ -499,42 +499,65 @@ cell's mean $CT^2$ while each member's entropy answers with its own curvature, w
 after E4.
 
 %=============================================================================
-\section{E4: the slow part of the stress (first look, set D)}
+\section{E4: the slow part of the stress at set D}
 \label{sec:e4}
 
-The runs of E3 at set D record every step with the virial split, so they are the data of E4.  From each run
+The runs of E3 at set D record every step with the virial split, so they are the data of E4; 16 more runs each of the reference
+and of the star form at $h_e=h$ (node job 63126609, seeds 10201--10216, paired) bring these two sets to 24 runs.  From each run
 (\nolinkurl{examples/eres_e4.jl}): the correlators $C(\tau)=\avg{X(\tau)X(0)}/(AT_{\rm rel}w)$, $xy$ and $yx$ averaged, of the
-pressure-fluctuation part $\sum_a(P_a-\bar P)M_a^{xy}$ and the arrangement part $\bar P\sum_aM_a^{xy}$ of the snapshot virial,
-and of the total stress flux $\Delta G^{xy}/\Delta t$ (Green--Kubo), with their running integrals.  In units of
-$\nu_{\rm mic}$ and $t_{\rm mic}$, areas at $\tau=2\,t_{\rm mic}$, 8 runs per set:
+kinetic flux $J_{\rm kin}=\sum_am_a^xv_a^y$; of the arrangement part $\bar P\sum_aM_a^{xy}$ and the pressure-fluctuation part
+$\sum_a(P_a-\bar P)M_a^{xy}$ of the snapshot pair virial; of the cross terms kinetic $\times$ virial (the virial here is the flux,
+$\Delta G^{xy}/\Delta t$ less the stress sweeps and $J_{\rm kin}$) and arrangement $\times$ pressure; and of the total stress flux
+$\Delta G^{xy}/\Delta t$ (Green--Kubo), whose integral contains the stress sweeps' $\nu_0$ as a spike at zero lag.  The areas are
+the running integrals read at $\tau=2\,t_{\rm mic}$, in units of $\nu_0=0.116\,\nu_{\rm mic}$; $t_{\rm mem}=D/v_{\rm th}^2$ with $D$
+from the slope of the mean-square displacement and $v_{\rm th}^2$ from the first displacements of the $(1,1)$ runs rsW\_ha3\_n1\_f1.
+All sets: $(N,f)=(4,9)$, one energy sweep per step at $\gamma_Et_{\rm mic}=3$ where present.
 \begin{center}
 \footnotesize
-\begin{tabular}{lccc}
+\begin{tabular}{lcccccccccc}
 \toprule
-set & pressure fluctuations: area, $1/e$ time & arrangement: area & total (Green--Kubo) \\ \midrule
-reference & 0.018(5), $0.26\,t_{\rm mic}$ & 0.053(11) & 0.11(2) \\
-$\gamma_Et_{\rm mic}=1$, $h_e=h/2$ & 0.024(6), 0.29 & 0.062(10) & 0.21(6) \\
-3, $h_e=h/2$ & 0.022(3), 0.31 & 0.041(11) & 0.24(8) \\
-8, $h_e=h/2$ & 0.014(4), 0.20 & 0.042(6) & 0.15(3) \\
-3, $h_e=h$ & 0.008(2), 0.18 & 0.038(9) & 0.17(3) \\
+set & runs & $t_{\rm mem}/t_{\rm mic}$ & kinetic & arrangement & pressure fl. & kin$\times$vir & arr$\times$pres & sum & total GK &
+  acc.\ E \\ \midrule
+reference & 24 & 0.044 & 0.25(4) & 0.38(5) & 0.176(20) & $-0.15(9)$ & $-0.04(6)$ & 0.61(10) & 1.25(16) & -- \\
+star, $h_e=h$ & 24 & 0.044 & 0.25(3) & 0.40(5) & 0.060(7) & 0.03(6) & $-0.04(2)$ & 0.70(9) & 1.38(22) & 0.81 \\ \midrule
+\multicolumn{11}{l}{8 runs each:} \\
+state, $h_e=h/2$ & 8 & 0.049 & 0.21(6) & 0.35(9) & 0.19(3) & $-0.03(5)$ & 0.20(10) & 0.93(19) & 2.0(7) & 0.77 \\
+state, $h_e=h$ & 8 & 0.048 & 0.28(4) & 0.33(8) & 0.072(13) & $-0.14(10)$ & 0.06(6) & 0.60(9) & 1.45(25) & 0.62 \\
+star, $h_e=h/2$ & 8 & 0.045 & 0.14(5) & 0.25(7) & 0.123(18) & 0.02(5) & $-0.11(2)$ & 0.41(11) & 1.8(6) & 0.82 \\
 \bottomrule
 \end{tabular}
 \end{center}
-($\nu_0=0.116\,\nu_{\rm mic}$.)  At $h_e=h$ the pressure-fluctuation correlator falls to zero by $0.5\,t_{\rm mic}$ and stays there;
-its tail is gone and its area is halved (Fig.~\ref{fig:e4}, left).  That is the effect sought, but at $1.9\sigma$.  At $h_e=h/2$ there is no
-clear effect below $\gamma_Et_{\rm mic}=8$.  The arrangement part does not change, as it cannot: the move does not move particles.
-The total is too noisy at 8 runs to say anything.  These runs use the \texttt{state} form; the \texttt{star} runs (node job
-63125802, $h_e=h/2$ and $h$) and more runs of the reference and of $h_e=h$ are next.
+The stress and residual sweeps accept 0.99 and 0.51 in every set.  The $1/e$ time of the pressure-fluctuation correlator is
+$0.29\,t_{\rm mic}$ in the reference and $0.15\,t_{\rm mic}$ with the star form at $h_e=h$.
+
+\paragraph{What it shows.}  At $h_e=h$ the energy move removes two thirds of the pressure-fluctuation part of the stress,
+$0.176(20)\to0.060(7)\,\nu_0$, $5.5\sigma$; its correlation time halves (Fig.~\ref{fig:e4}).  At $h_e=h/2$ the effect is small.  Nothing
+else changes: $t_{\rm mem}$, the kinetic and the arrangement parts, the acceptances of the momentum sweeps.  The total does not
+measurably fall: the $0.12\,\nu_0$ removed is below the error of the total, about $0.2\,\nu_0$.  At $h/a=3$ the slow part of the
+stress is mainly the kinetic part ($0.25\,\nu_0$) and the arrangement part ($0.38\,\nu_0$), which the energy move cannot touch.  The
+kinetic $\times$ virial cross term is negative in the reference ($-0.15\,\nu_0$, still growing at $3\,t_{\rm mic}$): the kinetic and
+virial stresses partly cancel, so the parts must not be added without it.
 
 \begin{figure}[t]
-\includegraphics[width=\linewidth]{figs/eres_e4_setD.png}
-\caption{Stage E4, first look, set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60.1$, $\nu_0/\nu_{\rm mic}=0.116$), $(N,f)=(4,9)$,
-$L/h=12$, every step recorded, 8 runs per set, $\kappa$ at the centre's state: the reference without the move (black) and one energy
-sweep per step at $\gamma_Et_{\rm mic}=1$, 3, 8 ($h_e=h/2$) and 3 ($h_e=h$).  Top: the correlators in $\nu_{\rm mic}/t_{\rm mic}$
-against $\tau/t_{\rm mic}$, of (left) the pressure-fluctuation part of the snapshot pair virial, (middle) its arrangement part, (right)
-the total stress flux; bands one standard error over the runs.  Bottom: their running integrals from $\tau=0$ in $\nu_{\rm mic}$,
-with $\nu_0$ dashed on the right.}
+\includegraphics[width=\linewidth]{figs/eres_e4_setD24.png}
+\caption{Stage E4, set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60.1$, $\nu_0/\nu_{\rm mic}=0.116$), $(N,f)=(4,9)$,
+$L/h=12$, every step recorded, 24 paired runs per set: the reference without the energy move (black) and one energy sweep per step,
+star form, $h_e=h$, $\gamma_Et_{\rm mic}=3$ (blue).  Top: the correlators in $\nu_{\rm mic}/t_{\rm mic}$ against $\tau/t_{\rm mic}$,
+of (left) the pressure-fluctuation part of the snapshot pair virial, (middle) its arrangement part, (right) the total stress flux;
+bands one standard error over the runs.  Bottom: their running integrals from $\tau=0$ in $\nu_{\rm mic}$, with $\nu_0$ dashed on the
+right.}
 \label{fig:e4}
+\end{figure}
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_e4_setD24_reference.png}
+\includegraphics[width=\linewidth]{figs/eres_e4_setD24_star_he1_g3.png}
+\caption{The correlators the areas of the table were read from, set D as in Fig.~\ref{fig:e4}; upper block the reference (24 runs),
+lower block the star form at $h_e=h$ (24 runs).  In each block, top: the correlators times $t_{\rm mic}/\nu_0$ against $\tau/t_{\rm
+mic}$, (left) the kinetic flux and the kinetic $\times$ virial cross term, (middle) the arrangement and pressure-fluctuation parts of
+the snapshot virial and their cross term, (right) the total stress flux; bottom: their running integrals in $\nu_0$, read at
+$\tau=2\,t_{\rm mic}$ (dotted), with $\nu_0$ dashed on the right.}
+\label{fig:e4parts}
 \end{figure}
 
 %=============================================================================
