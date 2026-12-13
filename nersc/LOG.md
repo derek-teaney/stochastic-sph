@@ -1619,3 +1619,5 @@ note in `docs/` with the tables and figures.
   taken at the star's mean state (E, m, V) would be unchanged by the move: no Hastings factor, a simpler update.
   Motivation: the residual's ln q tails at (4,9) (rms ~2e5, acceptance 0.51), worse at small s_a.  To check first:
   that the conditioning needs no state of the centre alone.
+- 2026-12-13.  Owner: complete set D first, then s_a = 15.  E3 at set D with star: tasks 33-48 of campaign_eres3.txt
+  (eE3_star_he0.5, eE3_star_he1.0), node job 63125802, SR_REPO ~/gateEres at 63c99f8.
