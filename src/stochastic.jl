@@ -667,9 +667,9 @@ end
 # nener: the number of energy residual sweeps per step (SR_ERES_SWEEPS, default 0;
 #   energy_residual.jl, docs/residual_moves.tex sec:energy), with the rate γE
 #   (SR_ERES_GAMMA), the kernel length heh = h_e/h (SR_ERES_HE) and the state at which
-#   C T² of κ is taken, ekappa (SR_ERES_KAPPA): :state, the centre's own state (with the
-#   Hastings factor), or :star, the mean state of the star, which its own move leaves
-#   unchanged (no Hastings factor).
+#   C T² of κ is taken, ekappa (SR_ERES_KAPPA): :star (default), the mean state of the star,
+#   which its own move leaves unchanged (no Hastings factor), or :state, the centre's own
+#   state (with the Hastings factor; docs/energy_residual.tex, E3).
 struct StochOptions
     hastings::Bool
     nresid::Int
@@ -685,7 +685,7 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       nener::Int=setting("SR_ERES_SWEEPS", 0),
                       γE::Float64=setting("SR_ERES_GAMMA", 0.0),
                       heh::Float64=setting("SR_ERES_HE", 1.0),
-                      ekappa::Symbol=Symbol(setting("SR_ERES_KAPPA", "state")))
+                      ekappa::Symbol=Symbol(setting("SR_ERES_KAPPA", "star")))
     nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
     reta > 0 || error("SR_RESID_ETA = $reta: must be positive")
     nener >= 0 || error("SR_ERES_SWEEPS = $nener: must be ≥ 0")
