@@ -32,7 +32,8 @@ N = params.N
 fz = S.stochastic_frozen(ps, params, cl, eos)
 V, e0, stars = fz.V, copy(fz.e), fz.stars
 m = [pa.m for pa in ps]
-geo = S.eres_geometry(stars, V, params, 0.5 * params.h)
+const HEH = parse(Float64, get(ENV, "ERES_HEH", "0.5"))
+geo = S.eres_geometry(stars, V, params, HEH * params.h)
 ct2_0 = S.eres_curvature(e0[1], m[1], V[1], eos)
 
 # energies from the single-particle weight (eres_sweep.jl)
@@ -109,9 +110,9 @@ for γdt in GDTS
     Threads.@threads for i in 1:NSTAR
         res[i] = star_case(centres[i], γE, dt)
     end
-    open(joinpath(OUT, @sprintf("eres_mean_g%.3f.txt", γdt)), "w") do io
-        @printf(io, "# gamma_E dt = %.3f, h_e/h = 0.5, %d draws per star; star, is_centre, mean/dt, se/dt, (i), (ii), (iii), acceptance\n",
-                γdt, NDRAW)
+    open(joinpath(OUT, @sprintf("eres_mean_he%.2f_g%.3f.txt", HEH, γdt)), "w") do io
+        @printf(io, "# gamma_E dt = %.3f, h_e/h = %.2f, %d draws per star; star, is_centre, mean/dt, se/dt, (i), (ii), (iii), acceptance\n",
+                γdt, HEH, NDRAW)
         for i in 1:NSTAR
             idx, μ, se, p1, p2, p3, A = res[i]
             for j in eachindex(idx)
