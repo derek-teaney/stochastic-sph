@@ -16,7 +16,7 @@
 #   dH       the largest |H/H0 − 1|.
 # Then the mean over the runs of each set, its standard error, and the difference from the
 # reference in units of the combined error.
-using Printf, Statistics, HDF5
+using Printf, Statistics, HDF5, TOML
 include(joinpath(@__DIR__, "plotsetup.jl"))
 
 const SKIP = parse(Float64, get(ENV, "ERES_SKIP", "0.1"))
@@ -47,7 +47,9 @@ function run_stats(path)
             s["var W"] = s["var A"] = s["var F"] = NaN
         end
         s["dH"] = maximum(abs.(H))
-        ser = (t=t[r], KE=KE[r], P=(T0[1, r] .+ T0[3, r]) ./ 2, T0xy2=T0[2, r] .^ 2,
+        sa = TOML.parsefile(replace(path, r"\.h5$" => ".toml"))["numbers"]["derived"]["s_a"]
+        tmic = read(at["h"]) * sqrt(sa)
+        ser = (t=t[r] ./ tmic, KE=KE[r], P=(T0[1, r] .+ T0[3, r]) ./ 2, T0xy2=T0[2, r] .^ 2,
                F2=size(T0, 1) >= 6 ? T0[6, r] .^ 2 : fill(NaN, length(r)),
                eres=haskey(f, "eres") ? read(f["eres"]) : nothing)
         return s, ser
@@ -112,7 +114,7 @@ axs[2].set_ylabel("(T0^xx + T0^yy)/2")
 axs[3].set_ylabel("(Σ m_x v_y)²")
 axs[4].set_ylabel("(Σ δP M^xy)²")
 for a in axs
-    a.set_xlabel("t (code units)")
+    a.set_xlabel("t / t_mic")
 end
 axs[1].legend(fontsize=9)
 fig.suptitle("E3 statics, $tag: averages over the runs against time")
