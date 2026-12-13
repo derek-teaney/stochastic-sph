@@ -664,17 +664,31 @@ end
 # nresid: the number of residual sweeps per step (SR_RESID_SWEEPS, docs/residual_plan.tex).
 # reta: the factor on the proposal variance of the residual (SR_RESID_ETA): the residual
 #   proposals are drawn, and their Hastings ratio taken, with the step reta*dt.
+# nener: the number of energy residual sweeps per step (SR_ERES_SWEEPS, default 0;
+#   energy_residual.jl, docs/residual_moves.tex sec:energy), with the rate γE
+#   (SR_ERES_GAMMA) and the kernel length heh = h_e/h (SR_ERES_HE).
 struct StochOptions
     hastings::Bool
     nresid::Int
     reta::Float64
+    nener::Int
+    γE::Float64
+    heh::Float64
 end
 function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       nresid::Int=setting("SR_RESID_SWEEPS", 1),
-                      reta::Float64=setting("SR_RESID_ETA", 1.0))
+                      reta::Float64=setting("SR_RESID_ETA", 1.0),
+                      nener::Int=setting("SR_ERES_SWEEPS", 0),
+                      γE::Float64=setting("SR_ERES_GAMMA", 0.0),
+                      heh::Float64=setting("SR_ERES_HE", 1.0))
     nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
     reta > 0 || error("SR_RESID_ETA = $reta: must be positive")
-    return StochOptions(hastings, nresid, reta)
+    nener >= 0 || error("SR_ERES_SWEEPS = $nener: must be ≥ 0")
+    if nener > 0
+        γE > 0 || error("SR_ERES_SWEEPS = $nener needs SR_ERES_GAMMA > 0")
+        0 < heh <= 1 || error("SR_ERES_HE = $heh: must be in (0, 1]")
+    end
+    return StochOptions(hastings, nresid, reta, nener, γE, heh)
 end
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.
@@ -701,9 +715,12 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
                           flip::Bool=false, rng::AbstractRNG, rngs::Vector{Xoshiro},
                           groups=color_groups(cl),
                           frozen=nothing, cache=nothing)
-    (; hastings, nresid, reta) = opts
+    (; hastings, nresid, reta, nener) = opts
     @assert length(rngs) == length(particles) "rngs: one stream per particle (rng_streams, src/rng.jl)"
     check_stochastic_dims(params)
+    if nener > 0 && frozen !== nothing
+        error("energy residual sweeps on a frozen lattice: not supported")
+    end
     fz = frozen === nothing ? stochastic_frozen(particles, params, cl, eos; cache) : frozen
     V, e, stars = fz.V, fz.e, fz.stars
     N = length(particles)
@@ -728,6 +745,16 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
 
     resids = fill(:resid, nresid)
     kinds = flip ? [resids; :stress] : [:stress; resids]
+
+    # the energy residual sweeps (energy_residual.jl): a block after the residual sweeps
+    # (before them with flip), on stars of reach 2h_e cut from the momentum stars
+    if nener > 0
+        eners = fill(:ener, nener)
+        kinds = flip ? [eners; kinds] : [kinds; eners]
+        egeom = eres_geometry(stars, V, params, opts.heh * params.h)
+        e0sum = sum(e)
+        estat = zeros(6)
+    end
     # the number of sweeps of each kind
     nsw = Dict(:stress => 1, :resid => nresid)
 
@@ -748,6 +775,14 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
         g0 = GUARD_REJECTED[]
         # the residual proposals with the step reta*dt (reta = 1: bit-identical)
         dtk = kind === :resid && reta != 1.0 ? reta * dt : dt
+        if kind === :ener
+            es = eres_sweep!(e, Sc, m, V, egeom, groups, cells, dt, opts.γE, eos, rngs,
+                             rng)
+            estat[1:5] .+= es[1:5]
+            estat[2] += GUARD_REJECTED[] - g0
+            estat[6] = max(estat[6], es[6])
+            continue
+        end
         if hastings
             nh, ls, lq2, ln, ch, g = color_sweep_hastings!(m, Sc, e, V, stars, groups,
                                                            cells, kind, dtk, eos, rngs, rng,
@@ -775,6 +810,20 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
     end
     hg = hgk[:stress] .+ hgk[:resid]
 
+    # the energy sweeps: acceptance, guard fraction, ln q′/q (mean, rms), the largest flux
+    # |Σ_b 𝓔_ab r_ab| of an accepted move over Σ_b |𝓔_ab| |r_ab|, the change of Σ_c e_c
+    # over Σ_c e_c, and the energy moved, Σ 𝓔² over the accepted moves, per particle and sweep
+    ener = (acc=NaN, guard=NaN, lq=(NaN, NaN), flux=NaN, dE=NaN, moved=NaN)
+    if nener > 0
+        nl = estat[3]
+        lqm = nl > 0 ? estat[4] / nl : NaN
+        lqr = nl > 0 ? sqrt(estat[5] / nl) : NaN
+        ener = (acc=estat[1] / (N * nener), guard=estat[2] / (N * nener), lq=(lqm, lqr),
+                flux=estat[6], dE=(sum(e) - e0sum) / e0sum,
+                moved=EMOVED[] / (N * nener))
+        EMOVED[] = 0.0
+    end
+
     for (a, pa) in enumerate(particles)
         pa.m = m[a]
         pa.s = particle_entropy(e[a], m[a], V[a], eos; guess=vg(a))
@@ -795,5 +844,159 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
     return (stress=acc[:stress], resid=acc[:resid], gstress=grj[:stress],
             gresid=grj[:resid], lq_stress=lqs[:stress], lq_resid=lqs[:resid],
             chan_stress=chs[:stress], chan_resid=chs[:resid], hg,
-            hg_stress=hgk[:stress], hg_resid=hgk[:resid])
+            hg_stress=hgk[:stress], hg_resid=hgk[:resid], ener)
+end
+
+# ── The energy residual sweep (docs/residual_moves.tex, sec:energy) ──────────
+# The geometry of the energy stars: the members of the momentum star within 2h_e, their bond
+# vectors and the weights w_ab = V_b ψ(r_ab; h_e) / Σ_c V_c ψ(r_ac; h_e).
+struct EnergyGeom
+    b::Vector{Int}
+    r::Vector{SVector{2,Float64}}
+    w::Vector{Float64}
+end
+
+function eres_geometry(stars, V, params::SimParams, he)
+    he <= params.h ||
+        error("energy residual: h_e = $he > h = $(params.h); the stars reach 2h")
+    ψfun = eres_bond_weight(params, he)
+    geo = Vector{EnergyGeom}(undef, length(stars))
+    Threads.@threads for a in eachindex(stars)
+        st = stars[a]
+        bs = Int[]
+        rs = SVector{2,Float64}[]
+        ws = Float64[]
+        for k in eachindex(st.nb)
+            r = st.r[k]
+            rr = norm(r)
+            rr < 2he || continue
+            push!(bs, st.nb[k])
+            push!(rs, r)
+            push!(ws, V[st.nb[k]] * ψfun(rr))
+        end
+        tot = sum(ws; init=0.0)
+        tot > 0 && (ws ./= tot)
+        geo[a] = EnergyGeom(bs, rs, ws)
+    end
+    return geo
+end
+
+# Σ 𝓔² of the accepted energy moves (a diagnostic, reset by stochastic_step!)
+const EMOVED = Ref(0.0)
+
+# One energy move of the star of a (eq. emove, the vote eq. evote, the Hastings factor
+# eq. elnq).  κ_ab = γE C_a T_a² w_ab depends only on the state of the centre, so
+# κ′/κ = ρ on every bond and ln q′/q = −(1/ρ − 1) Σ 𝓔²/κ / 4Δt − (n/2 − 1) ln ρ.
+#
+# Returns (accepted, ln q′/q, the flux ratio, Σ 𝓔²).
+function eres_move!(e, Sc, m, V, a, g::EnergyGeom, dt, γE, eos, rng, 𝓔, Snew)
+    n = length(g.b)
+    n >= 3 || return (false, NaN, 0.0, 0.0)
+    ct2 = eres_curvature(e[a], m[a], V[a], eos)
+    (isfinite(ct2) && ct2 > 0) || return (false, NaN, 0.0, 0.0)
+
+    # the draws, and their first moment removed with the weights κ
+    R = zero(SMatrix{2,2,Float64})
+    s = zero(SVector{2,Float64})
+    for k in 1:n
+        κk = γE * ct2 * g.w[k]
+        𝔢 = sqrt(2dt * κk) * randn(rng)
+        𝓔[k] = 𝔢
+        R += κk * (g.r[k] * g.r[k]')
+        s += 𝔢 * g.r[k]
+    end
+    u = R \ s
+    tot = 0.0
+    Q = 0.0
+    E2 = 0.0
+    for k in 1:n
+        κk = γE * ct2 * g.w[k]
+        𝓔[k] -= κk * dot(u, g.r[k])
+        tot += 𝓔[k]
+        Q += 𝓔[k]^2 / κk
+        E2 += 𝓔[k]^2
+    end
+
+    # the new state of the centre, and the reverse proposal's coefficients
+    ea′ = e[a] - tot
+    ct2′ = eres_curvature(ea′, m[a], V[a], eos)
+    if !(isfinite(ct2′) && ct2′ > 0)
+        Threads.atomic_add!(GUARD_REJECTED, 1)
+        return (false, NaN, 0.0, 0.0)
+    end
+    ρ = ct2′ / ct2
+    lq = -(1 / ρ - 1) * Q / (4dt) - (n / 2 - 1) * log(ρ)
+
+    # the vote of the star
+    Sa = vote_entropy(ea′, m[a], V[a], eos; guess=vg(a))
+    if !isfinite(Sa)
+        Threads.atomic_add!(GUARD_REJECTED, 1)
+        return (false, lq, 0.0, 0.0)
+    end
+    ΔS = Sa - Sc[a]
+    for k in 1:n
+        b = g.b[k]
+        Snew[k] = vote_entropy(e[b] + 𝓔[k], m[b], V[b], eos; guess=vg(b))
+        if !isfinite(Snew[k])
+            Threads.atomic_add!(GUARD_REJECTED, 1)
+            return (false, lq, 0.0, 0.0)
+        end
+        ΔS += Snew[k] - Sc[b]
+    end
+    logP = min(0.0, ΔS + lq)
+    accept = logP >= 0 || log(rand(rng)) < logP
+    accept || return (false, lq, 0.0, 0.0)
+
+    # the flux of the move, which the conditioning makes zero
+    fl = zero(SVector{2,Float64})
+    fn = 0.0
+    for k in 1:n
+        b = g.b[k]
+        e[b] += 𝓔[k]
+        Sc[b] = Snew[k]
+        fl += 𝓔[k] * g.r[k]
+        fn += abs(𝓔[k]) * norm(g.r[k])
+    end
+    e[a] = ea′
+    Sc[a] = Sa
+    return (true, lq, norm(fl) / fn, E2)
+end
+
+# One checkerboard sweep of energy moves (as color_sweep!).  Returns (accepted, rejected by
+# the guard, the number, sum and sum of squares of ln q′/q, the largest flux ratio).
+function eres_sweep!(e, Sc, m, V, geo, groups, cells, dt, γE, eos, rngs, rng)
+    out = zeros(6)
+    lk = ReentrantLock()
+    for gi in shuffle(rng, collect(eachindex(groups)))
+        cg = groups[gi]
+        order = [shuffle(rng, cells[ix, iy]) for (ix, iy) in cg]
+        Threads.@threads for ci in eachindex(cg)
+            𝓔 = sizehint!(Float64[], 64)
+            Snew = sizehint!(Float64[], 64)
+            loc = zeros(6)
+            moved = 0.0
+            for a in order[ci]
+                g = geo[a]
+                resize!(𝓔, length(g.b))
+                resize!(Snew, length(g.b))
+                ok, lq, fr, E2 = eres_move!(e, Sc, m, V, a, g, dt, γE, eos, rngs[a], 𝓔,
+                                            Snew)
+                ok && (loc[1] += 1)
+                if isfinite(lq)
+                    loc[3] += 1
+                    loc[4] += lq
+                    loc[5] += lq^2
+                end
+                loc[6] = max(loc[6], fr)
+                moved += E2
+            end
+            lock(lk) do
+                out[1] += loc[1]
+                out[3:5] .+= loc[3:5]
+                out[6] = max(out[6], loc[6])
+                EMOVED[] += moved
+            end
+        end
+    end
+    return out
 end

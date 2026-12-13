@@ -631,7 +631,8 @@ end
 # 3: RunState without unequal_volumes (the units, docs/units_plan.tex, 2026-11-28)
 # 4: RunState with vacf (docs/vacf_plan.tex, 2026-12-11)
 # 5: RunState with kick (docs/vacf_plan.tex, 2026-12-11)
-const CHECKPOINT_HEADER = "StochSPH checkpoint 5\n"
+# 6: RunState with eres, StochOptions with the energy sweeps (docs/residual_moves.tex, E2)
+const CHECKPOINT_HEADER = "StochSPH checkpoint 6\n"
 
 function save_checkpoint(path::AbstractString, state)
     tmp = path * ".tmp"

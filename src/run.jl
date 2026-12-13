@@ -28,6 +28,40 @@ end
 #
 # A checkpoint is this struct, serialized (save_checkpoint, measure.jl).  A run resumes from
 # it bit-identically, with the record windows (win, lqwin) and the monitor.
+# The energy residual sweeps over a run (stochastic.jl, eres_sweep!): per record window the
+# acceptance, the guard fraction, the mean and rms of ln q′/q, the largest flux ratio of an
+# accepted move (zero to roundoff), the largest |ΔΣe/Σe| of a step (zero to roundoff), and the
+# energy moved per particle and sweep (Σ𝓔² of the accepted moves).
+struct EresRecord
+    win::Vector{Float64}             # acc, guard, lq, lq², flux max, dE max, moved, steps
+    series::Vector{Vector{Float64}}  # one row of 7 per record
+end
+EresRecord() = EresRecord(zeros(8), Vector{Float64}[])
+
+function eres_observe!(r::EresRecord, en)
+    w = r.win
+    w[1] += en.acc
+    w[2] += en.guard
+    w[3] += en.lq[1]
+    w[4] += en.lq[2]^2
+    w[5] = max(w[5], en.flux)
+    w[6] = max(w[6], abs(en.dE))
+    w[7] += en.moved
+    w[8] += 1
+    return r
+end
+
+function eres_record!(r::EresRecord)
+    w = r.win
+    n = max(w[8], 1.0)
+    push!(r.series, [w[1] / n, w[2] / n, w[3] / n, sqrt(w[4] / n), w[5], w[6], w[7] / n])
+    w .= 0
+    return r
+end
+
+# the series for the .h5: eres (7 × records), the rows as in eres_record!
+eres_series(r::EresRecord) = (eres=isempty(r.series) ? zeros(7, 0) : reduce(hcat, r.series),)
+
 #! format: off
 mutable struct RunState
     seed            :: Int
@@ -97,6 +131,9 @@ mutable struct RunState
 
     # SR_KICK_MODES: the shear modes sampled every step (kick.jl), or nothing
     kick            :: Union{Nothing,KickRecorder}
+
+    # SR_ERES_SWEEPS > 0: the energy sweeps' window sums and series (EresRecord), or nothing
+    eres            :: Union{Nothing,EresRecord}
 end
 #! format: on
 
@@ -115,7 +152,8 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     0.0, guards(), start, (NaN, NaN),
                     recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(12),
                     vacf ? VacfRecorder(params.N, dt) : nothing,
-                    isempty(kick_modes) ? nothing : KickRecorder(kick_modes, params.L[2]))
+                    isempty(kick_modes) ? nothing : KickRecorder(kick_modes, params.L[2]),
+                    opts.nener > 0 ? EresRecord() : nothing)
 end
 
 # Save a run so that it can be resumed (resume_run, below): the step, the wall time, the
@@ -225,6 +263,7 @@ function record_state!(st::RunState, n, eos; recn::Int, refresh::Bool)
         push!(st.chan, copy(st.chwin))
         st.chwin .= 0
     end
+    st.eres === nothing || eres_record!(st.eres)
 
     push!(st.vmax, maximum(norm(q.v) for q in ps))
     observe_particles!(st.mon, ps)
@@ -248,6 +287,9 @@ function run_series(st::RunState)
     end
     if st.kick !== nothing
         series = merge(series, kick_series(st.kick))
+    end
+    if st.eres !== nothing
+        series = merge(series, eres_series(st.eres))
     end
     if st.recchan
         series = merge(series, (hast_chan = isempty(st.chan) ? zeros(16, 0) :
@@ -321,6 +363,7 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
                 end
             end
             observe_step!(mon, a)
+            st.eres === nothing || eres_observe!(st.eres, a.ener)
         end
 
         st.kick === nothing || kick_sample!(st.kick, ps, n * dt)
