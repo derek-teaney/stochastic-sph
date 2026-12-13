@@ -1611,3 +1611,6 @@ note in `docs/` with the tables and figures.
   The state form of kappa fails at s_a = 15 (acceptance 0.37 at h_e = h/2, 0.14 at h_e = h; ln q tails ~1e4).
   SR_ERES_KAPPA = star (400f7f7): gate 63124656 bit-identical (same unit diffs); testeressweep 20/20; mean of the move
   (63124657) slope 0.94/0.90/0.83/0.69/0.51 at gamma dt 0.003-0.3, the same at h_e = h/2 and h.
+- 2026-12-13.  SR_ERES_KAPPA default is now star (7497bca).  NB: the earlier E3 runs (campaign_eres3.txt, and lines
+  eE3s15_g3_he* of campaign_eres3s15.txt) ran with the then default, state.  E3 at s_a = 15 with star: tasks 25-40 of
+  campaign_eres3s15.txt, node job 63125204 (SR_REPO ~/gateEres3 at 7497bca); gate 63125205.
