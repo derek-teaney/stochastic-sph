@@ -70,10 +70,25 @@ function onerun(f)
             vv .+= xcorr(Jv, Jv, nl)
             tot .+= xcorr(Jt, Jt, nl)
         end
+        # the exact split of the total flux, J = J_s + J_kin + J_vir (J_s the stress sweeps):
+        # C_tot = ss + kk + vv + sk + sv + kv, each cross term the sum of both orders
         kv = zeros(nl + 1)
+        ss = zeros(nl + 1)
+        sk = zeros(nl + 1)
+        sv = zeros(nl + 1)
+        sk1 = zeros(nl + 1)          # <J_kin(τ) J_s(0)>: the kinetic response to a sweep kick
+        sv1 = zeros(nl + 1)          # <J_vir(τ) J_s(0)>
         for (rt, rs) in ((10, 14), (11, 15))
-            Jv = J(rt) .- J(rs) .- Jk
+            Js = J(rs)
+            Jv = J(rt) .- Js .- Jk
             kv .+= xcorr(Jk, Jv, nl) .+ xcorr(Jv, Jk, nl)
+            ss .+= xcorr(Js, Js, nl)
+            cks = xcorr(Jk, Js, nl)
+            cvs = xcorr(Jv, Js, nl)
+            sk .+= cks .+ xcorr(Js, Jk, nl)
+            sv .+= cvs .+ xcorr(Js, Jv, nl)
+            sk1 .+= cks
+            sv1 .+= cvs
         end
         tp = read(g["part_t"])
         msd = read(g["part_MSD"])
@@ -87,7 +102,8 @@ function onerun(f)
         Wf = T0[6, :]
         W = T0[4, :]
         cu = numic / tmic                 # correlator unit
-        return (; kv=kv ./ 2 ./ nrm ./ cu, D, v2f, acc, tmic, numic, kk=kk ./ 2 ./ nrm ./ cu, vv=vv ./ 2 ./ nrm ./ cu, tot=tot ./ 2 ./ nrm ./ cu,
+        q(x) = x ./ 2 ./ nrm ./ cu
+        return (; ss=q(ss), sk=q(sk), sv=q(sv), sk1=q(sk1), sv1=q(sv1), kv=q(kv), D, v2f, acc, tmic, numic, kk=kk ./ 2 ./ nrm ./ cu, vv=vv ./ 2 ./ nrm ./ cu, tot=tot ./ 2 ./ nrm ./ cu,
                 aa=xcorr(Wa, Wa, nl) ./ nrm ./ cu, ff=xcorr(Wf, Wf, nl) ./ nrm ./ cu,
                 af=(xcorr(Wa, Wf, nl) .+ xcorr(Wf, Wa, nl)) ./ nrm ./ cu,
                 ww=xcorr(W, W, nl) ./ nrm ./ cu,
@@ -96,7 +112,7 @@ function onerun(f)
 end
 
 rsum(c, d) = d .* (cumsum(c) .- c[1] / 2)      # trapezoid running integral from τ = 0
-const KEYS = (:kk, :vv, :tot, :aa, :ff, :af, :ww, :kv)
+const KEYS = (:kk, :vv, :tot, :aa, :ff, :af, :ww, :kv, :ss, :sk, :sv, :sk1, :sv1)
 
 function loadset(arg)
     name, dirs = occursin('=', arg) ? (split(arg, '=')[1], split(split(arg, '=')[2], ',')) :
@@ -159,6 +175,43 @@ for s in sets
     @printf(" %6.3f %6.3f %6.3f\n", mean(r.acc.s for r in s.rs), mean(r.acc.r for r in s.rs),
             mean(r.acc.e for r in s.rs))
 end
+println("\nthe exact split of the total Green–Kubo area at τ = $(TAREA) t_mic, in ν0: total = ss + kk + vv + s×k + s×v + k×v")
+@printf("%-18s %13s %13s %13s %13s %13s %13s %13s %13s | %13s %13s\n", "set", "sweeps ss", "kinetic kk",
+        "virial vv", "s×k", "s×v", "k×v", "sum", "total", "snap. virial", "s×k + s×v")
+for s in sets
+    @printf("%-18s", s.name)
+    for k in (:ss, :kk, :vv, :sk, :sv, :kv)
+        m, e = area(s, k)
+        @printf(" %6.3f±%-5.3f", m / ν0u(s), e / ν0u(s))
+    end
+    i = ia(s)
+    n = length(s.x)
+    tot6 = [sum(rsum(getfield(r, k)[1:n], s.d)[i] for k in (:ss, :kk, :vv, :sk, :sv, :kv)) for r in s.rs]
+    snap = [sum(rsum(getfield(r, k)[1:n], s.d)[i] for k in (:aa, :ff, :af)) for r in s.rs]
+    swx = [sum(rsum(getfield(r, k)[1:n], s.d)[i] for k in (:sk, :sv)) for r in s.rs]
+    for v in (tot6,)
+        m, e = mse(v)
+        @printf(" %6.3f±%-5.3f", m / ν0u(s), e / ν0u(s))
+    end
+    m, e = area(s, :tot)
+    @printf(" %6.3f±%-5.3f |", m / ν0u(s), e / ν0u(s))
+    for v in (snap, swx)
+        m, e = mse(v)
+        @printf(" %6.3f±%-5.3f", m / ν0u(s), e / ν0u(s))
+    end
+    println()
+    # the sweeps' self-term beyond zero lag has zero mean (white noise); its zero-lag part alone
+    ss0 = [r.ss[1] * s.d / 2 for r in s.rs]
+    tot0 = [sum(rsum(getfield(r, k)[1:n], s.d)[i] for k in (:kk, :vv, :sk, :sv, :kv)) + r.ss[1] * s.d / 2 for r in s.rs]
+    m0, e0 = mse(ss0)
+    mt, et = mse(tot0)
+    @printf("%-18s   ss at zero lag only %6.3f±%-5.3f;  total with it: %6.3f±%-5.3f\n", "", m0 / ν0u(s), e0 / ν0u(s),
+            mt / ν0u(s), et / ν0u(s))
+    m1, e1 = area(s, :sk1)
+    m2, e2 = area(s, :sv1)
+    @printf("%-18s   one-sided: <J_kin(τ)J_s(0)> %6.3f±%-5.3f  <J_vir(τ)J_s(0)> %6.3f±%-5.3f\n", "", m1 / ν0u(s),
+            e1 / ν0u(s), m2 / ν0u(s), e2 / ν0u(s))
+end
 println("(sum = kinetic + arrangement + pressure fl. + kin×vir + arr×pres; v_th² = $(round(V2, sigdigits=4)) from E4_V2DIR)")
 println("\nequal-time values C(0) (ν_mic/t_mic) and the 1/e time of the pressure-fluctuation correlator (t_mic):")
 for s in sets
@@ -167,6 +220,44 @@ for s in sets
     @printf("%-22s  C_ff(0) %.4f  C_aa(0) %.4f  C_kk(0) %.4f   t_1/e(ff) %s\n", s.name, f[1],
             s.out[:aa][1][1], s.out[:kk][1][1], ie === nothing ? "—" : @sprintf("%.3f", s.x[ie]))
 end
+
+# the stress-sweep terms: the one-sided cross correlators and the running sums of the exact split
+fig, axs = subplots(1, 3; figsize=(14, 4.2))
+for (j, s) in enumerate(sets)
+    u = ν0u(s)
+    ls = j == 1 ? "-" : "--"
+    for (k, lab, c) in ((:sk1, "<J_kin(τ) J_s(0)>", "C0"), (:sv1, "<J_vir(τ) J_s(0)>", "C3"))
+        m, e = s.out[k]
+        axs[1].plot(s.x[2:end], m[2:end] ./ u; color=c, ls=ls, lw=0.9, label="$(s.name): $lab")
+    end
+    for (k, lab, c) in ((:sk, "s×k", "C0"), (:sv, "s×v", "C3"), (:kv, "k×v", "C2"))
+        m, e = s.out[Symbol(k, :_sum)]
+        axs[2].plot(s.x, m ./ u; color=c, ls=ls, lw=0.9, label="$(s.name): $lab")
+        j == 1 && axs[2].fill_between(s.x, (m .- e) ./ u, (m .+ e) ./ u; color=c, alpha=0.15, lw=0)
+    end
+    for (k, lab, c) in ((:ss, "sweeps ss", "C4"), (:tot, "total", "k"))
+        m, e = s.out[Symbol(k, :_sum)]
+        axs[3].plot(s.x, m ./ u; color=c, ls=ls, lw=0.9, label="$(s.name): $lab")
+        j == 1 && axs[3].fill_between(s.x, (m .- e) ./ u, (m .+ e) ./ u; color=c, alpha=0.15, lw=0)
+    end
+end
+axs[1].axhline(0; color="0.6", lw=0.5)
+axs[1].set_ylabel("C(τ) t_mic / ν0")
+axs[1].set_title("(a) response of the kinetic and virial flux to a sweep", fontsize=10)
+axs[2].set_ylabel("running sum / ν0")
+axs[2].set_title("(b) cross terms of the exact split", fontsize=10)
+axs[3].set_ylabel("running sum / ν0")
+axs[3].set_title("(c) the sweeps' own term and the total", fontsize=10)
+axs[3].axhline(1; color="0.4", ls=":", lw=0.8)
+for a in axs
+    a.set_xlabel("τ / t_mic")
+    a.axvline(TAREA; color="0.5", ls=":", lw=0.8)
+    a.legend(fontsize=8)
+end
+fig.suptitle("E4 ($TAG): the stress-sweep terms of the Green–Kubo split (solid: $(sets[1].name); dashed: others)")
+fig.tight_layout()
+fig.savefig(figpath("eres_e4_$(TAG)_sweeps.png"); dpi=200)
+close(fig)
 
 # one figure per set: the correlators the areas were read from, and their running sums, in ν0
 for s in sets

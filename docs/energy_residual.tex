@@ -538,6 +538,40 @@ stress is mainly the kinetic part ($0.25\,\nu_0$) and the arrangement part ($0.3
 kinetic $\times$ virial cross term is negative in the reference ($-0.15\,\nu_0$, still growing at $3\,t_{\rm mic}$): the kinetic and
 virial stresses partly cancel, so the parts must not be added without it.
 
+\paragraph{The parts do not give the total without the stress sweeps.}  In the reference the parts sum to $0.61(10)\,\nu_0$, but the
+total exceeds $\nu_0$ by only $0.25(16)$.  The total flux is $J=J_s+J_{\rm kin}+J_{\rm vir}$, $J_s$ the stress sweeps, so the
+Green--Kubo correlator is exactly $ss+kk+vv+(s\times k)+(s\times v)+(k\times v)$, each cross term the sum of both orders, all from
+the same per-step fluxes (and the flux virial $vv$ equals the snapshot parts arrangement $+$ pressure $+$ their cross term, 0.514 against
+0.513).  At $\tau=2\,t_{\rm mic}$, in $\nu_0$:
+\begin{center}
+\footnotesize
+\begin{tabular}{lccccccc}
+\toprule
+set & $ss$ & $kk$ & $vv$ & $s\times k$ & $s\times v$ & $k\times v$ & total \\ \midrule
+reference & 0.86(12) & 0.25(4) & 0.51(9) & $-0.12(8)$ & $-0.10(13)$ & $-0.15(9)$ & 1.25(16) \\
+star, $h_e=h$ & 0.78(13) & 0.25(3) & 0.42(5) & $-0.10(10)$ & $0.00(13)$ & 0.03(6) & 1.38(22) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The six terms add to the total exactly.  The missing $-0.36\,\nu_0$ is: the cross terms of the sweeps with the later kinetic and virial
+flux, $-0.22(15)$ (the owner's guess; $1.5\sigma$), and the sweeps' own term below $\nu_0$, $-0.14(12)$.  Of the latter, its zero-lag
+spike is $0.892(8)\,\nu_0$, not 1, and the rest, beyond zero lag, has zero mean and only adds noise.  The kinetic response to a sweep
+kick, $\avg{J_{\rm kin}(\tau)J_s(0)}$, integrates to $-0.06(5)$; the opposite order, the sweep's dissipative mean acting on the present
+kinetic stress, carries the rest of $s\times k$ (Fig.~\ref{fig:e4sweeps}).  So the decomposition predicts the total only with the sweep terms;
+of them, the $0.89$ of the spike (where the other $0.11$ sits at zero lag is not yet identified) and the cross terms are both
+needed.  The noise of the total is mostly the sweeps' own term beyond zero lag ($0.12\,\nu_0$), which has zero mean: replacing it by
+its zero-lag value alone would make the total $1.28(17)$ and $1.51(16)$; the cross terms are then the leading noise.
+
+\begin{figure}[t]
+\includegraphics[width=\linewidth]{figs/eres_e4_setD24_sweeps.png}
+\caption{The stress-sweep terms of the exact Green--Kubo split, set D as in Fig.~\ref{fig:e4}, 24 runs per set; the reference (solid,
+bands one standard error) and the star form at $h_e=h$ (dashed).  (a) The one-sided cross correlators $\avg{J_{\rm kin}(\tau)J_s(0)}$
+and $\avg{J_{\rm vir}(\tau)J_s(0)}$, times $t_{\rm mic}/\nu_0$, against $\tau/t_{\rm mic}$ (zero lag omitted).  (b) The running
+integrals in $\nu_0$ of the cross terms $s\times k$, $s\times v$ and $k\times v$ (both orders).  (c) The running integral of the
+sweeps' own term $ss$ and of the total; dotted at $\nu_0$ and at the lag of the table.}
+\label{fig:e4sweeps}
+\end{figure}
+
 \begin{figure}[t]
 \includegraphics[width=\linewidth]{figs/eres_e4_setD24.png}
 \caption{Stage E4, set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60.1$, $\nu_0/\nu_{\rm mic}=0.116$), $(N,f)=(4,9)$,
