@@ -1614,3 +1614,8 @@ note in `docs/` with the tables and figures.
 - 2026-12-13.  SR_ERES_KAPPA default is now star (7497bca).  NB: the earlier E3 runs (campaign_eres3.txt, and lines
   eE3s15_g3_he* of campaign_eres3s15.txt) ran with the then default, state.  E3 at s_a = 15 with star: tasks 25-40 of
   campaign_eres3s15.txt, node job 63125204 (SR_REPO ~/gateEres3 at 7497bca); gate 63125205.
+- 2026-12-13.  Held idea (owner: leave the momentum residuals as they are for now): the star form could also serve the
+  momentum residual.  Its moves leave every E_a and V_a unchanged and conserve the star's total momentum, so coefficients
+  taken at the star's mean state (E, m, V) would be unchanged by the move: no Hastings factor, a simpler update.
+  Motivation: the residual's ln q tails at (4,9) (rms ~2e5, acceptance 0.51), worse at small s_a.  To check first:
+  that the conditioning needs no state of the centre alone.
