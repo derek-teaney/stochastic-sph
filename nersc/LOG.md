@@ -1588,3 +1588,7 @@ note in `docs/` with the tables and figures.
   The slow part at (4,9) is the pair virial: decays in ~4.5 a/c_s, weight ~1/nh^2; the arrangement at the mean pressure carries
   it at h/a = 2, 3 (at h/a = 4 the pressure fluctuations are as large).  Snapshot W and flux virial have equal areas.
   Running sums not saturated by 20-40 h/c_s.
+- 2026-12-13.  Energy residual, stages E0-E1 (docs/residual_moves.tex; report docs/energy_residual.tex), branch energy-residual
+  at 86062d7, worktree ~/gateEres (SR_REPO of the jobs: do not move it until they finish).  Gate 63120497 (debug, against
+  79d7d92).  E1 campaign nersc/campaign_eres.txt, node job 63120499 (regular, 1 node, 2 h, THREADS=4), output
+  $SCRATCH/sph/eres.  At most 2 node-hours.
