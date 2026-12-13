@@ -1,0 +1,1026 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\unv}{\textsuperscript{\textcolor{red}{u}}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{Residual moves: the general form, the energy residual, and the position residual}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The stochastic step has two kinds of move, the stress move, which supplies the viscosity, and the residual move, which
+thermalizes the momenta that the stress move does not reach and carries no stress.  This note states what the most general
+move of the second kind is.  A star of particles thermalized under such moves is the local-equilibrium ensemble with the
+inverse temperature and velocity $\beta_\mu$ and their first gradients held fixed, and there is one residual move for each
+kind of particle variable, the momenta, the energies and the positions.  The residual move for the energies is new.  It
+transfers energy along the bonds of a star with no net energy flux, at fixed positions and momenta, and it is close to the
+existing residual move in form and in cost.  The note gives its definition, its deterministic counterpart, and a plan to
+implement and test it, the deterministic step first.  The residual move for the positions, which is harder, is described in the
+second half and is deferred.  Nothing here has been implemented, and statements marked \unv\ were derived in discussion and have
+not been checked.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{Why}
+\label{sec:why}
+
+We use the units and names of \nolinkurl{docs/helfand2.tex}.  The total momentum flux of the box has four parts,
+\st
+J=J_{\rm stress}+J_{\rm resid}+J_{\rm kin}+J_{\rm vir} ,
+\stp
+and each has been measured separately (\nolinkurl{docs/residual_plan.tex}).  The stress moves give white noise whose area is the
+input $\nu_0$.  The residual moves give zero.  The kinetic flux $\sum_am_a^xv_a^y$ gives about $\tfrac12\nu_{\rm kin}$, with
+$\nu_{\rm kin}=v_{\rm th}^2t_{\rm mem}$, and the residual sweep makes it small by shortening the memory time $t_{\rm mem}$.  The
+pair virial is what remains.  In the shear channel it has no continuum counterpart, since the pressure is isotropic.  For the
+particles it is
+\st
+J_{\rm vir}^{xy}=\sum_aP_a\,\mathcal M_a^{xy}=\bar P\sum_a\mathcal M_a^{xy}+\sum_a(P_a-\bar P)\,\mathcal M_a^{xy},\qquad
+\mathcal M_a^{ij}=\sum_b\psi_{ab}\,r_{ab}^i\,r_{ab}^j ,
+\label{vir}
+\stp
+the pressure of each particle times the anisotropy of the arrangement of its neighbours.  The virial test measured the two
+terms.  The first, the arrangement at the mean pressure, falls with the number of neighbours.  The second, the fluctuations of
+the pressure from particle to particle, does not, and it is the slowest piece of the stress.  Its area is $0.2$ to $0.5$ of the
+input in the set D fluid.
+
+Nothing stochastic acts on either term at present.  The arrangement depends on the positions, which no move changes.  The
+pressure of a particle depends on its energy, which no move changes either, so the differences of pressure between particles
+relax only through the ideal step.  The existing residual move shows what a regulator for such quantities looks like.  It
+thermalizes the momenta, and it is built so that it carries no flux.  The same construction exists for the energies and for the
+positions, and \Sect{sec:general} states it in general.  The move for the energies acts directly on the second term of
+\Eq{vir}, and it is the easier one, so it is taken up first.
+
+%=============================================================================
+\section{The general residual move}
+\label{sec:general}
+
+\paragraph{The variables and the charges.}  A particle has a position $\bm x_c$, a momentum $\bm m_c$ and an energy $E_c$.  Its
+volume $V_c$ follows from the positions, and its entropy is $\mathcal S_c(E_c,\bm m_c,V_c)$.  The conserved charges are the
+energy, the momentum, the angular momentum and the boost charge,
+\st
+E=\sum_cE_c,\qquad\bm P=\sum_c\bm m_c,\qquad L=\sum_c\big(x_c^x\,m_c^y-x_c^y\,m_c^x\big),\qquad\bm K=\sum_cE_c\,\bm x_c-t\,\bm P ,
+\stp
+which generate translations in time and space, rotations and boosts.  The conservation of the boost charge is the property
+that the energy current is the momentum density, which defines the density frame (Appendix~\ref{app:charges}).
+
+\paragraph{The conditions.}  Let a move change the variables of the particles of one star by $\delta E_c$, $\delta\bm m_c$ and
+$\delta\bm x_c$.  We call it a residual move if it conserves the four charges and carries no momentum flux.  To first order in
+the changes these are the conditions
+\st
+\sum_c\delta E_c=0,\qquad\sum_c\delta\bm m_c=0,\qquad\sum_c\big(\bm x_c\,\delta E_c+E_c\,\delta\bm x_c\big)=0,\qquad
+\sum_c\big(\delta\bm x_c\otimes\bm m_c+\bm x_c\otimes\delta\bm m_c\big)=0 ,
+\label{nine}
+\stp
+nine in two dimensions.  The third is the conservation of the boost charge, which is also the absence of an energy flux.  The
+antisymmetric part of the fourth is the conservation of the angular momentum, and its symmetric part is the absence of a
+stress, since the symmetric part of $G^{ij}=\sum_cx_c^im_c^j$ changes in time at the rate of the total stress.  The conditions
+contain the positions explicitly and are nevertheless independent of the origin.  A shift of the origin by $\bm x_0$ adds
+$\bm x_0\sum_c\delta E_c$ and $\bm x_0\otimes\sum_c\delta\bm m_c$, which vanish by the first two conditions, as a dipole moment
+does not depend on the origin when the total charge vanishes.  Only the relative positions enter.
+
+\paragraph{The ensemble of a star.}  A star that is thermalized to completion under such moves samples the maximum of the
+entropy at fixed values of the nine conserved quantities.  For a star of many particles this is the ensemble with one
+multiplier for each\unv,
+\st
+\boxed{\;\rho_{\rm star}\propto\exp\Big[\sum_c\Big(\mathcal S_c(E_c,\bm m_c,V_c)-\beta^0(\bm x_c)\,E_c+\beta_i(\bm x_c)\,m_c^i\Big)\Big],\qquad
+\beta_\mu(\bm x)=\beta_\mu+(\partial_j\beta_\mu)\,(x-x_a)^j\;}
+\label{ensemble}
+\stp
+which is the local-equilibrium ensemble $\exp[-\int\beta_\mu T^{0\mu}]$ with $\beta_\mu$ linear across the star.  The exponent is
+a function of the positions as well, through the volumes and through $\beta_\mu(\bm x_c)$.
+
+\paragraph{Which multipliers are equilibrium.}  Entropy is produced only by the symmetric combination
+$\partial_{(\mu}\beta_{\nu)}$.  When it vanishes the fluid is in equilibrium, and then $\beta_\mu=b_\mu+\omega_{\mu\nu}x^\nu$
+with $\omega_{\mu\nu}$ antisymmetric.  In two space dimensions these are six parameters, conjugate to the six charges.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+conserved in the star & multiplier & meaning \\ \midrule
+$\sum_cE_c$ & $\beta^0$ & temperature \\
+$\sum_c\bm m_c$ & $\beta_i$ & velocity \\
+antisymmetric part of $\sum_c\bm x_c\otimes\bm m_c$ & $\partial_{[j}\beta_{i]}$ & rigid rotation \\
+$\sum_c\bm x_c\,E_c$ & $\partial_j\beta^0$ & temperature gradient, with its acceleration \\ \midrule
+symmetric part of $\sum_c\bm x_c\otimes\bm m_c$ & $\partial_{(j}\beta_{i)}$ & thermal strain \\
+\bottomrule
+\end{tabular}
+\end{center}
+The first four rows are the Killing parameters, and a star with only these is a fluid in rigid rotation and uniform
+acceleration, in equilibrium.  The mixed component of the Killing condition, $\partial_0\beta_j+\partial_j\beta_0=0$, is the
+Euler equation.  At rest it reads $\partial_tv_j=-\partial_jT/T$.  So a star with a temperature gradient is in equilibrium only
+if it accelerates at the matching rate, and in the scheme the moves at a fixed time protect $\partial_j\beta^0$ while the ideal
+step supplies the acceleration.  The last row, three components, is the only departure from equilibrium that the ensemble
+contains.  It is not conjugate to a charge.  The stress move acts on it, and that is the viscosity.
+
+This decides how the gradients are treated.  The symmetric part of $\partial_j\beta_i$ is fitted across the star and the stress
+move relaxes the fit.  The antisymmetric part is in the same fit and is left alone, because the drawn stress is symmetric and
+exerts no torque.  The gradient $\partial_j\beta^0$ is in the position of the rotation.  It is conjugate to a charge, so no
+move may change it, and there is no stochastic move for the temperature gradient for the same reason that there is no torque.
+A move may act on what is not linear across the star, and on the three symmetric components of the strain, and on nothing
+else.
+
+\paragraph{The three pure moves.}  Read as a distribution of one kind of variable with the other two fixed, \Eq{ensemble} is
+what one kind of residual move samples.  Each is the case of \Eq{nine} in which two of the three changes vanish.
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+ & momentum residual & energy residual & position residual \\ \midrule
+changed & $\bm m_c$ & $E_c$ & $\bm x_c$ \\
+held fixed & $\bm x_c$, $E_c$ & $\bm x_c$, $\bm m_c$ & $\bm m_c$, $E_c$ \\
+transfer & $\vec p_{ab}$ & $\mathcal E_{ab}$ & $\bm q_{ab}=E_b\,\delta\bm x_b$ \\
+conserved & $\bm P$ & $E$ & $\bm K$ \\
+condition & $\sum_b\vec p_{ab}\,\bm r_{ab}^T=0$ & $\sum_b\mathcal E_{ab}\,\bm r_{ab}=0$ & $\sum_b\bm q_{ab}\,\Delta\bm u_{ab}^T=0$ \\
+what the condition keeps & $L$, no stress & $\bm K$, no energy flux & $L$, no stress \\
+driven by differences of & $\beta_i=v_i/T$ & $\beta^0=1/T$ & $p/T$ \\
+volumes change & no & no & yes \\
+status & in the code & \Sect{sec:energy} & \Sect{sec:move}, deferred \\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $\bm r_{ab}$ is the bond vector and $\Delta\bm u_{ab}$ is the momentum per energy of a member relative to the mean of the
+star.  The momentum and energy residuals have the same form, a vector or a scalar transferred along the bonds of a star with
+the centre losing the sum, conditioned on a vanishing first moment in the bond vector.
+
+\paragraph{The coupled moves.}  In the last two conditions of \Eq{nine} the two terms need only cancel in the sum, and the pure
+moves set each to zero.  A general move can therefore also transfer energy against a displacement, or momentum against a
+displacement.  These are relabellings, in which the fields stay where they were to first order and the particles that carry
+them are shifted.  Sequences of pure moves generate them at second order, because the conserved quantities are bilinear in the
+variables, so the three pure moves together sample the whole of \Eq{ensemble}.  The coupled moves are recorded here as part of
+the complete statement and are not proposed.
+
+\paragraph{The kernels.}  The kernel of the ideal step, with smoothing length $h$, is part of the Hamiltonian.  The residual
+moves are regulators, and each has its own star, defined by the bond weight of the kernel $\psi(r;h')=-W'(r;h')/r$ at a length of
+its own,
+\st
+h_p\ \ \text{for the momenta},\qquad h_e\ \ \text{for the energies},\qquad h_r\ \ \text{for the positions},
+\stp
+all defaulting to $h$.  The momentum residual has to reach all the motion that the ideal kernel does not resolve, so $h_p$
+should stay close to $h$.
+
+\paragraph{A window, not a limit.}  The picture of a star thermalized to completion describes what the moves aim at and what
+each does locally.  It is not the state the sweeps should reach.  A sweep visits every star once, the stars overlap, and the
+grid is shifted for each sweep, so the conserved quantities of one star are not conserved by a sweep, and only the global ones
+survive many sweeps.  A wave is not linear across every star at once, so each wave is damped, at a rate that rises steeply
+with its wavenumber, as the fourth power for a move that keeps the first gradient.  The strength of a residual move should
+therefore be large enough to thermalize the scales below the kernel, and not so large that the damping reaches the
+wavenumbers of interest.  The two measured quantities that mark the two ends are a relaxation time of the short scales and the
+extra damping of the lowest modes.
+
+%=============================================================================
+\section{The energy residual}
+\label{sec:energy}
+
+\paragraph{What is held fixed.}  During the move the positions and the momenta of all particles are fixed, and with the positions
+the volumes and the stars.  Only the energies change.  This is the reverse of the present rule that no stochastic move
+transfers energy, and it is a deliberate change.  What survives of the rule is its first-order content, that there is no flux
+of energy apart from the momentum density.
+
+\paragraph{The move.}  We follow the notation of \nolinkurl{docs/scheme.tex} for the residual move, where $\mathfrak p_{ab}$ is
+the draw on a bond and $\vec p_{ab}$ the traction after conditioning.  Particle $a$ draws an independent Gaussian number
+$\mathfrak e_{ab}$ on each bond of its star, with variance $2\Delta t\,\kappa_{ab}$.  Independent draws carry, by chance, an
+energy flux of their own, $\sum_c\mathfrak e_{ac}\,\bm r_{ac}$, and it is removed by conditioning,
+\st
+\boxed{\;\mathcal E_{ab}=\mathfrak e_{ab}-\kappa_{ab}\,\Big(\sum_{c\neq a}\mathfrak e_{ac}\,\bm r_{ac}\Big)\!\cdot R_a^{-1}\,\bm r_{ab},\qquad
+R_a=\sum_{b\neq a}\kappa_{ab}\,\bm r_{ab}\bm r_{ab}^T\;}
+\label{emove}
+\stp
+so that $\sum_b\mathcal E_{ab}\,\bm r_{ab}=0$ for any draw.  The neighbour $b$ gains $\mathcal E_{ab}$ and the centre loses the sum,
+\st
+\delta E_b=\mathcal E_{ab},\qquad\delta E_a=-\sum_b\mathcal E_{ab} .
+\stp
+The total energy is conserved by construction.  The change of the boost charge is
+$\sum_c\bm x_c\,\delta E_c=\sum_b\mathcal E_{ab}\,\bm r_{ab}=0$.  The momenta and positions are untouched, so the momentum, the
+angular momentum and the tensor $G$ are unchanged, and the move carries no stress.  This is the residual move of the momenta
+with a scalar in place of a vector, and two conditions in place of four.
+
+\paragraph{The vote.}  The move is accepted, all or nothing, with the probability
+\st
+\min\Big(1,\;e^{\Delta\mathbb S+\ln(q'/q)}\Big),\qquad
+\Delta\mathbb S=\sum_{c\in\{a\}\cup K_a}\Big[\mathcal S_c(E_c+\delta E_c,\bm m_c,V_c)-\mathcal S_c(E_c,\bm m_c,V_c)\Big] ,
+\label{evote}
+\stp
+where $\mathcal S_c$ is the vote entropy of the momentum moves, evaluated at the new energy with the momentum and the volume as
+they were.  No volume changes, so the cost is that of a momentum move.  A proposal that lowers the energy of a particle at fixed
+momentum raises its velocity, and one that would take it past the speed of light has no entropy and is rejected by the guard
+that the momentum moves already use.
+
+\paragraph{The Hastings factor.}  The coefficients $\kappa_{ab}$ depend on the state of the central particle, which the move
+changes, so the forward and reverse proposals differ.  The geometry is frozen, so the conditions are the same before and after,
+and the reverse move must propose $-\mathcal E_{ab}$ with the coefficients $\kappa'_{ab}$ of the new state.  The density of the
+conditioned proposal is proportional to $(\det R_a)^{1/2}\prod_b\kappa_{ab}^{-1/2}\exp[-\sum_b\mathcal E_{ab}^2/4\Delta t\,\kappa_{ab}]$,
+so that\unv
+\st
+\ln\frac{q'}{q}=-\frac{1}{4\Delta t}\sum_b\Big(\frac{1}{\kappa'_{ab}}-\frac{1}{\kappa_{ab}}\Big)\mathcal E_{ab}^2
+-\frac12\sum_b\ln\frac{\kappa'_{ab}}{\kappa_{ab}}+\frac12\ln\frac{\det R_a'}{\det R_a} .
+\label{elnq}
+\stp
+It has the form of the factor of the residual move, and the machinery that recomputes the coefficients of a star at each
+proposal serves for both.
+
+\paragraph{What drives the move, and the coefficient.}  The quantity conjugate to the energy of a particle is
+\st
+\beta^0_c=\frac{\partial\mathcal S_c}{\partial E_c}\Big|_{\bm m_c,V_c}=\frac{1}{T_c} ,
+\stp
+with $T_c=T_{{\rm rel},c}/\gamma_c$ the temperature of the particle in the lab.  A transfer from $a$ to $b$ raises the entropy by
+$\mathcal E_{ab}\,(\beta^0_b-\beta^0_a)$, so energy flows on average from the hotter particle to the colder one.  The natural
+scale for the transfers is the equilibrium fluctuation of the energy of a particle, whose variance is the inverse of the
+curvature of the entropy.  We therefore write
+\st
+\kappa_{ab}=\gamma_E\;\Big(-\frac{\partial^2\mathcal S_a}{\partial E_a^2}\Big)^{-1}\,w_{ab},\qquad
+w_{ab}=\frac{V_b\,\psi(r_{ab};h_e)}{\sum_cV_c\,\psi(r_{ac};h_e)} ,
+\label{kappa}
+\stp
+where the inverse curvature is $T^2$ times the heat capacity of the particle, and $\gamma_E$ is a rate, the transport coefficient
+of the move.  The product $\gamma_E\,\Delta t$ is the fraction of the thermal variance of a particle's energy that one move
+exchanges, a dimensionless strength in the sense of the factor $f$ of the momentum residual, and $\gamma_E\,t_{\rm mic}$ is the
+number to quote for a run.  The form of \Eq{kappa} follows that of the residual coefficients
+$c_{ab}\propto V_aT_{{\rm rel},a}\,\eta\,w_{ab}$, a thermodynamic factor times a transport coefficient times a bond weight.  Its
+normalization is to be fixed in stage E0.
+
+%=============================================================================
+\section{The deterministic energy step}
+\label{sec:edet}
+
+Each stochastic move has a deterministic counterpart, which is its mean, and for small steps the mean is the covariance of the
+proposal times the gradient of the entropy.  For the energy residual the mean transfer is
+\st
+\avg{\mathcal E_{ab}}=\Delta t\;\kappa_{ab}\;\delta^0_{ab},\qquad\delta^0_{ab}=\Delta\beta^0_{ab}-\bm Y_a\cdot\bm r_{ab},\qquad
+\bm Y_a=\Big(\sum_b\kappa_{ab}\,\Delta\beta^0_{ab}\,\bm r_{ab}^T\Big)R_a^{-1} ,
+\label{emean}
+\stp
+with $\Delta\beta^0_{ab}=\beta^0_b-\beta^0_a$.  The vector $\bm Y_a$ is the gradient of $\beta^0$ fitted across the star by least
+squares with the weights $\kappa_{ab}$, and $\delta^0_{ab}$ is the residual of the fit.  Subtracting the fit and conditioning on
+zero first moment are the same operation, as for the momenta.  The fitted gradient is formed only to be removed.  Nothing acts
+on it, in contrast with the fitted strain of the momenta, on which the stress move acts.
+
+\paragraph{The dissipation function.}  The mean derives from
+\st
+K_E=\frac12\sum_a\sum_b\kappa_{ab}\,\big(\delta^0_{ab}\big)^2 ,
+\stp
+which has the form of the residual part of the viscous dissipation function,
+$\tfrac12\sum c_{ab}\,\ell^{ij}\delta_i\delta_j$, with a scalar residual.  The deterministic step is
+\st
+\boxed{\;\delta E_c=\Delta t\,\frac{\partial K_E}{\partial\beta^0_c}
+=\Delta t\Big[\sum_{a\,:\,c\in K_a}\kappa_{ac}\,\delta^0_{ac}-\sum_{b\in K_c}\kappa_{cb}\,\delta^0_{cb}\Big]\;}
+\label{estep}
+\stp
+the first sum being what $c$ receives as a neighbour and the second what it gives as a centre.  The fitted gradients do not
+contribute to the derivative, by the normal equations of the fit.  The step conserves the total energy and
+$\sum_c\bm x_cE_c$ exactly, leaves the momenta and positions alone, and raises the entropy at the rate
+\st
+\frac{d\mathbb S}{dt}=\sum_c\beta^0_c\,\dot E_c=2K_E\ge0 ,
+\stp
+since $K_E$ is quadratic in the $\beta^0_c$.
+
+\paragraph{What it does.}  The step relaxes the part of the temperature field that is not linear across a star.  A uniform
+temperature and a uniform temperature gradient are untouched.  For a smooth field the residual of the fit is of second order
+in the gradients, so in the continuum the step is\unv
+\st
+\partial_te\simeq-D_4\,\nabla^4e,\qquad D_4\sim\gamma_E\,h_e^4 ,
+\stp
+a hyperdiffusion of the energy density, with a numerical factor of the kernel to be worked out.  Differences of temperature
+between neighbouring particles, at the scale of the spacing, relax at about the rate $\gamma_E$.  A temperature wave or a sound
+wave of wavenumber $k$ is damped at a rate of the order of $\gamma_E(kh_e)^4$.  There is no heat conduction, that is no term of
+second order in $k$.  The explicit step is stable for $\gamma_E\,\Delta t$ below a number of order one.
+
+%=============================================================================
+\section{What to expect of the energy residual}
+\label{sec:eexpect}
+
+\begin{itemize}
+\item \emph{The target.}  The pressure-fluctuation part of the virial, the second term of \Eq{vir}, should have its lifetime
+  shortened, since the differences of pressure between the particles of a star are differences of their energies, which the
+  move relaxes.  Its equal-time variance is a property of the equilibrium and should not change.  This is a conjecture.
+\item \emph{What should not change.}  The arrangement part of the virial, the kinetic part and the memory time, and the input
+  part of the stress.  The move adds nothing to the Helfand moment.
+\item \emph{The price.}  An extra damping of sound and of temperature structure that grows as the fourth power of the
+  wavenumber, with the scale $h_e$, and none of shear at leading order.
+\item \emph{The statics.}  The distribution of the energies and temperatures of the particles has never been sampled by a
+  stochastic move.  It must come out as the hybrid Monte Carlo start and the ideal step leave it.
+\end{itemize}
+
+%=============================================================================
+\section{Development plan for the energy residual}
+\label{sec:eplan}
+
+The work is on a branch \texttt{energy-residual}.  The move is off by default at every stage, and the default stays
+bit-identical.  The deterministic step comes first, because it shows what the move does without noise and fixes the
+coefficients before the vote is involved.
+
+\paragraph{E0.  Derivations and unit tests.}  Fix the normalization of \Eq{kappa} and derive the numerical factor in $D_4$ for
+the kernel in use.  Unit tests on a single star with random states.  The conditioned transfers of \Eq{emove} have zero sum of
+$\mathcal E_{ab}\bm r_{ab}$ to roundoff and the conditional covariance.  The Hastings ratio of \Eq{elnq} agrees with the ratio
+of sampled proposal densities.  The mean of \Eq{emean} satisfies the normal equations, and the derivative in \Eq{estep} agrees
+with a finite difference of $K_E$.
+
+\paragraph{E1.  The deterministic step.}  \Eq{estep} beside the deterministic viscous step, with settings for $\gamma_E$ and for
+$h_e/h$, both off by default.  Four tests, each with a plot of the raw curve.
+\begin{itemize}
+\item \emph{Conservation.}  The total energy and $\sum_c\bm x_cE_c$ are constant to roundoff, the momenta and positions are
+  untouched, and the entropy never decreases.
+\item \emph{Noise at the scale of the spacing.}  A lattice at rest with a random energy on each particle.  The variance of
+  $\beta^0$ over the particles decays, and the rate is compared with $\gamma_E$.
+\item \emph{A smooth temperature wave.}  A lattice at rest with a sinusoidal temperature profile, the ideal step off, at several
+  wavenumbers and two values of $h_e$.  The decay rate against $k$ should be $D_4k^4$, with the $D_4$ of E0.  A uniform
+  gradient, in a strip with the gradient along the short direction, should not decay.
+\item \emph{Sound and shear.}  The deterministic sound and shear waves of the stage 2 runs
+  (\nolinkurl{docs/kernel_dynamics.tex}) with the step on.  The extra attenuation of sound against $kh$, and none for shear.
+\end{itemize}
+The stage ends with a choice of the range of $\gamma_E$ and $h_e$ for which the extra damping of sound is negligible at
+$kh\lesssim0.5$.
+
+\paragraph{E2.  The stochastic move.}  A third kind of sweep in \texttt{stochastic\_step!}, as a block beside the residual
+sweeps, with the Hastings factor.  The energies of the particles become variables of the stochastic step, where they are now
+part of the frozen data.  Settings for the number of energy sweeps per step (default 0), $\gamma_E$ and $h_e/h$.  The record
+gains the energy flux $\sum\mathcal E_{ab}\bm r_{ab}$ of the accepted moves, which must be zero to roundoff, and the acceptance.
+
+\paragraph{E3.  The statics, and the mean.}  This is the test that the move is correct.  Equilibrium runs with and without the
+move at the set D fluid.  The distributions of the particle energies, temperatures and volumes, the velocity variance, the
+pressure, and the equal-time variances of the kinetic flux and of the two parts of the virial.  The total energy and momentum
+constant to roundoff.  The mean of the stochastic move, averaged over many draws from one state, agrees with the deterministic
+step of E1.  If the statics move, the work stops until that is understood.
+
+\paragraph{E4.  The stress.}  The virial test of \nolinkurl{docs/residual_plan.tex} (sec:virial) at $(N,f)=(4,9)$, $h/a=3$ and
+4, with the energy residual at three strengths and two values of $h_e$.  The figure and table of that section with the new sets
+added.  The quantities are the lifetime and area of the pressure-fluctuation part, the arrangement part, the kinetic part, the
+memory time, and $\nu_{\rm bare}-\nu_0$.  The move is useful if the pressure-fluctuation area falls and nothing else rises.
+
+\paragraph{E5.  The price in the modes.}  From the same runs and one set at $L/h=24$.  The attenuation of sound and the
+autocorrelation of the energy density at the lowest wavenumbers, and the damping of the shear modes, with and without the
+move.  The extra damping of sound against $k$ is compared with the deterministic result of E1.
+
+\paragraph{E6.  The earlier results re-examined.}  The move stays off by default until the basic measurements made before
+this note have been repeated with it on and compared with the stored results, each with the old and the new curve on one
+plot.  The deterministic sound and shear waves, already in E1.  The equal-time amplitudes of the modes and the statics that fix
+the constants of the renormalization scheme.  The stochastic cross at rest, at the two reference fluids.  The frozen-lattice
+runs of \nolinkurl{docs/residual_plan.tex}, set B.
+
+\paragraph{E7.  The moving fluid.}  At $v=0.8$, after E6.  The conjugate variable is $\beta^0=\gamma/T_{\rm rel}$ and the
+coefficient uses the lab quantities of \Eq{kappa}.  Whether the bond vectors should enter the conditioning with the comoving
+metric, as they do in the residual move of the momenta, is decided there.
+
+\paragraph{What is not in this plan.}  The position residual, which is described in the rest of this note and is taken up
+only if the energy residual and a larger $h/a$ leave a virial that still matters.  The coupled moves.  Any change to the ideal
+step.
+
+%=============================================================================
+\section{The position residual: the move}
+\label{sec:move}
+
+This and the following sections describe the residual move of the positions.  It is deferred.  It is the harder of the two new
+moves, because a displacement changes the volumes of the particles and the geometry of the star, and it is taken up only if it
+is still needed after the energy residual.  The arrangement part of the virial, the first term of \Eq{vir}, is its target.  That
+part depends on the positions alone and decays in about five sound crossings of the particle spacing, $5\,a/c_s$.  The strong
+momentum residual, which shortens the memory time tenfold, lengthens it by a factor of two to three, so its dependence on the
+strength of the bath is weak, and how much a direct refreshing of the arrangement can shorten it is an open question.  A random
+displacement of a single particle is not what we want, because the particle carries its momentum and energy with it.  Such a
+move with diffusion constant $D_s$ adds $D_s$ to the viscosity and diffuses energy at the same rate.  The move below is built to
+avoid both.
+
+
+\paragraph{What is held fixed.}  During the move the momentum $\bm m_c$ and the energy $E_c$ of every particle are fixed, as the
+positions and energies are fixed during the momentum moves.  Only positions change.  The volumes $V_c$ of the displaced
+particles and of their neighbours change with them, and so do the particle entropies $S_c(E_c,\bm m_c,V_c)$.  The total energy
+and the total momentum are conserved exactly, because no particle's energy or momentum is touched.
+
+\paragraph{The star of the move and its kernel.}  A move belongs to a particle $a$ and displaces the members $b$ of its star
+$K_a$, the neighbours of $a$ inside a kernel of its own.  The centre $a$ is not displaced by its own move, for the reason given
+below.  It is displaced as a member of the stars of its neighbours.  The kernel of the ideal step, with smoothing length
+$h$, is part of the Hamiltonian.  The residual moves are regulators, and each has its own kernel and its own length.  We write
+\st
+h_p\ \ \text{for the residual move of the momenta},\qquad h_r\ \ \text{for the residual move of the positions},
+\stp
+after what each transfers, $\vec p_{ab}$ and the displacement $\delta\bm r$.  Both use the bond weight of the kernel,
+$\psi(r;h')=-W'(r;h')/r$, at their own length, and both default to $h$.  We expect the two to want different ranges.  The
+momentum residual has to reach all of the motion that the ideal kernel does not resolve, so $h_p$ should stay close to $h$.
+The position residual only has to refresh the arrangement of the neighbours, which a short range does as well, so $h_r$ can be
+of the order of the spacing $a$, and should be, for the reason given in \Sect{sec:expect}.
+
+\paragraph{The fluxes of a displacement.}  If the member $c$ is displaced by $\delta\bm x_c$, the momentum Helfand moment and its
+analogue for the energy change by
+\st
+\Delta G^{ij}=\sum_{c\in K_a}\delta x_c^i\,m_c^j,\qquad\Delta G_E^{i}=\sum_{c\in K_a}\delta x_c^i\,E_c .
+\label{flux}
+\stp
+These are the only fluxes of the move, since nothing is exchanged between particles\unv.  We require both to vanish, which is
+six linear conditions on the components of the displacements.  We meet all six by conditioning.
+
+\paragraph{The proposal, in the form of the residual move.}  The residual move draws a momentum transfer on each bond of a
+star and conditions the draws on zero virial.  The position move is written the same way, with the roles of position and
+momentum exchanged.  Let the move give an energy-weighted displacement $\bm q_{ab}$ to each member,
+\st
+\delta\bm x_b=\frac{\bm q_{ab}}{E_b},\qquad b\in K_a .
+\label{transfer}
+\stp
+The two fluxes of \Eq{flux} are then
+\st
+\Delta G_E^i=\sum_bq_{ab}^i,\qquad\Delta G^{ij}=\sum_bq_{ab}^i\,u_b^j,\qquad\bm u_c\equiv\frac{\bm m_c}{E_c} ,
+\stp
+where the momentum per unit energy $\bm u_c$ enters only because the transfer is weighted by the energy.  Both vanish if and only
+if the transfers sum to zero and have no first moment in $\bm u$ about its mean over the star,
+\st
+\sum_b\bm q_{ab}=0,\qquad\sum_b\bm q_{ab}\,\Delta\bm u_{ab}^T=0,\qquad
+\Delta\bm u_{ab}\equiv\bm u_b-\bar{\bm u}_a,\qquad\bar{\bm u}_a=\frac{\sum_bd_{ab}\,\bm u_b}{\sum_bd_{ab}} .
+\label{conditions}
+\stp
+The second condition is the counterpart of the zero virial of the residual move, the first moment of the momentum transfers
+in the relative position.  We follow the notation of \nolinkurl{docs/scheme.tex}, where $\mathfrak p_{ab}$ is the draw on a
+bond and $\vec p_{ab}$ the traction after conditioning.  Here particle $a$ draws an independent Gaussian vector
+$\mathfrak q_{ab}$ for each member, with covariance $2\Delta t\,d_{ab}\,g$.  Independent draws carry, by chance, an energy flux
+and a momentum flux of their own,
+\st
+\bar{\mathfrak q}_a=\sum_{b}\mathfrak q_{ab},\qquad\tilde G_a=\sum_{b}\mathfrak q_{ab}\,\Delta\bm u_{ab}^T ,
+\stp
+and both are removed by conditioning, each member giving back a share in proportion to its coefficient,
+\st
+\boxed{\;\bm q_{ab}=\mathfrak q_{ab}-d_{ab}\Big[\frac{\bar{\mathfrak q}_a}{D_a}+\tilde G_a\,\tilde R_a^{-1}\Delta\bm u_{ab}\Big],\qquad
+D_a=\sum_bd_{ab},\qquad\tilde R_a=\sum_{b}d_{ab}\,\Delta\bm u_{ab}\Delta\bm u_{ab}^T\;}
+\label{proposal}
+\stp
+Since $\sum_bd_{ab}\Delta\bm u_{ab}=0$, both conditions of \Eq{conditions} hold for any draw.  The second term is the residual
+move, $\vec p_{ab}=\mathfrak p_{ab}-c_{ab}\,V_a\tilde\xi_a\,R_a^{-1}\bm r_{ab}$ with $R_a=\sum_bc_{ab}\bm r_{ab}\bm r_{ab}^T$,
+with the bond vector $\bm r_{ab}$ replaced by $\Delta\bm u_{ab}$, the stress of the draws $V_a\tilde\xi_a$ by $\tilde G_a$, and
+$c_{ab}$ by $d_{ab}$.  The coefficient $d_{ab}$ has the units of an energy squared times a diffusion constant.
+
+\paragraph{Why the centre is not displaced.}  In the residual move the central particle loses the sum of the transfers.  The
+same construction here, with $a$ recoiling by the sum of the displacements, would conserve the centre of energy by
+construction, and it is not reversible.  The star is defined by distances from $a$.  If $a$ moves, particles that were outside
+its kernel come inside, and the reverse move would displace them, which the forward move did not.  A move that changes the
+membership of its own star has no reverse and must be rejected, and with a recoiling centre that would happen in most moves.
+With the centre fixed, particles outside the star do not move relative to it and cannot enter.  A member can leave only by
+crossing the edge of the kernel, where its weight and therefore its displacement vanish, so this is rare.
+
+\paragraph{The metric.}  The covariance of the draws, $\avg{\mathfrak q_{ab}\mathfrak q_{ab}^T}=2\Delta t\,d_{ab}\,g$, is a metric on the
+transfers, and it is a choice in three parts.  None of them affects detailed balance or the vanishing of the fluxes, which
+hold for any choice.  They decide only how the regulator acts.
+\begin{itemize}
+\item \emph{The weights over the bonds}, $d_{ab}$.  They fix which neighbours move and by how much, and with it the range of
+  the move and its reach in wavenumber.  Any round weight, a function of the distance $r_{ab}$ alone, is admissible.  The
+  residual coefficients $c_{ab}$ are of this kind, built from the bond weight $\psi_{ab}$ of the kernel through
+  $w_{ab}=V_b\psi_{ab}/n_a$.  We take the same form for the position move, with the kernel at the length $h_r$,
+  \st
+  d_{ab}=T_{{\rm rel},a}\;\chi\;E_b^2\;\omega_{ab},\qquad\omega_{ab}=\frac{V_b\,\psi(r_{ab};h_r)}{\sum_cV_c\,\psi(r_{ac};h_r)} ,
+  \stp
+  so that a member is displaced with variance $2\Delta t\,T_{{\rm rel},a}\chi\,\omega_{ab}$ whatever its energy.
+  Here $\chi$ is a mobility, the transport coefficient of the move (\Sect{sec:det}).
+  The weights depend on the distances, which the move changes, so the vote carries a Hastings factor (\Sect{sec:db}).
+\item \emph{The spatial tensor}, $g$.  At rest it is the unit matrix.  The transfers carry an upper index and the forces a
+  lower one, as in the residual move, so $g^{ij}$ is a tensor with upper indices (\Sect{sec:sym}).  In a moving fluid there are
+  two candidates.  One is the unit matrix in the lab.  The other is the comoving metric $\ell^{ij}=\delta^{ij}-v^iv^j$ of the
+  residual draws, which for a displacement is the Lorentz contraction along the flow.  We take the unit matrix.  The forces
+  that the position move responds to are the pressure forces of the ideal step, and those are computed with the kernel, which
+  is round in the lab, in a Euclidean metric.  The equilibrium measure is flat in the lab positions and does not know the
+  fluid velocity, so the arrangement that the move is meant to refresh is isotropic in the lab.  The residual move is not a
+  guide here, because its $\ell^{ij}$ comes from the dissipation function of the fluid and from the anisotropic distribution
+  of the momenta of a moving fluid, and the positions have no such structure.  The choice is tested in stage P6, by comparing
+  the two tensors at $v=0.8$.
+\item \emph{The overall scale}, which sets $D_{\rm shuffle}$.
+\end{itemize}
+What is not a choice is the weighting of the displacement by the energy in \Eq{transfer}, which is fixed by the conservation
+of the centre of energy, and the bond vector $\Delta\bm u_{ab}$, which is fixed by the form of the Helfand moment.  We take
+the kernel weights at the length $h_r$ and the unit matrix in the lab.
+
+\paragraph{The vote.}  The move is accepted, all or nothing, with probability
+\st
+\min\big(1,e^{\Delta\mathbb S}\big),\qquad\Delta\mathbb S=\sum_{c\,:\,V_c\ {\rm changes}}\Big[\mathcal S_c(E_c,\bm m_c,V_c')-\mathcal S_c(E_c,\bm m_c,V_c)\Big] ,
+\label{vote}
+\stp
+where $\mathcal S_c$ is the vote entropy of the momentum moves, the particle entropy with the measure factor, now evaluated at
+the new volume.  The sum runs over every particle whose kernel sum contains a displaced particle, which is the star and
+everything within $2h$ of any member.
+
+\paragraph{What drives the move.}  At fixed energies and momenta a displacement changes only the volumes, so to first order
+\st
+\Delta\mathbb S\simeq\sum_c\frac{\partial S_c}{\partial V_c}\,\delta V_c=\sum_c\frac{p_c}{T_c}\,\delta V_c .
+\stp
+A displacement that takes volume from one particle and gives it to another is favoured when the volume goes to the particle
+with the larger $p/T$, so the move relaxes differences of $p/T$ across the star.  This completes a pattern, in which each
+transfer is driven by the difference of the quantity conjugate to what is transferred.
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+transferred & conjugate \\ \midrule
+energy & $1/T$ \\
+momentum & $-\bm v/T$ \\
+volume & $p/T$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The move does not respond to a uniform gradient of $p/T$\unv.  Such a gradient pushes every member the same way, and with
+nearly equal energies a common displacement is what the condition that the transfers sum to zero forbids.  The move acts on the
+part of the pressure field that is not linear across the star, as the residual move acts on the part of the velocity field
+that is not linear across its own star.  A pressure gradient therefore accelerates the fluid through the ideal step and is not
+dissipated by the sweep.
+
+\paragraph{Two rejections.}  A move is rejected outright if a member would leave the kernel of the star, since the move would
+then have no reverse, or if a member would leave its cell of the checkerboard, so that the parallel sweeps stay independent.
+Both are cheap to test and should be rare for small displacements.
+
+%=============================================================================
+\section{The position residual: the symmetry with the momentum residual}
+\label{sec:sym}
+
+The two moves are images of each other under the exchange of position and momentum, and it is worth displaying this, because
+it says what each one conserves.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & residual move & position move \\ \midrule
+variable changed & momenta $\bm m_c$ & positions $\bm x_c$ \\
+held fixed & positions, energies & momenta, energies \\
+transfer on a bond & momentum $\vec p_{ab}$ & energy-weighted displacement $\bm q_{ab}$ \\
+conserved & total momentum $\sum_c\bm m_c$ & centre of energy $\sum_cE_c\bm x_c$ \\
+how & the centre loses the sum & the transfers sum to zero \\
+bond vector & $\bm r_{ab}$, from the centre & $\Delta\bm u_{ab}$, from the mean \\
+condition & $\sum_b\vec p_{ab}\bm r_{ab}^T=0$ & $\sum_b\bm q_{ab}\Delta\bm u_{ab}^T=0$ \\
+conditioning matrix & $R_a=\sum_bc_{ab}\bm r_{ab}\bm r_{ab}^T$ & $\tilde R_a=\sum_bd_{ab}\Delta\bm u_{ab}\Delta\bm u_{ab}^T$ \\
+change of $G^{ij}=\sum_cx_c^im_c^j$ & $\sum_cx_c^i\,\delta m_c^j=0$ & $\sum_c\delta x_c^i\,m_c^j=0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The total momentum is the generator of translations and the centre of energy is the generator of boosts.  The antisymmetric
+part of $G$ is the angular momentum.  So each move conserves all of the charges of the Poincar\'e group, either because it does not
+touch them or through its conditions, and each leaves in addition the symmetric
+part of $G$ unchanged, which is the statement that it carries no stress.  The conservation of the centre of energy is the
+property that the energy current is the momentum density, which is what defines the density frame.
+
+\paragraph{The placement of the indices.}  We use the convention of \nolinkurl{docs/bond_dissipation.tex}.  Positions, bond
+vectors and momenta carry upper indices, $x^i$, $r_{ab}^i$ and $m^i$, the last as the components $T^{0i}$.  The thermodynamic
+forces carry lower ones, as $\beta_i$ does.  The comoving metric is $\ell^{ij}=\delta^{ij}-v^iv^j$ with upper indices, and its
+inverse $(\ell^{-1})_{ij}=\delta_{ij}+\gamma^2v_iv_j$ has lower ones.  The tensor of \Eq{flux} is $G^{ij}=\sum_cx_c^i\,m_c^j$.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & residual move & position move \\ \midrule
+transfer & $p_{ab}^i$ & $q_{ab}^i=E_b\,\delta x_b^i$ \\
+conjugate force & $\beta_i=-\partial\mathbb S/\partial m^i$ & $g_i=E^{-1}\,\partial\mathbb S/\partial x^i$ \\
+bond vector & $r_{ab}^i$ & $\Delta u_{ab}^i$, with $u^i=m^i/E$ \\
+condition & $\sum_bp_{ab}^i\,r_{ab}^j=0$ & $\sum_bq_{ab}^i\,\Delta u_{ab}^j=0$ \\
+fit & $\Delta\beta_i\simeq X_{ij}\,r^j$ & $\Delta g_i\simeq\Xi_{ij}\,\Delta u^j$ \\
+moment & $R^{ij}=\sum_bc_{ab}\,r^ir^j$ & $\tilde R^{ij}=\sum_bd_{ab}\,\Delta u^i\Delta u^j$ \\
+covariance of the draws & $2\Delta t\,c_{ab}\,\ell^{ij}$ & $2\Delta t\,d_{ab}\,g^{ij}$ \\
+dissipation function & $\tfrac12\sum c_{ab}\,\ell^{ij}\,\delta_i\delta_j$ & $\tfrac12\sum d_{ab}\,g^{ij}\,\varepsilon_i\varepsilon_j$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Here $\delta_i=\Delta\beta_i-X_{ij}r^j$ and $\varepsilon_i=\Delta g_i-\Xi_{ij}\Delta u^j$ are the residuals of the two fits.  The
+indices sit in the same places in the two columns.  In both moves the transfer has an upper index and the force a lower one,
+and the metric that takes the force to the transfer has upper indices.  So the two metrics are tensors of the same kind, and
+the comoving metric $\ell^{ij}$ can serve for both.  The inverse $(\ell^{-1})_{ij}$ appears only where a transfer is contracted
+with itself, as in the Hastings factor of the residual move.
+
+Two practical points follow from this form.  The conditioning matrix is two by two, as for the residual move, and it is built
+from differences of $\bm u_c$, so a common velocity of the fluid drops out and the moving fluid raises no problem of
+conditioning.  And the coefficients $d_{ab}$ play the role of the residual coefficients $c_{ab}$.  Both are
+regulators.  The $c_{ab}$ were introduced in proportion to the input viscosity, but their amplitude has since been varied
+freely through the strength $f$, and the viscosity at zero wavenumber depends on it only through the memory time.  The $d_{ab}$ are
+free in the same sense.  The statement of the charges in this paragraph is spelled out in Appendix~\ref{app:charges}.
+
+%=============================================================================
+\section{The position residual: the deterministic counterpart}
+\label{sec:det}
+
+Each stochastic move has a deterministic counterpart, which is its mean.  A move that proposes symmetric Gaussian steps and
+accepts on $e^{\Delta\mathbb S}$ has, for small steps, a mean equal to the covariance of the proposal times the gradient of the
+entropy.  Keeping the mean and dropping the noise gives a step that can only increase the entropy.  The deterministic viscous
+step is related to the stochastic one in this way, and the mean of the residual move is the residual traction
+$c_{ab}\,(\Delta\bm\beta_{ab}-X_a\bm r_{ab})$, with $\bm\beta=\bm v/T$ and $X_a$ the fitted gradient.  We record the same construction for
+the position move, because it says what the move does on average and because a deterministic run would contain it.  The
+formulas of this section are written by analogy with the residual move and have not been derived from the move\unv.
+
+\paragraph{The force.}  The quantity conjugate to the energy-weighted displacement of particle $c$ is
+\st
+\bm g_c\equiv\frac{1}{E_c}\,\frac{\partial\mathbb S}{\partial\bm x_c}=\frac{1}{E_c}\sum_b\frac{p_b}{T_b}\,\frac{\partial V_b}{\partial\bm x_c} .
+\label{g}
+\stp
+The ideal force on the same particle is $\bm F_c=\sum_bp_b\,\partial V_b/\partial\bm x_c$, so $\bm g_c$ is the pressure force
+with each pressure divided by its temperature, per unit energy.  It comes from the loop of the ideal force with $p/T$ in place
+of $p$.
+
+\paragraph{The mean transfer.}  With $\Delta\bm g_{ab}=\bm g_b-\bar{\bm g}_a$, the force on a member relative to the mean over the star taken with the weights $d_{ab}$, the mean of the conditioned transfer is
+\st
+\avg{\bm q_{ab}}=\Delta t\;d_{ab}\,\big(\Delta\bm g_{ab}-\Xi_a\,\Delta\bm u_{ab}\big),\qquad
+\Xi_a=\Big(\sum_bd_{ab}\,\Delta\bm g_{ab}\,\Delta\bm u_{ab}^T\Big)\tilde R_a^{-1} .
+\label{mean}
+\stp
+The matrix $\Xi_a$ is the best fit of the differences $\Delta\bm g_{ab}$ by a linear function of the bond vectors
+$\Delta\bm u_{ab}$, in the sense that it minimizes $\sum_bd_{ab}|\Delta\bm g_{ab}-\Xi\,\Delta\bm u_{ab}|^2$.  It plays the role
+of the fitted gradient $X_a$ of the residual move, which is the best fit of $\Delta\bm\beta_{ab}$ by a linear function of
+$\bm r_{ab}$.  The part of the transfers that follows the fit is the part that would carry a momentum flux, since
+$\sum_bd_{ab}\,\Xi_a\Delta\bm u_{ab}\,\Delta\bm u_{ab}^T=\Xi_a\tilde R_a$, and it is removed.  What remains is the residual of the
+fit, which carries none.
+
+The meaning of the fit coefficient is clearest beside that of $X_a$.  In the residual move $T\,X_a$ is the linear map from
+differences of position to differences of velocity, the rate of strain of the configuration in position space, and it is the
+rate at which the bond moment changes as the particles move,
+\st
+\Delta\bm v_{ab}\simeq T\,X_a\,\bm r_{ab},\qquad\dot R_a=T\,\big(X_aR_a+R_aX_a^T\big) .
+\stp
+For uniform temperature the force $\bm g_c$ is the acceleration of the particle over the temperature,
+$\bm g_c\simeq\bm F_c/(TE_c)\simeq\dot{\bm u}_c/T$.  So $T\,\Xi_a$ is the linear map from differences of $\bm u$ to differences
+of $\dot{\bm u}$, the rate of strain of the configuration in velocity space, and the rate at which the ideal forces change the
+velocity moment,
+\st
+\Delta\dot{\bm u}_{ab}\simeq T\,\Xi_a\,\Delta\bm u_{ab},\qquad\dot{\tilde R}_a=T\,\big(\Xi_a\tilde R_a+\tilde R_a\Xi_a^T\big) .
+\stp
+The velocity moment is the kinetic stress of the star.  In equilibrium the force on a particle is uncorrelated with its
+momentum at the same instant, so $\Xi_a$ vanishes on average and is a fluctuation.  The mean derives from the dissipation function
+\st
+K_{\rm pos}=\frac12\sum_{a}\sum_{b}d_{ab}\,\big|\Delta\bm g_{ab}-\Xi_a\,\Delta\bm u_{ab}\big|^2 ,
+\stp
+which has the form of the residual part of the viscous dissipation function, $\tfrac12\sum c_{ab}|\Delta\bm\beta_{ab}-X_a\bm r_{ab}|^2$.
+
+\paragraph{The transport coefficient.}  The coefficients of the residual part of the viscous dissipation function are a
+temperature times a transport coefficient times a bond weight, $c_{ab}\propto V_aT_{{\rm rel},a}\,\eta\,w_{ab}$.  We write the
+coefficients of the position move in the same form,
+\st
+d_{ab}=T_{{\rm rel},a}\;\chi\;E_b^2\;\omega_{ab},\qquad\sum_b\omega_{ab}=1 ,
+\label{dab}
+\stp
+so that
+\st
+K_{\rm pos}=\frac12\sum_aT_{{\rm rel},a}\,\chi\sum_bE_b^2\,\omega_{ab}\;g^{ij}\,\varepsilon_{ab\,i}\,\varepsilon_{ab\,j},\qquad
+\varepsilon_{ab}=\Delta\bm g_{ab}-\Xi_a\,\Delta\bm u_{ab} .
+\stp
+The weights $\omega_{ab}$ are dimensionless and are the kernel weights at the length $h_r$ given in \Sect{sec:move}.  The transport
+coefficient $\chi$ is a mobility, a velocity per unit force.  The mechanical force is the temperature times the entropic
+one, so the drift of a particle is $\chi$ times a difference of pressure forces, and the temperature in \Eq{dab} is the one
+that the Einstein relation requires.  The diffusion constant of a particle under the stochastic move is
+\st
+D_{\rm shuffle}\simeq T_{\rm rel}\,\chi ,
+\stp
+and it is $T_{\rm rel}\chi/\nu_{\rm mic}$ that should be quoted for a run.  The local $T_{{\rm rel},a}$ changes with the volumes, which the move changes, and this is accounted for by the Hastings factor
+of \Eq{hastings}, together with the change of the weights.
+
+\paragraph{The deterministic step.}  The deterministic step applies the mean transfers of every star at once,
+\st
+\delta\bm x_c=\frac{1}{E_c}\sum_{a\,:\,c\in K_a}\avg{\bm q_{ac}} ,
+\stp
+with $\avg{\bm q_{ab}}$ from \Eq{mean}, the sum being over the stars of which $c$ is a member.  It leaves every energy and momentum unchanged, conserves the centre of energy and
+carries no momentum flux, and for a small enough step it increases the entropy at the rate $2K_{\rm pos}$.  The entropy is
+then a Lyapunov function of the step, and at fixed momenta the particles move to a configuration that is stable under it,
+where the residuals $\varepsilon_{ab}$ vanish on every bond.  Two points need care.
+\begin{itemize}
+\item \emph{The conditioning when the momenta are small or smooth.}  In a cold deterministic run the momenta vanish, the
+  momentum flux of any displacement is zero, and $\tilde R_a$ is singular.  In a smooth flow the vectors $\Delta\bm u_{ab}$ are
+  nearly parallel.  The inverse of $\tilde R_a$ must therefore be taken through its eigenvalues with a floor, so that a
+  direction with no momentum differences is simply not projected.  The stochastic move at rest does not meet this, because
+  the thermal momenta make $\tilde R_a$ well conditioned.
+\item \emph{The step size.}  The explicit step is stable only if $T_{\rm rel}\chi\,\Delta t$ is small against the inverse of
+  the stiffness of the entropy in the positions.  A rough estimate is $D_{\rm shuffle}\,\Delta t\lesssim3a^2/s_a$\unv, which
+  at the present step is a few tenths of $\nu_{\rm mic}$.  The same number limits the acceptance of the stochastic move.
+\end{itemize}
+
+\paragraph{What it does.}  Each particle drifts, on top of its Hamiltonian velocity, along the difference between its own
+$\bm g$ and that of its neighbours, until $p/T$ is smooth across the star.  The energies and momenta are untouched, the
+centre of energy and the momentum flux are unchanged, and the entropy increases.  A uniform pressure gradient gives the same
+$\bm g$ to every member and no drift.  A pressure field that curves across the star gives one.  In the continuum this is a
+term with four derivatives of the pressure, a hyperdiffusion that damps the structure of the pressure at the scale of the
+star and leaves long sound waves alone.
+
+\paragraph{Two remarks.}  The fit $\Xi_a\Delta\bm u_{ab}$ is against differences of momentum per energy, which in equilibrium
+are thermal and not spatial.  So it is not this fit that protects a linear pressure field, as the fit $X_a\bm r_{ab}$ protects a
+linear velocity field in the residual move.  It is the subtraction of the mean $\bar{\bm g}_a$, which comes from the condition
+that the transfers sum to zero, that is from the conservation of the boost charge.
+In a flow whose velocity gradient across the star is large compared with the thermal differences, $\Delta\bm u_{ab}$ becomes
+linear in $\bm r_{ab}$ and the fit becomes a spatial one.
+
+The second remark is that the drift does not remove the anisotropy of the arrangement.  A neighbourhood can be anisotropic
+with $p/T$ uniform, and then nothing moves.  It is the noise of the move that scrambles the arrangement and shortens the virial
+correlation.  The deterministic counterpart is a new regulator of the pressure in a deterministic run, of the kind that
+particle-shifting corrections provide in ordinary SPH, here derived from an entropy and exactly conservative.  The sound-wave
+tests of the deterministic scheme would have to be repeated with it on.
+
+\paragraph{Related terms elsewhere.}  Terms that move particles relative to the fluid, in order to keep them well arranged,
+are in common use in smoothed particle hydrodynamics.  Particle shifting displaces the particles down the gradient of their
+concentration by Fick's law and then corrects the fields by interpolation \cite{XuShift,LindShift}.  The transport-velocity
+formulation advects the particles with a velocity modified by a background pressure, and adds a stress to the momentum equation
+for the momentum carried by the difference between the two velocities \cite{AdamiTVF}.  That added stress is the counterpart
+of our condition on the momentum flux, which we set to zero where they compensate it.  In the continuum, a diffusive flux of
+volume at first order in the gradients has been proposed by Brenner \cite{BrennerVolume,BrennerNS}.  The position move differs
+from all of these in three ways.  It is derived from the entropy, with a noise that satisfies detailed balance.  It conserves
+the energy, the momentum, the angular momentum and the boost charge exactly, with no correction of the fields.  And it is
+built to carry nothing at first order in the gradients, so that it is a regulator and not a new transport process.
+
+%=============================================================================
+\section{The position residual: detailed balance}
+\label{sec:db}
+
+The equilibrium distribution of the particle model in the variables $(\bm x_a,\bm m_a,E_a)$ is flat in the positions and has
+the weight $\prod_ae^{\mathcal S_a}$ on the surface of fixed total energy and momentum, which is the measure the momentum moves
+and the hybrid Monte Carlo start already use.  A position move stays on that surface.  It satisfies detailed balance for this
+distribution if the vote includes the ratio of the density of proposing the reverse displacement from the new configuration
+to the density of proposing the displacement from the old one,
+\st
+\min\Big(1,\;e^{\Delta\mathbb S+\ln(q'/q)}\Big),\qquad\frac{q'}{q}\equiv\frac{q(\bm x'\to\bm x)}{q(\bm x\to\bm x')} .
+\label{hastings}
+\stp
+The ratio is found as follows.  The conditions of \Eq{conditions} are built from the momenta and energies, which the move does
+not change, so the transfers allowed before and after the move lie in the same subspace, and the reverse move must propose
+$-\bm q_{ab}$.  The star has the same members before and after, because a move that changes them is rejected.  What changes
+is the coefficients, from $d_{ab}$ to $d'_{ab}$, through the weights at the new distances and the local temperature at the
+new volumes, and with them $D_a$ and $\tilde R_a$.  The proposal is a Gaussian with covariance $2\Delta t\,d_{ab}\,g$ conditioned
+on six linear conditions, and its density on the allowed subspace is proportional to
+\st
+\frac{\big[D_a\,\det\tilde R_a\big]}{\prod_bd_{ab}}\;
+\exp\Big(-\frac{1}{4\Delta t}\sum_b\frac{\bm q_{ab}\cdot g^{-1}\bm q_{ab}}{d_{ab}}\Big) ,
+\stp
+with a constant that depends only on the conditions.  The Hastings factor is therefore
+\st
+\boxed{\;\ln\frac{q'}{q}=-\frac{1}{4\Delta t}\sum_b\Big(\frac{1}{d'_{ab}}-\frac{1}{d_{ab}}\Big)\,\bm q_{ab}\cdot g^{-1}\bm q_{ab}
+-\sum_b\ln\frac{d'_{ab}}{d_{ab}}+\ln\frac{D_a'\,\det\tilde R_a'}{D_a\,\det\tilde R_a}\;}
+\label{lnq}
+\stp
+The first term has the form of the corresponding term for the residual move in \nolinkurl{docs/scheme.tex}, with $c_{ab}$,
+$\ell$ and $\vec p_{ab}$ replaced by $d_{ab}$, $g$ and $\bm q_{ab}$.  The other two are the change of the normalization, the
+product over the members for the unconditioned Gaussian and the determinants for the six conditions.  As a check, if every
+coefficient is multiplied by $\lambda$ the two logarithms give $-(n-3)\ln\lambda$ for a star of $n$ members, which is the
+normalization of a Gaussian in the $2n-6$ free directions.  The formula was checked numerically against a direct evaluation of
+the conditioned density for a star of seven members, to thirteen digits, together with the proposal of \Eq{proposal}, whose
+covariance is the conditional one.  The residual move carries such a factor already.  The difference here is that the geometry
+of the star, the distances of its members, has to be evaluated again at the proposed positions.
+
+One further point needs care in the implementation, the renormalization scheme.  The vote entropy of the
+\texttt{sscheme} depends on the volume through the scheme, and \Eq{vote} must use exactly the function whose exponential is the
+equilibrium weight in the positions, which is the one the hybrid Monte Carlo start samples\unv.
+
+%=============================================================================
+\section{The position residual: what to expect}
+\label{sec:expect}
+
+\paragraph{The budget.}  With the position sweep the bare viscosity should be\unv
+\st
+\nu_{\rm bare}\simeq\nu_0+\tfrac12\,\nu_{\rm kin}+\nu_{\rm vir}\big(D+D_{\rm shuffle}\big) ,
+\stp
+where $D_{\rm shuffle}$ is the diffusion constant of a single particle under the sweep, and the virial term falls as the total
+diffusion grows.  There is no term proportional to $D_{\rm shuffle}$ itself, and no diffusion of energy.  With the coefficients above it is $D_{\rm shuffle}\simeq T_{\rm rel}\chi$ per sweep at full acceptance, and less by the
+acceptance and by the part removed by the conditioning.
+
+\paragraph{The limit we are after.}  The residual sweep makes $t_{\rm mem}$ and with it $\nu_{\rm kin}$ small.  The position
+sweep makes the lifetime of the virial correlation small.  Neither carries a flux at leading order.  With both strong, and a
+time step small enough to permit it, the dynamics is the ideal flow and the white stress noise, with the momenta and the
+arrangement in local equilibrium at every instant, and $\nu_{\rm bare}\to\nu_0$.
+
+\paragraph{The price.}  The fluxes of \Eq{flux} vanish for the star as a whole, which is the statement at zero wavenumber.
+At a wavenumber $k$ the phases of the members differ by $k\rho$, with $\rho$ the radius of the star, of the order of $h_r$, and a flux of relative
+size $k\rho$ survives.  The sweep should therefore damp the modes of momentum and of energy at a rate of the order\unv
+\st
+\Gamma_{\rm shuffle}(k)\sim D_{\rm shuffle}\,\rho^2\,k^4 ,
+\stp
+a hyperdiffusion.  This is why $h_r$ should be short.  With $h_r$ of the order of $a=h/3$ the extra viscosity at $kh=1$ is about
+a tenth of $D_{\rm shuffle}$, where $h_r=h$ would give all of it.
+
+\paragraph{The cost.}  A move changes the kernel sums of the particles within $2h$ of any member of the star, and each needs
+one inversion for its entropy.  With a short $h_r$ these are a few more than the neighbours of one particle, which is comparable
+to a momentum move.  With $h_r=h$ they are several times as many.  The checkerboard must be coarser, because two moves may run in
+parallel only if no particle's volume depends on both.  That needs a separation of about $4h+4h_r$ between the centres, against
+about $4h$ now.
+
+\paragraph{The acceptance.}  We do not have an estimate we trust.  The first-order change of the entropy is $(P/T)\,\delta V$
+summed over the affected particles, with $PV/T\simeq s_a/3$ per particle, so the vote is sensitive to the change of the total
+kernel volume.  It will fix the usable $\chi$ per sweep, and a smaller time step helps, since the same $D_{\rm shuffle}$ is then
+delivered in smaller displacements.
+
+%=============================================================================
+\section{The position residual: development plan (deferred)}
+\label{sec:plan}
+
+The work is on a branch \texttt{position-sweep}.  Each stage ends with a result that decides whether the next one is worth
+doing.  The sweep is a major change, and it is off by default at every stage of this plan.
+
+\paragraph{P0.  The identities, no dynamics.}  A unit test of \Eq{transfer} and \Eq{proposal} on random momenta and energies.  The six
+conditions hold to roundoff and the covariance of the proposal is the conditional one.  The Hastings ratio of \Eq{hastings} is
+written out, and tested by comparing it with the ratio of sampled proposal densities on a small star.  On stored configurations, the shear virial of the record is compared with \Eq{vir}, to confirm that the
+slow stress is the anisotropy of the arrangement.
+
+\paragraph{P1.  The kernels and the move in the code.}  First the kernels.  The residual move of the momenta gets its own
+length, \texttt{SR\_RESID\_H} for $h_p/h$, default 1 and bit-identical, with its star and coefficients built from
+$\psi(r;h_p)$.  Then the position move, a third kind of sweep in \texttt{stochastic\_step!}, as one block after the momentum
+sweeps, with its own star, its own checkerboard and the Hastings factor.  Settings \texttt{SR\_POS\_SWEEPS} (the number of
+position sweeps per step, default 0), \texttt{SR\_POS\_H} for $h_r/h$, and \texttt{SR\_POS\_CHI} for $T_{\rm rel}\chi$ in units of
+$\nu_{\rm mic}$.  The record gains the part of the Helfand moment from the position sweeps and the energy flux $\Delta G_E$, and
+counters for the acceptance and for the rejection.  The gate is that the default is bit-identical.
+
+\paragraph{P2.  The statics are unchanged.}  This is the test that the move is correct.  An equilibrium run with position
+sweeps is compared with one without, at the set D fluid.  The quantities are the distribution of the volumes $V_a$, the pair
+correlation $g(r)$, the velocity variance, the pressure from the trace of the stress, and the equal-time variances of the
+kinetic and virial fluxes.  The total energy and momentum are constant to roundoff, and the new rows of the record are zero to
+roundoff.  If the
+statics move, the vote entropy is not the right one and the work stops until that is understood.
+
+\paragraph{PD.  The deterministic step.}  In parallel with P3.  The mean of the move, \Eq{mean} with \Eq{dab}, as a
+deterministic position step beside the deterministic viscous step, with $\chi$ as a setting and off by default.  First the
+formulas of \Sect{sec:det} are derived from the move and the factors fixed.  Then three tests.  The entropy never decreases,
+and the energies, momenta, centre of energy and Helfand moment are unchanged to roundoff.  A jittered lattice at rest relaxes
+to a stable configuration, and the variance of $p/T$ over the particles and the anisotropy of the arrangement are recorded
+against time, the first expected to fall and the second not.  And the deterministic sound and shear waves of the stage 2 runs
+are repeated with the step on, for the extra damping against $k$, which should go as $k^4$ and be negligible at $kh\lesssim0.5$.
+
+\paragraph{P3.  What it does to the stress, and the two lengths.}  The set D fluid at $(N,f)=(4,9)$, $L/h=12$, a record at
+every step.  For the position move, $h_r=h$ and $h_r\simeq1.5\,a$, each at three values of $\chi$.  The measurements are the
+acceptance, $D_{\rm shuffle}$ from the displacements of the sweep alone, the parts of the stress autocorrelation as in the virial
+test of \nolinkurl{docs/residual_plan.tex}, the lifetime of the virial correlation against $D+D_{\rm shuffle}$, and
+$\nu_{\rm bare}$.  The sweep is useful if the virial area falls and nothing else rises.  For the momentum residual, with the
+position move off, $h_p/h=0.5$, 0.75 and 1, with the memory time and the extra damping of the shear modes against $k$.  The
+expectation is that the memory time rises quickly as $h_p$ falls below $h$.
+
+\paragraph{P4.  What it costs.}  From the same runs and one set at $L/h=24$, the damping of the shear modes against $k$ with
+and without the sweep, the sound attenuation, and the autocorrelation of the energy density at the lowest wavenumbers.  The
+extra damping should go as $k^4$ and scale with $D_{\rm shuffle}h_r^2$.  A diffusive mode of the energy at small $k$ would
+mean that the energy condition of \Eq{flux} is not doing its job.
+
+\paragraph{P5.  The step size and the two baths together.}  The time step at one half and one quarter of the present one,
+with the strengths of the two residual moves scaled to keep their acceptances.  The target is $\nu_{\rm bare}=\nu_0$ within the
+errors, with the kinetic and virial parts both small, and a statement of the wavenumber below which the modes have that
+viscosity.
+
+\paragraph{P6.  Away from equilibrium at rest.}  Only after P5.  The moving fluid at $v=0.8$, with the round $g^{ij}$ and with $\ell^{ij}$.  The
+criterion is the one used for the moving fluid before: the lifetime of the virial correlation in the two shear channels and
+the extra damping of the modes along and across the flow should agree at equal wavenumber in the frame of the fluid.  A shear kick and a sound wave
+check that the sweep does not act on a smooth flow.
+
+\paragraph{P7.  The earlier results re-examined.}  The sweep is a major change to the scheme, and it stays off by default
+until the basic measurements made before this note have been repeated with it on and compared with the stored results.  The
+list is the following, each at the settings of the note that first reported it.
+\begin{itemize}
+\item The sound waves and shear waves of the deterministic window, their damping rates and frequencies against $kh$
+  (\nolinkurl{docs/kernel_dynamics.tex}, the stage 2 runs).  With the viscous step off the position sweep is off too, so this
+  checks only that nothing else moved.
+\item The equal-time amplitudes of the modes in the stochastic runs, that is the equipartition of the energy and momentum
+  modes against $kh$, and the statics that fix the constants of the renormalization scheme.
+\item The stochastic cross at rest, the damping of the lowest shear and sound modes against the input viscosity at the two
+  reference fluids, and the ratio $\Gamma_L/\Gamma_T$ (the stage 3 runs).
+\item The frozen-lattice runs of \nolinkurl{docs/residual_plan.tex}, set B, where the damping came out at the input value.
+\item The moving fluid at $v=0.8$, after P6.
+\end{itemize}
+The comparison is quoted in the units of \nolinkurl{docs/helfand2.tex}, with the old and the new curve on the same plot for
+each item.  Where a result changes, the note that reported it gets a line pointing to the new one.
+
+\paragraph{What is not in this plan.}  A displacement that leaves the fields in place by correcting the momenta and energies
+with the fitted gradients, a taper of the proposal with distance, and any change to the ideal step.
+
+%=============================================================================
+\section{Ideas held for later}
+\label{sec:later}
+
+Three remarks came out of the discussion of the position residual.  None of them has been tested, and none is part of the
+plan of \Sect{sec:eplan}.  They are recorded so that they are at hand when the results of stage E4 are known.
+
+\paragraph{The isobaric ensemble is not a new ensemble.}  The position residual is driven by differences of
+$\partial\mathcal S_c/\partial V_c=p_c/T_c$, and one might think of it as the sampler of an isobaric ensemble, in which the
+volumes fluctuate at fixed pressure.  An isobaric ensemble differs from the canonical one when there is a conserved number, so
+that the pressure and the temperature can be set independently.  Here there is no conserved charge.  The chemical potential
+vanishes, $e+p=Ts$, and the pressure is a function of the temperature alone.  At rest $p_c/T_c$ is then a function of $T_c$, and
+the position residual and the energy residual are driven by differences of the same intensive variable.  Once the energy
+residual has made the temperature as uniform as it can across a star, the pressure-fluctuation part of the virial, the second
+term of \Eq{vir}, has nothing left for the position residual to act on.  What is left for the positions is the arrangement part,
+the first term of \Eq{vir}.  That part is a property of the discretization.  In the continuum the arrangement of the particles
+is a labelling, and the term falls with the number of neighbours.  The expected division of labour is therefore the energy
+residual for the pressure fluctuations and a larger $h/a$ for the arrangement, and stage E4 tests it.
+
+\paragraph{Weights on the particles.}  A move that transfers a weight $\nu_a$ between particles at fixed positions, momenta and
+energies, with $n_a=\sum_b\nu_bW_{ab}$ and $V_a=\nu_a/n_a$, conserves every charge identically and needs no conditions.  It was
+considered and set aside.  With the vote $e^{\Delta\mathbb S}$ it would make $E_c/V_c$ uniform by assigning more volume to the
+particles that carry more energy, which flattens the energy density by changing the quadrature and not by moving energy.  The
+weights are a relabelling, and the move would sample the discretization error.
+
+\paragraph{Weights on the bonds, at fixed volume.}  A different use of weights has a definite purpose, which is to remove the
+anisotropy of the arrangement from the forces.  Let each particle weight its own neighbours,
+\st
+n_a=\sum_b\nu_{ab}\,W_{ab},\qquad V_a=\frac{1}{n_a} ,
+\stp
+and let the weights of star $a$ be those closest to one that satisfy three linear conditions,
+\st
+\sum_b\nu_{ab}\,W_{ab}=\sum_bW_{ab},\qquad
+\sum_b\nu_{ab}\,\psi_{ab}\Big(r_{ab}^i\,r_{ab}^j-\tfrac12\,\delta^{ij}\,r_{ab}^2\Big)=0 .
+\label{bondw}
+\stp
+The first keeps the volume of the particle as it was, and the second, two components, removes the traceless part of its bond
+moment.  This is a three by three linear problem for each particle, of the size of the fit in the residual move.  The weights
+need not be symmetric in $a$ and $b$.  The Hamiltonian depends on the positions through the lengths of the bonds only, so the
+momentum and the angular momentum are conserved.  The volumes, energies, momenta and positions are untouched by the
+weights, so the entropy is unchanged identically, and there is no vote and no Hastings factor.  Only the forces change.  The
+virial of particle $a$ becomes $P_aV_a$ times a tensor proportional to the unit matrix, and the shear part of the virial flux
+vanishes particle by particle, the arrangement part and the pressure-fluctuation part together\unv.  A fourth condition, which
+fixes $\sum_b\nu_{ab}\psi_{ab}r_{ab}^2$ at its continuum value, would make the pressure part of the stress exact as well.
+
+Three questions are open.  The first is the measure.  The weights have to be recomputed as the particles move.  The energy,
+the momentum and the entropy are conserved exactly, but the force omits the derivative of the weights with respect to the
+positions, so the step is not the flow of a single Hamiltonian, and the volume of phase space is not exactly preserved.  The
+equilibrium would have to be checked.  The second is the regularity of the arrangement.  The anisotropic part of the virial is
+also what pushes the particles of SPH toward an even arrangement, and without it the arrangement may drift toward disorder or
+pairing.  The third is the size of the corrections $\nu_{ab}-1$, which must be small, and the weights positive, at the values of
+$h/a$ in use.  The third question can be answered on stored configurations without any change to the code, and it is the first
+thing to do if this idea is taken up.  The corrected kernels of SPH are related.  They use a matrix for each particle in place
+of weights on the bonds\unv.
+
+\appendix
+\section{The conserved charges and the moves}
+\label{app:charges}
+
+This appendix spells out the statement that each stochastic move conserves the charges of the Poincar\'e group, and what the
+conservation of the boost charge means.
+
+\paragraph{The charges.}  For the particles the momentum, the energy, the angular momentum and the boost charge are
+\st
+\bm P=\sum_c\bm m_c,\qquad E=\sum_cE_c,\qquad L=\sum_c\big(x_c^x\,m_c^y-x_c^y\,m_c^x\big),\qquad\bm K=\sum_cE_c\,\bm x_c-t\,\bm P .
+\label{charges}
+\stp
+They generate translations in space and in time, rotations and boosts.  The boost charge is the total energy times the
+position of the centre of energy, less its uniform motion.  In the nonrelativistic limit the energy of a particle becomes its
+mass, and $\bm K$ is the centre of mass.
+
+\paragraph{The boost charge and the density frame.}  In terms of the fields,
+\st
+K^i=\int d^2x\;\big(x^i\,T^{00}-t\,T^{0i}\big) ,
+\stp
+and with the conservation of energy, $\partial_tT^{00}+\partial_jT^{j0}=0$, an integration by parts gives
+\st
+\frac{dK^i}{dt}=\int d^2x\;\big(T^{i0}-T^{0i}\big) .
+\label{dK}
+\stp
+So the boost charge is conserved exactly when the energy current $T^{i0}$ is equal to the momentum density $T^{0i}$.  That
+equality, with no dissipative correction on either side, is the property that defines the density frame.  A process that moves
+energy without the corresponding momentum density, such as a diffusion of energy, changes $\bm K$.
+
+\paragraph{What a move does to each charge.}  A move acts at a fixed time.  A momentum move changes the momenta by
+$\delta\bm m_c$ at fixed positions and energies, and a position move changes the positions by $\delta\bm x_c$ at fixed momenta
+and energies.  From \Eq{charges},
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+change of & momentum move & position move \\ \midrule
+$\bm P$ & $\sum_c\delta\bm m_c$ & $0$ \\
+$E$ & $0$ & $0$ \\
+$L$ & $\sum_c\big(x_c^x\,\delta m_c^y-x_c^y\,\delta m_c^x\big)$ & $\sum_c\big(\delta x_c^x\,m_c^y-\delta x_c^y\,m_c^x\big)$ \\
+$\bm K$ & $0$ & $\sum_cE_c\,\delta\bm x_c$ \\
+$G^{ij}=\sum_cx_c^im_c^j$ & $\sum_cx_c^i\,\delta m_c^j$ & $\sum_c\delta x_c^i\,m_c^j$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The last row is not a charge.  Its antisymmetric part is $L$.  Its symmetric part changes in time at the rate of the total
+stress, $\int d^2x\,T^{ij}$, so that a change of it in a move is the momentum flux carried by the move.
+
+\paragraph{The three moves.}  The stress move and the residual move transfer momentum along bonds, with the central particle
+losing the sum, so that $\bm P$ is conserved by construction, and $E$ and $\bm K$ are untouched.  The stress move changes $G$ by
+the drawn stress $V_a\xi_a$, which is symmetric, so that $L$ is conserved and the symmetric part of $G$ carries the viscous
+stress.  The residual move is conditioned on zero virial, which sets the whole of $\Delta G$ to zero.  It therefore conserves
+$L$ and carries no stress.
+
+The position move gives an energy-weighted displacement to each member of a star, conditioned to sum to zero, so that $\bm K$
+is conserved, and $\bm P$ and $E$ are untouched.  It is also conditioned on $\Delta G=0$, so it
+conserves $L$ and carries no stress.  The change of $\bm K$ in a position move is the energy carried by the displacements,
+which is the energy flux $\Delta G_E$ of \Eq{flux}.  By \Eq{dK} a move with $\Delta\bm K\neq0$ would be an energy current
+without a momentum density, which the density frame forbids.  The condition that we first wrote as the absence of an energy
+flux is therefore the conservation of the boost charge, and with it the position move respects the density frame by
+construction.
+
+\paragraph{A remark on $\bm u_c$.}  The bond vector of the position move is built from the momentum per unit energy,
+$\bm u_c=\bm m_c/E_c$.  It appears for a structural reason.  The tensor $G=\sum_c\bm x_c\otimes\bm m_c$ pairs what a move
+transfers with its partner.  A momentum move transfers $\bm m_c$, and the partner is the position.  A position move transfers
+$E_c\bm x_c$, and the partner is whatever multiplies it in $G$, which is $\bm m_c/E_c$.  The product is the momentum carried,
+$E_c\,\delta\bm x_c\otimes\bm u_c=\delta\bm x_c\otimes\bm m_c$.
+
+As an aside, $\bm u_c$ is not the velocity of the fluid.  Since the momentum density is also the energy current, it is the
+energy flux divided by the energy density,
+\st
+\bm u=\frac{\bm M}{T^{00}}=\frac{\bm v}{1-p/\big[(e+p)\gamma^2\big]} ,
+\stp
+which is $\tfrac32\bm v$ at small velocity for the conformal fluid in two dimensions.  It exceeds $\bm v$ because energy is
+transported both by the motion of the fluid and by the work of the pressure, and it stays below the speed of light whenever
+$e>p$.  The centre of energy of the whole system moves at $\bm P/E$, which is this velocity.  For the particles the difference
+is carried by the pair forces,
+\st
+\frac{d}{dt}\sum_cE_c\,\bm x_c=\sum_cE_c\,\bm v_c+\sum_c\bm x_c\,\dot E_c=\sum_c\bm m_c ,
+\stp
+where the second term is the energy handed between particles by the pressure, the analogue for the energy of the pair virial.
+
+\begin{thebibliography}{9}
+\bibitem{XuShift} R.~Xu, P.~Stansby and D.~Laurence, ``Accuracy and stability in incompressible SPH (ISPH) based on the
+  projection method and a new approach,'' J.\ Comput.\ Phys.\ \textbf{228}, 6703 (2009).
+\bibitem{LindShift} S.~J.~Lind, R.~Xu, P.~K.~Stansby and B.~D.~Rogers, ``Incompressible smoothed particle hydrodynamics for
+  free-surface flows: a generalised diffusion-based algorithm for stability and validations for impulsive flows and propagating
+  waves,'' J.\ Comput.\ Phys.\ \textbf{231}, 1499 (2012).
+\bibitem{AdamiTVF} S.~Adami, X.~Y.~Hu and N.~A.~Adams, ``A transport-velocity formulation for smoothed particle hydrodynamics,''
+  J.\ Comput.\ Phys.\ \textbf{241}, 292 (2013).
+\bibitem{BrennerVolume} H.~Brenner, ``Kinematics of volume transport,'' Physica A \textbf{349}, 11 (2005).
+\bibitem{BrennerNS} H.~Brenner, ``Navier--Stokes revisited,'' Physica A \textbf{349}, 60 (2005).
+\end{thebibliography}
+
+\end{document}

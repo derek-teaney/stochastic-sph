@@ -1,0 +1,316 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\Trel}{T_{\rm rel}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{The Helfand moment as it is measured}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+This note states what the code accumulates as the Helfand moment, what is written to the record, and how the analysis turns
+it into a viscosity.  It replaces the planning note \nolinkurl{docs/helfand.tex}, which was written before the measurement
+existed.  The moment is the time integral of the total momentum flux of the box, built step by step from the fluxes themselves.
+Its mean square increment over a lag $\tau$ gives a running viscosity at zero wavenumber, which can be read in two equivalent
+ways, as a ratio (Helfand) or as a slope (Green--Kubo).  It is the small-wavenumber limit of the decay of the shear mode.  The periodic box enters only through the rule that every lever arm is
+a difference of positions.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{The idea}
+\label{sec:idea}
+
+We want the viscosity of the particle fluid at zero wavenumber from an equilibrium run, with no fit and no projection on
+modes.  The quantity that does this is the total momentum flux of the box,
+\st
+J^{ij}(t)=\int d^2x\;T^{ij}(t,\bm x) ,
+\stp
+and its time integral, which is the Helfand moment
+\st
+G^{ij}(t)=\int_0^t dt'\,J^{ij}(t') .
+\label{Gdef}
+\stp
+In equilibrium at rest the off-diagonal flux $J^{xy}$ has zero mean, and $G^{xy}$ performs a random walk.  The viscosity is the
+diffusion constant of that walk,
+\st
+\avg{\big[G^{xy}(t_0+\tau)-G^{xy}(t_0)\big]^2}\simeq 2\,\eta\,A\,\Trel\,\tau ,
+\label{walk}
+\stp
+with $A$ the area of the box and $\Trel$ the rest-frame temperature.  The rest of the note makes the two sides of \Eq{walk}
+precise, first the moment and then the average, after showing how \Eq{walk} follows from the shear mode.
+
+%=============================================================================
+\section{The connection to the shear mode}
+\label{sec:mode}
+
+The Helfand moment is the small-wavenumber limit of the transverse momentum mode that the mode fits use, and it is useful to
+see the two side by side.  Take the wavevector along $x$ and the momentum along $y$,
+\st
+M_y(k,t)=\int d^2x\;e^{-ikx}\,M^y(t,\bm x) .
+\stp
+Momentum conservation, $\partial_tM^y+\partial_iT^{iy}=0$, gives its equation of motion exactly,
+\st
+\partial_tM_y(k,t)=-ik\,T^{xy}(k,t),\qquad T^{xy}(k,t)=\int d^2x\;e^{-ikx}\,T^{xy}(t,\bm x) ,
+\label{eom}
+\stp
+so that the change of the mode over a lag is $-ik$ times the time integral of the flux at that wavenumber.  At $k\to0$ the flux
+$T^{xy}(k,t)$ becomes the total flux $J^{xy}(t)$, and its time integral becomes the Helfand moment,
+\st
+M_y(k,t_0+\tau)-M_y(k,t_0)=-ik\int_{t_0}^{t_0+\tau}dt'\,T^{xy}(k,t')\;\longrightarrow\;-ik\,\big[G^{xy}(t_0+\tau)-G^{xy}(t_0)\big] .
+\label{expand}
+\stp
+This is the same as expanding $e^{-ikx}\simeq1-ikx$ in the definition of the mode, which gives $M_y(k)\simeq P^y-ik\int d^2x\,x\,M^y$
+with $P^y$ the conserved total momentum.
+
+Now use what hydrodynamics says about the mode.  Its equal-time variance is $A\,\Trel\,w$ and it decays at the rate $\nu k^2$ with
+$\nu=\eta/w$, so that
+\st
+\avg{\big|M_y(k,t_0+\tau)-M_y(k,t_0)\big|^2}=2A\,\Trel\,w\,\big(1-e^{-\nu k^2\tau}\big)\simeq2A\,\Trel\,\eta\,k^2\tau
+\qquad(\nu k^2\tau\ll1) .
+\label{modewalk}
+\stp
+With \Eq{expand} on the left the factors of $k^2$ cancel, and what remains is \Eq{walk}.  The Helfand moment therefore measures
+the first term of the decay of the shear mode, before the mode has decayed at all.  The mode fit works in the opposite order,
+at fixed $k$ and lags of order $1/(\nu k^2)$.  The two agree when the viscosity does not depend on scale, and
+\Sect{sec:readings} says how to compare them when it does.
+
+The expansion in $k$ also shows where the difficulty of the periodic box comes from.  In the box $k$ takes the values $2\pi n/L$,
+for which $e^{-ikx}$ is periodic and $M_y(k)$ is well defined, whereas the coefficient $\int d^2x\,x\,M^y$ of the expansion is not
+periodic and has no meaning.  The flux $T^{xy}(k)$ does have a limit at $k=0$.  For particles a pair force enters \Eq{eom} through
+\st
+\bm f_{a\leftarrow b}\,\big(e^{-ikx_a}-e^{-ikx_b}\big)\simeq-ik\,r_{ab}^x\,\bm f_{a\leftarrow b} ,
+\stp
+which depends only on the separation of the pair.  So we set $k=0$ in the flux and not in the mode, and the next section does
+exactly this.
+
+%=============================================================================
+\section{What is accumulated}
+\label{sec:accumulate}
+
+For particles the moment is formally $\sum_a x_a^i m_a^j$, since its time derivative is the flux.  In a periodic box this sum is
+not usable as it stands, because positions are defined only up to a box length.  With wrapped positions the sum jumps by
+$L\,m_a$ whenever a particle crosses the boundary, and with unwrapped positions two particles that exchange momentum across
+the boundary do so with a lever arm that is wrong by $L$.  The code therefore never forms $\sum_a x_a^i m_a^j$ for this purpose.
+It accumulates the change of $G$ in each step from the fluxes, and in every term the lever arm is a difference of positions that
+is small compared with the box.  There are three such terms.
+
+\paragraph{The drift.}  When the particles move from $\bm x_a$ to $\bm x_a'$ at fixed momentum, the moment changes by the
+displacement times the momentum,
+\st
+\Delta G^{ij}_{\rm drift}=\sum_a\,(x_a'-x_a)^i\;m_{a}^j .
+\stp
+The displacement of one step is unambiguous, and the box does not enter.
+
+\paragraph{The forces.}  When the momenta change at fixed positions by pair forces, with $\bm f_{a\leftarrow b}=-\bm f_{b\leftarrow a}$
+the force on $a$ from $b$, the moment changes at the rate
+\st
+W^{ij}=\frac12\sum_a\sum_{b\neq a} r_{ab}^i\,f_{a\leftarrow b}^j ,\qquad \bm r_{ab}=\bm x_a-\bm x_b ,
+\label{virial}
+\stp
+which is the pair virial.  Only the bond vector $\bm r_{ab}$ appears, and it is taken as the minimum image.  This is the only
+place where the convention is needed, and it is unambiguous because the kernel has range $2h$, which is far less than half the
+box.  For the ideal step the pair force is
+$\bm f_{a\leftarrow b}=-(p_aV_a^2+p_bV_b^2)\,\nabla_aW(r_{ab})$ (\texttt{pair\_virial} in \nolinkurl{src/hmc.jl}).
+
+\paragraph{The stochastic moves.}  An accepted move of the star of particle $a$ gives the momentum $\bm\delta_k$ to its neighbour
+$b_k$ and takes $\sum_k\bm\delta_k$ from $a$.  Positions are fixed, and the moment changes by
+\st
+\Delta G^{ij}_{\rm move}=\sum_k r_k^i\,\delta_k^j ,\qquad \bm r_k=\bm x_{b_k}-\bm x_a ,
+\label{move}
+\stp
+again with the minimum-image bond vectors (\texttt{helfand\_move} in \nolinkurl{src/stochastic.jl}).  For a stress move this sum
+is the volume times the proposed stress, $V_a\xi_a^{ij}$.  For a residual move it is zero by construction, since the residual
+tractions have no virial.
+
+\paragraph{One step.}  The generalized leapfrog makes a half kick to $\bm m_{1/2}$, a drift from $\bm x$ to $\bm x'$, and a second
+half kick.  Together with the stochastic step that follows, the moment changes in one step $\delta t$ by
+\st
+\boxed{\;\Delta G^{ij}=\frac{\delta t}{2}\Big[W^{ij}\big|_{\rm first\ kick}+W^{ij}\big|_{\rm end\ of\ step}\Big]
++\sum_a (x_a'-x_a)^i\,m_{a,1/2}^j+\sum_{\rm accepted\ moves}\ \sum_k r_k^i\,\delta_k^j\;}
+\label{step}
+\stp
+The first two terms are the ideal stress $M^iv^j+p\,\delta^{ij}$ integrated over the step, and the last is the viscous stress.
+The running sum of \Eq{step} from the start of the run is the moment $G^{ij}(t)$ of \Eq{Gdef}.  The parts of the last term that
+come from the stress sweeps and from the residual sweeps are also summed separately.
+
+%=============================================================================
+\section{What is recorded}
+\label{sec:record}
+
+With \texttt{SR\_RECORD\_T=1} the record holds, at every record time, the array \texttt{HG} of twenty rows.
+\begin{center}
+\begin{tabular}{lp{0.82\textwidth}}
+\toprule
+rows & content \\ \midrule
+1--8 & $\sum_a x_a^i m_a^j$ with unwrapped positions, $\sum_a\bm x_a$ and $\sum_a\bm m_a$.  Not the integrated flux; kept for comparison only. \\
+9--12 & $G^{xx}$, $G^{xy}$, $G^{yx}$, $G^{yy}$ accumulated by \Eq{step}.  \emph{This is the Helfand moment.} \\
+13--16 & the part of rows 9--12 from the stress sweeps. \\
+17--20 & the part from the residual sweeps, which is zero to roundoff. \\
+\bottomrule
+\end{tabular}
+\end{center}
+All of the analysis below uses rows 9--12.  Rows 17--20 are the check that the residual sweep carries no stress.
+
+%=============================================================================
+\section{The estimator}
+\label{sec:estimator}
+
+\paragraph{The channels.}  Four combinations of the moment are analysed, and we list them because they do not measure the same
+thing.
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+channel & combination & measures \\ \midrule
+$xy$ & $G^{xy}$ & shear viscosity $\eta$ \\
+$yx$ & $G^{yx}$ & shear viscosity $\eta$ \\
+dev & $\tfrac12(G^{xx}-G^{yy})$ & shear viscosity $\eta$ \\
+tr & $\tfrac12(G^{xx}+G^{yy})$ & bulk viscosity $\zeta$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+For an isotropic fluid the first three agree.  In a square box they need not agree exactly, because the modes along the axes
+of the box enter the dev channel and not the $xy$ channel.  The $xy$ and $yx$ channels are kept separately in
+\nolinkurl{examples/helfand_analysis.jl} and are averaged in \nolinkurl{examples/resid_puzzle.jl}.  The trace channel uses the
+bare trace of the flux.  It is not projected off the energy density, which is harmless as long as the total energy of the run is
+conserved, since the projection then only changes the mean.
+
+\paragraph{The average.}  For each run the first tenth of the record is dropped.  With $\Delta t_{\rm rec}$ the interval between
+records and $T$ the kept length, the increments over a lag $\tau=l\,\Delta t_{\rm rec}$ are formed from every origin,
+\st
+\Delta G(t_0;\tau)=G(t_0+\tau)-G(t_0),\qquad t_0=0,\ \Delta t_{\rm rec},\ 2\Delta t_{\rm rec},\dots,T-\tau ,
+\stp
+and the estimator of the run is their mean square,
+\st
+\boxed{\;\frac{\eta_H(\tau)}{\eta_0}=\frac{\overline{\Delta G(t_0;\tau)^2}}{2\,\tau\,A\,\Trel\,\eta_0},\qquad
+\eta_0=\frac{\eta}{s}\,\frac{w}{\Trel}\;}
+\label{etaH}
+\stp
+Here $A=L_xL_y$, and $\Trel$ and the enthalpy $w$ are the target values of the run and not measured ones.  The lags are powers
+of two in records, up to half of the kept record.  The quoted value is the mean of \Eq{etaH} over the independent runs of a set,
+and the error is the spread of the runs divided by the square root of their number.  The statistical error of one run at lag
+$\tau$ is about $\sqrt{2\tau/T}$ of the value.
+
+\paragraph{The mean increment.}  Whether the mean of $\Delta G$ over the origins is subtracted before squaring is a matter of
+the channel, and getting this wrong was the error corrected on 2026-12-11.  The mean must be subtracted where the flux has a
+nonzero average, which makes $G$ drift linearly in time.  This is the trace channel, where the average is the pressure, and the
+dev channel of a moving fluid, where it is $M^xv^x$.  It must not be subtracted in the $xy$ and $yx$ channels, nor in the dev
+channel at rest, where the average vanishes by symmetry.  Subtracting the mean of a random walk over a record of length $T$
+removes a fraction of the signal,
+\st
+\eta_H^{\rm centred}(\tau)\simeq\eta_H(\tau)\Big(1-\frac{\tau}{T}\Big) ,
+\label{bias}
+\stp
+which is two per cent at $\tau=2$ and thirty per cent at $\tau=30$ for $T\simeq90$.  The bias made the curves look flat and then
+fall.  The trace channel still carries the bias of \Eq{bias}, and should be read at $\tau\ll T$.
+
+%=============================================================================
+\section{Two readings of the same data}
+\label{sec:readings}
+
+The mean square increment can be turned into a viscosity in two ways.  The first is the ratio of \Eq{etaH}.  The second is the
+slope,
+\st
+\eta_{\rm GK}(\tau)=\frac{1}{2A\Trel}\,\frac{d}{d\tau}\,\avg{\Delta G(\tau)^2}=\frac{1}{A\Trel}\int_0^\tau ds\;\avg{J(s)J(0)} ,
+\label{etaGK}
+\stp
+which is the Green--Kubo integral of the stress autocorrelation up to the time $\tau$.  They are related by
+\st
+\eta_H(\tau)=\frac1\tau\int_0^\tau ds\;\eta_{\rm GK}(s)=\frac{1}{A\Trel}\int_0^\tau ds\,\Big(1-\frac s\tau\Big)\avg{J(s)J(0)} ,
+\label{relation}
+\stp
+so that the Helfand ratio is the average of the running Green--Kubo viscosity over all earlier times.  The code computes both
+from the same rows.  In \nolinkurl{examples/resid_puzzle.jl} the flux is taken as the increment of $G$ over one record,
+$J_n=G_{n+1}-G_n$, and the running integral is the sum of its autocorrelation $C_J(l)$,
+\st
+\eta_{\rm GK}(\tau)=\frac{1}{\Delta t_{\rm rec}\,A\,\Trel}\Big[\frac12C_J(0)+\sum_{l=1}^{\tau/\Delta t_{\rm rec}}C_J(l)\Big] ,
+\stp
+which is exactly the discrete slope of \Eq{etaH}.
+
+Which reading to use depends on the question.  If the stress autocorrelation decayed quickly, both would reach the same plateau,
+and the ratio would be preferred for its smaller noise.  In two dimensions there is no plateau.  The long-time tail makes
+$\eta_{\rm GK}(\tau)$ climb as $\ln\tau$ until the diffusion time of the box, $\tau_L\simeq1/(\nu k_1^2)$ with $k_1=2\pi/L$,
+and the ratio lags behind the slope by the amount of one e-fold of the climb.  A shear mode of wavenumber $q$ should be compared with the slope read at its own
+decay time, $\eta_{\rm GK}(\tau=1/\Gamma)$.  The fast part of the viscosity, which is what the residual sweep controls, is read
+from the ratio at short lags, $\tau\simeq2$, where the error is a few per cent.  So far the tables of
+\nolinkurl{docs/kernel_dynamics.tex} and \nolinkurl{docs/residual_plan.tex} quote the ratio at $\tau\simeq2$, and the slope
+appears only in the mode-puzzle section of \nolinkurl{docs/residual_plan.tex}.
+
+%=============================================================================
+\section{Units and names}
+\label{sec:units}
+
+The code works in units where $c=1$ and $h=0.05$, which are not useful for reading a plot.  From 2026-12-12 all plots and
+tables use the units below, and the code is left as it is.  We separate what is fixed by the inputs from what the dynamics
+produces, because the purpose of the residual sweep is to make the second small compared with the first.
+
+\paragraph{Nominal units.}  These are fixed by the smoothing length, the entropy spacing $\ell_S$ and the number of particles
+in a kernel, and involve no measurement,
+\st
+h=1,\qquad \nu_{\rm mic}\equiv\ell_S\sqrt{nh^2}=\frac{h}{\sqrt{s_a}},\qquad t_{\rm mic}\equiv\frac{h^2}{\nu_{\rm mic}},\qquad
+v_{\rm th}\equiv\frac{h}{t_{\rm mic}} .
+\label{units}
+\stp
+Here $s_a=s/n$ is the entropy per particle, $v_{\rm th}$ is the thermal velocity of a particle, and $t_{\rm mic}$ is the time in
+which a particle crosses $h$ at that velocity.  Lengths are quoted in $h$, times in $t_{\rm mic}$ and viscosities in
+$\nu_{\rm mic}$.  The fluid is specified by $\ell/h$ and $\lambda=(\ell_S/\ell)^2$, and the input viscosity in these units is
+\st
+\frac{\nu_0}{\nu_{\rm mic}}=\frac{1}{\sqrt{\lambda\,nh^2}} .
+\stp
+
+\paragraph{The second microscopic time.}  The time $h/c$ has no physical meaning and is not used.  The time in which sound
+crosses the smoothing length is physical, and its ratio to $t_{\rm mic}$ is one more number that characterizes a run,
+\st
+\frac{t_{\rm mic}}{h/c_s}=\frac{c_s}{v_{\rm th}}=c_s\sqrt{s_a}=\frac{c_s\,h}{\nu_{\rm mic}} ,
+\stp
+which is a Reynolds number at the scale of $h$.  It is quoted in each caption next to $\lambda$ and $nh^2$, and $h/c_s$ is
+marked on the time axes.
+
+\paragraph{Measured microscopic quantities.}  The particles are a gas at the scale of $h$, and we name its properties
+accordingly.  The memory time $t_{\rm mem}$ is the integral of the normalized velocity autocorrelation of a particle.  The mean
+free path and the kinetic viscosity follow from it,
+\st
+\ell_{\rm mfp}\equiv v_{\rm th}\,t_{\rm mem},\qquad \nu_{\rm kin}\equiv v_{\rm th}\,\ell_{\rm mfp},\qquad
+\frac{t_{\rm mem}}{t_{\rm mic}}=\frac{\ell_{\rm mfp}}{h}=\frac{\nu_{\rm kin}}{\nu_{\rm mic}} ,
+\stp
+so that the regulator is described by one number, the mean free path in units of $h$.  It depends on the number and the strength
+of the residual sweeps.
+
+\paragraph{The three viscosities.}  The input $\nu_0=\ell$ is what the stress noise is built to give.  The bare viscosity
+$\nu_{\rm bare}$ is the viscosity of the hydrodynamic theory at the cutoff $h$, read from the Green--Kubo curve a few memory
+times after zero lag, and it is $\nu_0$ plus a part of the order of $\nu_{\rm kin}$.  The renormalized viscosity $\nu(q)$ or
+$\nu(L)$ is what a mode or the box sees, which is $\nu_{\rm bare}$ plus the slow climb of \Sect{sec:readings}.  The regulator is
+under control when
+\st
+\frac{\ell_{\rm mfp}}{h}\ll\frac{1}{\sqrt{\lambda\,nh^2}} .
+\stp
+
+%=============================================================================
+\section{Remarks}
+\label{sec:remarks}
+
+\paragraph{The moving fluid.}  For a fluid moving along $x$ the same rows are analysed with $A$ the lab area and $\Trel$ the rest
+value, and the dev channel is centred.  The measured $xy$ value is $\eta(\hat k\parallel v)/\gamma^2$
+(\nolinkurl{docs/kernel_dynamics.tex}).
+
+\paragraph{What is not measured.}  The moments of the individual particles and the Helfand separation proposed in
+\nolinkurl{docs/helfand.tex} were not implemented.  The fit of the running viscosity to the one-loop form, with the fast part
+as its initial condition and the box time $\tau_L$ as its cutoff, has not been done.
+
+\end{document}
