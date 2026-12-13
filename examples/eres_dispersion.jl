@@ -44,7 +44,9 @@ function eres_gamma(k::SVector{2,Float64}, rs, ws)
     R = sum(ws[b] * (rs[b] * rs[b]') for b in eachindex(rs))
     Yt = sum(ws[b] * (cis(dot(k, rs[b])) - 1) * rs[b] for b in eachindex(rs))
     Y = R \ Yt
-    return sum(ws[b] * abs2((cis(dot(k, rs[b])) - 1) - dot(Y, rs[b])) for b in eachindex(rs))
+    # Y·r without conjugation (dot conjugates its first argument)
+    return sum(ws[b] * abs2((cis(dot(k, rs[b])) - 1) - transpose(Y) * rs[b])
+               for b in eachindex(rs))
 end
 
 # the small-k coefficient: Γ ≈ c4 γ_E (k h_e)⁴, from the star's ⟨(k̂·r)⁴⟩ along x and along y

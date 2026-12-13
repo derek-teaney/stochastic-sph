@@ -49,3 +49,20 @@ eres_shear_kh1.00_G0.5_he1.0     1  SR_PLOT=0 SPH_KERNEL=wc4 SPH_POSITIONAL=0 SR
 eres_shear_kh1.00_G2_he1.0     1  SR_PLOT=0 SPH_KERNEL=wc4 SPH_POSITIONAL=0 SR_WAVE=shear SR_ETABYS=0.00477464829275686 SR_KH=1.0 SR_ERES_GAMMA=8.88576587631673 SR_ERES_HE=1.0  -- examples/sound.jl 1.0 3 1 0 1.5 eres_shear_kh1.00_G2_he1.0
 eres_shear_kh1.00_G0.5_he0.5     1  SR_PLOT=0 SPH_KERNEL=wc4 SPH_POSITIONAL=0 SR_WAVE=shear SR_ETABYS=0.00477464829275686 SR_KH=1.0 SR_ERES_GAMMA=2.2214414690791826 SR_ERES_HE=0.5  -- examples/sound.jl 1.0 3 1 0 1.5 eres_shear_kh1.00_G0.5_he0.5
 eres_shear_kh1.00_G2_he0.5     1  SR_PLOT=0 SPH_KERNEL=wc4 SPH_POSITIONAL=0 SR_WAVE=shear SR_ETABYS=0.00477464829275686 SR_KH=1.0 SR_ERES_GAMMA=8.88576587631673 SR_ERES_HE=0.5  -- examples/sound.jl 1.0 3 1 0 1.5 eres_shear_kh1.00_G2_he0.5
+# 47-62: the noise test, 8 more realizations (ERES_SEED 101-108) at each h_e/h
+eres_noise_he1.0_s101     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=101  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s102     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=102  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s103     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=103  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s104     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=104  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s105     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=105  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s106     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=106  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s107     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=107  -- examples/eres_det.jl noise 1.0
+eres_noise_he1.0_s108     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=108  -- examples/eres_det.jl noise 1.0
+eres_noise_he0.5_s101     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=101  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s102     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=102  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s103     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=103  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s104     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=104  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s105     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=105  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s106     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=106  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s107     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=107  -- examples/eres_det.jl noise 0.5
+eres_noise_he0.5_s108     1  ERES_GTMIC=1 ERES_GDT=0.1 ERES_SEED=108  -- examples/eres_det.jl noise 0.5

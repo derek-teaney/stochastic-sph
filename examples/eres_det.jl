@@ -3,7 +3,7 @@
 #
 # Run:  julia --project=. examples/eres_det.jl <test> [h_e/h]
 #   noise     random entropies in the centre of an L/h = 24 box: ΣE, Σ x E, Σs, m, x, and
-#             the variance of β⁰ against γ_E t
+#             the variance of β⁰ against γ_E t (ERES_SEED: another realization)
 #   wave      δs/s = ε cos(k x) at n = 1..8 in an L/h = 24 box: the amplitude of β⁰ against
 #             γ_E t
 #   gradient  β⁰ a triangle wave in x (kinks at L/4, 3L/4): δE of one step against x, and
@@ -49,7 +49,8 @@ end
 open_out(name) = open(joinpath(OUT, name), "w")
 
 function run_noise()
-    rng = Xoshiro(7)
+    seed = parse(Int, get(ENV, "ERES_SEED", "7"))
+    rng = Xoshiro(seed)
     params, ps, cl = lattice(24.0, (x, y) -> TRELH)
     sa, tmic = units(ps)
     γE = GTMIC / tmic
@@ -68,7 +69,9 @@ function run_noise()
     m0 = [p.m for p in ps]
     u0 = [minimum_image(p.x - xc, params.L) for p in ps]
 
-    f = open_out(@sprintf("eres_noise_he%.2f.txt", HEH))
+    name = haskey(ENV, "ERES_SEED") ? @sprintf("eres_noise_he%.2f_s%d.txt", HEH, seed) :
+           @sprintf("eres_noise_he%.2f.txt", HEH)
+    f = open_out(name)
     @printf(f, "# noise: N=%d L/h=24 h/a=%g s_a=%.4f t_mic=%.6f gamma_E t_mic=%g gamma_E dt=%g h_e/h=%g\n",
             params.N, HA, sa, tmic, GTMIC, GDT, HEH)
     println(f, "# gEt  t/tmic  varbeta  sumE  sumxE_x  sumxE_y  sums  K_E  maxdm  maxdx")

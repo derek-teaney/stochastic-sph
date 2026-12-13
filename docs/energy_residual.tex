@@ -1,0 +1,57 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{The energy residual: stages E0 and E1}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The results of stages E0 and E1 of the plan in \nolinkurl{docs/residual_moves.tex} (sec:eplan): the derivations and unit tests
+of the energy residual on single stars, and its deterministic step on the lattice and in the deterministic sound and shear
+waves.  The code is on the branch \texttt{energy-residual}; the step is off by default and the default is bit-identical.
+The stochastic move (E2 and later) is not started.
+\end{abstract}
+
+\maketitle
+
+%=============================================================================
+\section{Setup}
+\label{sec:setup}
+
+%SETUP
+
+%=============================================================================
+\section{E0: derivations and unit tests}
+\label{sec:e0}
+
+%E0
+
+%=============================================================================
+\section{E1: the deterministic step}
+\label{sec:e1}
+
+%E1
+
+%=============================================================================
+\section{What in residual\_moves.tex turned out wrong or unclear}
+\label{sec:flags}
+
+%FLAGS
+
+\end{document}
