@@ -1603,3 +1603,6 @@ note in `docs/` with the tables and figures.
 - 2026-12-13.  E3 additions: eE3_g3_he1 (h_e = h, gamma_E t_mic = 3, 8 runs, tasks 25-32 of campaign_eres3.txt) node job
   63124262, SR_REPO ~/gateEres2 at 52e13eb.  Mean of the move (examples/eres_mean.jl): h_e = h/2 debug 63123794
   (~/rmMerge), h_e = h debug 63124263 ($SCRATCH/sph/eres/e3mean*).  Do not move ~/gateEres or ~/gateEres2 until done.
+- 2026-12-13.  E3 at s_a = 15 (owner: push to small s_a): campaign_eres3s15.txt, the (4,9) reference and one energy sweep at
+  gamma_E t_mic = 3 with h_e = h/2 and h, 8 runs each, L/h = 12 to 20 t_mic (t = 3.873), seeds 10301-10308; node job
+  63124414, SR_REPO ~/gateEres3 (new worktree) at ab9641b.  Estimate ~1 node-hour.
