@@ -1632,3 +1632,6 @@ note in `docs/` with the tables and figures.
 - 2026-12-13.  E5 A, B landed (63127062, 74 min on 2 nodes).  t_mem/t_mic 0.074 (4,9), 0.043 (8,9), 0.054 ((4,9), dt/2);
   kinetic + virial at 2 t_mic 0.91, 0.76, 0.67 nu_0 (h/a = 3: 0.61).  C = (8,9) + star energy sweep h_e = h,
   gamma_E t_mic = 3 (gamma_E = 10.3159): tasks 41-56 of campaign_eres_ha4.txt, node job 63129305, ~/gateEres2 at 5f62152.
+- 2026-12-13.  E5 C landed (63129305, COMPLETED 1:11, 16/16; ~50 min of it was the HMC starts).  (8,9) + energy sweep (star, h_e = h,
+  gamma_E t_mic = 3): pressure fl. 0.139 -> 0.057 nu0, kinetic + virial 0.54(6) nu0 (h/a = 3: 0.61), total GK unchanged 1.59(28).
+  In docs/energy_residual.tex sec:e5.
