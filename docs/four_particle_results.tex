@@ -194,7 +194,64 @@ sets, open squares the stars).}
 \label{fig:jitter}
 \end{figure}
 
-\paragraph{Pending.}  F2 (rerun with the corrected step).
+\section{F2: the stochastic runs at set D}
+
+Set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60$, $h/a=3$, $L/h=12$, $N=1512$), every step recorded with
+the split of the stress, to $20\,t_{\rm mic}$; HMC start; the sets with the corrected step (mean state at the
+move).  Seeds 10201--: heat bath alone (8), viscous move alone (8), both (16).  The reference is the stars with the
+settings of rsWv\_ha3\_n4\_f9, $(N,f)=(4,9)$ (eE4\_ref, 16 runs, the same seeds).  $\nu_0=0.116\,\nu_{\rm mic}$.
+
+\paragraph{Statics} (\Fig{fig:f2statics}).  Against the stars, in units of the combined standard error: the kinetic
+energy $+0.6$, $+0.3$, $-0.2$ (bath, viscous, both), the spreads of $s_a$ and $V_a$ within $0.4$, the pressure
+$+0.7$, $+0.7$, $0.0$ (the 8-run sets have their own seeds).  The variance of the snapshot virial is higher with
+both moves, $+14\%$ at $2.4\sigma$ (arrangement $+11\%$ at $1.6\sigma$, pressure fluctuations $+11\%$ at
+$1.9\sigma$); not significant alone, to be watched.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f2_statics.png}
+\caption{F2 statics, set D: the averages over the runs against $t/t_{\rm mic}$ of the kinetic energy over its
+equilibrium value, the mean pressure, the square of the kinetic flux $\sum m_xv_y$ and of the pressure-fluctuation
+virial; the stars (reference, black) and the sets: heat bath alone (blue), viscous move alone (red), both
+(green).}
+\label{fig:f2statics}
+\end{figure}
+
+\paragraph{The stress and the viscosity} (\Fig{fig:f2stress}).  Areas at $\tau=2\,t_{\rm mic}$, in $\nu_0$:
+\begin{center}
+\footnotesize
+\begin{tabular}{lcccccccc}
+\toprule
+ & $t_{\rm mem}/t_{\rm mic}$ & zero lag of the moves & kinetic & arrangement & pressure fl. & total GK & acc.\ visc.\ & acc.\ bath \\ \midrule
+stars $(4,9)$ & 0.044 & 0.891(9) & 0.27(5) & 0.34(5) & 0.188(24) & 1.39(22) & 0.99 & 0.51 \\
+sets, both & 0.064 & 0.705(11) & 0.36(6) & 0.33(6) & 0.069(9) & 1.14(11) & 0.81 & 0.80 \\
+sets, viscous only & 0.295 & 0.710(13) & 1.27(28) & 0.15(2) & 0.088(15) & 2.12(36) & 0.81 & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item The zero-lag term of the viscous move, which should be $\nu_0$, is $0.705\,\nu_0$: the acceptance (0.81)
+  times about 0.87.  The stars give $0.891$ at acceptance 0.99, a similar factor $0.90$.  The input viscosity is
+  therefore delivered short by the rejections; a correction (or a smaller step) is needed before $\nu$ can be
+  compared with $\nu_0$.
+\item The heat bath does what the momentum residual did for the stars: without it the velocity memory is
+  $0.29\,t_{\rm mic}$ and the kinetic part $1.27\,\nu_0$; with it, $0.064\,t_{\rm mic}$ and $0.36\,\nu_0$.
+\item The heat bath also removes most of the slow pressure fluctuations ($0.069$ against $0.188$, 1/e time
+  $0.11$ against $0.33\,t_{\rm mic}$), as the energy residual did (\nolinkurl{energy_residual.tex}, E4).
+\item The arrangement part is the same as with the stars.
+\item The total: $1.14(11)\,\nu_0$ against $1.39(22)$ for the stars.  With only the zero lag of the moves kept
+  (their later lags are noise), $1.27(8)$ against $1.40(22)$.
+\end{itemize}
+The shear and sound mode fits and the Helfand moments of F2 are still to be done.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f2_stress.png}
+\caption{F2, set D: the correlators of the parts of the stress, $C(\tau)$ in $\nu_{\rm mic}/t_{\rm mic}$ against
+$\tau/t_{\rm mic}$ (top), and their running sums in $\nu_{\rm mic}$ (bottom); left the pressure-fluctuation part of
+the snapshot virial, middle the arrangement part, right the total stress flux (Green--Kubo; the dashed line
+$\nu_0$).  Black the stars, blue the sets with both moves, red the viscous move alone.  Bands: the standard error
+over the runs.}
+\label{fig:f2stress}
+\end{figure}
 
 \section{What in four\_particle.tex turned out wrong or unclear}
 
