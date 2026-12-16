@@ -259,6 +259,40 @@ for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
     check("acceptances in (0, 1] ($lab)", 0 < av <= 1 && 0 < ab <= 1, "")
 end
 
+# ── 6. stationarity: both moves at fixed positions ───────────────────────────
+# On the perfect lattice (equal volumes) the stationary state is the product of the
+# single-particle weights at fixed totals: the spread of (E_a, m_a) over the particles is
+# that of the weight (particle_moments), times (N−1)/N.
+println("\n── 6. stationarity of the two moves ──")
+const NST = parse(Int, get(ENV, "QUADS_NST", "300"))
+for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
+    params, ps, cl, eos = config(sd, 0.0; seed=23)
+    N = params.N
+    T = ps[1].T
+    pm = S.particle_moments(ps[1].V, 1 / T, SVector(0.0, 0.0), eos)
+    rngs = [Xoshiro(2000 + a) for a in 1:N]
+    rng = Xoshiro(29)
+    opts = StochOptions(; diss=:quads, qmoves=:both)
+    dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
+    acc = zeros(3)
+    nacc = 0
+    for n in 1:NST
+        stochastic_step!(ps, params, cl, dt, eos, opts; rng, rngs, flip=isodd(n))
+        n <= NST ÷ 5 && continue
+        particle_volumes!(ps, params, cl)
+        update_thermodynamics!(ps, eos)
+        e = [S.particle_energy(pa, eos) for pa in ps]
+        E̅ = sum(e) / N
+        acc[1] += sum(abs2, e .- E̅) / N
+        acc[2] += sum(pa.m[1]^2 for pa in ps) / N
+        acc[3] += sum(pa.m[2]^2 for pa in ps) / N
+        nacc += 1
+    end
+    r = acc ./ nacc ./ (diag(pm.cov) .* (N - 1) / N)
+    @printf("  %s: var E / exact %.4f, var m_x / exact %.4f, var m_y / exact %.4f\n", lab, r...)
+    check("stationary spreads ($lab)", all(abs.(r .- 1) .< 0.02), @sprintf("%.4f %.4f %.4f", r...))
+end
+
 println()
 @printf("%d passed, %d failed\n", npass, nfail)
 nfail == 0 || exit(1)

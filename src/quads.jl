@@ -299,8 +299,13 @@ end
 # One checkerboard sweep of one kind (:visc or :bath) over the sets, grouped by the cell of
 # their anchor (cells of a color touch disjoint particles, as for the stars).
 #
+# The mean state of a set is taken at its move, from the present totals of its four: the
+# sets share particles, so the totals at the start of the step are not those of the move, and
+# coefficients frozen there would depend on the moves of the neighbouring sets (no detailed
+# balance for the sweep).  Its own move leaves them unchanged.
+#
 # Returns the number accepted and the change of the Helfand moment.
-function quad_sweep!(e, m, Sc, V, quads, qidx, qst, groups, cells, kind, dt, eos, rngs, rng)
+function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, rngs, rng)
     nacc = Threads.Atomic{Int}(0)
     hg = zeros(4)
     hlock = ReentrantLock()
@@ -312,7 +317,7 @@ function quad_sweep!(e, m, Sc, V, quads, qidx, qst, groups, cells, kind, dt, eos
             for a in order[ci]
                 j = qidx[a]
                 j == 0 && continue
-                qs = qst[j]
+                qs = quad_state(quads[j], e, m, V, eos, d; bath=(kind === :bath))
                 qs === nothing && continue
                 if kind === :visc
                     ok, dg = quad_visc_move!(e, m, Sc, V, quads[j], qs, dt, eos, rngs[a])
@@ -362,18 +367,13 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
         Sc[a] = vote_entropy(e[a], m[a], V[a], eos; guess=vg(a))
     end
 
-    # the sets and their mean states (unchanged by both moves)
+    # the sets (from the positions alone)
     if opts.qorient === :random
         quads, qidx, cnt = build_quads(particles, params, cl, V, 0.0; rngs)
     else
         quads, qidx, cnt = build_quads(particles, params, cl, V, quad_angle0())
     end
     nq = length(quads)
-    usebath = opts.qmoves !== :visc
-    qst = Vector{Any}(undef, nq)
-    Threads.@threads for j in 1:nq
-        qst[j] = quad_state(quads[j], e, m, V, eos, d; bath=usebath)
-    end
 
     kinds = opts.qmoves === :both ? [:visc, :bath] : [opts.qmoves]
     flip && reverse!(kinds)
@@ -384,8 +384,8 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
         u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
         cells = shifted_cells(particles, cl, u)
         g0 = GUARD_REJECTED[]
-        na, g = quad_sweep!(e, m, Sc, V, quads, qidx, qst, groups, cells, kind, dt, eos,
-                            rngs, rng)
+        na, g = quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, rngs,
+                            rng)
         nacc[kind] += na
         kind === :visc && (hgv .+= g)
         grj[kind] += GUARD_REJECTED[] - g0
