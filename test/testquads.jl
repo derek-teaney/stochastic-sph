@@ -93,7 +93,7 @@ for (jit, lab) in ((0.0, "perfect lattice"), (0.3, "jitter 0.3a"))
     params, ps, cl, eos = config(25.0, 0.0; jitter=jit, seed=5)
     V, e, m, Sc = arrays(ps, eos)
     N = params.N
-    for θ in S.QUAD_ANGLES
+    for θ in (10.0, 50.0, 90.0)
         quads, qidx, cnt = S.build_quads(ps, params, cl, V, deg2rad(θ))
         arms = [norm(q.r[k]) / params.a for q in quads for k in 2:4]
         @printf("  %s, θ0 = %2.0f°: %d sets of %d anchors (%.3f skipped); m_c mean %.2f, range %d-%d; lever arms/a %.3f-%.3f (mean %.3f); A V/a⁴ %.3g\n",

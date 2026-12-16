@@ -29,21 +29,10 @@ struct Quad
     Veff::Float64                        # Σ_c V_c / m_c, m_c the sets containing c
 end
 
-# The directions (degrees) from which the sectors are measured, in a fixed cycle.
-#
-# No sector boundary lies along a direction of the hexagonal lattice (multiples of 60°).
-const QUAD_ANGLES = (10.0, 50.0, 90.0)
-
-# The position in the cycle: advanced by every build of the sets (each viscous half step of
-# the deterministic step, each stochastic step).  Not in the checkpoints: a resumed run
-# starts the cycle again.
-const QUAD_CYCLE = Ref(0)
-
-function next_quad_angle()
-    k = QUAD_CYCLE[]
-    QUAD_CYCLE[] = k + 1
-    return deg2rad(QUAD_ANGLES[mod(k, 3) + 1])
-end
+# The direction from which the sectors are measured: SR_QUAD_ANGLE0 (degrees, default 10:
+# no sector boundary along a direction of the hexagonal lattice, multiples of 60°), fixed
+# for the deterministic step and for the stochastic step with SR_QUAD_ORIENT=fixed.
+quad_angle0() = deg2rad(setting("SR_QUAD_ANGLE0"))
 
 # twice the signed area of the triangle (x, y, z)
 @inline tri(x, y, z) = (y[1] - x[1]) * (z[2] - x[2]) - (y[2] - x[2]) * (z[1] - x[1])
@@ -360,7 +349,7 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     if opts.qorient === :random
         quads, qidx, cnt = build_quads(particles, params, cl, V, 0.0; rngs)
     else
-        quads, qidx, cnt = build_quads(particles, params, cl, V, next_quad_angle())
+        quads, qidx, cnt = build_quads(particles, params, cl, V, quad_angle0())
     end
     nq = length(quads)
     usebath = opts.qmoves !== :visc
@@ -431,7 +420,7 @@ function quad_viscous_step!(particles::Vector{Particle}, params::SimParams, cl::
     e = [particle_energy(pa, eos) for pa in particles]
     m = [pa.m for pa in particles]
     β = [pa.v / pa.T for pa in particles]
-    quads, _, _ = build_quads(particles, params, cl, V, next_quad_angle())
+    quads, _, _ = build_quads(particles, params, cl, V, quad_angle0())
 
     g = zeros(SVector{2,Float64}, N)
     K = 0.0
