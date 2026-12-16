@@ -1,0 +1,141 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\unv}{\textsuperscript{\textcolor{red}{u}}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{The four-particle and triangle moves in a moving fluid: runs and plan}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The moves on sets of four particles and on triangles (\nolinkurl{docs/four_particle.tex}, results in
+\nolinkurl{docs/four_particle_results.tex}) have been tested in a fluid at rest.  This note designs the runs in a fluid moving
+at $v=0.8$ and gives the plan to reach them, the deterministic waves first.  The question the runs answer is whether the
+viscosity of the scheme, measured in the frame of the fluid, is the same at $v=0.8$ as at rest for the same fluid.  Nothing here
+has been run.
+\end{abstract}
+
+\maketitle
+
+\section{Where the fluid at rest stands}
+
+At set D ($\eta/s=0.125$, $\lambda=7.1$) the sets of four with both moves have a bare viscosity of $1.14(11)\,\nu_0$ and a
+viscosity read from the shear modes that is flat in $q$ up to $qh=1.6$.  At the weaker coupling $\eta/s=0.2$ ($\lambda=2.8$) the
+Green--Kubo and Helfand values are $1.05(18)$ and $1.04(12)\,\nu_0$.  The triangles, which have the viscous move and no bath, agree
+with the sets of four in the deterministic waves to $10^{-8}$, and in the stochastic runs they carry a long velocity memory and
+a bare viscosity of $2.9(5)\,\nu_0$ at set D and $1.74(24)\,\nu_0$ at $\eta/s=0.2$.  The triangles are the scheme with one move
+and no bath, and the sets of four are the candidate for the default.  Both go into the moving fluid.
+
+\section{What a moving fluid asks of the moves}
+
+The fluid moves at $v=0.8$ along $x$, $\gamma=5/3$.  The lattice is laid down in the lab, as in the present runs at $v=0.8$
+(\nolinkurl{docs/kernel_dynamics.tex}, sec:s3v08), so the entropy per particle of the record is $\gamma$ times the rest value.
+
+\paragraph{The heat bath.}  It is already written for a set in motion.  The covariance $\mathsf C$ is taken at the mean state of
+the set, with its velocity, and couples the energy to the momentum along the flow.  The conditions are those of the lab at a
+fixed lab time, the energy, the momentum, $\sum_c\bm r_cE_c$ and $\sum_c\bm r_c\otimes\bm m_c$, which is the statement of the
+density frame.  At rest each set moves at about $0.02$.  At $v=0.8$ the coupling is of order one, and the guard against a
+particle outside the light cone will act much more often.  The unit tests so far reach $|v|\approx0.2$.
+
+\paragraph{The viscous move.}  The draw is $\delta\bm m_c=\xi\,\bm A_c$ at fixed energies, and at rest $\xi$ is symmetric and
+traceless with one variance.  In motion the covariance of $\xi$ is that of the viscous stress of the density frame,
+\st
+\avg{\xi^{ij}\xi^{lm}}=2\,T_{\rm rel}\,\kappa^{ijlm}\,\Delta t\,\frac{V_q^{\rm eff}}{V_q^2} ,
+\stp
+with $T_{\rm rel}\kappa^{ijlm}$ the tensor that the present stress move builds from the comoving metric at the velocity of the
+centre, here evaluated at the mean velocity of the set.  The vote is unchanged, and it supplies the drift, $\Delta\mathbb S=-V_q\,
+\xi^{ij}\,\partial_{(j}\beta_{i)}$ with the gradient fitted across the set.  The tensor structure was taken over from the stars and
+has not been rederived for the sets.  It is the first thing to check, and the deterministic waves at $v=0.8$ check it, since the
+exact linearized modes of the moving fluid are in the code (\nolinkurl{src/linear_modes.jl}).
+
+\paragraph{The choice of the sets.}  The sets are the nearest neighbours in the lab.  The lattice is isotropic in the lab, so
+the sets are well shaped there, and in the frame of the fluid they are longer along the flow by $\gamma$.  This follows the
+decision already taken for the stars, a round kernel in the lab for the stochastic step.  The alternative is to measure the
+distances in the frame of the fluid, with the separation along the flow multiplied by $\gamma$, which makes the sets round there
+and contracted in the lab.  It is a variant to compare in the deterministic waves, where a difference would show as a different
+error at order $(kh)^2$ along and across the flow.
+
+\paragraph{The measurements.}  The viscosity is read from the damping of the equilibrium modes, projected on the exact modes of
+the moving fluid, along and across the flow, as in the standard figures of \nolinkurl{examples/boost_analysis.jl}.  The unit is
+$\nu_{\rm mic}$ of the frame of the fluid, from the variance of the particle velocities transverse to the flow, and the memory time
+is read from the transverse mean square displacement, as in sec:s3v08.  The Helfand moment and the split of the stress into its
+parts have a nonzero mean in a moving fluid and need the centred channels of \nolinkurl{docs/helfand2.tex}.  They come second.
+
+\section{The runs}
+
+\paragraph{The fluids.}  Two, with the labels of the fluid at rest, so that each run at $v=0.8$ has a partner at rest that
+exists already.
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+fluid & $\eta/s$ & $\lambda$ & $\lambda/2\pi$ & $\ell/h$ & partner at rest \\ \midrule
+weaker coupling & 0.2 & 2.8 & 0.44 & 0.024 & the $\eta/s=0.2$ sets of sec:tri \\
+set D & 0.125 & 7.1 & 1.1 & 0.015 & the F2 sets \\
+\bottomrule
+\end{tabular}
+\end{center}
+The weaker coupling is the first, since there the sets of four deliver a viscosity close to the input and the comparison between
+the frames is cleanest.  $\sigma=9$, $h/a=3$, the Wendland C4 kernel, the S-scheme, $L/h=12$, the start by hybrid Monte Carlo at
+the boosted $\beta^\mu$, sixteen runs for each set.
+
+\paragraph{The cases.}  Three for each fluid.  The sets of four with both moves.  The triangles.  The stars at $(N,f)=(4,9)$, as
+the reference, which has to be run at $v=0.8$ since the present runs there used the default bath.
+
+\paragraph{What is compared.}  For each case and fluid, at $v=0.8$ and at rest, in the units of the frame of the fluid.
+\begin{itemize}
+\item The equal-time correlators of the energy and the momentum at small $q$, against the boosted equilibrium.
+\item The viscosity from the shear modes along and across the flow and from the sound modes along, against, and across the flow,
+  at the three smallest $q$.  One viscosity should describe all of them, and it should equal the value at rest.
+\item The memory time and the kinetic velocity variances along and across the flow.
+\item The acceptances of the two moves and the fraction refused by the guard.
+\item The drift of the total energy, and the momentum, over the run.
+\end{itemize}
+The result is one table, the viscosity over the input for each case, at rest and at $v=0.8$, along and across the flow.
+
+\section{Plan}
+
+On the branch \texttt{four-particle}.  Nothing changes at rest.
+\begin{enumerate}
+\item[B0.] \emph{The draw in motion.}  Write down the covariance of the stress draw of a set in motion and check it against the
+  present stress move at the same velocity.  Unit tests at $v=0.8$ for the sets of four and the triangles: the conservation laws
+  of each move to roundoff, the fitted gradient of a linear $\beta_i$, and the closure of the faces.  Stationarity at fixed
+  positions from a boosted draw: the variances of $E_a$, $m_x$, $m_y$ and the covariance of $E_a$ with $m_x$ stay at their exact
+  values under the heat bath alone, the viscous move alone, and both.  The acceptances and the guard at $s_a=60$ and 15.
+\item[B1.] \emph{The deterministic waves at $v=0.8$.}  The campaign \nolinkurl{nersc/campaign_defaults_v08_s2.txt} with the viscous
+  step on the sets of four and on the triangles, with the stars on the same axes: the damping and the frequency over the exact
+  modes against $kh$, for sound along, against and across the flow and shear along and across.  Then the same with the sets
+  chosen by the distance in the frame of the fluid.  The stage ends with the choice between the two rules.
+\item[B2.] \emph{The statics.}  The boosted start and the moves, for the weaker coupling: the equal-time correlators, the
+  conservation of energy and momentum, the acceptances in a run.
+\item[B3.] \emph{The dynamics.}  The three cases for the two fluids, with the standard figures of the moving fluid and the table of
+  the viscosities at rest and at $v=0.8$.
+\item[B4.] \emph{The stress in motion.}  The Helfand moment in the centred channels and the split of the stress, for the weaker
+  coupling, if B3 leaves a question that the modes cannot answer.
+\end{enumerate}
+
+\paragraph{What would count as success.}  The damping of the deterministic waves at $v=0.8$ within a few percent of the exact
+modes in every direction, as at rest.  In the stochastic runs, one viscosity for the modes along and across the flow, equal within
+the errors to the value at rest for the same case.  For the sets of four at the weaker coupling that value is close to the
+input.
+
+\paragraph{What may go wrong.}  The guard, since a full redraw of the heat bath at $\gamma s_a$ with a large momentum may leave
+the light cone often, as it did at $s_a=15$ at rest.  The cost of the boosted start, about an hour for each run at present.  The
+viscosity delivered by the viscous move, which is short of the input by the rejections at rest and may be short by a different
+factor along and across the flow.
+
+\end{document}
