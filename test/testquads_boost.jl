@@ -228,7 +228,7 @@ end
 for (s0, slab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
     for (kind, lab) in ((:bath, "bath alone"), (:visc, "viscous alone"), (:both, "both"),
                         (:tri, "triangles"))
-        params, ps, cl, eos, tg0 = config(s0, VB; seed=23)
+        params, ps, cl, eos, tg0 = config(s0, VB; seed=parse(Int, get(ENV, "QB_SEED", "23")))
         N = params.N
         Ebar = sum(S.particle_energy(pa, eos) for pa in ps) / N
         Mbar = sum(pa.m[1] for pa in ps) / N
