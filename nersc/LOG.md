@@ -1659,3 +1659,4 @@ note in `docs/` with the tables and figures.
   node job 63314020; tasks 25-72 set D triangles (qT_D), and at eta/s = 0.2 triangles (qT_D_eta0.2) and sets of four
   (qF2_D_eta0.2), 16 each, node job 63314022 (3 nodes).  SR_OUTROOT quads_tri, ~/quadsRun4 at 8def3e8.
   Gate 63314023 on 8def3e8 against e0e06b5.
+- 2026-12-16.  Triangles (SR_QUAD_MOVES=tri) analysed: F1 waves agree with the sets of four to ~1e-8; set D (qT_D) t_mem 0.30 t_mic, total GK 2.9(5) nu0, Helfand xy 2.4 eta0 (like viscous-only sets of four); eta/s = 0.2: triangles GK 1.74(24) vs sets of four 1.05(18). Gate 63314023: only the known settings-list diff. Section sec:tri of four_particle_results.tex.

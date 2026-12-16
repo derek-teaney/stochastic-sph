@@ -234,6 +234,6 @@ h1, l1 = axs[1].get_legend_handles_labels()
 o = sortperm(l1 .== "input")       # the sets first, the input last
 fig.legend(h1[o], l1[o]; loc="center left", bbox_to_anchor=(1.0, 0.5))
 tight_layout()
-out = figpath("resid_firstlook_k1.png")
+out = figpath(get(ENV, "RF_FIG", "resid_firstlook_k1") * ".png")
 savefig(out; dpi=200, bbox_inches="tight")
 println("\nwrote ", out)

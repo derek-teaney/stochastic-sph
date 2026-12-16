@@ -4,6 +4,8 @@
 \usepackage{xcolor}
 \definecolor{darkblue}{RGB}{0,0,160}
 \usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+\usepackage{dsfont}
+\newcommand{\one}{\mathds{1}}
 
 \def\st{\begin{equation}}
 \def\stp{\end{equation}}
@@ -326,6 +328,161 @@ $\nu_0$).  Black the stars, blue the sets with both moves, red the viscous move 
 over the runs.}
 \label{fig:f2stress}
 \end{figure}
+
+\section{Triangles: the viscous move on three particles}
+\label{sec:tri}
+
+The owner's three-particle variant (\texttt{SR\_QUAD\_MOVES=tri}): the existing sets with the
+anchor dropped, so each set is the triangle of the three partners. The faces are
+$A_c=V_qV_c M^{-1}d_c$ over the three, the mean state is taken from the totals of the three at the
+move, $\delta m_c=\xi A_c$ at fixed energies, the existing vote, and $V_q\xi$ is added to the
+Helfand moment. There is no heat bath. Unit test 7 of \texttt{test/testquads.jl}, at rest and in
+a moving fluid with jitter $0.3a$: $\sum_c A_c=0$ and $\sum_c d_c\otimes A_c=V_q\one$ to
+$6\times10^{-16}$; the gradient of a linear field fitted exactly ($5\times10^{-16}$); each
+accepted move leaves every energy unchanged and conserves momentum and torque to $10^{-16}$.
+The regression gate (job 63314023) shows only the known settings-list difference.
+
+\paragraph{Deterministic waves.} The F1 waves at $h/a=3$ (24 runs, $+x$), Fig.~\ref{fig:tri_waves}.
+The triangles and the sets of four agree to about $10^{-8}$ in the mode amplitude: both fit a
+linear velocity field exactly, and the waves are smooth on the scale $a$, so the two differ only
+at higher order. The fits $\Gamma/\Gamma_{\rm exact}=1+\alpha(kh)^2$ give $\alpha=-0.014$ (sound)
+and $-0.016$ (shear) for both, against $+0.099$ and $+0.097$ for the stars.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri_waves.png}
+\caption{F1 waves at $h/a=3$: $\Gamma/\Gamma_{\rm exact}$ for sound and shear (first tenth of the
+run) and $\Omega/{\rm Re}\,\omega_{\rm exact}$ for sound, against $kh$. Filled with solid lines:
+sets of four; open triangles, dotted: triangles (on top of the sets of four); open squares,
+dashed: stars. Colours give $\ell/h$.}
+\label{fig:tri_waves}
+\end{figure}
+
+\paragraph{Stochastic runs at set D.} 16 runs with the F2 seeds ($\ell/h=0.015$,
+$\ell_S/h=0.040$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60$, $h/a=3$, $L/h=12$), a fifth case beside
+F2. Areas at $\tau=2\,t_{\rm mic}$ in $\nu_0$ ($\nu_0=0.116\,\nu_{\rm mic}$), from
+Fig.~\ref{fig:tri_e4}:
+
+\begin{center}
+\small
+\begin{tabular}{lccccccc}
+set & $t_{\rm mem}/t_{\rm mic}$ & kinetic & arrangement & pressure fl. & total GK & zero lag & acc.\\
+\hline
+stars (4,9) & 0.044 & 0.27(5) & 0.34(5) & 0.188(24) & 1.39(22) & 0.891 & 0.99\\
+sets of four, both & 0.064 & 0.36(6) & 0.33(6) & 0.069(9) & 1.14(11) & 0.705 & 0.81, 0.80\\
+sets of four, viscous only & 0.29 & 1.27(28) & 0.15(2) & 0.088(15) & 2.12(36) & 0.710 & 0.81\\
+triangles & 0.30 & 1.77(28) & 0.20(3) & 0.077(11) & 2.88(48) & 0.641 & 0.81\\
+\end{tabular}
+\end{center}
+
+The triangles behave like the sets of four with the viscous move alone. With no bath the
+velocity memory is long, $t_{\rm mem}=0.30\,t_{\rm mic}$ against $0.064$ with the bath, and the
+kinetic part of the stress carries most of the bare viscosity. The pressure-fluctuation part is as
+small and short-lived as with the sets of four ($t_{1/e}=0.15\,t_{\rm mic}$, against $0.33$ for the
+stars). The Helfand viscosity (Fig.~\ref{fig:tri_helfand}) rises to $2.36(31)\,\eta_0$ in
+$G^{xy}$ at $\tau=0.9$ (2.3 $t_{\rm mic}$), with the same curve as the viscous-only sets of four;
+the trace channel is lower than for the stars.
+
+The viscosity from the mode damping (Fig.~\ref{fig:tri_nuq}) is less clear-cut. For shear the
+triangles give $\nu_T/\nu_0=1.71(46)$, $2.03(46)$, $1.87(25)$ at $qh=0.52$, $1.04$, $1.56$, flat in
+$q$ and close to the sets of four with both moves, though within errors of the viscous-only sets
+too. For sound, $\nu_L/\nu_0=3.14(38)$, $2.47(44)$, $1.64(25)$, on the viscous-only curve. So the
+Green--Kubo and Helfand areas say the triangles' bare viscosity is about twice that of the sets of
+four with the bath; the shear modes do not show this at the present errors. The raw correlators
+are in Fig.~\ref{fig:tri_modes}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/eres_e4_f2tri.png}
+\caption{Set D, stress correlators (top) and their running sums (bottom), against
+$\tau/t_{\rm mic}$, in $\nu_{\rm mic}/t_{\rm mic}$ and $\nu_{\rm mic}$: the pressure-fluctuation
+part, the arrangement part, and the total stress flux. Stars (4,9), sets of four with both moves
+(quads), sets of four with the viscous move only (quads\_visc), triangles (tri). Bands: jackknife
+over runs. The dashed line is $\nu_0$.}
+\label{fig:tri_e4}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri_helfand.png}
+\caption{Set D, the Helfand viscosity $\eta_H(\tau)/\eta_0$ against $\tau/t_{\rm mic}$ in the
+channels $G^{xy}$, $(G^{xx}-G^{yy})/2$ and the trace $(G^{xx}+G^{yy})/2$ (a bulk viscosity in
+units of $\eta_0$), with the triangles beside the F2 sets. Bands: errors over runs.}
+\label{fig:tri_helfand}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri_nuq.png}
+\caption{Set D, the viscosity from the fitted damping of the equilibrium shear and sound modes,
+$\nu_T=\Gamma_T/q^2$ and $\nu_L=2\Gamma_L/q^2$ in units of $\nu_0$, against $qh$.}
+\label{fig:tri_nuq}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri_modes.png}
+\caption{Set D, the raw mode correlators at $k_1$ the fits of Fig.~\ref{fig:tri_nuq} were read
+from, with the fits drawn in, for the stars, the sets of four and the triangles.}
+\label{fig:tri_modes}
+\end{figure}
+
+\paragraph{Weaker coupling, $\eta/s=0.2$, $\sigma=9$.} The same fluid at $\lambda=2.8$
+($\ell/h=0.024$, $\nu_0=0.186\,\nu_{\rm mic}$), 16 runs each of the triangles and the sets of four
+with both moves (Figs.~\ref{fig:tri02_e4}--\ref{fig:tri02_nuq}):
+
+\begin{center}
+\small
+\begin{tabular}{lcccccc}
+set & $t_{\rm mem}/t_{\rm mic}$ & kinetic & arrangement & pressure fl. & total GK & Helfand $xy$\\
+\hline
+sets of four, both & 0.057 & 0.21(6) & 0.21(3) & 0.028(3) & 1.05(18) & 1.04(12)\\
+triangles & 0.25 & 0.81(14) & 0.13(2) & 0.064(7) & 1.74(24) & 1.61(16)\\
+\end{tabular}
+\end{center}
+
+(Areas at $2\,t_{\rm mic}$ in $\nu_0$; Helfand at $\tau=0.9$.) At the weaker coupling the
+triangles' excess falls from about $1.7\,\nu_0$ to $0.7\,\nu_0$, as expected: the kinetic part is
+fixed in $\nu_{\rm mic}$ while $\nu_0/\nu_{\rm mic}$ grows by $1.6$. The modes give
+$\nu_T/\nu_0=1.09(24)$, $1.23(20)$, $1.03(27)$ for the triangles and $1.22(29)$, $1.46(40)$,
+$1.54(23)$ for the sets of four, so in the shear modes the two are again indistinguishable; in
+sound the triangles are higher at the smallest $q$ ($1.97(29)$ against $1.36(21)$).
+
+\paragraph{Summary.} Without a bath, the triangles keep a long velocity memory, and the kinetic
+part of the stress adds about $1.7\,\nu_0$ at set D and $0.7\,\nu_0$ at $\eta/s=0.2$ to the
+Green--Kubo and Helfand viscosities. The shear-mode damping at $qh\ge0.5$ does not resolve this
+difference at 16 runs. The pressure-fluctuation part is as small as with the sets of four.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/eres_e4_f2eta02.png}
+\caption{$\eta/s=0.2$: stress correlators and running sums as in Fig.~\ref{fig:tri_e4}, sets of
+four with both moves and triangles.}
+\label{fig:tri02_e4}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri02_helfand.png}
+\caption{$\eta/s=0.2$: the Helfand viscosity as in Fig.~\ref{fig:tri_helfand}.}
+\label{fig:tri02_helfand}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri02_nuq.png}
+\caption{$\eta/s=0.2$: the viscosity from the mode damping as in Fig.~\ref{fig:tri_nuq}.}
+\label{fig:tri02_nuq}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_tri02_modes.png}
+\caption{$\eta/s=0.2$: the raw mode correlators at $k_1$ with the fits.}
+\label{fig:tri02_modes}
+\end{figure}
+
+\clearpage
 
 \section{What in four\_particle.tex turned out wrong or unclear}
 
