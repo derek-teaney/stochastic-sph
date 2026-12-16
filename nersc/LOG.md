@@ -1635,3 +1635,14 @@ note in `docs/` with the tables and figures.
 - 2026-12-13.  E5 C landed (63129305, COMPLETED 1:11, 16/16; ~50 min of it was the HMC starts).  (8,9) + energy sweep (star, h_e = h,
   gamma_E t_mic = 3): pressure fl. 0.139 -> 0.057 nu0, kinetic + virial 0.54(6) nu0 (h/a = 3: 0.61), total GK unchanged 1.59(28).
   In docs/energy_residual.tex sec:e5.
+
+### 2026-12-15 — four-particle moves (docs/four_particle.tex), branch four-particle
+- src/quads.jl, SR_DISSIPATION=quads (default stars, unchanged), SR_QUAD_MOVES (both|visc|bath), SR_QUAD_ORIENT (random per
+  anchor from its particle stream | fixed), SR_QUAD_ANGLE0 (10), SR_QUAD_TAUB (deterministic filter).  test/testquads.jl (F0).
+- Correction to the note: the nearest particle in each 120-degree sector fails on a near-perfect lattice (two lattice neighbours per
+  sector at almost the same distance; once a wave breaks the ties the anchor sits on an edge, and after one ideal step every anchor
+  was skipped, so the deterministic step did nothing).  Rule used: of the six nearest (beyond a/3), the triangle with every
+  barycentric weight > 0.1 whose vertices lie closest to the sector centres theta0 + 60 + 120k.
+- Gate 63306818 (debug) on 71dc98d against e0e06b5.  F1: campaign_quads_f1.txt (36 waves, h/a = 3, +x/-x/y), node job 63307227,
+  ~/quadsRun.  F0 on HMC configurations + F2 (bath alone 8, visc alone 8, both 16; seeds 10201-) campaign_quads_f2.txt, 2-node job
+  63307308, ~/quadsRun2.
