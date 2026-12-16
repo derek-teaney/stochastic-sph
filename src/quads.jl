@@ -37,38 +37,55 @@ quad_angle0() = deg2rad(setting("SR_QUAD_ANGLE0"))
 # twice the signed area of the triangle (x, y, z)
 @inline tri(x, y, z) = (y[1] - x[1]) * (z[2] - x[2]) - (y[2] - x[2]) * (z[1] - x[1])
 
-# The partners of anchor a: in each sector the nearest particle within 2h, passing over any
-# closer than rmin.  Ties in the distance (a perfect lattice) go to the smaller angle from
-# the start of the sector, then to the smaller index.
+# The partners of anchor a (docs/four_particle_results.tex, "The rule for the sets": the note's
+# nearest particle in each sector fails on a near-perfect lattice).
 #
-# Returns nothing when a sector is empty or the anchor is not well inside the triangle of
-# its partners (a barycentric weight ≤ wmin).
-function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1)
+# The candidates are the six nearest particles within 2h, passing over any closer than rmin.
+# Of the triangles of three candidates with the anchor well inside (every barycentric weight
+# > wmin), the one whose vertices lie closest to the centres of the sectors, at θ0 + 60° +
+# 120° k, is taken: the score is the sum over the vertices of the distance of the angle from
+# the nearest centre.  Ties go to the smaller sum of the distances to the anchor, then to the
+# smaller indices.
+#
+# Returns nothing when no triangle qualifies.
+function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6)
     xa = particles[a].x
-    best = [(0, Inf, Inf, zero(SVector{2,Float64})) for _ in 1:3]
+    cand = Tuple{Float64,Int,SVector{2,Float64}}[]
     for b in neighbors(nl, a)
         b == a && continue
         r = minimum_image(particles[b].x - xa, L)
         d = norm(r)
         (d < rmin || d >= 2h) && continue
-        φ = mod(atan(r[2], r[1]) - θ0, 2π)
-        k = min(floor(Int, φ / (2π / 3)), 2) + 1
-        φk = φ - (k - 1) * (2π / 3)
-        b0, d0, φ0, _ = best[k]
-        tie = abs(d - d0) <= 1e-9 * d
-        if (!tie && d < d0) || (tie && (φk < φ0 - 1e-12 || (abs(φk - φ0) <= 1e-12 && b < b0)))
-            best[k] = (b, d, φk, r)
+        push!(cand, (d, b, r))
+    end
+    length(cand) < 3 && return nothing
+    sort!(cand)
+    nc = min(ncand, length(cand))
+
+    # the distance of an angle from the nearest centre of a sector
+    w = 2π / 3
+    off(r) = (φ = mod(atan(r[2], r[1]) - θ0 - π / 3, w); min(φ, w - φ))
+
+    best = nothing
+    bscore = (Inf, Inf, 0)
+    o = zero(SVector{2,Float64})
+    for i in 1:nc, j in (i + 1):nc, k in (j + 1):nc
+        r1, r2, r3 = cand[i][3], cand[j][3], cand[k][3]
+        T = tri(r1, r2, r3)
+        T == 0 && continue
+        λ = (tri(o, r2, r3) / T, tri(r1, o, r3) / T, tri(r1, r2, o) / T)
+        all(>(wmin), λ) || continue
+        sc = (off(r1) + off(r2) + off(r3), cand[i][1] + cand[j][1] + cand[k][1],
+              cand[i][2] + cand[j][2] + cand[k][2])
+        if isless(sc[1] + 1e-12, bscore[1]) ||
+           (abs(sc[1] - bscore[1]) <= 1e-12 && isless(sc[2:3], bscore[2:3]))
+            bscore = sc
+            best = (i, j, k)
         end
     end
-    any(t -> t[1] == 0, best) && return nothing
-
-    # the anchor inside the triangle of the partners, every barycentric weight > wmin
-    r1, r2, r3 = best[1][4], best[2][4], best[3][4]
-    T = tri(r1, r2, r3)
-    o = zero(SVector{2,Float64})
-    λ = (tri(o, r2, r3) / T, tri(r1, o, r3) / T, tri(r1, r2, o) / T)
-    all(>(wmin), λ) || return nothing
-    return (best[1][1], best[2][1], best[3][1]), (r1, r2, r3)
+    best === nothing && return nothing
+    i, j, k = best
+    return (cand[i][2], cand[j][2], cand[k][2]), (cand[i][3], cand[j][3], cand[k][3])
 end
 
 # The geometry of one set: the pattern, A, the faces, V_q (V_eff filled in later).
