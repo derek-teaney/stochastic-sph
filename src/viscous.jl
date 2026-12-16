@@ -262,6 +262,10 @@ end
 function generic_step!(particles::Vector{Particle}, params::SimParams,
                        cl::CellList2D, dt::Float64, eos::AbstractEOS,
                        dotm::Vector{SVector{2,Float64}})
+    if setting("SR_DISSIPATION") === :quads
+        quad_generic_step!(particles, params, cl, dt, eos, dotm)
+        return
+    end
     γE, he = eres_settings(params)
 
     viscous_step!(particles, params, cl, dt/2, eos)

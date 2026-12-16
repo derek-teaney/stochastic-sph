@@ -1,0 +1,505 @@
+# quads.jl — the stochastic step on sets of four particles (docs/four_particle.tex),
+# SR_DISSIPATION=quads.
+#
+# A set is an anchor and its nearest neighbour in each of three sectors of 120°.  Two moves
+# act on it at fixed positions, volumes and conserved totals:
+#   the viscous move   δm_c = ξ A_c, δE_c = 0, ξ a symmetric stress times Δt
+#                      (the faces A_c: Σ_c A_c = 0, Σ_c d_c ⊗ A_c = V_q 𝟙);
+#   the heat bath      y_c = (E_c, m_c) → y_c + a_c (u′ − u), u′ a fresh Gaussian draw of
+#                      the second difference u = (1/A) Σ_c a_c y_c / V_c.
+# Both conserve the energy, the momentum, the energy dipole and Σ_c r_c ⊗ m_c up to its
+# symmetric part (the viscous move changes only that, the heat bath not even that).
+#
+# The coefficients of a set come from its mean state (the totals over the four), which
+# neither move changes: no Hastings factor.  The votes use vote_entropy (stochastic.jl).
+#
+# The deterministic counterparts: quad_viscous_step! (the mean of the viscous move) and
+# quad_filter_step! (the bath as a rate 1/τ_b).
+#
+# Loaded by load.jl after stochastic.jl.
+
+# ── The sets ─────────────────────────────────────────────────────────────────
+struct Quad
+    p::NTuple{4,Int}                     # the anchor, then the partners of sectors 1-3
+    r::NTuple{4,SVector{2,Float64}}      # positions relative to the anchor (minimum image)
+    a::SVector{4,Float64}                # the pattern: Σ a_c = 0, Σ a_c r_c = 0
+    A::Float64                           # Σ_c a_c² / V_c
+    F::NTuple{4,SVector{2,Float64}}      # the faces A_c
+    Vq::Float64                          # Σ_c V_c
+    Veff::Float64                        # Σ_c V_c / m_c, m_c the sets containing c
+end
+
+# The directions (degrees) from which the sectors are measured, in a fixed cycle.
+#
+# No sector boundary lies along a direction of the hexagonal lattice (multiples of 60°).
+const QUAD_ANGLES = (10.0, 50.0, 90.0)
+
+# The position in the cycle: advanced by every build of the sets (each viscous half step of
+# the deterministic step, each stochastic step).  Not in the checkpoints: a resumed run
+# starts the cycle again.
+const QUAD_CYCLE = Ref(0)
+
+function next_quad_angle()
+    k = QUAD_CYCLE[]
+    QUAD_CYCLE[] = k + 1
+    return deg2rad(QUAD_ANGLES[mod(k, 3) + 1])
+end
+
+# twice the signed area of the triangle (x, y, z)
+@inline tri(x, y, z) = (y[1] - x[1]) * (z[2] - x[2]) - (y[2] - x[2]) * (z[1] - x[1])
+
+# The partners of anchor a: in each sector the nearest particle within 2h, passing over any
+# closer than rmin.  Ties in the distance (a perfect lattice) go to the smaller angle from
+# the start of the sector, then to the smaller index.
+#
+# Returns nothing when a sector is empty or the anchor is not well inside the triangle of
+# its partners (a barycentric weight ≤ wmin).
+function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1)
+    xa = particles[a].x
+    best = [(0, Inf, Inf, zero(SVector{2,Float64})) for _ in 1:3]
+    for b in neighbors(nl, a)
+        b == a && continue
+        r = minimum_image(particles[b].x - xa, L)
+        d = norm(r)
+        (d < rmin || d >= 2h) && continue
+        φ = mod(atan(r[2], r[1]) - θ0, 2π)
+        k = min(floor(Int, φ / (2π / 3)), 2) + 1
+        φk = φ - (k - 1) * (2π / 3)
+        b0, d0, φ0, _ = best[k]
+        tie = abs(d - d0) <= 1e-9 * d
+        if (!tie && d < d0) || (tie && (φk < φ0 - 1e-12 || (abs(φk - φ0) <= 1e-12 && b < b0)))
+            best[k] = (b, d, φk, r)
+        end
+    end
+    any(t -> t[1] == 0, best) && return nothing
+
+    # the anchor inside the triangle of the partners, every barycentric weight > wmin
+    r1, r2, r3 = best[1][4], best[2][4], best[3][4]
+    T = tri(r1, r2, r3)
+    o = zero(SVector{2,Float64})
+    λ = (tri(o, r2, r3) / T, tri(r1, o, r3) / T, tri(r1, r2, o) / T)
+    all(>(wmin), λ) || return nothing
+    return (best[1][1], best[2][1], best[3][1]), (r1, r2, r3)
+end
+
+# The geometry of one set: the pattern, A, the faces, V_q (V_eff filled in later).
+function quad_geometry(p::NTuple{4,Int}, r::NTuple{4,SVector{2,Float64}}, V)
+    r1, r2, r3, r4 = r
+    a = SVector(tri(r2, r3, r4), -tri(r1, r3, r4), tri(r1, r2, r4), -tri(r1, r2, r3))
+    Vc = SVector(V[p[1]], V[p[2]], V[p[3]], V[p[4]])
+    A = sum(a .^ 2 ./ Vc)
+
+    # the faces A_c = V_q V_c 𝓜⁻¹ d_c, d_c from the volume-weighted centre
+    Vq = sum(Vc)
+    rbar = sum(Vc[c] * r[c] for c in 1:4) / Vq
+    d = ntuple(c -> r[c] - rbar, 4)
+    M = sum(Vc[c] * (d[c] * d[c]') for c in 1:4)
+    Mi = inv(M)
+    F = ntuple(c -> Vq * Vc[c] * (Mi * d[c]), 4)
+    return Quad(p, r, a, A, F, Vq, 0.0)
+end
+
+# The sets of a step (docs/four_particle.tex, sec:sets), at the orientation θ0, or with
+# `rngs` at an angle drawn for each anchor a from its stream rngs[a] (the stochastic step,
+# SR_QUAD_ORIENT=random: the draws are independent of the threads).
+#
+# Returns the sets, qidx (the set of each anchor, 0 for a skipped anchor) and the counts m_c.
+# The particle volumes must be current (V).
+function build_quads(particles::Vector{Particle}, params::SimParams, cl::CellList2D, V,
+                     θ0::Float64; rngs=nothing)
+    N = length(particles)
+    h = params.h
+    nl = neighbor_list!(cl, particles, h)
+    rmin = params.a / 3
+    found = Vector{Union{Nothing,Quad}}(undef, N)
+    Threads.@threads for a in 1:N
+        θa = rngs === nothing ? θ0 : 2π * rand(rngs[a])
+        pr = quad_partners(a, particles, nl, params.L, h, θa, rmin)
+        if pr === nothing
+            found[a] = nothing
+        else
+            (b1, b2, b3), (r1, r2, r3) = pr
+            found[a] = quad_geometry((a, b1, b2, b3), (zero(r1), r1, r2, r3), V)
+        end
+    end
+
+    # the counts m_c, then V_eff = Σ_c V_c / m_c
+    cnt = zeros(Int, N)
+    for q in found
+        q === nothing && continue
+        for c in q.p
+            cnt[c] += 1
+        end
+    end
+    quads = Quad[]
+    qidx = zeros(Int, N)
+    for (a, q) in enumerate(found)
+        q === nothing && continue
+        Veff = sum(V[c] / cnt[c] for c in q.p)
+        push!(quads, Quad(q.p, q.r, q.a, q.A, q.F, q.Vq, Veff))
+        qidx[a] = length(quads)
+    end
+    return quads, qidx, cnt
+end
+
+# ── The mean state of a set ──────────────────────────────────────────────────
+# The coefficients at the mean particle (E, m, V) = the totals over 4: T_rel, η, ζ_eff
+# (without the floor of the star moves: ζ + 2η(1/2 − 1/d)), the comoving ℓ, P, ⟨Pℓ⟩, and the
+# stress basis B (ξ = amp Σ_k z_k B_k, as star_coef_at).
+#
+# nothing for a state no fluid can have.
+function quad_coef(E, m, V, eos, d)
+    if SSCHEME
+        c = SSchemeConsts(eos)
+        mm = norm(m)
+        Tr, uγ = sscheme_target_energy(E, mm, V, c)
+        st = isfinite(Tr) ? sscheme_state(Tr, uγ, V, c) : SS_NOSTATE
+        st.ok || return nothing
+        v = mm > 0 ? (st.v / mm) * m : zero(m)
+        ε = st.erest
+        Ta = st.Trel
+    else
+        s, vi, Ti = particle_inverse(E, m, V, eos)
+        isfinite(s) || return nothing
+        M = m / V
+        fw = particle_forward(s, s / V, M, E / V, eos; M_mag=norm(M), guess=(Ti, vi))
+        ε = fw.e
+        v = fw.v
+        Ta = fw.T * fw.γ
+    end
+    sr = srel(eos, ε)
+    ℓ, ℓi, P, Pℓ = comoving_structures(v, cs2(eos), 2)
+    η = eta_by_s(eos) * sr
+    ζ = zeta_by_s(eos) * sr + 2η * (1 / 2 - 1 / d)
+    ℓh = sqrt_comoving(v)
+
+    e1 = SMatrix{2,2,Float64}(1, 0, 0, -1) / sqrt(2)
+    e2 = SMatrix{2,2,Float64}(0, 1, 1, 0) / sqrt(2)
+    function Ek(ek)
+        X = ℓh * ek * ℓh
+        return X - (sum(P .* X) / Pℓ) * ℓ
+    end
+    B = (sqrt(2η) * Ek(e1), sqrt(2η) * Ek(e2), sqrt(max(ζ, 0.0)) * ℓ / Pℓ)
+    return (T=Ta, η=η, ζ=ζ, v=v, ℓ=ℓ, P=P, Pℓ=Pℓ, B=B)
+end
+
+# The thermal covariance χ of (E, m) per unit volume at the mean particle: χ = C / V̄ with
+# C = (−∂²S)⁻¹ the covariance of one particle of the weight of the votes, by central
+# differences of step δ (as particle_moments, start.jl).
+#
+# Returns (L, Ci): the Cholesky factor of χ and χ⁻¹; nothing if −∂²S is not positive.
+function quad_chi(E, m, V, T, eos)
+    δ = 0.02 * sqrt(E * T)
+    f(x) = vote_entropy(E + x[1], m + SVector(x[2], x[3]), V, eos)
+    u(i) = SVector{3,Float64}(i == 1, i == 2, i == 3) * δ
+    fc = f(zero(SVector{3,Float64}))
+    H = zeros(3, 3)
+    for i in 1:3, j in i:3
+        if i == j
+            Hij = (f(u(i)) - 2 * fc + f(-u(i))) / δ^2
+        else
+            Hij = (f(u(i) + u(j)) - f(u(i) - u(j)) - f(-u(i) + u(j)) + f(-u(i) - u(j))) /
+                  (4δ^2)
+        end
+        H[i, j] = H[j, i] = Hij
+    end
+    all(isfinite, H) || return nothing
+    Hn = Symmetric(-H)
+    isposdef(Hn) || return nothing
+    Ci = SMatrix{3,3,Float64}(V * Hn)                 # χ⁻¹ = V̄ (−∂²S)
+    L = SMatrix{3,3,Float64}(cholesky(Symmetric(inv(Matrix(Hn)) / V)).L)
+    return (L=L, Ci=Ci)
+end
+
+# The mean state of set q from the present (e, m): the coefficients, and with bath = true χ.
+function quad_state(q::Quad, e, m, V, eos, d; bath::Bool=true)
+    Et = e[q.p[1]] + e[q.p[2]] + e[q.p[3]] + e[q.p[4]]
+    mt = m[q.p[1]] + m[q.p[2]] + m[q.p[3]] + m[q.p[4]]
+    Vbar = q.Vq / 4
+    c = quad_coef(Et / 4, mt / 4, Vbar, eos, d)
+    c === nothing && return nothing
+    χ = bath ? quad_chi(Et / 4, mt / 4, Vbar, c.T, eos) : nothing
+    bath && χ === nothing && return nothing
+    return (coef=c, χ=χ)
+end
+
+# ── The moves ────────────────────────────────────────────────────────────────
+# The vote of a set: the new states of the four, accepted with min(1, exp(ΔS + extra)).
+#
+# A state no fluid can have is rejected (counted by the guard).  Returns accepted.
+function quad_vote!(e, m, Sc, V, q::Quad, enew, mnew, extra, eos, rng)
+    Snew = MVector{4,Float64}(undef)
+    ΔS = extra
+    for k in 1:4
+        c = q.p[k]
+        Snew[k] = vote_entropy(enew[k], mnew[k], V[c], eos; guess=vg(c))
+        if !isfinite(Snew[k])
+            Threads.atomic_add!(GUARD_REJECTED, 1)
+            return false
+        end
+        ΔS += Snew[k] - Sc[c]
+    end
+    lp = min(0.0, ΔS)
+    (lp >= 0 || log(rand(rng)) < lp) || return false
+    for k in 1:4
+        c = q.p[k]
+        e[c] = enew[k]
+        m[c] = mnew[k]
+        Sc[c] = Snew[k]
+    end
+    return true
+end
+
+# The viscous move: ξ = amp Σ_k z_k B_k, amp² = 2Δt T_rel V_eff / V_q², δm_c = ξ A_c.
+#
+# Returns (accepted, the change of the Helfand moment Σ_c r_c ⊗ δm_c as (xx, xy, yx, yy)).
+function quad_visc_move!(e, m, Sc, V, q::Quad, qs, dt, eos, rng)
+    c = qs.coef
+    amp = sqrt(2dt * c.T * q.Veff) / q.Vq
+    ξ = amp * (randn(rng) * c.B[1] + randn(rng) * c.B[2] + randn(rng) * c.B[3])
+    enew = SVector(e[q.p[1]], e[q.p[2]], e[q.p[3]], e[q.p[4]])
+    δ = ntuple(k -> ξ * q.F[k], 4)
+    mnew = ntuple(k -> m[q.p[k]] + δ[k], 4)
+    ok = quad_vote!(e, m, Sc, V, q, enew, mnew, 0.0, eos, rng)
+    g = zero(SVector{4,Float64})
+    if ok
+        for k in 1:4
+            r = q.r[k]
+            y = δ[k]
+            g += SVector(r[1] * y[1], r[1] * y[2], r[2] * y[1], r[2] * y[2])
+        end
+    end
+    return ok, g
+end
+
+# The heat bath: u′ drawn from N(0, χ/A), y_c → y_c + a_c (u′ − u), with the weight of the
+# Gaussian in the vote, (A/2)(u′·χ⁻¹u′ − u·χ⁻¹u).
+function quad_bath_move!(e, m, Sc, V, q::Quad, qs, eos, rng)
+    χ = qs.χ
+    u = zero(SVector{3,Float64})
+    for k in 1:4
+        c = q.p[k]
+        u += (q.a[k] / V[c]) * SVector(e[c], m[c][1], m[c][2])
+    end
+    u = u / q.A
+    u′ = (χ.L * SVector(randn(rng), randn(rng), randn(rng))) / sqrt(q.A)
+    Δu = u′ - u
+    enew = ntuple(k -> e[q.p[k]] + q.a[k] * Δu[1], 4)
+    mnew = ntuple(k -> m[q.p[k]] + q.a[k] * SVector(Δu[2], Δu[3]), 4)
+    extra = 0.5 * q.A * (dot(u′, χ.Ci * u′) - dot(u, χ.Ci * u))
+    return quad_vote!(e, m, Sc, V, q, enew, mnew, extra, eos, rng)
+end
+
+# One checkerboard sweep of one kind (:visc or :bath) over the sets, grouped by the cell of
+# their anchor (cells of a color touch disjoint particles, as for the stars).
+#
+# Returns the number accepted and the change of the Helfand moment.
+function quad_sweep!(e, m, Sc, V, quads, qidx, qst, groups, cells, kind, dt, eos, rngs, rng)
+    nacc = Threads.Atomic{Int}(0)
+    hg = zeros(4)
+    hlock = ReentrantLock()
+    for g in shuffle(rng, collect(eachindex(groups)))
+        cg = groups[g]
+        order = [shuffle(rng, cells[ix, iy]) for (ix, iy) in cg]
+        Threads.@threads for ci in eachindex(cg)
+            gt = zero(SVector{4,Float64})
+            for a in order[ci]
+                j = qidx[a]
+                j == 0 && continue
+                qs = qst[j]
+                qs === nothing && continue
+                if kind === :visc
+                    ok, dg = quad_visc_move!(e, m, Sc, V, quads[j], qs, dt, eos, rngs[a])
+                    ok && (gt += dg)
+                else
+                    ok = quad_bath_move!(e, m, Sc, V, quads[j], qs, eos, rngs[a])
+                end
+                ok && Threads.atomic_add!(nacc, 1)
+            end
+            lock(hlock) do
+                hg .+= gt
+            end
+        end
+    end
+    return nacc[], hg
+end
+
+# The stochastic step on the sets: a viscous sweep and a heat-bath sweep (in the other order
+# with flip), on the sets of this step; moves = :both, :visc or :bath.
+#
+# Returns the fields of stochastic_step!: stress the acceptance of the viscous move, resid
+# that of the heat bath, each per set; hg_stress the Helfand moment of the viscous moves
+# (hg_resid zero: the bath carries no flux); quads the number of sets and the fraction of
+# anchors skipped.
+function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
+                               cl::CellList2D, dt::Float64, eos::AbstractEOS, opts;
+                               flip::Bool, rng::AbstractRNG, rngs::Vector{Xoshiro},
+                               groups=color_groups(cl))
+    N = length(particles)
+    d = params.phys_dim
+    particle_volumes!(particles, params, cl)
+    update_thermodynamics!(particles, eos)
+    V = [pa.V for pa in particles]
+    e = Vector{Float64}(undef, N)
+    Threads.@threads for a in 1:N
+        e[a] = particle_energy(particles[a], eos)
+    end
+    m = [pa.m for pa in particles]
+    if SPLIT
+        resize!(VOTE_GUESS, N)
+        for a in 1:N
+            VOTE_GUESS[a] = (particles[a].s, SVector(particles[a].e, 0.0))
+        end
+    end
+    Sc = Vector{Float64}(undef, N)
+    Threads.@threads for a in 1:N
+        Sc[a] = vote_entropy(e[a], m[a], V[a], eos; guess=vg(a))
+    end
+
+    # the sets and their mean states (unchanged by both moves)
+    if opts.qorient === :random
+        quads, qidx, cnt = build_quads(particles, params, cl, V, 0.0; rngs)
+    else
+        quads, qidx, cnt = build_quads(particles, params, cl, V, next_quad_angle())
+    end
+    nq = length(quads)
+    usebath = opts.qmoves !== :visc
+    qst = Vector{Any}(undef, nq)
+    Threads.@threads for j in 1:nq
+        qst[j] = quad_state(quads[j], e, m, V, eos, d; bath=usebath)
+    end
+
+    kinds = opts.qmoves === :both ? [:visc, :bath] : [opts.qmoves]
+    flip && reverse!(kinds)
+    nacc = Dict(:visc => 0, :bath => 0)
+    hgv = zeros(4)
+    grj = Dict(:visc => 0, :bath => 0)
+    for kind in kinds
+        u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
+        cells = shifted_cells(particles, cl, u)
+        g0 = GUARD_REJECTED[]
+        na, g = quad_sweep!(e, m, Sc, V, quads, qidx, qst, groups, cells, kind, dt, eos,
+                            rngs, rng)
+        nacc[kind] += na
+        kind === :visc && (hgv .+= g)
+        grj[kind] += GUARD_REJECTED[] - g0
+    end
+
+    for (a, pa) in enumerate(particles)
+        pa.m = m[a]
+        pa.s = particle_entropy(e[a], m[a], V[a], eos; guess=vg(a))
+    end
+
+    nqs = max(nq, 1)
+    accv = :visc in kinds ? nacc[:visc] / nqs : NaN
+    accb = :bath in kinds ? nacc[:bath] / nqs : NaN
+    ener = (acc=NaN, guard=NaN, lq=(NaN, NaN), flux=NaN, dE=NaN, moved=NaN)
+    return (stress=accv, resid=accb, gstress=grj[:visc] / nqs, gresid=grj[:bath] / nqs,
+            lq_stress=(NaN, NaN), lq_resid=(NaN, NaN), chan_stress=zeros(8),
+            chan_resid=zeros(8), hg=copy(hgv), hg_stress=hgv, hg_resid=zeros(4), ener,
+            quads=(nsets=nq, skipped=1 - nq / N, mcount=sum(cnt) / N))
+end
+
+# ── The deterministic counterparts (docs/four_particle.tex, sec:det) ─────────
+# The gradient of β across the set, G[i, j] = ∂_j β_i = (1/V_q) Σ_c β_c,i A_c^j, the
+# dissipation K_q = V_eff T [η tr(ℓYℓY) + ½ ζ θ²], Y = sym G − θ P, θ = ℓ:G/⟨Pℓ⟩, and the
+# stress E_q = ∂K_q/∂G, so ∂K/∂β_c = E_q A_c / V_q (the form of the star step, viscous.jl).
+function quad_stress(q::Quad, c, β)
+    G = sum(β[q.p[k]] * q.F[k]' for k in 1:4) / q.Vq
+    ℓ = c.ℓ
+    P = c.P
+    θ = sum(ℓ .* G) / c.Pℓ
+    Y = (G + G') / 2 - θ * P
+    K = q.Veff * c.T * (c.η * tr(ℓ * Y * ℓ * Y) + 0.5 * c.ζ * θ^2)
+    LYL = ℓ * Y * ℓ
+    E = 2 * q.Veff * c.T * c.η * (LYL - (sum(P .* LYL) / c.Pℓ) * ℓ) +
+        (q.Veff * c.T * c.ζ * θ / c.Pℓ) * ℓ
+    return K, E
+end
+
+# The deterministic viscous step on the sets: Δm_c = −Δt ∂K/∂β_c, Δs_c = −β_c·Δm_c
+# (as viscous_step_energy!), and with τ_b > 0 the filter after it.
+#
+# Returns (K, ΣΔs) of the viscous part.
+function quad_viscous_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
+                            dt::Float64, eos::AbstractEOS; τb::Float64=0.0)
+    N = length(particles)
+    d = params.phys_dim
+    particle_volumes!(particles, params, cl)
+    update_thermodynamics!(particles, eos)
+    V = [pa.V for pa in particles]
+    e = [particle_energy(pa, eos) for pa in particles]
+    m = [pa.m for pa in particles]
+    β = [pa.v / pa.T for pa in particles]
+    quads, _, _ = build_quads(particles, params, cl, V, next_quad_angle())
+
+    g = zeros(SVector{2,Float64}, N)
+    K = 0.0
+    nofluid = eta_by_s(eos) == 0.0 && zeta_by_s(eos) == 0.0
+    for q in quads
+        nofluid && break
+        Et = sum(e[c] for c in q.p)
+        mt = sum(m[c] for c in q.p)
+        c = quad_coef(Et / 4, mt / 4, q.Vq / 4, eos, d)
+        c === nothing && continue
+        Kq, E = quad_stress(q, c, β)
+        K += Kq
+        for k in 1:4
+            g[q.p[k]] += E * q.F[k] / q.Vq
+        end
+    end
+
+    ΣΔs = 0.0
+    for a in 1:N
+        Δm = -dt * g[a]
+        Δs = -dot(β[a], Δm)
+        particles[a].m += Δm
+        particles[a].s += Δs
+        ΣΔs += Δs
+    end
+
+    τb > 0 && quad_filter!(particles, quads, dt / τb, eos)
+    return K, ΣΔs
+end
+
+# The filter: δy_c = −(Δt/τ_b) a_c u on each set of the step, in sequence; the new labels
+# from the new (E, m) exactly (particle_inverse), as energy_residual_step!.
+#
+# rate = Δt/τ_b ≤ 1 (1 sets u to zero on each set in turn).
+function quad_filter!(particles, quads, rate, eos)
+    rate <= 1 || error("quad filter: Δt/τ_b = $rate > 1")
+    update_thermodynamics!(particles, eos)
+    N = length(particles)
+    e = [particle_energy(pa, eos) for pa in particles]
+    m = [pa.m for pa in particles]
+    V = [pa.V for pa in particles]
+    for q in quads
+        u = zero(SVector{3,Float64})
+        for k in 1:4
+            c = q.p[k]
+            u += (q.a[k] / V[c]) * SVector(e[c], m[c][1], m[c][2])
+        end
+        u = u / q.A
+        for k in 1:4
+            c = q.p[k]
+            e[c] -= rate * q.a[k] * u[1]
+            m[c] -= rate * q.a[k] * SVector(u[2], u[3])
+        end
+    end
+    for a in 1:N
+        pa = particles[a]
+        pa.m = m[a]
+        pa.s = particle_inverse(e[a], m[a], V[a], eos)[1]
+    end
+end
+
+# The GENERIC step with the sets (generic_step!, SR_DISSIPATION=quads): Strang splitting
+# D(Δt/2) · H(Δt) · D(Δt/2), D the viscous step on the sets and, with SR_QUAD_TAUB > 0, the
+# filter after it.
+function quad_generic_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
+                            dt::Float64, eos::AbstractEOS, dotm::Vector{SVector{2,Float64}})
+    τb = setting("SR_QUAD_TAUB")
+    quad_viscous_step!(particles, params, cl, dt / 2, eos; τb)
+    leapfrog_step!(particles, params, cl, dt, eos, dotm)
+    quad_viscous_step!(particles, params, cl, dt / 2, eos; τb)
+end
