@@ -319,6 +319,65 @@ for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
           @sprintf("%.4f %.4f %.4f", r...))
 end
 
+# ── 7. the triangles (SR_QUAD_MOVES=tri) ─────────────────────────────────────
+# The sets of a step with the anchor dropped: the faces of the three partners, the fitted
+# gradient of a linear field, and the conservation of the viscous move.
+println("\n── 7. the triangles ──")
+for (Mx, lab) in ((0.0, "at rest"), (12.0, "moving"))
+    params, ps, cl, eos = config(25.0, Mx; jitter=0.3, seed=7)
+    V, e, m, Sc = arrays(ps, eos)
+    tris, tidx, tcnt = S.build_quads(ps, params, cl, V, deg2rad(10.0); tri=true)
+    d = params.phys_dim
+    N = params.N
+    sV = sum(V[c] for c in 1:N if tcnt[c] > 0)
+    check("triangles: Σ_q V_eff = Σ_c V_c ($lab)", abs(sum(q.Veff for q in tris) - sV) < 1e-10 * sV, "")
+
+    # the faces, and the gradient of β(r) = β0 + G r fitted on each triangle
+    G0 = SMatrix{2,2,Float64}(0.3, -0.7, 1.1, 0.2)
+    β0 = SVector(0.4, -0.9)
+    worst = zeros(3)
+    for q in tris
+        ΣA = sum(q.F)
+        R = sum(q.r[k] * q.F[k]' for k in 1:3) / q.Vq
+        Gfit = sum((β0 + G0 * q.r[k]) * q.F[k]' for k in 1:3) / q.Vq
+        scale = maximum(norm.(q.F))
+        worst[1] = max(worst[1], norm(ΣA) / scale)
+        worst[2] = max(worst[2], norm(R - I))
+        worst[3] = max(worst[3], norm(Gfit - G0) / norm(G0))
+    end
+    check("triangles: Σ A_c = 0 ($lab)", worst[1] < 1e-12, @sprintf("worst %.1e", worst[1]))
+    check("triangles: Σ d_c ⊗ A_c = V_q 𝟙 ($lab)", worst[2] < 1e-10, @sprintf("worst %.1e", worst[2]))
+    check("triangles: linear field fitted exactly ($lab)", worst[3] < 1e-10,
+          @sprintf("worst %.1e", worst[3]))
+
+    # the moves: energies, Σ m, torque, and the Helfand moment Σ d ⊗ δm = V_q ξ (symmetric)
+    rng = Xoshiro(9)
+    worst = zeros(4)
+    nv = 0
+    for q in tris[1:min(end, 400)]
+        qs = S.quad_state(q, e, m, V, eos, d; bath=false)
+        qs === nothing && continue
+        Esc = abs(sum(e[c] for c in q.p))
+        Msc = sum(abs(m[c][1]) + abs(m[c][2]) for c in q.p) + 1e-300
+        e0 = [e[c] for c in q.p]
+        m0 = [m[c] for c in q.p]
+        ok, g = S.quad_visc_move!(e, m, Sc, V, q, qs, 0.5, eos, rng)
+        ok || continue
+        nv += 1
+        δ = [m[q.p[k]] - m0[k] for k in 1:3]
+        worst[1] = max(worst[1], maximum(abs.([e[c] for c in q.p] .- e0)) / Esc)
+        worst[2] = max(worst[2], norm(sum(δ)) / Msc)
+        torque = sum(q.r[k][1] * δ[k][2] - q.r[k][2] * δ[k][1] for k in 1:3)
+        worst[3] = max(worst[3], abs(torque) / (Msc * params.a))
+        worst[4] = max(worst[4], abs(g[2] - g[3]) / (Msc * params.a))
+    end
+    @printf("  %s: %d triangles, %d viscous moves accepted\n", lab, length(tris), nv)
+    check("triangles: energies unchanged ($lab)", worst[1] == 0, @sprintf("%.1e", worst[1]))
+    check("triangles: Σ m ($lab)", worst[2] < 1e-13, @sprintf("%.1e", worst[2]))
+    check("triangles: no torque ($lab)", worst[3] < 1e-13, @sprintf("%.1e", worst[3]))
+    check("triangles: Helfand moment symmetric ($lab)", worst[4] < 1e-13, @sprintf("%.1e", worst[4]))
+end
+
 println()
 @printf("%d passed, %d failed\n", npass, nfail)
 nfail == 0 || exit(1)

@@ -679,7 +679,7 @@ struct StochOptions
     heh::Float64
     ekappa::Symbol
     diss::Symbol          # SR_DISSIPATION: :stars or :quads (quads.jl)
-    qmoves::Symbol        # SR_QUAD_MOVES: :both, :visc or :bath
+    qmoves::Symbol        # SR_QUAD_MOVES: :both, :visc, :bath or :tri
     qorient::Symbol       # SR_QUAD_ORIENT: :random (an angle per anchor and step) or :fixed
 end
 function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
