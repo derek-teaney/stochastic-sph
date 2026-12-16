@@ -30,6 +30,9 @@ const NBIG = parse(Int, get(ENV, "QUADS_NBIG", "200000"))   # draws of item 4
 
 # A lattice at entropy density sd (s_a = sd V), moving with momentum density Mx along x,
 # with (E_a, m_a) drawn from the single-particle weight (40 Metropolis steps each).
+# the temperature of the target of the last config (that of the lattice before the draw)
+const CONFIG_T = Ref(NaN)
+
 function config(sd, Mx; jitter=0.0, seed=1, ηs=0.125)
     eos = conformal_eos(2; η_by_s=ηs)
     params, ps, cl, eos = setup_ic(5.0, 3.0, eos, (x, y) -> sd, (x, y) -> SVector(Mx, 0.0);
@@ -37,6 +40,7 @@ function config(sd, Mx; jitter=0.0, seed=1, ηs=0.125)
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
     T = ps[1].T
+    CONFIG_T[] = T
     β = ps[1].v / T
     tg = S.HMCTarget(1 / T, β, params.vol, eos)
     S.hmc_heatbath!(ps, params, cl, eos, tg, Xoshiro(seed); nmh=40)
@@ -268,7 +272,7 @@ const NST = parse(Int, get(ENV, "QUADS_NST", "300"))
 for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
     params, ps, cl, eos = config(sd, 0.0; seed=23)
     N = params.N
-    T = ps[1].T
+    T = CONFIG_T[]
     pm = S.particle_moments(ps[1].V, 1 / T, SVector(0.0, 0.0), eos)
     rngs = [Xoshiro(2000 + a) for a in 1:N]
     rng = Xoshiro(29)
