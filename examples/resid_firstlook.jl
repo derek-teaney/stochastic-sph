@@ -194,7 +194,7 @@ end
 # ── the figure ───────────────────────────────────────────────────────────────
 include(joinpath(@__DIR__, "plotsetup.jl"))
 cols = ["C0", "C1", "C3", "C2", "C4"]
-lab(x) = @sprintf("\$(N,f)=(%d,%g)\$", x.rec.nres, x.rec.fres)
+lab(x) = haskey(ENV, "RF_LABELS") ? Dict(split.(split(ENV["RF_LABELS"], ";"), "=") .|> p -> (p[1] => p[2]))[x.set] : @sprintf("\$(N,f)=(%d,%g)\$", x.rec.nres, x.rec.fres)
 fig, axs = subplots(1, 4; figsize=(15, 3.8))
 for (p, mn) in enumerate(MODES)
     ax = axs[p]

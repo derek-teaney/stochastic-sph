@@ -241,7 +241,47 @@ sets, viscous only & 0.295 & 0.710(13) & 1.27(28) & 0.15(2) & 0.088(15) & 2.12(3
 \item The total: $1.14(11)\,\nu_0$ against $1.39(22)$ for the stars.  With only the zero lag of the moves kept
   (their later lags are noise), $1.27(8)$ against $1.40(22)$.
 \end{itemize}
-The shear and sound mode fits and the Helfand moments of F2 are still to be done.
+\paragraph{The viscosity from the damping of the modes} (\Fig{fig:f2nuq}, \Fig{fig:f2modes}).  The projection of
+the equilibrium correlators on the exact shear and sound modes at the three smallest $q$ (along $x$ and $y$), the
+damping fitted on the window $|c/c(0)|>0.25$, jackknife over the runs; $\nu_T=\Gamma_T/q^2$, $\nu_L=2\Gamma_L/q^2$,
+in $\nu_0$:
+\begin{center}
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{$\nu_T/\nu_0$ at $qh=0.52,\ 1.04,\ 1.56$} & \multicolumn{3}{c}{$\nu_L/\nu_0$ at $qh=0.52,\ 1.04,\ 1.56$} \\ \midrule
+stars $(4,9)$ & 2.68(68) & 5.73(79) & 10.92(68) & 2.87(38) & 5.65(133) & 7.63(72) \\
+sets, both & 1.66(34) & 1.38(22) & 2.01(45) & 1.77(29) & 1.49(20) & 2.74(39) \\
+sets, viscous only & 3.19(210) & 2.98(60) & 2.42(68) & 3.18(118) & 2.52(42) & 2.35(74) \\
+sets, heat bath only & 0.67(12) & 0.79(42) & 0.84(39) & 1.49(34) & 1.32(32) & 1.81(23) \\
+\bottomrule
+\end{tabular}
+\end{center}
+With the stars, the viscosity read from the modes grows with $q$, to $11\,\nu_0$ at $qh=1.56$: the damping at
+the scale $h$ that the residual adds.  With the sets it is flat within the errors, about $1.5\,\nu_0$ for both
+shear and sound, from $qh=0.5$ to 1.6.  At $qh=0.52$ the shear value $1.66(34)$ agrees with the Green--Kubo
+total $1.14(11)$--$1.27(8)$ at $1.2$--$1.5\sigma$.  The heat bath alone damps the shear mode at $0.7$--$0.8\,\nu_0$
+(the ideal dynamics with the velocity memory cut by the bath).
+
+\begin{figure}[h]
+\includegraphics[width=0.85\linewidth]{figs/quads_f2_nuq.png}
+\caption{F2, set D: the viscosity read from the fitted damping of the equilibrium modes, $\nu_T=\Gamma_T/q^2$
+(shear, left) and $\nu_L=2\Gamma_L/q^2$ (sound, right), over the input $\nu_0$, against $qh$ (log scale); the
+stars $(4,9)$ and the sets with both moves, the viscous move alone, the heat bath alone.  Error bars:
+jackknife over the runs (16 or 8).}
+\label{fig:f2nuq}
+\end{figure}
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f2_modes.png}
+\caption{F2, set D: the raw curves of \Fig{fig:f2nuq} at $k_1h=0.52$.  The projections of the correlators on the
+exact modes, demodulated by the exact frequency, against $\tau/t_{\rm mic}$ (shear, the two sound branches), with
+the fits (dashed) and the input $e^{-\Gamma_{\rm exact}\tau}$ (black dotted); right, the Green--Kubo running sum of
+the stress autocorrelation at $q=0$ in $\nu_{\rm mic}$ against $\tau/t_{\rm mic}$, $\nu_0$ dotted.}
+\label{fig:f2modes}
+\end{figure}
+
+The Helfand analysis of F2 is still to be done.
 
 \begin{figure}[h]
 \includegraphics[width=\linewidth]{figs/quads_f2_stress.png}
