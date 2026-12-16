@@ -1646,3 +1646,9 @@ note in `docs/` with the tables and figures.
 - Gate 63306818 (debug) on 71dc98d against e0e06b5.  F1: campaign_quads_f1.txt (36 waves, h/a = 3, +x/-x/y), node job 63307227,
   ~/quadsRun.  F0 on HMC configurations + F2 (bath alone 8, visc alone 8, both 16; seeds 10201-) campaign_quads_f2.txt, 2-node job
   63307308, ~/quadsRun2.
+- 2026-12-15.  quads: the mean state of a set is taken at its move (3d08107; frozen at the start of the step it
+  depended on the moves of the overlapping sets of the other colours: no detailed balance for the sweep).  testquads 6
+  (stationarity of both moves at fixed positions, s_a 60 and 15) passes with the target's temperature as reference
+  (a1de49e; the first version took particle 1's T after the draw).  Gate 63310274 on a1de49e against e0e06b5.
+  F2 rerun with the fix: tasks 3-34 of campaign_quads_f2.txt, node job 63310276 (2 nodes), SR_OUTROOT quads_f2b,
+  ~/quadsRun2 at a1de49e.  The first F2 (quads_f2, 63307308) used the frozen state: superseded.
