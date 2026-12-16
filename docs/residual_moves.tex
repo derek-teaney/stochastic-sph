@@ -253,6 +253,19 @@ number to quote for a run.  The form of \Eq{kappa} follows that of the residual 
 $c_{ab}\propto V_aT_{{\rm rel},a}\,\eta\,w_{ab}$, a thermodynamic factor times a transport coefficient times a bond weight.  Its
 normalization is to be fixed in stage E0.
 
+\paragraph{The settings $(N_E,f_E)$.}  The momentum residual is set by two numbers, the number $N$ of full sweeps in each step
+and the factor $f$ by which its coefficients are enlarged, and the energy residual is organized in the same way.  There are $N_E$
+full energy sweeps in each step, each over all colours with a new shift of the grid, and the rate is written as
+\st
+\gamma_E=f_E\,\frac{\nu_0}{h_e^2} ,
+\label{fE}
+\stp
+so that $f_E$ is dimensionless.  The reference rate is the rate at which the input viscosity relaxes a difference of velocity
+across the kernel, so at $f_E=1$ the energies and the momenta are relaxed across a kernel at comparable rates.  This is a choice
+of reference and nothing depends on it.  A run is then labelled by $(N,f)$ for the momenta and $(N_E,f_E)$ for the energies, with
+$N_E=0$ the present code.  As for the momenta, a larger $f_E$ at fixed $N_E$ makes each proposal larger and lowers the
+acceptance, and the formulas for the rates hold when the acceptance is not low, so the acceptance is recorded for every run.
+
 %=============================================================================
 \section{The deterministic energy step}
 \label{sec:edet}
@@ -347,7 +360,7 @@ $kh\lesssim0.5$.
 
 \paragraph{E2.  The stochastic move.}  A third kind of sweep in \texttt{stochastic\_step!}, as a block beside the residual
 sweeps, with the Hastings factor.  The energies of the particles become variables of the stochastic step, where they are now
-part of the frozen data.  Settings for the number of energy sweeps per step (default 0), $\gamma_E$ and $h_e/h$.  The record
+part of the frozen data.  The settings are $N_E$ (default 0), $f_E$ of \Eq{fE}, and $h_e/h$.  The record
 gains the energy flux $\sum\mathcal E_{ab}\bm r_{ab}$ of the accepted moves, which must be zero to roundoff, and the acceptance.
 
 \paragraph{E3.  The statics, and the mean.}  This is the test that the move is correct.  Equilibrium runs with and without the
@@ -356,8 +369,27 @@ pressure, and the equal-time variances of the kinetic flux and of the two parts 
 constant to roundoff.  The mean of the stochastic move, averaged over many draws from one state, agrees with the deterministic
 step of E1.  If the statics move, the work stops until that is understood.
 
+The hybrid Monte Carlo that prepares the starting configurations already samples the energies.  Its heat bath updates
+$(e_a,\bm m_a)$ of each particle at fixed positions against a reservoir, with the same weight as the vote.  The energy residual
+is the conserving version of that update, and the two must have the same stationary distribution.  This gives three checks
+that isolate the move from the dynamics, each at several $(N_E,f_E)$, including one with a low acceptance.
+\begin{itemize}
+\item \emph{Stationarity.}  Start from a configuration of the hybrid Monte Carlo and apply energy sweeps only, with the ideal
+  step and the other sweeps off.  The distribution of the particle energies and the equal-time correlator of the energy density
+  at each wavenumber must stay where the heat bath left them.  A shift is an error in the vote or in the Hastings factor.
+\item \emph{Return.}  Start from a distribution of the particle energies that is wrong at the scale of the spacing, with the
+  same total, and apply energy sweeps only.  The short-scale part must return to that of the heat bath.  The number of sweeps
+  it takes is the measured relaxation rate, to be compared with $\gamma_E$.
+\item \emph{Drift.}  In a long run of the present code, without the move, compare the equal-time correlator of the energy
+  density at the end with that at the start.  This shows whether the run drifts from the ensemble in which it was prepared,
+  which is the one thing the move could improve in the statics.
+\end{itemize}
+The first two checks are also made for the momentum residual at its settings $(N,f)$, with momentum sweeps only and the
+distribution of the particle momenta, since they cost nothing more once the scripts exist.  The energy residual calls the same
+vote entropy as the heat bath, so that the two targets agree by construction.
+
 \paragraph{E4.  The stress.}  The virial test of \nolinkurl{docs/residual_plan.tex} (sec:virial) at $(N,f)=(4,9)$, $h/a=3$ and
-4, with the energy residual at three strengths and two values of $h_e$.  The figure and table of that section with the new sets
+4, with the energy residual at $N_E=1$ and 4, three values of $f_E$, and two values of $h_e$.  The figure and table of that section with the new sets
 added.  The quantities are the lifetime and area of the pressure-fluctuation part, the arrangement part, the kinetic part, the
 memory time, and $\nu_{\rm bare}-\nu_0$.  The move is useful if the pressure-fluctuation area falls and nothing else rises.
 

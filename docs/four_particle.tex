@@ -1,0 +1,297 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\unv}{\textsuperscript{\textcolor{red}{u}}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{Four-particle moves for the stochastic step}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+We propose to build the stochastic step from updates of sets of four nearby particles.  Four is the smallest number for which
+something is left after the nine conservation conditions of a residual move, and what is left is a single quantity with three
+components.  It is given a heat bath, a fresh draw from its thermal distribution, with no step size.  The viscosity is a
+second move on the same sets, a small proposal that changes their strain.  The two moves act on orthogonal pieces.  There
+are no stars, no bond weights and no correction factors.  The sets are an anchor and its nearest neighbour in each of three
+sectors, so the stochastic step has no length of its own beyond the local spacing.  This note gives the formulas, the deterministic counterparts, and a plan.  The algebraic identities have been checked
+numerically.  Nothing is implemented, and statements marked \unv\ are untested.
+\end{abstract}
+
+\maketitle
+
+\section{The idea}
+
+A residual move changes the energies and momenta $y_c=(E_c,\bm m_c)$ of a set of particles at fixed positions and conserves
+nine quantities of the set, the energy and momentum, the dipole of the energy, and the tensor $\sum_c\bm r_c\otimes\bm m_c$
+(\nolinkurl{docs/residual_moves.tex}).  Four particles carry twelve numbers, so three are free.  The twelve split as follows.
+\begin{center}
+\begin{tabular}{lcl}
+\toprule
+quantity & number & treatment \\ \midrule
+energy, momentum, energy dipole, rotation & 6 & conserved \\
+symmetric part of $\sum_c(\bm r_c-\bar{\bm r})\otimes\bm m_c$, the strain & 3 & the viscous move \\
+the second difference $u$ of \Eq{u} & 3 & the heat bath \\
+\bottomrule
+\end{tabular}
+\end{center}
+The strain has a physical rate of relaxation, the viscosity, so it receives a small proposal whose size is fixed by $\nu_0$.
+The second difference has no physical rate.  It should simply be in equilibrium, so it is redrawn.
+
+\section{The geometry of a set}
+
+Let the four particles have positions $\bm r_c$ and volumes $V_c$, $c=1,\dots,4$.  Everything in this section depends on the
+positions and volumes alone, which the stochastic step does not change.
+
+\paragraph{The pattern.}  Four points in the plane have one set of coefficients, up to scale, with
+\st
+\sum_ca_c=0,\qquad\sum_ca_c\,\bm r_c=0 .
+\stp
+With $[ijk]=(\bm r_j-\bm r_i)\times(\bm r_k-\bm r_i)$ twice the signed area of a triangle, they are
+\st
+a_1=[234],\qquad a_2=-[134],\qquad a_3=[124],\qquad a_4=-[123] .
+\stp
+We also need the number
+\st
+A=\sum_c\frac{a_c^2}{V_c} .
+\stp
+
+\paragraph{The faces.}  Let $V_q=\sum_cV_c$, $\bar{\bm r}=\sum_cV_c\bm r_c/V_q$ and $\bm d_c=\bm r_c-\bar{\bm r}$.  With the second
+moment $\mathsf M=\sum_cV_c\,\bm d_c\bm d_c^T$, the faces are
+\st
+\bm A_c=V_q\,V_c\,\mathsf M^{-1}\bm d_c,\qquad\sum_c\bm A_c=0,\qquad\sum_c\bm d_c\otimes\bm A_c=V_q\,\mathbb 1 .
+\label{faces}
+\stp
+They give the gradient of a field that is linear across the set exactly, $\partial_jf=V_q^{-1}\sum_cf_c\,A_c^j$.
+
+\paragraph{The mean state.}  The totals $\sum_cE_c$, $\sum_c\bm m_c$ and $V_q$ define the mean densities of the set, and through
+the equation of state its temperature, its velocity, its shear viscosity $\eta$, and the thermal covariance $\mathsf C$ of
+$(E,\bm m)$ per unit volume, a three by three matrix.  Both moves below conserve the totals, so these are the same before and
+after a move, and the proposals need no correction factor for them.  Every set has a small velocity of its own, even in a fluid
+at rest, so $\mathsf C$ always couples the energy to the momentum, and a fluid in motion needs no separate treatment.
+
+\section{The heat bath}
+
+\paragraph{The coordinate.}  Every change of the four that respects the nine conditions is $\delta y_c=a_c\,\xi$ with $\xi$ a vector
+of three components.  The quantity that such a change moves is
+\st
+u=\frac1A\sum_c\frac{a_c\,y_c}{V_c} ,
+\label{u}
+\stp
+a second difference of the densities of energy and momentum across the four points.  It vanishes when $y_c/V_c$ is constant
+plus linear in $\bm r_c$.  In the Gaussian form of the ensemble of the set, at fixed conserved quantities, $u$ has zero mean
+and covariance $\mathsf C/A$.
+
+\paragraph{The draw.}  Compute $u$.  Draw $u'$ from the Gaussian of zero mean and covariance $\mathsf C/A$.  Propose
+\st
+y'_c=y_c+a_c\,(u'-u) .
+\stp
+The nine quantities are unchanged by construction, so the move carries no stress, no torque and no energy flux, and it adds
+nothing to the Helfand moment.  The scale of the $a_c$ drops out.  There is no step size.
+
+\paragraph{The vote.}  The proposal is rejected if a particle would be left without a state.  Otherwise it is accepted with the
+probability $\min(1,e^{\ln\mathcal A})$,
+\st
+\ln\mathcal A=\sum_c\Big[\mathcal S_c(y'_c)-\mathcal S_c(y_c)\Big]+\frac A2\Big[u'\cdot\mathsf C^{-1}u'-u\cdot\mathsf C^{-1}u\Big] ,
+\stp
+with $\mathcal S_c$ the vote entropy of the present moves.  It is identical in form to what the code does now.  Both moves call
+the existing vote function, the full weight of a particle with the logarithm of its temperature, at the old and the new
+$(E_c,\bm m_c)$ and the unchanged $V_c$, exactly as the stress, residual and energy moves do.  The tree-level equation of state
+enters only in the mean state of the set, which shapes the proposals.  The second term is the weight of the Gaussian, so only the departure
+of the entropy from its quadratic form enters, and the acceptance should be high\unv.
+
+\section{The viscous move}
+
+\paragraph{The proposal.}  Draw a symmetric traceless tensor $\xi^{ij}$, a stress times the time step, and propose
+\st
+\delta\bm m_c=\xi\,\bm A_c,\qquad\delta E_c=0 .
+\stp
+By \Eq{faces} the momentum is conserved, $\sum_c\bm d_c\otimes\delta\bm m_c=V_q\,\xi$ is symmetric so there is no torque, and
+the change is $V_c$ times a function linear in position, so $u$ is unchanged.  The move is accepted with the probability
+$\min(1,e^{\Delta\mathbb S})$, the change of the entropy of the four at fixed energies.  An accepted move adds $V_q\,\xi$ to the
+Helfand moment.
+
+\paragraph{The size of the draw.}  Each particle belongs to several sets, and the contributions of all the sets must add up to the
+input viscosity.  Let $m_c$ be the number of sets in a step that contain particle $c$, and give each set the effective volume
+\st
+V_q^{\rm eff}=\sum_c\frac{V_c}{m_c},\qquad\sum_qV_q^{\rm eff}=\sum_cV_c .
+\stp
+For the fluid at rest the two independent components of $\xi$, $\xi^{xy}$ and $\tfrac12(\xi^{xx}-\xi^{yy})$, are drawn with the
+variance
+\st
+\avg{(\xi^{xy})^2}=2\,\eta\,T_{\rm rel}\,\Delta t\,\frac{V_q^{\rm eff}}{V_q^2} ,
+\label{var}
+\stp
+so that $\sum_qV_q^2\avg{(\xi^{xy})^2}=2\eta T_{\rm rel}\Delta t\sum_cV_c$ for any pattern of sets.  For a set in motion the tensor
+structure is that of the present stress move (\nolinkurl{docs/scheme.tex}), with the temperature and the metric of the mean state
+of the set.
+
+\paragraph{What drives it.}  At fixed energies $\partial\mathcal S_c/\partial m_c^i=-\beta_{c,i}$, so
+\st
+\Delta\mathbb S=-\sum_c\beta_{c,i}\,\xi^{ij}A_c^j=-V_q\,\xi^{ij}\sigma_{ij},\qquad
+\sigma_{ij}=\Big\langle\frac{1}{V_q}\sum_c\beta_{c,i}\,A_c^j\Big\rangle ,
+\stp
+where the brackets take the symmetric traceless part.  The move is driven by the thermal strain of the set, the gradient of
+$\beta_i$ fitted across the four.
+
+\section{Choosing the sets}
+\label{sec:sets}
+
+The sets are chosen from the positions alone, so any rule leaves the equilibrium unchanged.  No lattice is needed.
+
+\paragraph{The rule.}  Each particle in turn is the anchor.  The plane around it is divided into three sectors of $120^\circ$, and
+the nearest particle in each sector is taken, which gives the anchor and three partners around it.  A candidate closer to the
+anchor than $a/3$, with $a$ the nominal spacing of the run, is passed over for the next nearest in its sector, since a very short
+lever arm makes the faces of \Eq{faces} large.  The set is kept if the anchor lies inside the triangle of the three partners with
+all its barycentric weights above $0.1$, and otherwise the anchor is skipped for that step.  This rule has no number that sets a
+length.  The size of the sets follows the local spacing.
+
+\paragraph{The orientation.}  The direction from which the sectors are measured follows a fixed cycle from step to step, for
+example $10^\circ$, $50^\circ$, $90^\circ$, so that no direction is preferred on average and the choice of the sets needs no
+random numbers.  The deterministic step is then free of random numbers altogether, and it is the mean of the stochastic one on
+the same sets.  On a perfect hexagonal lattice six neighbours are at the same distance.  The orientations of the cycle are chosen
+so that no boundary between sectors lies along a direction of the lattice, and ties are broken by the index of the particle.
+Each set is then the anchor and three of its six neighbours, $120^\circ$ apart.
+
+\paragraph{The counts and the order.}  The counts $m_c$ are taken after all the sets of the step are chosen, so a skipped anchor
+costs nothing in \Eq{var}.  Sets that share no particle can be updated at the same time, and the present checkerboard serves, with
+the anchors of one cell done in sequence.  The viscous move is made once on each set.  The heat bath is made on the same sets
+and may be made on any number of further sets, of any size up to the support of the kernel, in any order, since it has no total
+to respect.
+
+\paragraph{A change of set is abrupt.}  With stars a particle entered or left smoothly, because its weight vanished at the edge.
+Here the set changes when two candidates exchange their order, so the viscous step and the filter are not continuous in the
+positions.  Each set raises the entropy on its own, and two sets that differ by one particle estimate the same gradient to the
+same order, so we expect this to be harmless\unv.  It should be looked for in the deterministic waves, as noise in the damping.
+
+\paragraph{The comparison.}  The alternative is to pick the partner in each sector at random among the particles within a radius
+$R$ of the anchor, with $R=2a$ to begin with.  It gives new sets at every step and more even lever arms, at the price of a length
+and of random numbers in the choice of the sets.  It is the first thing to try if the nearest neighbours give a poor acceptance
+of the viscous move or a delivered viscosity below the input.
+
+\section{The deterministic counterparts}
+\label{sec:det}
+
+\paragraph{The viscous step.}  The mean of the viscous proposal is $\avg{\xi^{ij}}=-V_q\avg{(\xi^{xy})^2}\sigma^{ij}$, which with
+\Eq{var} is the step
+\st
+\delta\bm m_c=-2\,\eta\,T_{\rm rel}\,\Delta t\,\frac{V_q^{\rm eff}}{V_q}\;\sigma\,\bm A_c .
+\stp
+It derives from the dissipation function $K=\sum_qV_q^{\rm eff}\,T_{\rm rel}\,\eta\,\sigma_q\!:\!\sigma_q$, the form of the present
+viscous step with the sets in place of the stars.  For a smooth flow it is the Navier--Stokes stress,
+$-2\eta T_{\rm rel}\sigma_{ij}=-\eta(\partial_iv_j+\partial_jv_i-\delta_{ij}\partial\!\cdot\!v)$ at rest.
+
+\paragraph{The bath.}  The mean of a heat-bath draw sets $u$ to zero.  As a rate, with a time $\tau_b$,
+\st
+\delta y_c=-\frac{\Delta t}{\tau_b}\,a_c\,u .
+\stp
+It relaxes one second difference of each set and is a filter of fourth order in the wavenumber, of strength of the order of
+$a^4/\tau_b$.  A draw on every set at every step is $\tau_b=\Delta t$.
+
+\section{What to expect}
+
+The sets have the size of the spacing.  The damping of a resolved mode by the bath goes as $(ka)^4$ and is then as weak as
+it can be.  The viscosity acts on the same small sets, so it keeps the form $\nu_0k^2$ up to wavenumbers of the order of
+$1/a$, and there is no range of scales that neither move reaches.  The kernel length $h$ is then only the length of the
+ideal step.  The gradient is read from four particles and is the thermal strain at the scale of the spacing, which is large,
+and the acceptance of the viscous move is the first thing to look at.  The slow pressure-fluctuation part of the virial lives
+at the scale of the kernel and a bath of small sets will not reach it.  It can be left as part of the bare viscosity, or a few
+of the extra heat-bath draws can take their four from anywhere within $2h$.
+
+\section{Code outline}
+\label{sec:code}
+
+The outline follows the present layout of \nolinkurl{src/} and is for the NERSC session to correct.  The new scheme is one new
+file and one switch.  The present path is not edited, so the default stays bit-identical and the two schemes can be run side by
+side.
+
+\paragraph{The switch.}  One setting, \texttt{SR\_DISSIPATION} with the values \texttt{stars} (default) and \texttt{quads}, read in
+\texttt{stochastic\_step!} (\nolinkurl{src/stochastic.jl}) and in \texttt{generic\_step!} (\nolinkurl{src/viscous.jl}).
+
+\paragraph{The new file, \nolinkurl{src/quads.jl}.}
+\begin{center}
+\small
+\begin{tabular}{p{3.9cm}p{11.3cm}}
+\toprule
+piece & what it does \\ \midrule
+\texttt{struct Quad} & the four indices, the pattern $a_c$, the number $A$, the faces $\bm A_c$, $V_q$ and $V_q^{\rm eff}$.
+  Geometry only. \\
+\texttt{build\_quads} & the rule of \Sect{sec:sets}: the sectors with the orientation of this step, the guard at $a/3$, the search
+  stopped at the reach of the cell list, the shape check.  Returns the sets and the counts $m_c$. \\
+\texttt{quad\_state} & the mean state of a set from its totals: $T_{\rm rel}$, the velocity, $\eta$ and $\mathsf C$, from the
+  tree-level equation of state. \\
+\texttt{quad\_visc\_move!} & the viscous proposal and its vote.  Returns the contribution $V_q\xi$ to the Helfand moment. \\
+\texttt{quad\_bath\_move!} & the heat-bath draw and its vote.  Relabels the four particles when accepted. \\
+\texttt{quad\_sweep!} & the loop over the colours and cells of the present checkerboard, the sets grouped by the cell of their
+  anchor.  Calls the two moves and counts the acceptances. \\
+\texttt{quad\_viscous\_step!} \texttt{quad\_filter\_step!} & the deterministic counterparts of \Sect{sec:det}. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What is reused unchanged.}  The checkerboard (\texttt{shifted\_cells}, \texttt{color\_groups}), since a set reaches no
+further than a star.  The vote function of the present moves and the guards for a particle without a state.  The streams of
+random numbers for the threads.  The accumulator of the Helfand moment, where the viscous move fills the rows of the stress sweep
+and the rows of the residual stay zero.  The cell list for the neighbours.  The Gaussian moments of a cell that the heat bath of
+the hybrid Monte Carlo builds (\nolinkurl{src/hmc.jl}), which give $\mathsf C$.
+
+\paragraph{Small edits to existing files.}  A branch at the top of \texttt{stochastic\_step!} and of \texttt{generic\_step!}.  The
+step counter passed through \nolinkurl{src/run.jl} for the cycle of orientations, and the two acceptances added to the record.
+The settings in \nolinkurl{src/settings.jl}: the switch, the rule for the partners (nearest, or random within $R$), the number of
+extra heat-bath draws, and $\tau_b$ for the deterministic filter.  The new file and its entry points in \nolinkurl{src/load.jl}.
+
+\paragraph{What is not touched.}  The kernel and the volumes, the ideal step, the hybrid Monte Carlo, the S-scheme, the starts, the
+records and the analysis scripts, which read the same records.  On the new path the stars, the moment faces, the stress and
+residual proposals with their Hastings factors and the energy sweep are not used.  They stay for the present path and can be
+pruned once the new one has earned its place.
+
+%=============================================================================
+\section{Plan}
+
+The work is on a new branch.  Everything is off by default and the default is bit-identical.  The tests are the standard ones of
+the project, run with \texttt{SR\_DISSIPATION=quads} beside the present scheme, with the standard figures, so that the two can
+be compared plot by plot.
+\begin{enumerate}
+\item[F0.] \emph{Unit tests.}  The identities of the pattern and the faces.  Each move conserves what it should to roundoff, and
+  the viscous move leaves $u$ unchanged.  On one fixed set of four, the distribution of $u$ under repeated heat-bath draws
+  agrees with that under many small Metropolis steps on the same four.  The acceptance of each move at $s_a=60$ and 15.  The
+  distribution of the sizes and shapes of the sets, and the fraction of anchors skipped, on an equilibrium configuration.
+\item[F1.] \emph{The standard deterministic tests.}  The window of the deterministic viscous step, stage 2 of
+  \nolinkurl{docs/defaults_plan.tex}: the sound and shear waves of \nolinkurl{examples/sound.jl} in the campaign
+  \nolinkurl{nersc/campaign_defaults_s2.txt}, with the viscous step on sets, and the figures of the section on that window in
+  \nolinkurl{docs/kernel_dynamics.tex}, the measured damping over hydrodynamics against $kh$ and $\ell/h$, with the present
+  scheme on the same axes.  First with the filter off, then with it on at two values of $\tau_b$.  The same waves from a
+  jittered lattice show the effect of the abrupt changes of set.  $h/a=3$ and 2.  The moving fluid, $v=0.8$, after the fluid
+  at rest.
+\item[F2.] \emph{The standard stochastic runs.}  Both moves in the stochastic step.  First the statics from a hybrid Monte Carlo
+  start with the heat bath alone, and the zero-lag term of the Helfand moment against $\nu_0$ with the viscous move alone.
+  Then the set D runs with the virial split (the settings of the reference rsWv\_ha3\_n4\_f9, 16 runs, the same seeds), with the
+  standard figures and tables: the equal-time correlators, the fits of the shear and sound modes, the Helfand moment and the
+  Green--Kubo sum with the estimator that keeps only the zero-lag value of the sweeps' own term, the table of the parts of the
+  stress with the exact split, and the memory time.
+\item[F3.] \emph{The variants.}  The control, with the viscous move on and the heat bath off, which shows what the bath buys.  The
+  comparison, with the partners picked at random within $R=2a$.  Extra heat-bath draws, by their number for each particle and
+  the fraction taken within $2h$.  The stochastic cross at rest, stage 3 of \nolinkurl{docs/defaults_plan.tex}.
+\item[F4.] \emph{The fluid.}  The same at a weaker coupling, $\eta/s\approx0.2$ with $\sigma=9$, and at smaller $h/\ell$.
+\end{enumerate}
+
+\paragraph{Open points.}  The tensor structure of the stress draw for a set in motion is taken over from the present move and
+has not been rederived for the sets.  The present stress move delivers a zero-lag term of $0.85$ to $0.89\,\nu_0$, which is not
+understood, and F2 will show whether the sets do the same.  Whether the rule that discards badly shaped sets biases anything
+beyond what the counts $m_c$ correct has not been examined.
+
+\end{document}
