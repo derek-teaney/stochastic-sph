@@ -78,6 +78,46 @@ $\sum E$, $\sum\bm m$, $\sum\bm r E$, $\sum\bm r\otimes\bm m$ (heat bath) to $3\
 the mean and covariance of $u$ under repeated heat-bath draws agree with those under small Metropolis steps
 within $2.5\sigma$ at $s_a\approx60$ and 15 and in motion.  [Figure of the distributions of $u$: to follow.]
 
+\paragraph{Stationarity at fixed positions} (test 6 of \nolinkurl{test/testquads.jl}; \Fig{fig:stat}).  On the
+hexagonal lattice ($N=864$, tree level) after the HMC draw, the moves alone and together, 300--600 steps without
+the ideal step.  The spreads of $E_a$, $m_x$, $m_y$ over the particles stay at the exact single-particle values
+(the stationary state at fixed totals): averaged over the last 480 of 600 steps with both moves, 0.983, 0.987,
+0.986 at $s_a\approx60$ and 0.990, 0.982, 0.994 at $s_a\approx15$.  The viscous move leaves the energies
+unchanged.  The total energy and momentum are conserved to every printed digit.
+
+This test found one error of the first version: the mean state of each set (its $T$, $\chi$, the noise amplitude)
+was computed once at the start of the step.  Sets of different colours share particles, so by the time a set
+moved, the moves of the earlier colours had changed its contents, and its coefficients depended on the state
+before them: no detailed balance for the sweep.  The mean state is now taken at the set's own move, from its
+present contents, which that move does not change; no Hastings factor, and the sets of one colour still move in
+parallel.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f0_stat.png}
+\caption{Stationarity of the moves at fixed positions: the variance over the particles of $E_a$ (green), $m_x$
+(blue), $m_y$ (red) over the exact single-particle variance at the target, every 60 steps.  Hexagonal lattice,
+$h/a=3$, $N=864$, tree level, $\Delta t/h=0.071$, after the HMC draw at the target ($s_a\approx60$ top, 15
+bottom); left the heat bath alone, middle the viscous move alone, right both.  A single snapshot fluctuates by
+about $\pm5\%$.}
+\label{fig:stat}
+\end{figure}
+
+\paragraph{Acceptance on the HMC start} (\Fig{fig:acc}; 40 steps of leapfrog and both moves, from
+\nolinkurl{examples/quads_sets.jl}, with the first version of the step).  At set D the viscous move accepts 0.81
+and the heat bath 0.79, with almost no guard rejections.  At $s_a=15$, 0.68 and 0.41: half of the heat-bath
+proposals (and 18\% of the viscous ones) are refused by the guard, i.e.\ they would give a particle an unphysical
+state ($E\le|\bm m|$ or a failed inverse).  The heat bath redraws $u$ of the whole set at once, and at $s_a=15$ the
+spread of $u$ reaches the edge of the physical region.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f0_acc.png}
+\caption{The fraction of the sets whose move is accepted, per step, for the viscous move (blue) and the heat bath
+(red), and the fraction refused by the guard (dotted), on the HMC start of set D ($\ell/h=0.015$, $\lambda=7.1$,
+$nh^2=10.4$, $s_a=60$, left) and of the same fluid at $s_a=15$ (right); $h/a=3$, $L/h=12$, $N=1512$,
+$\Delta t/h=0.141$.}
+\label{fig:acc}
+\end{figure}
+
 \paragraph{The sets on an equilibrium configuration.}  \Fig{fig:sets}.  At set D, 1328 of 1512 anchors have a set
 (12\% skipped), the same number for the fixed and the random orientation; a particle is in $3.5\pm1.5$ sets, and
 0.4--0.8\% of the particles are in none in a given step.
@@ -125,7 +165,36 @@ right: sound, $\Omega/{\rm Re}\,\omega_{\rm exact}$.  Lines: the fits $1+\alpha(
 \label{fig:f1}
 \end{figure}
 
-\paragraph{Pending.}  The filter at $\tau_b=\Delta t$ and $10\Delta t$; the jittered lattice; F2.
+\paragraph{The filter} (\Fig{fig:filter}).  The filter $\delta y_c=-(\Delta t/\tau_b)a_cu$ after each half of the
+viscous step, $\tau_b=\Delta t$ and $10\Delta t$, same waves.  At $\tau_b=10\Delta t$ it changes nothing visible
+($\alpha=-0.006$ and $-0.012$ for sound and shear, against $-0.014$ and $-0.016$ without).  At $\tau_b=\Delta t$ it
+adds damping that grows as $\ell/h$ falls, since the filter's rate is fixed while the viscosity is not: at
+$kh=1$, $+15\%$ (sound) and $+7\%$ (shear) at $\ell/h=0.03$, $+4\%$ and $+1\%$ at $\ell/h=0.1$.  The speed of sound
+is unchanged.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f1_filter.png}
+\caption{The waves of \Fig{fig:f1} with the filter on: up-triangles $\tau_b=\Delta t$, down-triangles
+$\tau_b=10\Delta t$, beside the sets without the filter (filled circles) and the stars (open squares); colour
+$\ell/h$.}
+\label{fig:filter}
+\end{figure}
+
+\paragraph{The jittered lattice} (\Fig{fig:jitter}).  The waves at $\ell/h=0.1$ and 0.3 on a lattice jittered by
+$\pm0.15a$ (\texttt{--jitter 0.3}), for the sets and for the stars.  Both scatter by several per cent about their
+lattice values, the stars upward (to $+15\%$ for shear at $kh=0.67$), the sets both ways (shear $0.90$--$1.09$);
+the jitter relaxes during the run and the shear rate changes from the first tenth to the last (sets, $\ell/h=0.1$,
+$kh=1$: 0.90, then 1.28).  One realization each; at this level the jittered runs do not separate the two schemes.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f1_jitter.png}
+\caption{The waves at $\ell/h=0.1$ and 0.3 on a jittered lattice (seed of \nolinkurl{examples/sound.jl}, jitter
+$\pm0.15a$): up-triangles the sets, down-triangles the stars, beside the perfect-lattice runs (filled circles the
+sets, open squares the stars).}
+\label{fig:jitter}
+\end{figure}
+
+\paragraph{Pending.}  F2 (rerun with the corrected step).
 
 \section{What in four\_particle.tex turned out wrong or unclear}
 
