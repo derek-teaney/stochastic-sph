@@ -24,6 +24,7 @@ using TOML, Printf, Statistics
 const ROOT = length(ARGS) >= 1 ? ARGS[1] : joinpath(ENV["SCRATCH"], "sph", "defaults_v08_s2")
 const ALPHA = parse(Float64, get(ENV, "DW_ALPHA", "0.10"))
 const C2 = parse(Float64, get(ENV, "DW_C2", "-0.035"))
+const PFX = get(ENV, "DW_PREFIX", "")      # the prefix of the tags (qv_, tv_: campaign_quads_v08.txt)
 const WAVES = ("sound_xp", "sound_xm", "sound_y", "shear_x", "shear_y")
 
 # the rate of ln|c(t)| over the first tenth of the run
@@ -75,7 +76,7 @@ end
 
 rs = []
 for d in sort(readdir(ROOT))
-    m = match(r"^v08_(c\dh\d)_(sound_xp|sound_xm|sound_y|shear_x|shear_y)_lh([0-9.]+)_kl([0-9.]+)$", d)
+    m = match(Regex("^" * PFX * raw"v08_(c\dh\d)_(sound_xp|sound_xm|sound_y|shear_x|shear_y)_lh([0-9.]+)_kl([0-9.]+)$"), d)
     m === nothing && continue
     f = joinpath(ROOT, d, d * ".toml")
     isfile(f) || continue
