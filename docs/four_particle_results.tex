@@ -281,7 +281,41 @@ the stress autocorrelation at $q=0$ in $\nu_{\rm mic}$ against $\tau/t_{\rm mic}
 \label{fig:f2modes}
 \end{figure}
 
-The Helfand analysis of F2 is still to be done.
+\paragraph{The Helfand moments} (\Fig{fig:f2helfand}).  $\eta_H(\tau)=\langle(\Delta G)^2\rangle/(2\tau AT_{\rm rel})$
+from the moment accumulated in the steps (\nolinkurl{examples/helfand_analysis.jl}), over $\eta_0$:
+\begin{center}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+ & $\eta_H$ at one step & $\eta_H$ at $2.3\,t_{\rm mic}$, $xy$ & the same, dev & $\zeta_H$ at $2.3\,t_{\rm mic}$ \\ \midrule
+stars $(4,9)$ & 0.984(11) & 1.32(12) & 1.60(18) & 0.61(5) \\
+sets, both & 0.797(12) & 1.18(11) & 1.16(11) & 0.36(5) \\
+sets, viscous only & 0.808(13) & 2.23(23) & 2.09(33) & 0.42(4) \\
+sets, heat bath only & 0.095(2) & 0.60(12) & 0.57(10) & 0.37(8) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item With the sets the two shear channels agree (dev/xy $=0.99(13)$); with the stars dev is above xy
+  ($1.21(17)$), the anisotropy of the stars' stress noise.
+\item With both moves $\eta_H$ starts at 0.80 (the moves' share, shorted by the acceptance) and levels off at
+  about $1.15$--$1.25\,\eta_0$ from $0.5\,t_{\rm mic}$ on, in agreement with the Green--Kubo total and the mode fits
+  at $qh=0.5$--$1$.
+\item Without the heat bath the velocity memory adds about $1.4\,\eta_0$; the bath alone gives a small, slowly
+  rising value (the ideal dynamics with the bath's collisions).
+\item The trace channel, a bulk viscosity that the conformal fluid should not have, rises to $0.36\,\eta_0$ with
+  the sets against $0.61$ with the stars.
+\end{itemize}
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f2_helfand.png}
+\caption{F2, set D: the Helfand viscosity $\eta_H(\tau)/\eta_0$ against $\tau/t_{\rm mic}$ (log), from the moment
+$G^{ij}$ accumulated in the steps (kinetic flux, pair virial and every accepted move): left the $xy$ channel,
+middle $(G^{xx}-G^{yy})/2$, right the trace $(G^{xx}+G^{yy})/2$, a bulk viscosity $\zeta_H/\eta_0$.  The stars
+$(4,9)$ and the sets with both moves, the viscous move alone, the heat bath alone; bands: the standard error
+over the runs.}
+\label{fig:f2helfand}
+\end{figure}
 
 \begin{figure}[h]
 \includegraphics[width=\linewidth]{figs/quads_f2_stress.png}
