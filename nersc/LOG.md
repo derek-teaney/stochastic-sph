@@ -1667,3 +1667,8 @@ note in `docs/` with the tables and figures.
   0.01), so the waves cannot tell them apart.  B1: nersc/campaign_quads_v08.txt (the 60 c4h3 lines of
   campaign_defaults_v08_s2, qv_ sets of four, tv_ triangles), array 63345411 (shared, -c 2, 16 h), ~/quadsRun5 at
   4268fb3, $SCRATCH/sph/quads_v08.  Estimate ~1-2 node-h (the stars' 60 runs took 250k core-s).  Gate 63345408.
+- 2026-12-16.  B0 reruns (seeds 41, 59; debug 63345439/40): 63 of 64 cases pass; the spread of m_y averages 0.8(3)% high over
+  the 12 runs whose energies relax (E, m_x, cov(E,m_x) on the exact values); the block errors underestimate the start-draw
+  noise.  Gate 63345408 on 4268fb3: physics unchanged (known unit diffs only).  B2/B3 at eta/s = 0.2:
+  nersc/campaign_quads_b3.txt (qB_ sets of four, tB_ triangles, sB_ stars (4,9) at v = 0.8, t = 12.93 = gamma x 7.76; sB_..._v0
+  the stars at rest), node job 63346384 (2 nodes, THREADS=4, 4 h, ~/quadsRun6), $SCRATCH/sph/quads_b3.  Estimate <= 8 node-h.
