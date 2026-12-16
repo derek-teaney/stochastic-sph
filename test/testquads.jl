@@ -272,8 +272,23 @@ const NST = parse(Int, get(ENV, "QUADS_NST", "300"))
 for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
     params, ps, cl, eos = config(sd, 0.0; seed=23)
     N = params.N
-    T = CONFIG_T[]
-    pm = S.particle_moments(ps[1].V, 1 / T, SVector(0.0, 0.0), eos)
+
+    # the reference: the moves conserve the totals, so the stationary state is that of the
+    # actual mean energy per particle (the draw leaves it off the target by ~1/√N); β0 by
+    # the secant method from the target's
+    Ebar = sum(S.particle_energy(pa, eos) for pa in ps) / N
+    V1 = ps[1].V
+    mean_E(β0) = S.particle_moments(V1, β0, SVector(0.0, 0.0), eos).mean[1]
+    b0 = 1 / CONFIG_T[]
+    b1 = b0 * 1.001
+    for _ in 1:8
+        f0 = mean_E(b0) - Ebar
+        f1 = mean_E(b1) - Ebar
+        b0, b1 = b1, b1 - f1 * (b1 - b0) / (f1 - f0)
+        abs(b1 - b0) < 1e-10 * b1 && break
+    end
+    pm = S.particle_moments(V1, b1, SVector(0.0, 0.0), eos)
+    @printf("  %s: T of the actual mean energy / target T %.5f\n", lab, CONFIG_T[] * b1)
     rngs = [Xoshiro(2000 + a) for a in 1:N]
     rng = Xoshiro(29)
     opts = StochOptions(; diss=:quads, qmoves=:both)
