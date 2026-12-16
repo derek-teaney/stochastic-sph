@@ -501,10 +501,10 @@ end
 
 # The GENERIC step with the sets (generic_step!, SR_DISSIPATION=quads): Strang splitting
 # D(Δt/2) · H(Δt) · D(Δt/2), D the viscous step on the sets and, with SR_QUAD_TAUB > 0, the
-# filter after it.
+# filter after it, τ_b = SR_QUAD_TAUB · Δt (each half step relaxes u by (Δt/2)/τ_b).
 function quad_generic_step!(particles::Vector{Particle}, params::SimParams, cl::CellList2D,
                             dt::Float64, eos::AbstractEOS, dotm::Vector{SVector{2,Float64}})
-    τb = setting("SR_QUAD_TAUB")
+    τb = setting("SR_QUAD_TAUB") * dt
     quad_viscous_step!(particles, params, cl, dt / 2, eos; τb)
     leapfrog_step!(particles, params, cl, dt, eos, dotm)
     quad_viscous_step!(particles, params, cl, dt / 2, eos; τb)

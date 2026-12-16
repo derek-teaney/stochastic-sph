@@ -85,7 +85,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_QUAD_MOVES"     => spec(Symbol, :both, "with SR_DISSIPATION=quads, the moves of the stochastic step: both (default), visc (the viscous move alone) or bath (the heat bath alone)"; allowed = (:both, :visc, :bath)),
     "SR_QUAD_ORIENT"    => spec(Symbol, :random, "with SR_DISSIPATION=quads, the orientation of the sectors in the stochastic step: random (default: an angle for each anchor at each step, from its stream) or fixed (SR_QUAD_ANGLE0, as the deterministic step)"; allowed = (:random, :fixed)),
     "SR_QUAD_ANGLE0"    => spec(Float64, 10.0, "with SR_DISSIPATION=quads, the direction (degrees) from which the three sectors are measured, in the deterministic step and with SR_QUAD_ORIENT=fixed"),
-    "SR_QUAD_TAUB"      => spec(Float64, 0.0, "with SR_DISSIPATION=quads, τ_b of the deterministic filter δy_c = −(Δt/τ_b) a_c u in generic_step! (code time; 0 is off)"),
+    "SR_QUAD_TAUB"      => spec(Float64, 0.0, "with SR_DISSIPATION=quads, τ_b/Δt of the deterministic filter δy_c = −(Δt/τ_b) a_c u in generic_step! (in units of the step Δt: 1 is the mean of one heat-bath draw per set and step; 0 is off)"),
     "SR_ERES_HE"        => spec(Float64, 1.0, "h_e/h, the length of the kernel of the energy residual (≤ 1)"),
     "SR_RECORD_VIR"     => spec(Bool, false, "with SR_RECORD_T: record the xy pair virial and its split into the neighbour arrangement at the mean pressure and the pressure fluctuations (hmc.jl, virial_split; .h5 T0 rows 4:7)"),
     "SR_RECORD_VACF"    => spec(Bool, false, "record the velocity autocorrelation of the particles, with its split into the kernel average and the rest (vacf.jl; docs/vacf_plan.tex; .h5 vacf_*)"),
