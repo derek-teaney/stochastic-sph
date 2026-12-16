@@ -1652,3 +1652,5 @@ note in `docs/` with the tables and figures.
   (a1de49e; the first version took particle 1's T after the draw).  Gate 63310274 on a1de49e against e0e06b5.
   F2 rerun with the fix: tasks 3-34 of campaign_quads_f2.txt, node job 63310276 (2 nodes), SR_OUTROOT quads_f2b,
   ~/quadsRun2 at a1de49e.  The first F2 (quads_f2, 63307308) used the frozen state: superseded.
+- 2026-12-15.  F2 analysed (four_particle_results.tex): sets give nu from the modes ~1.5 nu0, flat in qh 0.5-1.6 (stars
+  2.7 -> 11).  The viscous move delivers 0.71 nu0 at zero lag (acceptance 0.81); owner: leave it, the input is a parameter.
