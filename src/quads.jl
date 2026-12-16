@@ -52,16 +52,27 @@ quad_angle0() = deg2rad(setting("SR_QUAD_ANGLE0"))
 # the nearest centre.  Ties go to the smaller sum of the distances to the anchor, then to the
 # smaller indices.
 #
+# With fluid = true (SR_QUAD_FRAME=fluid) the distances and angles are those of the frame of
+# the anchor's fluid: the separation along its velocity is stretched by γ, r̃ = r + (γ − 1)
+# (v̂·r) v̂.  The barycentric weights are the same in both frames.
+#
 # Returns nothing when no triangle qualifies.
-function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6)
+function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6,
+                       fluid::Bool=false)
     xa = particles[a].x
-    cand = Tuple{Float64,Int,SVector{2,Float64}}[]
+    va = particles[a].v
+    vv = norm(va)
+    stretch = fluid && vv > 0
+    v̂ = stretch ? va / vv : zero(va)
+    γm1 = stretch ? 1 / sqrt(1 - vv^2) - 1 : 0.0
+    cand = Tuple{Float64,Int,SVector{2,Float64},SVector{2,Float64}}[]
     for b in neighbors(nl, a)
         b == a && continue
         r = minimum_image(particles[b].x - xa, L)
-        d = norm(r)
+        r̃ = r + (γm1 * dot(v̂, r)) * v̂
+        d = norm(r̃)
         (d < rmin || d >= 2h) && continue
-        push!(cand, (d, b, r))
+        push!(cand, (d, b, r, r̃))
     end
     length(cand) < 3 && return nothing
     sort!(cand)
@@ -76,11 +87,12 @@ function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6)
     o = zero(SVector{2,Float64})
     for i in 1:nc, j in (i + 1):nc, k in (j + 1):nc
         r1, r2, r3 = cand[i][3], cand[j][3], cand[k][3]
+        q1, q2, q3 = cand[i][4], cand[j][4], cand[k][4]
         T = tri(r1, r2, r3)
         T == 0 && continue
         λ = (tri(o, r2, r3) / T, tri(r1, o, r3) / T, tri(r1, r2, o) / T)
         all(>(wmin), λ) || continue
-        sc = (off(r1) + off(r2) + off(r3), cand[i][1] + cand[j][1] + cand[k][1],
+        sc = (off(q1) + off(q2) + off(q3), cand[i][1] + cand[j][1] + cand[k][1],
               cand[i][2] + cand[j][2] + cand[k][2])
         if isless(sc[1] + 1e-12, bscore[1]) ||
            (abs(sc[1] - bscore[1]) <= 1e-12 && isless(sc[2:3], bscore[2:3]))
@@ -135,10 +147,11 @@ function build_quads(particles::Vector{Particle}, params::SimParams, cl::CellLis
     h = params.h
     nl = neighbor_list!(cl, particles, h)
     rmin = params.a / 3
+    fluid = setting("SR_QUAD_FRAME") === :fluid
     found = Vector{Union{Nothing,Quad{K}}}(undef, N)
     Threads.@threads for a in 1:N
         θa = rngs === nothing ? θ0 : 2π * rand(rngs[a])
-        pr = quad_partners(a, particles, nl, params.L, h, θa, rmin)
+        pr = quad_partners(a, particles, nl, params.L, h, θa, rmin; fluid)
         if pr === nothing
             found[a] = nothing
         elseif K == 4
