@@ -1654,3 +1654,8 @@ note in `docs/` with the tables and figures.
   ~/quadsRun2 at a1de49e.  The first F2 (quads_f2, 63307308) used the frozen state: superseded.
 - 2026-12-15.  F2 analysed (four_particle_results.tex): sets give nu from the modes ~1.5 nu0, flat in qh 0.5-1.6 (stars
   2.7 -> 11).  The viscous move delivers 0.71 nu0 at zero lag (acceptance 0.81); owner: leave it, the input is a parameter.
+- 2026-12-16.  Triangles (owner): SR_QUAD_MOVES=tri, the sets of four with the anchor dropped, viscous move only (8def3e8;
+  testquads 7 passes: faces, exact linear gradient, conservation).  campaign_quads_tri.txt: tasks 1-24 the F1 waves (+x),
+  node job 63314020; tasks 25-72 set D triangles (qT_D), and at eta/s = 0.2 triangles (qT_D_eta0.2) and sets of four
+  (qF2_D_eta0.2), 16 each, node job 63314022 (3 nodes).  SR_OUTROOT quads_tri, ~/quadsRun4 at 8def3e8.
+  Gate 63314023 on 8def3e8 against e0e06b5.
