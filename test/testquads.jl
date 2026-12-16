@@ -278,8 +278,7 @@ for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
     rng = Xoshiro(29)
     opts = StochOptions(; diss=:quads, qmoves=:both)
     dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
-    acc = zeros(3)
-    nacc = 0
+    rows = Vector{Float64}[]
     for n in 1:NST
         stochastic_step!(ps, params, cl, dt, eos, opts; rng, rngs, flip=isodd(n))
         n <= NST ÷ 5 && continue
@@ -287,14 +286,22 @@ for (sd, lab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15"))
         update_thermodynamics!(ps, eos)
         e = [S.particle_energy(pa, eos) for pa in ps]
         E̅ = sum(e) / N
-        acc[1] += sum(abs2, e .- E̅) / N
-        acc[2] += sum(pa.m[1]^2 for pa in ps) / N
-        acc[3] += sum(pa.m[2]^2 for pa in ps) / N
-        nacc += 1
+        vE = sum(abs2, e .- E̅) / N
+        vx = sum(pa.m[1]^2 for pa in ps) / N
+        vy = sum(pa.m[2]^2 for pa in ps) / N
+        push!(rows, [vE, vx, vy])
     end
-    r = acc ./ nacc ./ (diag(pm.cov) .* (N - 1) / N)
+    # the mean over the steps, with its error from 8 blocks (the snapshots are correlated)
+    ex = diag(pm.cov) .* (N - 1) / N
+    nb = 8
+    bl = length(rows) ÷ nb
+    bmeans = [sum(rows[((b - 1) * bl + 1):(b * bl)]) / bl ./ ex for b in 1:nb]
+    r = sum(bmeans) / nb
+    se = sqrt.(sum(x -> (x .- r) .^ 2, bmeans) / (nb - 1) / nb)
+    @printf("  %s: error of the mean (8 blocks) %.4f %.4f %.4f\n", lab, se...)
     @printf("  %s: var E / exact %.4f, var m_x / exact %.4f, var m_y / exact %.4f\n", lab, r...)
-    check("stationary spreads ($lab)", all(abs.(r .- 1) .< 0.02), @sprintf("%.4f %.4f %.4f", r...))
+    check("stationary spreads within 3σ ($lab)", all(abs.(r .- 1) .< 3 .* se),
+          @sprintf("%.4f %.4f %.4f", r...))
 end
 
 println()
