@@ -1660,3 +1660,10 @@ note in `docs/` with the tables and figures.
   (qF2_D_eta0.2), 16 each, node job 63314022 (3 nodes).  SR_OUTROOT quads_tri, ~/quadsRun4 at 8def3e8.
   Gate 63314023 on 8def3e8 against e0e06b5.
 - 2026-12-16.  Triangles (SR_QUAD_MOVES=tri) analysed: F1 waves agree with the sets of four to ~1e-8; set D (qT_D) t_mem 0.30 t_mic, total GK 2.9(5) nu0, Helfand xy 2.4 eta0 (like viscous-only sets of four); eta/s = 0.2: triangles GK 1.74(24) vs sets of four 1.05(18). Gate 63314023: only the known settings-list diff. Section sec:tri of four_particle_results.tex.
+- 2026-12-16.  four_particle_boost.tex B0/B1.  B0: test/testquads_boost.jl (c234338), debug 63345262 (QUADS_NST=300).
+  The stationarity reference at v = 0.8 needs the quadrature in whitened coordinates: E and m_x are 99% correlated and
+  particle_moments' axis grid gives a variance 30-40% too small there (it is used only for the means of the HMC start).
+  SR_QUAD_FRAME = lab | fluid (4268fb3): on the lab lattice at v = 0.8 the two rules pick identical sets (also at jitter
+  0.01), so the waves cannot tell them apart.  B1: nersc/campaign_quads_v08.txt (the 60 c4h3 lines of
+  campaign_defaults_v08_s2, qv_ sets of four, tv_ triangles), array 63345411 (shared, -c 2, 16 h), ~/quadsRun5 at
+  4268fb3, $SCRATCH/sph/quads_v08.  Estimate ~1-2 node-h (the stars' 60 runs took 250k core-s).  Gate 63345408.
