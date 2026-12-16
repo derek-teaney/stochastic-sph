@@ -1,0 +1,144 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\def\Fig#1{Fig.~\ref{#1}}
+
+\begin{document}
+
+\title{Four-particle moves: results of F0--F2}
+\author{NERSC session, branch \texttt{four-particle}}
+\date{\today}
+
+\begin{abstract}
+The moves of \nolinkurl{docs/four_particle.tex} are implemented in \nolinkurl{src/quads.jl} behind
+\texttt{SR\_DISSIPATION=quads}; the default (\texttt{stars}) is bit-identical.  This note reports the stages
+F0 (unit tests and the sets on equilibrium configurations), F1 (the deterministic waves) and F2 (the
+stochastic runs at set D) as they complete.  One rule of the note was changed: the choice of the partners
+(\Sect{sec:rule}).
+\end{abstract}
+
+\maketitle
+
+\section{Setup}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{p{2.6cm}p{12.6cm}}
+\toprule
+stage & runs \\ \midrule
+F0 unit & \nolinkurl{test/testquads.jl}: tree level, hexagonal lattice ($h/a=3$, $L/h=9$, $N=864$), perfect or jittered
+  by $\pm0.15a$, $(E_a,\bm m_a)$ drawn from the single-particle weight at $s_a\approx60$ and 15, at rest and at
+  $|v|\approx0.2$ \\
+F0 sets & \nolinkurl{examples/quads_sets.jl}: the HMC start of set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$,
+  $s_a=60$, $L/h=12$, $N=1512$, seed 10201), and the same at $s_a=15$ \\
+F1 & \nolinkurl{nersc/campaign_quads_f1.txt}: the 26 waves of \nolinkurl{nersc/campaign_defaults_s2.txt} at $h/a=3$
+  (Wendland C4, $T_{\rm rel}=1$) with \texttt{SR\_DISSIPATION=quads}, less the two at $\ell/h=3$, $k\ell=0.2$;
+  and at $\ell/h=0.3$ the waves along $-x$ and $y$.  The stars: the stage 2 runs themselves. \\
+F2 & \nolinkurl{nersc/campaign_quads_f2.txt}: set D, the settings of rsWv\_ha3\_n4\_f9 without the residual
+  settings, seeds 10201--: heat bath alone (8), viscous move alone (8), both (16) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Orientation of the sectors: one fixed direction, $10^\circ$, in the deterministic step; in the stochastic step a
+random angle for each anchor at each step, from the anchor's own stream of random numbers (independent of the
+threads).
+
+\section{The rule for the sets}
+\label{sec:rule}
+
+\paragraph{What fails.}  The note takes in each sector of $120^\circ$ the nearest particle.  On a hexagonal
+lattice every sector holds two neighbours at the same distance.  The note breaks the tie by the index; once a
+wave displaces the particles by a little, the tie is broken by the displacement instead.  Of the eight choices,
+six contain two opposite neighbours, which puts the anchor on an edge of the triangle (a barycentric weight
+zero), and the set is skipped.  In the first test of a shear wave at $kh=0.5$, every anchor was skipped after the
+first ideal step, and the deterministic viscous step did nothing ($\Gamma/\Gamma_{\rm exact}=0.008$).  On a
+lattice jittered by $\pm0.15a$, half the anchors were skipped.
+
+\paragraph{The rule used.}  The candidates are the six nearest particles within $2h$, passing over any closer
+than $a/3$.  Of the triangles of three candidates with every barycentric weight of the anchor above $0.1$, the
+one is taken whose vertices lie closest in angle to the centres of the sectors, $\theta_0+60^\circ+120^\circ k$
+(the sum over the vertices of the angular distance to the nearest centre; ties to the smaller sum of the
+distances, then the indices).  On the perfect lattice this gives the note's sets (the anchor and three
+neighbours $120^\circ$ apart), at $\theta_0=10^\circ$ the triangle at $60^\circ,180^\circ,300^\circ$.  It has no
+length beyond the spacing, and the sets still change abruptly when the best triangle changes.
+
+\section{F0}
+
+\paragraph{Unit tests.}  All 34 checks of \nolinkurl{test/testquads.jl} pass: the pattern and the faces to
+$10^{-12}$; on the accepted moves the energies (viscous move), $\sum\bm m$, the torque and $u$ (viscous), and
+$\sum E$, $\sum\bm m$, $\sum\bm r E$, $\sum\bm r\otimes\bm m$ (heat bath) to $3\times10^{-16}$ relative; on one set,
+the mean and covariance of $u$ under repeated heat-bath draws agree with those under small Metropolis steps
+within $2.5\sigma$ at $s_a\approx60$ and 15 and in motion.  [Figure of the distributions of $u$: to follow.]
+
+\paragraph{The sets on an equilibrium configuration.}  \Fig{fig:sets}.  At set D, 1328 of 1512 anchors have a set
+(12\% skipped), the same number for the fixed and the random orientation; a particle is in $3.5\pm1.5$ sets, and
+0.4--0.8\% of the particles are in none in a given step.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f0_sets.png}
+\caption{The sets of four on the HMC start of set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60$, $h/a=3$,
+$L/h=12$, $N=1512$): the distributions of (left to right) the number $m_c$ of sets that contain a particle, the
+lever arms $|\bm r_c|/a$ of the partners, the smallest barycentric weight of the anchor in the triangle of its
+partners (cut at 0.1), and $A\bar V/a^4$ (shown to 20), for the fixed orientation ($10^\circ$, blue) and random
+orientations (five draws, red).  12\% of the anchors have no set.}
+\label{fig:sets}
+\end{figure}
+
+\section{F1: the deterministic waves}
+
+\Fig{fig:f1}.  The fits through $(kh=0,1)$ over all $\ell/h$:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & $\Gamma/\Gamma_{\rm exact}-1$, sound & $\Gamma/\Gamma_{\rm exact}-1$, shear & $\Omega/{\rm Re}\,\omega_{\rm exact}-1$ \\ \midrule
+quads & $-0.014\,(kh)^2$ & $-0.016\,(kh)^2$ & $-0.035\,(kh)^2$ \\
+stars & $+0.099\,(kh)^2$ & $+0.097\,(kh)^2$ & $-0.035\,(kh)^2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+On the sets the damping is within 1.5\% of Navier--Stokes up to $kh=1$, against 10\% above it with the stars.  The
+speed of sound is unchanged (it is the ideal step's).  At $\ell/h=0.03$ the shear rate drifts in a long run (from
+the first to the last tenth, 0.99 to 0.81 at $kh=0.33$), as it did with the stars (1.00 to 0.82); the figure uses
+the first tenth, as stage 2 did.
+
+\paragraph{The direction of the wave} ($\ell/h=0.3$, $k\ell=0.05,0.1,0.2$).  The sound waves along $+x$ and $-x$
+(opposite directions of travel) give the same $\Gamma$ and $\Omega$ to five digits: no signature of the
+one-sided triangles, so the single orientation is kept.  (For the shear wave the field along $-x$ is the same as
+along $+x$, so it tests nothing.)  Along $y$, $\Gamma$ is within 0.2\% of $+x$ except 0.6\% for the shear wave
+at $kh=0.17$.
+
+\begin{figure}[h]
+\includegraphics[width=\linewidth]{figs/quads_f1_waves.png}
+\caption{F1: the plane waves of \nolinkurl{examples/sound.jl} at $h/a=3$ (Wendland C4, $T_{\rm rel}=1$), the
+measured damping and frequency over the exact Navier--Stokes modes against $kh$, coloured by $\ell/h$; filled
+circles the viscous step on the sets of four (\texttt{SR\_DISSIPATION=quads}, filter off), open squares the stars
+(stage 2).  Left: sound, $\Gamma/\Gamma_{\rm exact}$; middle: shear, the rate over the first tenth of the run;
+right: sound, $\Omega/{\rm Re}\,\omega_{\rm exact}$.  Lines: the fits $1+\alpha(kh)^2$.}
+\label{fig:f1}
+\end{figure}
+
+\paragraph{Pending.}  The filter at $\tau_b=\Delta t$ and $10\Delta t$; the jittered lattice; F2.
+
+\section{What in four\_particle.tex turned out wrong or unclear}
+
+\begin{enumerate}
+\item The rule for the partners (\Sect{sec:rule}): the nearest particle in each sector fails on a near-perfect
+  lattice.  Replaced by the best-oriented good triangle of the six nearest.
+\item The orientation cycle ($10^\circ,50^\circ,90^\circ$): with ties on the lattice broken by the shape, $10^\circ$
+  and $50^\circ$ give the same triangle, and at $90^\circ$ the two triangles tie exactly.  Replaced by one
+  direction for the deterministic step and a random angle per anchor for the stochastic step (the owner's
+  instruction).
+\item The bulk channel: the stress moves of the stars draw a bulk part with the floor $0.01\eta$ (needed there for
+  the Hastings factor).  The sets have no Hastings factor, so the bulk part is $\zeta+2\eta(1/2-1/d)$ without the
+  floor, zero for the conformal fluid in $d=2$, the same as the deterministic step.
+\end{enumerate}
+
+\end{document}
