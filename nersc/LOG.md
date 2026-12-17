@@ -1672,3 +1672,7 @@ note in `docs/` with the tables and figures.
   noise.  Gate 63345408 on 4268fb3: physics unchanged (known unit diffs only).  B2/B3 at eta/s = 0.2:
   nersc/campaign_quads_b3.txt (qB_ sets of four, tB_ triangles, sB_ stars (4,9) at v = 0.8, t = 12.93 = gamma x 7.76; sB_..._v0
   the stars at rest), node job 63346384 (2 nodes, THREADS=4, 4 h, ~/quadsRun6), $SCRATCH/sph/quads_b3.  Estimate <= 8 node-h.
+- 2026-12-17.  The julia/1.12.1 module is gone after the system update (julia/release is 1.12.7); the 1.12.1 binary is still at
+  /global/common/software/nersc9/julia/1.12.1/bin, used by path until the running B1 tasks finish (then switch the scripts and
+  re-gate).  B2/B3 node job 63346384 COMPLETED (31 min, 64/64).  Analysis $SCRATCH/sph/quads_b3/analysis (cross_v0/v08.txt,
+  examples/quads_b3_modes.jl).  B1: 111/120 of array 63345411 done; examples/quads_waves_v08.jl.  docs sec:boost.

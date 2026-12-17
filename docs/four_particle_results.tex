@@ -9,6 +9,9 @@
 
 \def\st{\begin{equation}}
 \def\stp{\end{equation}}
+
+\DeclareMathOperator{\tr}{tr}
+\newcommand{\avg}[1]{\langle #1\rangle}
 \def\Eq#1{eq.~(\ref{#1})}
 \def\Sect#1{Sect.~\ref{#1}}
 \def\Fig#1{Fig.~\ref{#1}}
@@ -480,6 +483,129 @@ four with both moves and triangles.}
 \includegraphics[width=\textwidth]{figs/quads_tri02_modes.png}
 \caption{$\eta/s=0.2$: the raw mode correlators at $k_1$ with the fits.}
 \label{fig:tri02_modes}
+\end{figure}
+
+\clearpage
+
+\section{The moving fluid, $v=0.8$ (four\_particle\_boost.tex, B0--B3)}
+\label{sec:boost}
+
+\paragraph{B0: the draw in motion.}  For a set moving with the mean velocity of its particles the stress draw is
+\st
+\avg{\xi^{ij}\xi^{lm}}=\frac{2\,\Delta t\,T_{\rm rel}V_q^{\rm eff}}{V_q^2}\sum_{k=1}^{3}B_k^{ij}B_k^{lm},
+\stp
+with the tensors $B_k$ built from the comoving metric $\ell$ at the velocity of the set exactly as the stars build them
+(\texttt{quad\_coef}, \texttt{star\_coef\_at}).  \texttt{test/testquads\_boost.jl} checks, at rest and at $v=0.8$:
+the shear part of $\sum_kB_k\otimes B_k$ equals that of the stars at the same rest-frame state to $10^{-15}$; it equals the
+dissipation of the deterministic step, $\frac12\sum_k(B_k\!:\!G)^2=\eta\,\tr(\ell Y\ell Y)+\frac12\zeta\theta^2$, to
+$2\times10^{-15}$; the amplitude differs from the stars' at the same volume per particle by $V^{\rm eff}_q\bar V/V_q^2=1/16$.
+So the tensor structure taken over from the stars is the one the deterministic step and the vote use.  At $v=0.8$ the
+faces close ($\sum A_c=0$, $\sum d_c\otimes A_c=V_q\one$), a linear $\beta_i$ is fitted exactly, and each move conserves
+what it should to $10^{-16}$, for the sets of four and the triangles.
+
+Stationarity at fixed positions from a boosted draw, three seeds, the heat bath alone, the viscous move alone, both, and the
+triangles, at $s_a\approx60$ and 15 (rest values): the spreads of $E_a$, $m_x$ and the covariance of $E_a$ with $m_x$
+(correlation 0.99) stay at their exact values within the errors.  The spread of $m_y$ is on average $0.8(3)\%$ high over the
+twelve runs whose energies relax, with the case that shows it changing with the seed; it is within the noise of the start
+draw, and is left open.  The reference needs a quadrature in coordinates whitened by the Hessian: the axis grid of
+\texttt{particle\_moments} does not resolve the ridge of $E$ and $m_x$ at $v=0.8$ and gives variances 30--40\% too small
+(in the library it supplies only the means of the HMC start).  Acceptances and the guard on a jittered lattice:
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+$s_a$ (rest) & viscous & heat bath & bath proposals refused by the guard \\ \midrule
+60 & 0.94 & 0.84 & $2\times10^{-4}$ \\
+15 & 0.91 & 0.60 & 0.115 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The rule for the sets in motion.}  \texttt{SR\_QUAD\_FRAME=fluid} measures the distances and angles in the frame
+of the anchor's fluid (the separation along its velocity stretched by $\gamma$).  On the lab lattice at $v=0.8$ it picks the
+same sets as the lab rule, every one, also at a jitter of $0.01a$: the six neighbours are the candidates in both frames and
+the sector score picks the same triangle.  The sets are $\gamma^2$ times longer than wide in the fluid frame (the eigenvalues
+of $\sum_c\tilde{\bm r}_c\tilde{\bm r}_c^T$ in ratio 2.8) under either rule, since the lattice is.  The waves cannot tell the
+two rules apart, so no separate runs were made; sets round in the fluid frame would need a lattice laid down there.  At a
+jitter of $0.3a$ the fluid rule makes the counts $m_c$ uneven (spread 1.0 against 0).  The lab rule is kept.
+
+\paragraph{B1: the deterministic waves.}  The 60 waves of \nolinkurl{campaign_defaults_v08_s2.txt} at C4, $h/a=3$, for the
+sets of four and the triangles (\nolinkurl{nersc/campaign_quads_v08.txt}; 111 of 120 finished, the longest still running),
+with the stars on the same axes (Fig.~\ref{fig:boost_waves}).  The fits $\Gamma/\Gamma_{\rm exact}=1+\alpha(kh)^2$:
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+ & sound along, $+1$ & sound along, $-1$ & sound transverse & shear, $k$ along & shear, $k$ transverse \\ \midrule
+stars & $+0.39$ & $-0.11$ & $+0.02$ & $-0.014$ & $+0.079$ \\
+sets of four & $+0.51$ & $-0.02$ & $-0.11$ & $-0.028$ & $+0.020$ \\
+triangles & $+0.51$ & $-0.02$ & $-0.11$ & $-0.028$ & $+0.020$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The triangles and the sets of four agree to four digits, as at rest.  For the shear both directions are within 3\% of the exact
+modes up to $kh=1$, better than the stars transverse.  The sound going up the flow ($-1$) is within 2\% (the stars 13\% low at
+$kh=1$).  The transverse sound is 10\% low at $kh=1$ (the stars 2\% high).  The sound going down the flow ($+1$) has the
+extra damping already seen with the stars (kernel\_dynamics.tex, sec:s2v08: $1+0.38(kh)^2$, set by $kh$ alone, its origin
+open), somewhat larger with the sets, $1+0.51(kh)^2$.  The frequencies are those of the stars (the ideal step).  So the
+deterministic step of the sets meets the criterion of the plan, a few percent in every direction, except the $+1$ sound,
+where neither scheme does.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_v08_waves.png}
+\caption{B1: the deterministic waves at $v=0.8$, C4, $h/a=3$: $\Gamma/\Gamma_{\rm exact}$ (top; shear over the first tenth of
+the run) and $\Omega/\Omega_{\rm exact}$ (bottom) against $kh$ in the lab, for the five waves.  Open squares, dashed: stars;
+filled circles, solid: sets of four; open triangles, dotted: triangles (on top of the circles).  The lines are the fits
+$1+\alpha(kh)^2$.  Colours give $\ell/h$.}
+\label{fig:boost_waves}
+\end{figure}
+
+\paragraph{B2, B3: the stochastic runs at the weaker coupling.}  $\eta/s=0.2$, $\sigma=9$ ($\ell/h=0.024$, $\lambda=2.8$,
+$nh^2=10.4$), $h/a=3$, $L/h=12$, the HMC start at the boosted $\beta^\mu$, 16 runs for each case with the F2 seeds, to
+$t=12.9$ ($\gamma$ times the length at rest, the same time in the fluid's frame); the stars at $(N,f)=(4,9)$ also at rest,
+the partner they lacked (\nolinkurl{nersc/campaign_quads_b3.txt}).  The total energy drifts by at most $1.3\times10^{-6}$
+in the moving runs.  The acceptances in the runs: sets of four 0.79 (viscous) and 0.84 (bath), triangles 0.80, stars 0.98
+(stress) and 0.24 (residual); 0.6\% of the particles reach $|v|>0.9$.
+
+The viscosity read from each mode, $\nu/\nu_0=\Gamma/\Gamma_{\rm exact}$ with the exact modes of the moving fluid and $\nu_0$
+of the fluid's frame, weighted over the three smallest $q$ (Fig.~\ref{fig:boost_modes}):
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{sets of four} & \multicolumn{2}{c}{triangles} & \multicolumn{2}{c}{stars (4,9)} \\
+ & rest & $v=0.8$ & rest & $v=0.8$ & rest & $v=0.8$ \\ \midrule
+shear, $k$ along & 1.55(20) & 2.08(34) & 1.19(19) & 1.96(31) & 5.33(51) & 3.44(42) \\
+shear, $k$ transverse & 1.12(21) & 1.54(21) & 1.00(18) & 1.24(16) & 5.51(25) & 2.03(23) \\
+sound along, $-1$ & 1.50(29) & 0.86(9) & 1.71(29) & 0.83(7) & 4.24(61) & 1.58(14) \\
+sound along, $+1$ & 1.68(31) & 6.4(1.2) & 1.44(24) & 3.30(47) & 4.69(74) & 4.18(67) \\
+sound transverse & 1.37(18) & 1.08(8) & 1.24(19) & 0.60(8) & 4.80(39) & 3.41(21) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two of the moving modes cannot be read from these runs.  The exact damping of the $+1$ sound is $1/18$ of the rest value at the
+same $k$ and that of the shear with $k$ along the flow $0.22$ of it; over $t=12.9$ the first decays by $\Gamma_{\rm exact}t\approx0.05$
+at $k_1$ and the second by 0.3 (the rest modes by about 1).  Their ratios are dominated by the cutoff ($+1$, as in B1) and by the
+short run, and would need runs 3--20 times longer.  The modes that decay as at rest are the transverse ones and the $-1$
+sound.  For the sets of four these give 1.54(21) (shear, transverse), 0.86(9) (sound $-1$) and 1.08(8) (sound transverse)
+at $v=0.8$, against 1.12(21), 1.50(29) and 1.37(18) at rest: not one viscosity, and the $-1$ sound in motion falls below the
+input.  The triangles show the same pattern.  The stars at $(N,f)=(4,9)$, with their viscosity rising with $q$ at rest
+(5.3 averaged), come out lower in motion (2.0 for the transverse shear).  So the success criterion of the plan, one viscosity
+for all modes equal to the value at rest, is not met at this level; whether the spread is the moves, the short runs, or the
+mode fits of the moving fluid is the next question.  B4 (the Helfand moment in the centred channels) and longer runs would
+separate these.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_b3_modes.png}
+\caption{B3: $\nu/\nu_0=\Gamma/\Gamma_{\rm exact}$ from each equilibrium mode against $qh$, at rest (open circles) and at
+$v=0.8$ (filled squares), $\eta/s=0.2$, 16 runs each.  $\Gamma_{\rm exact}$ is the damping of the exact linear mode of the
+moving fluid at the same lab $q$; $\nu_0$ is that of the fluid's frame.  ``Along'' is $k$ along $x$, the flow.  The $+1$ sound
+and the shear with $k$ along decay little over the moving runs (see text).}
+\label{fig:boost_modes}
 \end{figure}
 
 \clearpage
