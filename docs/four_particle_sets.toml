@@ -38,3 +38,52 @@ H = "S-scheme+omega"
 sa = [100]
 v = ["0", "0.8"]
 colour = "C2"
+
+# the additions (campaign_quads_std_moves*.txt, campaign_quads_std2.txt)
+[[line]]
+label = "quads visc"
+root = "std"
+dir = "qSvisc_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C3"
+
+[[line]]
+label = "quads bath"
+root = "std"
+dir = "qSbath_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C4"
+
+[[line]]
+label = "quads p4"
+root = "std"
+dir = "qSp4_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C5"
+
+[[line]]
+label = "quads p16"
+root = "std"
+dir = "qSp16_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C6"
+
+[[line]]
+label = "quads eta0.2"
+root = "std"
+dir = "qS_eta0.2_v{v}"
+sa = [100]
+v = ["0"]
+colour = "C1"
+
+[[line]]
+label = "triangles eta0.2"
+root = "std"
+dir = "tS_eta0.2_v{v}"
+sa = [100]
+v = ["0"]
+colour = "C2"

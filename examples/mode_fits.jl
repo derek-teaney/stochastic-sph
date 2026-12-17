@@ -105,9 +105,12 @@ for sa in ln["sa"], v in ln["v"]
     end
 end
 SAS = ln["sa"]
+VS = [parse(Float64, v) for v in ln["v"]]
+# a line at rest only: the fits and the csv, no boost
+HASV = 0.8 in VS
 
 # ── the figures of the fits ─────────────────────────────────────────────────────────────
-for sa in SAS, v0 in (0.0, 0.8)
+for sa in SAS, v0 in VS
     fig, axs = subplots(3, 6; figsize=(21, 9.5), squeeze=false)
     for (im_, mn) in enumerate(MODES), (ic, (dir, j)) in enumerate([(d, j) for d in (:par, :perp) for j in 1:3])
         f = fits[(sa, v0, dir, j, mn)]
@@ -205,7 +208,7 @@ end
 
 # ── the boost: measured at v0 = 0.8 against the fluid at rest, boosted ─────────────────
 rows = []
-for sa in SAS
+for sa in (HASV ? SAS : [])
     v = info[(sa, 0.8)].v
     p = rest_dispersion(sa, 0)
     nj = info[(sa, 0.0)].n
@@ -256,6 +259,8 @@ open(joinpath(OUT, "mode_fits_$(TAG).csv"), "w") do io
                 q.kh, q.qh, q.Gamma_boost, q.dGamma_boost, q.Omega_boost, q.dOmega_boost)
     end
 end
+
+HASV || exit()
 
 # ── the figure of the boost, and of the dispersion at rest ──────────────────────────────
 MK = Dict(:shear => "o", :sound_plus => "^", :sound_minus => "v")

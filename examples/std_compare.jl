@@ -78,6 +78,7 @@ for l in labels
 
     # v = 0.8: Γ/Γ_exact per channel (row 2) and Γ/Γ_boost (row 3)
     for (i, (ttl, d, ms)) in enumerate(chans), m in ms, j in 1:3
+        haskey(fits, (0.8, d, j, m)) || continue
         f = fits[(0.8, d, j, m)]
         axs[2, i].errorbar(f.kh + s, f.G / f.Gx; yerr=f.dG / f.Gx, fmt="s", color=c, ms=5,
                            capsize=2)
