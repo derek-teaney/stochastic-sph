@@ -682,6 +682,7 @@ struct StochOptions
     qmoves::Symbol        # SR_QUAD_MOVES: :both, :visc, :bath or :tri
     qorient::Symbol       # SR_QUAD_ORIENT: :random (an angle per anchor and step) or :fixed
     qbathp::Float64       # SR_QUAD_BATH_P: the probability of the heat-bath sweep in a step
+    qbathn::Int           # SR_QUAD_BATH_N: the heat-bath sweep only every n-th step
 end
 function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       nresid::Int=setting("SR_RESID_SWEEPS", 1),
@@ -693,7 +694,8 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       diss::Symbol=setting("SR_DISSIPATION", :stars),
                       qmoves::Symbol=setting("SR_QUAD_MOVES", :both),
                       qorient::Symbol=setting("SR_QUAD_ORIENT", :random),
-                      qbathp::Float64=setting("SR_QUAD_BATH_P", 1.0))
+                      qbathp::Float64=setting("SR_QUAD_BATH_P", 1.0),
+                      qbathn::Int=setting("SR_QUAD_BATH_N", 1))
     nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
     reta > 0 || error("SR_RESID_ETA = $reta: must be positive")
     nener >= 0 || error("SR_ERES_SWEEPS = $nener: must be ≥ 0")
@@ -706,8 +708,9 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
         error("SR_DISSIPATION = quads with SR_ERES_SWEEPS = $nener: not supported")
     end
     0 < qbathp <= 1 || error("SR_QUAD_BATH_P = $qbathp: must be in (0, 1]")
+    qbathn >= 1 || error("SR_QUAD_BATH_N = $qbathn: must be ≥ 1")
     return StochOptions(hastings, nresid, reta, nener, γE, heh, ekappa, diss, qmoves,
-                        qorient, qbathp)
+                        qorient, qbathp, qbathn)
 end
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.
@@ -733,11 +736,11 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
                           dt::Float64, eos::AbstractEOS, opts::StochOptions;
                           flip::Bool=false, rng::AbstractRNG, rngs::Vector{Xoshiro},
                           groups=color_groups(cl),
-                          frozen=nothing, cache=nothing)
+                          frozen=nothing, cache=nothing, step::Int=0)
     if opts.diss === :quads
         frozen === nothing || error("SR_DISSIPATION = quads on a frozen lattice: not supported")
         return quad_stochastic_step!(particles, params, cl, dt, eos, opts; flip, rng, rngs,
-                                     groups)
+                                     groups, step)
     end
     (; hastings, nresid, reta, nener) = opts
     @assert length(rngs) == length(particles) "rngs: one stream per particle (rng_streams, src/rng.jl)"

@@ -380,6 +380,7 @@ function wave_evolve!(w; periods=2.0, CFL=0.2, each=nothing)
         cs = sqrt(w.cs2)
         dt *= cs * (1 + abs(w.v) * cs) / (abs(w.v) + cs)
     end
+    dt *= setting("SR_DTFAC")
     n = ceil(Int, t_end / dt)
     dt = t_end / n
 

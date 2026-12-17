@@ -412,6 +412,14 @@ let
     check("viscous sweep every step", nv == nst, "$nv")
     check("energy and momentum conserved", abs(E1 - E0) < 1e-9 * abs(E0) && norm(m1 - m0) < 1e-9 * abs(E0),
           @sprintf("%.1e %.1e", (E1 - E0) / E0, norm(m1 - m0) / E0))
+    # the interval: the bath exactly in the steps n with n mod 4 = 0
+    opts4 = StochOptions(; diss=:quads, qmoves=:both, qbathn=4)
+    hits = Int[]
+    for n in 1:16
+        a = stochastic_step!(ps, params, cl, dt, eos, opts4; rng, rngs, flip=isodd(n), step=n)
+        isnan(a.resid) || push!(hits, n)
+    end
+    check("SR_QUAD_BATH_N = 4: the bath in steps 4, 8, 12, 16", hits == [4, 8, 12, 16], "$hits")
     check("SR_QUAD_BATH_P outside (0, 1] stops", try
               StochOptions(; diss=:quads, qbathp=0.0)
               false

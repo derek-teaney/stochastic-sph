@@ -346,7 +346,7 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
             dt_stoch = n == nsteps ? dt / 2 : dt          # the last one is a half step
             t0 = time_ns()
             a = stochastic_step!(ps, params, cl, dt_stoch, eos, opts; rng, rngs,
-                                 flip=isodd(n), cache)
+                                 flip=isodd(n), cache, step=n)
             STOCH_WALL[] += (time_ns() - t0) / 1e9
             acc .+= (a.stress, a.resid) ./ nsteps
             if hg !== nothing

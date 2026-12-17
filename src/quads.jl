@@ -378,7 +378,7 @@ end
 function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
                                cl::CellList2D, dt::Float64, eos::AbstractEOS, opts;
                                flip::Bool, rng::AbstractRNG, rngs::Vector{Xoshiro},
-                               groups=color_groups(cl))
+                               groups=color_groups(cl), step::Int=0)
     N = length(particles)
     d = params.phys_dim
     particle_volumes!(particles, params, cl)
@@ -412,6 +412,9 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     # the heat bath in a fraction qbathp of the steps, drawn per step (SR_QUAD_BATH_P;
     # each sweep keeps the equilibrium, so any mixture does); no draw at qbathp = 1
     bathnow = opts.qbathp >= 1 || rand(rng) < opts.qbathp
+    #
+    # and only every qbathn-th step (SR_QUAD_BATH_N; the step number from the run)
+    bathnow = bathnow && (opts.qbathn == 1 || mod(step, opts.qbathn) == 0)
 
     if opts.qmoves === :both
         kinds = bathnow ? [:visc, :bath] : [:visc]
