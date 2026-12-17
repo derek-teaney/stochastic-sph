@@ -1690,3 +1690,7 @@ note in `docs/` with the tables and figures.
   all 36 F1 rest waves at SR_DTFAC = 0.5, 0.25; $SCRATCH/sph/quads_dt_waves).  Stochastic, campaign_quads_dt.txt:
   node jobs 63363651 (tasks 1-112, SR_DTFAC = 0.5 and tSvacf, 4 nodes, 4 h) and 63363653 (113-176, SR_DTFAC = 0.25,
   2 nodes, 6 h); $SCRATCH/sph/quads_std.  Estimate ~13 node-hours in all.
+- 2026-12-17.  Time-step scan analysed (four_particle_results.tex, sec:boost, 0bcb7c7..8b4baf9).  Stochastic: zero-lag = 0.80 x
+  viscous acceptance in every set; rest damping rises toward nu0 (sets of four 0.89-1.00 at dt/4); triangles in motion
+  step-independent; the sets-of-four excess along the flow fixed at a fixed bath rate, x1.6-1.7 when doubled.  Deterministic
+  waves (164/168 at the time): alpha of the +1 sound 0.514, 0.512, 0.511 at dt, dt/2, dt/4: not a time-step error.
