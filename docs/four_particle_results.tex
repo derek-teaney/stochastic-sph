@@ -731,6 +731,36 @@ The resolved modes of the triangles show the excess that Green--Kubo gives at $2
 shear damps at 1.5--1.7 times the exact rate, flat in $kh$ within the errors, and the sound likewise.  The sets of four are lower at
 the smallest $k$ (1.17) and rise with $kh$.
 
+\paragraph{Green--Kubo on the same runs} ($\eta/s=0.2$, $t=100$, 16 runs each; \nolinkurl{examples/resid_firstlook.jl},
+Fig.~\ref{fig:std_eta02_gk}; the split of the stress was not recorded in these runs, so only the total).  The running sum
+$\nu(\tau)$ in $\nu_0$ ($\nu_0=0.186\,\nu_{\rm mic}$), beside the shear damping of the modes at $kh=0.52$, 1.04, 1.56:
+
+\begin{center}\small
+\begin{tabular}{lccccccc|c}
+\toprule
+$\tau/t_{\rm mic}$ & 0.5 & 1 & 2 & 4 & 8 & 16 & 32 & modes, shear \\ \midrule
+triangles & 1.55(3) & 1.67(5) & 1.76(6) & 1.70(9) & 1.84(14) & 1.69(24) & 1.58(26) & 1.69(12), 1.46(7), 1.47(4) \\
+sets of four & 0.96(2) & 1.05(3) & 1.11(5) & 1.19(8) & 1.24(11) & 1.40(19) & 1.52(26) & 1.17(10), 1.33(6), 1.41(3) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+For the triangles the Green--Kubo sum reaches a plateau of about 1.7--1.8 by $2\,t_{\rm mic}$, as in the shorter runs (1.74), and
+the resolved modes give the same at the smallest $k$ (1.69).  For the sets of four the sum has no plateau: it rises slowly with
+$\tau$ (1.1 at $2\,t_{\rm mic}$, 1.24 at 8, 1.4--1.5 at 16--32 within larger errors), and the modes rise with $kh$ in the same
+range.  The Helfand ratio at $\tau=0.47\,t_{\rm mic}$ (lag index 8): triangles 1.73(8), sets of four 1.18(7).
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_eta02_gk.png}
+\caption{$\eta/s=0.2$ at rest, triangles and sets of four, 16 runs each, $t=100$.  First three panels: the projections on the
+exact modes at $k_1h=0.52$ along $x$, demodulated by the exact frequency, against $\tau/t_{\rm mic}$ ($t_{\rm mic}=h\sqrt{s_a}$),
+with the fits (dashed) and $e^{-\Gamma_{\rm exact}\tau}$ (dotted).  Last panel: the Green--Kubo running sum of the stress
+autocorrelation at $q=0$, in $\nu_{\rm mic}=h/\sqrt{s_a}$, against $\tau/t_{\rm mic}$ (log), mean and standard error over the
+runs; the input $\nu_0$ dotted.  $\ell/h=0.024$, $\lambda=2.8$, $\sigma=9$, $h/a=3$, $L/h=12$.}
+\label{fig:std_eta02_gk}
+\end{figure}
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=\textwidth]{figs/std_compare_bathp.png}
