@@ -1,0 +1,4 @@
+# campaign_quads_std_moves.txt — the heat-bath check: the standard set at v = 0.8, the sets of four with one move at a time
+# (SR_QUAD_MOVES = visc, bath), the seeds of qS_v08_centre.  four_particle_results.tex, sec:boost.
+qSvisc_v08_centre               16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.5 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0.8 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=5000 SR_RECORD_T=1 SR_RECORD_CHAN=1  SR_DISSIPATION=quads SR_QUAD_MOVES=visc -- examples/equilibrium.jl 0.6 3 100 1 4 qSvisc_v08_centre
+qSbath_v08_centre               16   SPH_RENORM=sscheme SPH_POSITIONAL=1 SPH_KERNEL=wc4 SR_ETABYS=0.5 SR_EOS_SIGMA=9.0 SR_TRELH=8.333333333333334 SR_BOOST=0.8 SR_RECORD_E=1 SR_KHMAX=1.6 SR_SEEDOFFSET=5000 SR_RECORD_T=1 SR_RECORD_CHAN=1  SR_DISSIPATION=quads SR_QUAD_MOVES=bath -- examples/equilibrium.jl 0.6 3 100 1 4 qSbath_v08_centre
