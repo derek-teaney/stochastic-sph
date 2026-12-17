@@ -1681,3 +1681,4 @@ note in `docs/` with the tables and figures.
   and 1.12.1 (gate_q4) are bit-identical (h5cmp, all 12 cases).  The standard correlator set (stage 3 centre) defined for the four-
   particle schemes: campaign_quads_std.txt, the plots in four_particle_results.tex (mode_fits.jl + docs/four_particle_sets.toml,
   std_compare.jl, boost_analysis.jl BOOST_GROUP=STD), links under $SCRATCH/sph/std.
+  Submitted: node job 63359916 (2 nodes, 4 h), campaign_quads_std.txt, checkout ~/quadsRun7 at 30e05fa, julia/release.
