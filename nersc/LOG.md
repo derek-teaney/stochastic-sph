@@ -1682,3 +1682,4 @@ note in `docs/` with the tables and figures.
   particle schemes: campaign_quads_std.txt, the plots in four_particle_results.tex (mode_fits.jl + docs/four_particle_sets.toml,
   std_compare.jl, boost_analysis.jl BOOST_GROUP=STD), links under $SCRATCH/sph/std.
   Submitted: node job 63359916 (2 nodes, 4 h), campaign_quads_std.txt, checkout ~/quadsRun7 at 30e05fa, julia/release.
+  Heat-bath check submitted: node job 63362911 (1 node, 3 h), campaign_quads_std_moves.txt (qSvisc/qSbath_v08_centre), ~/quadsRun8 at 35d205d.
