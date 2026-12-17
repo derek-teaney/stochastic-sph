@@ -1694,3 +1694,5 @@ note in `docs/` with the tables and figures.
   viscous acceptance in every set; rest damping rises toward nu0 (sets of four 0.89-1.00 at dt/4); triangles in motion
   step-independent; the sets-of-four excess along the flow fixed at a fixed bath rate, x1.6-1.7 when doubled.  Deterministic
   waves (164/168 at the time): alpha of the +1 sound 0.514, 0.512, 0.511 at dt, dt/2, dt/4: not a time-step error.
+- 2026-12-17.  Wave arrays done: B1 63345411 119/120 (tv_ sound_xp lh1 kl0.1 TIMEOUT at 16 h); fits unchanged (alpha +1 = 0.514).
+  Step-scan waves 63363650 165/168 (qd2 sound lh1 kl0.1, qd4 sound and shear lh1 kl0.1 TIMEOUT at 4 h); not rerun.
