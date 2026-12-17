@@ -1,0 +1,390 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\unv}{\textsuperscript{\textcolor{red}{u}}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{The Helfand moments and the ideal step}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The transport coefficients of the particle fluid are read from the Helfand moments, the first moments of the momentum and of
+the energy of the particles.  This note lists the moments, says which symmetry each one belongs to, and writes down which term
+of the ideal step feeds each of them.  All of the contributions of the pressure force are governed by one tensor for each
+particle, the response of its volume to a strain of the positions.  The departure of that tensor from its value in a uniform
+fluid gives the arrangement part of the shear viscosity, a numerical bulk viscosity, and a failure to conserve the boost
+charge.  The formulas of the ideal step have been checked numerically on a free cluster of particles with the plain
+Hamiltonian form of the step.  They have not been checked in the code, and statements marked \unv\ are untested.  The note ends
+with the accumulation of the moment in parts that would separate them.
+\end{abstract}
+
+\maketitle
+
+\section{The moments}
+
+The purpose of this section is to fix the list.  The fluid has two conserved densities, the energy and the momentum, and
+each has a first moment.  The momentum moment is a tensor,
+\st
+G^{ij}=\sum_ax_a^i\,m_a^j ,
+\label{G}
+\stp
+and the energy moment is a vector,
+\st
+G_E^i=\sum_ax_a^i\,E_a .
+\label{GE}
+\stp
+The momentum moment has four components, and it is useful to take them apart, because three of the four belong to a
+symmetry.  Table~\ref{tab:moments} lists the pieces.  The charges of the rotations, the boosts and the scale transformations
+are built from these moments, and each is conserved when the stress tensor has the property in the last column.  The
+symmetric traceless part of $G^{ij}$ belongs to no symmetry.  Its rate of change is the shear stress, and the growth of its
+variance gives the shear viscosity.
+
+\begin{table}[h]
+\begin{tabular}{llll}
+\toprule
+piece & charge & symmetry & property of $T^{\mu\nu}$ \\ \midrule
+$G^{xy}-G^{yx}$ & $L=\sum_a\bm x_a\times\bm m_a$ & rotation & $T^{ij}=T^{ji}$ \\[2pt]
+$G_E^i$ & $K^i=G_E^i-t\,P^i$ & boost & $T^{0i}=T^{i0}$ \\[2pt]
+$G^{xx}+G^{yy}$ & $D=G^{xx}+G^{yy}-t\,E$ & dilatation & $T^\mu{}_\mu=0$ \\[2pt]
+$G^{xy}+G^{yx}$ and $G^{xx}-G^{yy}$ & none & none & the shear stress \\
+\bottomrule
+\end{tabular}
+\caption{The pieces of the first moments.  $E=\sum_aE_a$ and $\bm P=\sum_a\bm m_a$ are the total energy and momentum.}
+\label{tab:moments}
+\end{table}
+
+\paragraph{The bulk moment and the speed of sound.}  The Kubo formula for the bulk viscosity does not use the trace of the
+stress alone.  It uses the part of the trace that is not accounted for by a fluctuation of the conserved energy, and the
+corresponding moment is
+\st
+G_\zeta=\frac{G^{xx}+G^{yy}}{2}-t\left[\bar p\,V+c_s^2\left(E-\bar E\right)\right] , \qquad c_s^2=\frac{\partial p}{\partial e_{\rm rest}} .
+\label{Gzeta}
+\stp
+A system with a little more energy has a little more pressure, and the subtraction removes this.  For the conformal fluid
+$\bar pV=\bar E/2$ and $c_s^2=1/2$, so the bracket is $E/2$ and
+\st
+G_\zeta=\frac{D}{2} .
+\stp
+The bulk Helfand moment of the conformal fluid is the dilatation charge.  A scheme that conserved $D$ would show no bulk
+viscosity, and the bulk viscosity that is measured is the rate at which the variance of $D$ grows.
+
+\paragraph{In a periodic box.}  The moments are not single valued in a periodic box.  The code accumulates their increments in
+the steps with minimum-image lever arms, and the rates below are to be read in that sense.
+
+\section{The state of one particle}
+
+The rates of the moments need three properties of the state of a particle, which we collect here.  A particle carries the
+energy $E_a$ and momentum $\bm m_a$ of a piece of perfect fluid of volume $V_a$ that moves with velocity $\bm v_a$.  With
+$\gamma_a$ the Lorentz factor and $w=e_{\rm rest}+p$ the enthalpy density in the rest frame,
+\st
+E_a=\left(w\gamma_a^2-p\right)V_a , \qquad \bm m_a=w\gamma_a^2\,\bm v_a\,V_a .
+\stp
+Three statements follow.  The momentum is parallel to the velocity.  The momentum exceeds the energy carried by the particle,
+\st
+\bm m_a=\left(E_a+P_aV_a\right)\bm v_a .
+\label{id2}
+\stp
+For the conformal fluid, $e_{\rm rest}=2p$,
+\st
+\bm m_a\cdot\bm v_a+2P_aV_a=E_a ,
+\label{id3}
+\stp
+for any state and not only for small velocities.  The first statement will give the conservation of the angular momentum,
+the second enters the boost charge, and the third the dilatation charge.
+
+\section{The ideal step and the strain of a volume}
+
+\paragraph{The equations of motion.}  In the ideal step the entropy of each particle is fixed, and the total energy
+$H=\sum_aE_a(\bm m_a,V_a,S_a)$ is a Hamiltonian.  The positions enter only through the volumes $V_a=1/n_a$ with
+$n_a=\sum_bW(r_{ab})$.  The step has two kinds of update, which we call the drift and the kick,
+\st
+\dot{\bm x}_c=\frac{\partial H}{\partial\bm m_c}=\bm v_c , \qquad
+\dot{\bm m}_c=-\frac{\partial H}{\partial\bm x_c}=\sum_aP_a\,\frac{\partial V_a}{\partial\bm x_c}\equiv\bm F_c ,
+\qquad P_a=-\frac{\partial E_a}{\partial V_a}\bigg|_{\bm m,S} .
+\label{eom}
+\stp
+The force on a particle is the pressure of each neighbour times the change of the volume of that neighbour when the particle
+moves.  The energy of a particle changes in both updates,
+\st
+\dot E_a=\bm v_a\cdot\bm F_a-P_a\dot V_a .
+\label{Edot}
+\stp
+
+\paragraph{A strain of the positions.}  The moments weight the forces with the positions, and the combination that appears is
+the response of a volume to a uniform deformation of the arrangement.  We define it here.  Displace every particle by an
+amount proportional to its position,
+\st
+\delta x_c^i=\varepsilon_{ij}\,x_c^j ,
+\stp
+with $\varepsilon_{ij}$ a small constant matrix, the strain.  A strain $\varepsilon_{ij}=\varepsilon\,\delta_{ij}$ is a uniform
+expansion by the factor $1+\varepsilon$.  A symmetric traceless strain stretches the arrangement along one axis and squeezes
+it along the other, a shear.  An antisymmetric one is a rotation.  Every separation changes by
+$\delta r_{ab}^i=\varepsilon_{ij}r_{ab}^j$, so the density of a particle changes by
+$\delta n_a=\sum_b\partial^iW(r_{ab})\,\varepsilon_{ij}r_{ab}^j$ and its volume by
+\st
+\delta V_a=M_a^{ij}\,\varepsilon_{ij} , \qquad
+M_a^{ij}\equiv\frac{\partial V_a}{\partial\varepsilon_{ij}}=-V_a^2\sum_br_{ab}^i\,\partial^jW(r_{ab})
+=V_a^2\sum_br_{ab}^i\,r_{ab}^j\left(-\frac{W'(r_{ab})}{r_{ab}}\right) .
+\label{M}
+\stp
+We call $M_a^{ij}$ the virial tensor of the particle.  It is the tensor of \texttt{virial\_split} in the code and of the
+figures of the parts of the stress, and it is not the moment matrix of a set of four of \nolinkurl{four_particle.tex}.  The
+last form shows that it is a second moment of the separations of the neighbours, weighted by the slope of the kernel.
+
+\paragraph{What a true area would do.}  A piece of the plane of area $V$ changes under a strain by
+$\delta V=V\,\varepsilon_{ii}$.  It grows by $2\varepsilon V$ in a uniform expansion and does not change in a shear or a
+rotation.  Its virial tensor is therefore
+\st
+M^{ij}=V\,\delta^{ij} .
+\stp
+The volume of a particle does this only on average.  In a shear the volume of a particle changes, by
+$2M_a^{xy}\varepsilon_{xy}$, when its neighbours are not arranged isotropically around it.  In a uniform expansion it
+changes by ${\rm tr}\,M_a\,\varepsilon$, which differs from $2V_a\varepsilon$ because the width $h$ of the kernel is not expanded
+with the positions.  In a rotation it does not change, since the kernel depends on the distance only, and $M_a^{ij}$ is
+symmetric.  We measure the departure by the dimensionless tensor
+\st
+\Delta_a^{ij}=\frac{M_a^{ij}}{V_a}-\delta^{ij} .
+\label{Delta}
+\stp
+
+\paragraph{The link to the forces.}  A uniform strain moves every particle, so by the chain rule
+$M_a^{ij}=\sum_cx_c^i\,\partial V_a/\partial x_c^j$, and with \Eq{eom}
+\st
+\sum_cx_c^i\,F_c^j=\sum_aP_a\,M_a^{ij} .
+\label{virial}
+\stp
+The virial tensor is not a separate ingredient of the dynamics.  It is the force law summed against the positions, which is
+what enters the stress at zero wave number.  Equivalently the work done in a strain is $-\sum_aP_a\,\delta V_a$, and
+$\sum_aP_aM_a^{ij}$ is the stress of the pressure forces times the volume.
+
+\paragraph{The scale of the kernel.}  For a kernel of the form $W=h^{-2}w(r/h)$ one has
+$h\,\partial W/\partial h=-2W-\bm r\cdot\nabla W$, and therefore
+\st
+{\rm tr}\,M_a-2V_a=-h\,\frac{\partial V_a}{\partial h} .
+\label{hdVdh}
+\stp
+The trace of the departure is the response of the volume to a change of $h$.  The particles would be scale invariant if $h$
+were expanded with the positions, and $h$ is the one fixed length.
+
+\section{The rates of the moments in the ideal step}
+
+Each moment changes in the drift, because the positions move, and in the kick, because the momenta change.  For the momentum
+moment
+\st
+\frac{dG^{ij}}{dt}=\underbrace{\sum_av_a^i\,m_a^j}_{\rm drift}+\underbrace{\sum_ax_a^i\,F_a^j}_{\rm kick}
+=\sum_am_a^iv_a^j+\sum_aP_a\,M_a^{ij} .
+\label{dG}
+\stp
+The drift term is the kinetic flux and the kick term is the pair virial.  The kick term of every component can be split
+into a piece with the mean pressure $\bar P$ and a piece with the fluctuations of the pressure.  The two pieces are the same
+sum with $\bar P$ added and subtracted.  The split is kept because the first piece depends on the positions alone and
+changes only as the particles rearrange, while the second needs the pressure of a particle to be correlated with its own
+neighbourhood and decays as fast as the energies are redistributed.  Table~\ref{tab:rates} lists the components.
+
+\begin{table}[h]
+\small
+\begin{tabular}{llll}
+\toprule
+moment & drift & kick, mean pressure & kick, pressure fluctuations \\ \midrule
+$G^{xy}$ & $\sum_am_a^xv_a^y$ & $\bar P\sum_aV_a\Delta_a^{xy}$ & $\sum_a(P_a-\bar P)V_a\Delta_a^{xy}$ \\[3pt]
+$\tfrac12(G^{xx}-G^{yy})$ & $\tfrac12\sum_a(m_a^xv_a^x-m_a^yv_a^y)$ & $\tfrac12\bar P\sum_aV_a(\Delta_a^{xx}-\Delta_a^{yy})$
+  & $\tfrac12\sum_a(P_a-\bar P)V_a(\Delta_a^{xx}-\Delta_a^{yy})$ \\[3pt]
+$G_\zeta$ & cancels against $E/2$ & $\tfrac12\bar P\sum_aV_a\Delta_a^{ii}$ & $\tfrac12\sum_a(P_a-\bar P)V_a\Delta_a^{ii}$ \\[3pt]
+$G^{xy}-G^{yx}$ & $0$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\caption{The terms of the ideal step in the rate of each piece of the momentum moment.  $\Delta_a^{ij}$ is the departure of
+\Eq{Delta}.}
+\label{tab:rates}
+\end{table}
+
+\paragraph{The shear moments.}  The two shear components are the two polarizations of one quantity, related by a rotation of
+the axes by $45^\circ$.  In an isotropic fluid they have the same statistics, and a difference between them measures an
+anisotropy.  The names of the stress tables are those of the columns.  The drift term is the kinetic part, the piece with the
+mean pressure is the arrangement part and the other is the pressure-fluctuation part.
+
+\paragraph{The bulk moment.}  With the third statement about the particle state, \Eq{id3}, the drift and the kick of the trace
+combine with the subtraction of \Eq{Gzeta} into
+\st
+\frac{dG_\zeta}{dt}=\frac12\sum_a\bm m_a\cdot\bm v_a+\frac12\sum_aP_a\,{\rm tr}\,M_a-\frac E2
+=\frac12\sum_aP_a\left({\rm tr}\,M_a-2V_a\right)=-\frac12\sum_aP_a\,h\,\frac{\partial V_a}{\partial h} .
+\label{dD}
+\stp
+This holds for fluctuations of any size, because $p=e_{\rm rest}/2$ is linear.  For another equation of state the subtraction
+is the linear term only.  The source vanishes for a uniform density and comes from the variation of the density on the scale
+$h$.
+
+\paragraph{The angular momentum.}  The drift term is symmetric because the momentum is parallel to the velocity, and the kick
+term is symmetric because $M_a^{ij}$ is.  The angular momentum is conserved exactly.
+
+\paragraph{The energy moment.}  The energy moment has a third kind of term, because the energy of a particle changes,
+\st
+\frac{dG_E^i}{dt}=\underbrace{\sum_av_a^i\,E_a}_{\rm drift}+\underbrace{\sum_ax_a^i\,\bm v_a\cdot\bm F_a}_{\rm kick}
+-\underbrace{\sum_ax_a^i\,P_a\dot V_a}_{\rm drift} .
+\stp
+By \Eq{id2} the first term is the total momentum less $\sum_aP_aV_a\bm v_a$.  The other two combine, and the boost charge
+changes at the rate
+\st
+\frac{dK^i}{dt}=\sum_bP_b\left[\sum_ar_{ab}^i\,\frac{\partial V_b}{\partial\bm x_a}\cdot\bm v_a-V_b\,v_b^i\right] .
+\label{dK}
+\stp
+If the velocity is the same for all the neighbours of $b$ the bracket is $V_b\Delta_b^{ij}v_b^j$.  The pressure force does work
+between particles that are a distance apart, and the centre of energy moves uniformly only if this transfer supplies exactly
+the missing $\sum_aP_aV_a\bm v_a$.  With the kernel sum it does so on average and not for each arrangement.  The ideal step in
+this form does not conserve the boost charge.  An energy flux that differs from the momentum density acts in a conformal
+fluid as a conduction of heat, and would add to the damping of sound and not of shear\unv.
+
+\paragraph{The check.}  \Eq{virial}, \Eq{dG}, \Eq{dD}, \Eq{hdVdh} and \Eq{dK} were compared with direct numerical derivatives
+on a free cluster of 40 conformal particles with the Wendland C4 kernel, random entropies and momenta, and positions on a
+jittered lattice.  All agree to the accuracy of the finite differences, $10^{-8}$ or better, and the rate of the boost charge
+is not zero.  The cluster has free edges, so the sizes there say nothing about the fluid.  The step that the code runs
+derives its force from the full weight, with the S-scheme and the positional term, and may contain terms that are not of the
+form of \Eq{eom}\unv.
+
+\section{The departure and the number of neighbours}
+
+All the contributions of the kick are governed by the departure $\Delta_a^{ij}$.  Its symmetric traceless part gives the
+arrangement and pressure-fluctuation parts of the shear viscosity, its trace gives the bulk viscosity, and contracted with
+the velocity it drives the boost charge.  This section asks how it behaves when the kernel is widened.
+
+\paragraph{One particle.}  Replacing the sum in \Eq{M} by an integral at a uniform density gives $M_a^{ij}=V_a\delta^{ij}$, so the
+departure is the error of a sum over about $4\pi\,nh^2$ neighbours against its integral.  For random positions it falls as
+$(nh^2)^{-1/2}$.  For a regular arrangement it is set by the Fourier transform of the kernel at the reciprocal spacing
+$2\pi/a$ and falls as a higher power of $h/a$, which depends on the smoothness of the kernel.  The equilibrium
+configurations are much closer to regular than to random.
+
+\paragraph{The sum.}  The stress contains $\sum_aP_aV_a\Delta_a^{ij}$, and particles within a distance of order $h$ share
+neighbours, so that their departures are correlated.  If a patch of area $h^2$ fluctuates together, the variance of the sum
+for a unit volume is of the order of
+\st
+\bar P^2\,\avg{\Delta^2}\,h^2 ,
+\stp
+and the viscosity is this times a correlation time\unv.  For random positions $\avg{\Delta^2}h^2$ does not depend on $h$, and
+widening the kernel would not help.  The artefact vanishes when $\Delta\,h$ goes to zero, which is more than $\Delta$ going to
+zero.  The arrangement part did fall, from $0.34\,\nu_0$ to $0.13\,\nu_0$ between $h/a=3$ and $4$ at set D with the stars, which is
+the behaviour of a regular arrangement.
+
+\section{The moves}
+
+The moves of the stochastic step act at fixed positions, and every moment is linear in the energies and momenta, so the
+statements hold for increments of any size.  The heat bath on a set of four conserves $E$, $\bm P$, $\sum\bm rE$ and all of
+$\sum\bm r\otimes\bm m$.  It changes no moment.  The viscous move acts at fixed energies and changes
+$\sum\bm r\otimes\bm m$ by $V_q\xi^{ij}$ with $\xi^{ij}$ symmetric and traceless.  It changes the shear moments, which is its
+purpose, and leaves the angular momentum, the boost charge and the dilatation charge alone.  A position move, if one is
+added, changes the moments by $\sum_c\delta x_c^i\,m_c^j$ and $\sum_c\delta x_c^i\,E_c$, and would have to be built so that these
+vanish.
+
+\section{What has been measured}
+
+The numbers are from \nolinkurl{four_particle_results.tex}, set D, areas at $2\,t_{\rm mic}$ in units of $\nu_0$, with
+$\nu_0=0.116\,\nu_{\rm mic}$.
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & kinetic & arrangement & pressure fl. & trace, $\zeta_H/\eta_0$ at $2.3\,t_{\rm mic}$ \\ \midrule
+stars $(4,9)$ & 0.27(5) & 0.34(5) & 0.188(24) & 0.61(5) \\
+sets of four, both moves & 0.36(6) & 0.33(6) & 0.069(9) & 0.36(5) \\
+sets of four, viscous move only & 1.27(28) & 0.15(2) & 0.088(15) & 0.42(4) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Only the $xy$ component of the kick is split in the records.  The trace is known only as a whole.  The trace curve of the
+sets is the same with and without the viscous move and with the heat bath alone, as it must be if its source is the ideal
+step.  It declines after $1.2\,t_{\rm mic}$.  The analysis removes from the trace the mean increment of each run, which
+lowers the result by about the lag over the length of the run, and with this allowed for the curve is flat near
+$0.4\,\eta_0$\unv.  The energy moment is not recorded.
+
+\section{The parts of the moment, to be accumulated}
+\label{sec:parts}
+
+\paragraph{The purpose.}  The stochastic moves already have rows of their own in the record of the Helfand moment.  The two terms
+of the ideal step are added to the total and cannot be told apart afterwards.  The parts of the stress in the tables are built
+instead from correlators of the stress at the record times, for the $xy$ component alone, so that they cannot be checked
+against the moment and their cross terms are known only as a remainder.  We specify here the accumulation of the ideal step in
+parts, on the same footing as the moves.  Every part is an increment summed in the step, with the minimum-image lever arms and
+the average over the two half kicks of the total, and for all four components.
+
+\paragraph{The parts of the momentum moment.}  In one step $\delta t$, with $\bm x_a\to\bm x_a'$ in the drift and $\bm m_{a,1/2}$
+the momenta between the two half kicks, the parts are
+\st
+\Delta G_{\rm kin}^{ij}=\sum_a\left(x_a'-x_a\right)^im_{a,1/2}^j ,
+\stp
+\st
+\Delta G_{\rm arr}^{ij}=\frac{\delta t}{2}\sum_{\rm kicks}\bar P\sum_aM_a^{ij} , \qquad
+\Delta G_{\rm fl}^{ij}=\frac{\delta t}{2}\sum_{\rm kicks}\sum_a\left(P_a-\bar P\right)M_a^{ij} ,
+\stp
+\st
+\Delta G_{\rm other}^{ij}=\frac{\delta t}{2}\sum_{\rm kicks}W^{ij}-\Delta G_{\rm arr}^{ij}-\Delta G_{\rm fl}^{ij} ,
+\stp
+where $W^{ij}$ is the pair virial of the forces that the step uses, and $M_a^{ij}$ is the virial tensor of \Eq{M} evaluated at each
+of the two kicks.  The first is the kinetic part, the second the arrangement part and the third the pressure-fluctuation part.
+The fourth is whatever the force contains that is not of the form of \Eq{eom}, and is zero if the S-scheme and the positional
+term add nothing.  With the part of the moves that is already accumulated,
+\st
+\Delta G^{ij}=\Delta G_{\rm kin}^{ij}+\Delta G_{\rm arr}^{ij}+\Delta G_{\rm fl}^{ij}+\Delta G_{\rm other}^{ij}+\Delta G_{\rm moves}^{ij}
+\label{balance}
+\stp
+holds identically in every step.  This is the balance, and it is a test of the accumulation.
+
+\paragraph{The bulk moment.}  The bulk moment of a run is formed in the analysis from the trace and the conserved energy $E$ of
+that run,
+\st
+G_\zeta(t)=\frac{G^{xx}(t)+G^{yy}(t)}{2}-\frac{E\,t}{2} ,
+\stp
+which is the subtraction of \Eq{Gzeta} and removes the drift exactly.  The present analysis removes the mean increment of each
+run instead, which lowers the result by about the lag over the length of the run.  To split the bulk moment in the same way
+the sum $\sum_aP_aV_a$ at the two kicks is accumulated as well, since by \Eq{id3} the kinetic part of the trace is the energy
+less twice this sum.
+
+\paragraph{The energy moment.}  The energy moment needs the change of the energy of a particle in a form that is safe in a
+periodic box.  In the ideal step this change is a sum of transfers between pairs,
+\st
+\dot E_a=\sum_{b\neq a}\varepsilon_{a\leftarrow b} , \qquad
+\varepsilon_{a\leftarrow b}=-\nabla_aW(r_{ab})\cdot\left(P_bV_b^2\,\bm v_a+P_aV_a^2\,\bm v_b\right) ,
+\label{epspair}
+\stp
+with $\varepsilon_{a\leftarrow b}=-\varepsilon_{b\leftarrow a}$.  The increment of the energy moment is then
+\st
+\Delta G_E^i=\sum_a\left(x_a'-x_a\right)^iE_a+\frac{\delta t}{2}\sum_{\rm kicks}\ \frac12\sum_a\sum_{b\neq a}r_{ab}^i\,\varepsilon_{a\leftarrow b} ,
+\label{dGE}
+\stp
+in which only displacements of one step and bond vectors appear.  The boost charge is $K^i=G_E^i-t\,P^i$ with the conserved
+momentum of the run.  The moves add nothing, since the viscous move leaves the energies alone and the heat bath conserves
+$\sum\bm rE$.  \Eq{epspair} and \Eq{dGE} were checked on the free cluster of the earlier section.  Whether the energies of the
+code change in the step exactly as \Eq{Edot} is to be checked there.
+
+\paragraph{What is read from them.}  For each part, and for each pair of parts, the Helfand curve
+$\avg{\Delta G_A\,\Delta G_B}/(2\tau AT_{\rm rel})$ is formed against the lag, for the $xy$ component, the second shear polarization
+and the bulk moment.  The diagonal curves are the parts of the viscosity and the off-diagonal ones are the cross terms, which
+are then measured and not inferred, and all of them add up to the curve of the total.  The questions that these answer are the
+following.  Does the bulk signal come from the arrangement, from the pressure fluctuations, or from $G_{\rm other}$?  Do the two
+shear polarizations agree part by part?  Is $G_{\rm other}$ zero?  Does the variance of $K^i$ grow with the lag, and if it does,
+at what rate?
+
+\paragraph{The statics of the departure.}  Apart from the accumulation, one measurement needs no dynamics.  On equilibrium
+configurations the spread over the particles of each part of $\Delta_a^{ij}$, and its correlation between particles against their
+distance, are wanted for $h/a=3$, 4 and 5 and for the C4 and C6 kernels.  They need one configuration for each case and tell
+before any long run what a wider or smoother kernel buys.  \Eq{hdVdh} is compared with a finite difference of the volumes in
+$h$ as a unit test.
+
+\paragraph{The moving fluid.}  All of this is for the fluid at rest.  In a moving fluid the parts have mean values, which the
+accumulated parts make known and removable, and what the second shear polarization, the bulk moment and the energy moment
+measure there has not been worked out.  Only the $xy$ component has, in \nolinkurl{kernel_dynamics.tex}.  This comes after the
+parts at rest are in hand.
+
+\end{document}

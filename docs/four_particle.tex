@@ -287,11 +287,151 @@ be compared plot by plot.
   comparison, with the partners picked at random within $R=2a$.  Extra heat-bath draws, by their number for each particle and
   the fraction taken within $2h$.  The stochastic cross at rest, stage 3 of \nolinkurl{docs/defaults_plan.tex}.
 \item[F4.] \emph{The fluid.}  The same at a weaker coupling, $\eta/s\approx0.2$ with $\sigma=9$, and at smaller $h/\ell$.
+\item[F5.] \emph{The kernel width and the kernel.}  The runs of \Sect{sec:width}, at $h/a=4$ and 5 with the C4 and C6 kernels at a
+  time step fixed in units of the spacing.
 \end{enumerate}
 
 \paragraph{Open points.}  The tensor structure of the stress draw for a set in motion is taken over from the present move and
 has not been rederived for the sets.  The present stress move delivers a zero-lag term of $0.85$ to $0.89\,\nu_0$, which is not
 understood, and F2 will show whether the sets do the same.  Whether the rule that discards badly shaped sets biases anything
 beyond what the counts $m_c$ correct has not been examined.
+
+\section{The kernel width and the kernel}
+\label{sec:width}
+
+This section records a study to be made once the runs F0 to F2 are understood.  Its purpose is to find out how much of the
+bare viscosity can be removed by widening the kernel at a fixed spacing of the particles.
+
+\paragraph{Why the width is now cheap.}  The sets of four are built on the spacing $a$ and do not involve $h$.  The kernel width
+therefore enters only the ideal step, through the volumes and the pressure force.  With the stars this was not so.  The
+residual moves acted at the scale $h$, and when the kernel was widened from $h/a=3$ to $4$ at set D the arrangement part of the
+stress fell from $0.34\,\nu_0$ to $0.13\,\nu_0$, but the kinetic part rose from $0.27\,\nu_0$ to $0.63\,\nu_0$ and the total did not
+improve.  With the sets the velocity memory is set by the heat bath, and the expectation is that the kinetic part and the
+viscosity delivered by the moves stay where they are while the arrangement part falls.
+
+\paragraph{The units.}  The comparison between widths must be made in units that do not change with $h$.  At a fixed fluid and a
+fixed spacing the input $\nu_0$ is fixed, while $\nu_{\rm mic}$ grows in proportion to $h$,
+\st
+\frac{\nu_0}{\nu_{\rm mic}}=\frac{1}{\sqrt{\lambda\,nh^2}} .
+\stp
+The parts of the stress are therefore to be tabulated in units of $\nu_0$, with the value in $\nu_{\rm mic}$ beside it.
+
+\paragraph{The dilatation charge.}  The Helfand moment of the trace of the stress rises to about $0.36\,\eta_0$ at set D with the
+sets, the same with and without the viscous move, although the fluid is conformal.  To say what this measures we write down
+the charge that a conformal fluid conserves.  The current of a scale transformation is $x_\nu T^{\mu\nu}$, and it is conserved
+when the stress tensor is traceless.  Its charge for the particles is
+\st
+D=\sum_a\bm x_a\cdot\bm m_a-t\sum_aE_a .
+\label{dil}
+\stp
+The first term is the trace of the Helfand moment, so the bulk viscosity read from that moment is the rate at which the
+variance of $D$ grows, and a scheme that conserved $D$ would show none.  The charge stands beside the other first moments of
+the conserved densities.  The moment $\sum_a\bm x_aE_a$ gives the boost charge, the antisymmetric part of
+$\sum_a\bm x_a\otimes\bm m_a$ is the angular momentum, its trace gives $D$, and only its symmetric traceless part is free to
+change, by the viscous stress.
+
+\paragraph{The moves conserve it.}  The charge is linear in the momenta, so the condition on a move holds for increments of
+any size and involves no linearization in the pressure and the energy.  The heat bath leaves all of
+$\sum_c\bm r_c\otimes\bm m_c$ unchanged.  The viscous move changes it by $V_q\xi^{ij}$ with $\xi^{ij}$ traceless, so that
+\st
+\sum_c\bm d_c\cdot\delta\bm m_c=0 .
+\stp
+A position move, if one is added later, would have to satisfy $\sum_c\delta\bm x_c\cdot\bm m_c=0$ for the same reason.
+
+\paragraph{The source is the ideal step.}  For a conformal particle the kinetic flux and the pressure add up to the energy for
+any state,
+\st
+\bm m_a\cdot\bm v_a+2P_aV_a=E_a .
+\label{confpart}
+\stp
+The recorded trace of the stress of the particle states is constant in the runs of F2 to the resolution of the figure,
+as this requires.  With the pressure
+force of the kernel sum the charge then changes at the rate
+\st
+\frac{dD}{dt}=\sum_aP_a\left({\rm tr}\,M_a-2V_a\right) , \qquad
+{\rm tr}\,M_a=-V_a^2\sum_b\bm r_{ab}\cdot\nabla W(r_{ab}) ,
+\label{dDdt}
+\stp
+Here $M_a^{ij}$ is the virial tensor of particle $a$ as in \texttt{virial\_split} and in the figures of the parts of the stress.
+It is the response of the volume to a uniform strain of the positions,
+\st
+M_a^{ij}=\frac{\partial V_a}{\partial\epsilon_{ij}}=-V_a^2\sum_b r_{ab}^i\,\partial^jW(r_{ab}) ,
+\stp
+and is not the moment matrix $M$ of a set of \Eq{faces}.  For a uniform density it is $V_a\delta^{ij}$.
+Since $h\,\partial W/\partial h=-2W-\bm r\cdot\nabla W$ for a kernel of the form $h^{-2}w(r/h)$,
+\st
+{\rm tr}\,M_a-2V_a=-h\,\frac{\partial V_a}{\partial h} .
+\label{hdVdh}
+\stp
+The charge fails to be conserved by the response of the volumes to a change of $h$.  The particles would be scale invariant if
+$h$ were dilated with the positions, and $h$ is the one fixed length.  The source vanishes for a uniform density and comes
+from the variation of the density on the scale $h$, both from the arrangement and from the thermal fluctuations.  These
+statements are algebra and have not been checked in the code, and the S-scheme and the positional term may add to the force a
+part that \Eq{dDdt} does not contain.
+
+\paragraph{The diagnostic.}  The purpose is to find out whether \Eq{dDdt} accounts for the whole trace signal, and which part of
+it carries the signal.  The routine \texttt{virial\_split} of \nolinkurl{src/hmc.jl} already computes the $xy$ analogue.  The
+trace version records at each step, at the state at which the stress is recorded, the quantities
+\st
+X_{\rm arr}=\bar P\sum_a\left({\rm tr}\,M_a-2V_a\right) , \qquad
+X_{\rm fl}=\sum_a\left(P_a-\bar P\right)\left({\rm tr}\,M_a-2V_a\right) ,
+\stp
+together with the residual of \Eq{confpart} summed over the particles.  Three checks follow.  First, as a unit test,
+\Eq{hdVdh} is compared with a finite difference of the volumes in $h$ on an equilibrium configuration.  Second, the increment
+in a step of the accumulated trace moment less $E\,\Delta t$ is compared with $(X_{\rm arr}+X_{\rm fl})\Delta t$, and any
+difference is the part of the force that \Eq{dDdt} leaves out.  Third, the correlators of $X_{\rm arr}$ and $X_{\rm fl}$ and
+their running sums are plotted as the $xy$ parts are, with the cross term, so that the trace viscosity is split in the same way
+as the shear one.  The existing runs at $h/a=3$ and $4$ can be read again for the trace moment itself, and the new quantities
+need new runs, which may be short.
+
+\paragraph{What the split decides.}  The numerical bulk viscosity is the variance of the source times its correlation time.  No
+move changes the variance, which belongs to the equilibrium ensemble at the given kernel.  A position move would shorten the
+memory of the arrangement, and would lower the trace part to the extent that $X_{\rm arr}$ dominates and its memory is that of
+the arrangement.  In the runs with the viscous move alone the arrangement part of the shear stress was halved by the streaming
+of the particles while the trace part was not, $0.42(4)\,\eta_0$ against $0.36(5)\,\eta_0$, which speaks against this.  A wider or
+smoother kernel lowers the source itself.  A smoothing length that scales with the local density removes it.
+
+\paragraph{The time step.}  The step is at present tied to the kernel, $\Delta t=0.1\,h/c_s$, and would grow with the width.  The
+heat bath acts once in a step, and the kinetic part of the stress is close to $v_{\rm th}^2\,t_{\rm mem}$ with $t_{\rm mem}$ about
+$3.5\,\Delta t$ at set D.  A longer step would raise the kinetic part in proportion.  Since the moves live on the spacing, the
+step is held at its value at $h/a=3$,
+\st
+\Delta t=0.3\,\frac{a}{c_s} ,
+\stp
+which is \texttt{SR\_DTFAC} of $0.75$ at $h/a=4$ and $0.6$ at $h/a=5$.  One case with the default step shows what the step does.
+
+\paragraph{The kernel.}  The arrangement stress is the error made by replacing an integral over the kernel by a sum over the
+particles, and it is governed by the Fourier transform of the kernel at the reciprocal spacing $2\pi/a$.  A smoother kernel
+falls faster there, so the Wendland C6 kernel should reduce the arrangement part, and the source of \Eq{dDdt}, at a given width.  At the same
+support $2h$ the C6 kernel is more peaked than C4, so the two are to be compared at equal cost, which is equal $h/a$.  The
+positional term of the weight has tables for C2 and C4 only, and the table for C6 has to be built first.
+
+\paragraph{The runs.}  The sets of four with both moves, the fluid of F4 ($\lambda=2.8$, $s_a=60$), $L/h=12$, a hybrid Monte Carlo
+start, 16 runs for each case, recorded as the set D runs of F2.
+\begin{center}
+\begin{tabular}{llcccc}
+\toprule
+case & kernel & $h/a$ & $nh^2$ & $\nu_0/\nu_{\rm mic}$ & $\Delta t\,c_s/a$ \\ \midrule
+reference & C4 & 3 & 10.4 & 0.186 & 0.3 \\
+A & C4 & 4 & 18.5 & 0.140 & 0.3 \\
+B & C4 & 5 & 28.9 & 0.112 & 0.3 \\
+C & C6 & 4 & 18.5 & 0.140 & 0.3 \\
+D & C6 & 5 & 28.9 & 0.112 & 0.3 \\
+A$'$ & C4 & 4 & 18.5 & 0.140 & 0.4 \\
+\bottomrule
+\end{tabular}
+\end{center}
+For each case the table of the parts of the stress is wanted with the memory time, the zero-lag term of the moves, the kinetic,
+arrangement and pressure-fluctuation parts, the sum of the cross terms and the total, together with the Helfand moment in the
+two shear channels and the trace, the damping of the modes along $x$ and $y$ separately with the ratio of the sound and shear
+rates, the acceptance of both moves, the fraction of anchors skipped and the time for a step.  The curve of the squared trace
+moment itself against the lag, not divided by the lag, shows whether the trace part is a viscosity or a bounded fluctuation.
+The deterministic waves of F1 are run once with C6 at $h/a=4$ for the error of the sound speed, which is the kernel's and
+grows with the width at a fixed wavelength.
+
+\paragraph{What would be learned.}  If the arrangement and trace parts fall steeply with the width while the kinetic part and the
+delivered viscosity do not move, the width becomes the parameter that controls them, at a cost in the ideal step that grows as
+$nh^2$.  The existing star runs at $h/a=3$ and $4$ already hold the trace channel of the Helfand moment, and reading it there
+tests the expectation for the trace before any new run.
 
 \end{document}
