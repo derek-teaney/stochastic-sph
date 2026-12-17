@@ -687,6 +687,90 @@ with $k$ along the flow 3.5--5 times as much as its boosted rest value and the $
 stays at its rest value.  In motion the two add: the excess of the sets of four along the flow is the bath's.  At rest they do not
 add (both: 0.77; viscous alone 0.75, bath alone 0.3).
 
+\paragraph{The bath in a fraction $p$ of the steps} (\nolinkurl{SR_QUAD_BATH_P}; \nolinkurl{campaign_quads_std2.txt}, 16 runs
+each; Figs.~\ref{fig:std_bathp}, \ref{fig:std_fits_p16}, \ref{fig:std_vacf_bathp}).  $\Gamma/\Gamma_{\rm boost}$ at $v=0.8$,
+$kh=0.52$, 1.05, 1.57:
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & $p=1$ & $p=1/4$ & $p=1/16$ & viscous alone ($p=0$) \\ \midrule
+shear, $k$ along & 1.6, 2.0, 2.5 & 1.08, 1.47, 1.45 & 1.53, 1.30, 1.37 & 1.32, 1.31, 1.15 \\
+shear, $k$ transverse & 1.01, 1.06, 1.23 & 0.86, 0.98, 0.97 & 0.92, 1.02, 1.00 & 1.13, 1.07, 1.10 \\
+sound $+1$ & 4.5, 6.0, 9.4 & 3.6, 2.5, 3.4 & 2.1, 2.1, 2.3 & 2.2, 1.5, 2.2 \\
+sound $-1$ & 0.78, 1.02, 1.27 & 0.96, 1.09, 1.37 & 0.97, 1.08, 1.45 & 0.78, 1.09, 1.45 \\
+sound transverse & 1.07, 0.85, 0.94 & 0.78, 0.85, 0.89 & 0.89, 0.93, 0.97 & 0.95, 0.84, 0.89 \\ \midrule
+at rest, $\Gamma/\Gamma_{\rm exact}$, shear & 0.73, 0.75, 0.82 & 0.74, 0.72, 0.72 & 0.74, 0.71, 0.73 & 0.74, 0.74, 0.75 \\
+at rest, sound ($\pm$ averaged) & 0.75, 0.79, 0.94 & 0.86, 0.79, 0.79 & 0.85, 0.81, 0.73 & 0.92, 0.79, 0.73 \\ \midrule
+$t_{\rm mem}/t_{\rm mic}$ (at rest) & 0.057(2) & 0.098(1) & 0.140(1) & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The excess over the viscous move alone scales with $p$: at $kh=1.57$ it is 1.39, 0.30, 0.22 in the shear with $k$ along and 7.2,
+1.2, 0.1 in the $+1$ sound, for $p=1$, 1/4, 1/16 (the $p=1/16$ shear is within the errors of zero).  At rest the damping does not
+change with $p$ (within 3--5\%), although the bath is the main relaxation of the particle velocities: $t_{\rm mem}$ grows from
+$0.057$ to $0.140\,t_{\rm mic}$ as $p$ falls from 1 to 1/16.
+
+\paragraph{The weaker coupling, $\eta/s=0.2$ ($\lambda=2.8$), at rest} (16 runs each, $t=100$; Figs.~\ref{fig:std_eta02},
+\ref{fig:std_fits_eta02}).  Every projection decays to about 0.05 within the window.  $\Gamma/\Gamma_{\rm exact}$ at $kh=0.52$, 1.05,
+1.57 ($k$ along $x$ and $y$ averaged):
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & triangles, $\eta/s=0.2$ & sets of four, $\eta/s=0.2$ & triangles, $\eta/s=0.5$ & sets of four, $\eta/s=0.5$ \\ \midrule
+shear & 1.69, 1.46, 1.47 & 1.17, 1.33, 1.41 & 0.78, 0.73, 0.74 & 0.73, 0.75, 0.82 \\
+sound $+$ & 1.62, 1.52, 1.37 & 1.21, 1.43, 1.77 & 0.81, 0.73, 0.76 & 0.72, 0.76, 0.93 \\
+sound $-$ & 1.91, 1.61, 1.35 & 1.17, 1.36, 1.67 & 0.90, 0.76, 0.73 & 0.78, 0.81, 0.94 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The resolved modes of the triangles show the excess that Green--Kubo gives at $2\,t_{\rm mic}$ (1.74 against the input): their
+shear damps at 1.5--1.7 times the exact rate, flat in $kh$ within the errors, and the sound likewise.  The sets of four are lower at
+the smallest $k$ (1.17) and rise with $kh$.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_compare_bathp.png}
+\caption{As Fig.~\ref{fig:std_compare}: the sets of four with the bath in every step, in 1/4 and in 1/16 of the steps, and the
+viscous move alone.}
+\label{fig:std_bathp}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_fits_quadsp4_v0.8.png}
+\includegraphics[width=\textwidth]{figs/std_fits_quadsp16_v0.8.png}
+\caption{As Fig.~\ref{fig:std_fits_quads} at $v=0.8$: the bath in 1/4 (top) and 1/16 (bottom) of the steps.}
+\label{fig:std_fits_p16}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_vacf_bathp.png}
+\caption{The velocity autocorrelation of the particles at rest, sets of four, the bath in every step, 1/4 and 1/16 of the steps
+(\nolinkurl{examples/resid_vacf.jl}); time in $t_{\rm mic}=h\sqrt{s_a}$.  (a) $C(t)/C(0)$, whose integral is $t_{\rm mem}$;
+(b) the tail.  Panel (c) is not used here.}
+\label{fig:std_vacf_bathp}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_compare_eta02.png}
+\caption{As Fig.~\ref{fig:std_compare}, at rest: triangles and sets of four at $\eta/s=0.2$ and at $\eta/s=0.5$ (the standard set).}
+\label{fig:std_eta02}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_fits_triangleseta02_v0.0.png}
+\includegraphics[width=\textwidth]{figs/std_fits_quadseta02_v0.0.png}
+\caption{As Fig.~\ref{fig:std_fits_quads}, at rest, $\eta/s=0.2$: the triangles (top) and the sets of four (bottom).}
+\label{fig:std_fits_eta02}
+\end{figure}
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=\textwidth]{figs/std_compare_moves.png}
