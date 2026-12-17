@@ -378,6 +378,48 @@ for (Mx, lab) in ((0.0, "at rest"), (12.0, "moving"))
     check("triangles: Helfand moment symmetric ($lab)", worst[4] < 1e-13, @sprintf("%.1e", worst[4]))
 end
 
+# ── 8. the heat bath in a fraction of the steps (SR_QUAD_BATH_P) ──────────────
+# The bath sweep runs in about a fraction p of the steps (resid is NaN in the others); the
+# viscous sweep in every step; total energy and momentum conserved.
+println("\n── 8. the heat bath in a fraction p of the steps ──")
+let
+    params, ps, cl, eos = config(25.0, 0.0; jitter=0.3, seed=11)
+    N = length(ps)
+    rngs = [Xoshiro(3000 + a) for a in 1:N]
+    rng = Xoshiro(31)
+    opts = StochOptions(; diss=:quads, qmoves=:both, qbathp=0.25)
+    dt = 0.5 * compute_dt(ps, params, eos; mode=:viscous)
+    particle_volumes!(ps, params, cl)
+    update_thermodynamics!(ps, eos)
+    E0 = sum(S.particle_energy(pa, eos) for pa in ps)
+    m0 = sum(pa.m for pa in ps)
+    nst = 200
+    nb = 0
+    nv = 0
+    for n in 1:nst
+        a = stochastic_step!(ps, params, cl, dt, eos, opts; rng, rngs, flip=isodd(n))
+        isnan(a.resid) || (nb += 1)
+        isnan(a.stress) || (nv += 1)
+    end
+    particle_volumes!(ps, params, cl)
+    update_thermodynamics!(ps, eos)
+    E1 = sum(S.particle_energy(pa, eos) for pa in ps)
+    m1 = sum(pa.m for pa in ps)
+    f = nb / nst
+    @printf("  p = 0.25: the bath in %d of %d steps (%.3f), the viscous sweep in %d\n", nb, nst, f, nv)
+    check("bath fraction within 3σ of p = 0.25", abs(f - 0.25) < 3 * sqrt(0.25 * 0.75 / nst),
+          @sprintf("%.3f", f))
+    check("viscous sweep every step", nv == nst, "$nv")
+    check("energy and momentum conserved", abs(E1 - E0) < 1e-9 * abs(E0) && norm(m1 - m0) < 1e-9 * abs(E0),
+          @sprintf("%.1e %.1e", (E1 - E0) / E0, norm(m1 - m0) / E0))
+    check("SR_QUAD_BATH_P outside (0, 1] stops", try
+              StochOptions(; diss=:quads, qbathp=0.0)
+              false
+          catch
+              true
+          end, "")
+end
+
 println()
 @printf("%d passed, %d failed\n", npass, nfail)
 nfail == 0 || exit(1)

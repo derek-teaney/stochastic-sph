@@ -681,6 +681,7 @@ struct StochOptions
     diss::Symbol          # SR_DISSIPATION: :stars or :quads (quads.jl)
     qmoves::Symbol        # SR_QUAD_MOVES: :both, :visc, :bath or :tri
     qorient::Symbol       # SR_QUAD_ORIENT: :random (an angle per anchor and step) or :fixed
+    qbathp::Float64       # SR_QUAD_BATH_P: the probability of the heat-bath sweep in a step
 end
 function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       nresid::Int=setting("SR_RESID_SWEEPS", 1),
@@ -691,7 +692,8 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
                       ekappa::Symbol=Symbol(setting("SR_ERES_KAPPA", "star")),
                       diss::Symbol=setting("SR_DISSIPATION", :stars),
                       qmoves::Symbol=setting("SR_QUAD_MOVES", :both),
-                      qorient::Symbol=setting("SR_QUAD_ORIENT", :random))
+                      qorient::Symbol=setting("SR_QUAD_ORIENT", :random),
+                      qbathp::Float64=setting("SR_QUAD_BATH_P", 1.0))
     nresid >= 1 || error("SR_RESID_SWEEPS = $nresid: at least one residual sweep")
     reta > 0 || error("SR_RESID_ETA = $reta: must be positive")
     nener >= 0 || error("SR_ERES_SWEEPS = $nener: must be ≥ 0")
@@ -703,8 +705,9 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
     if diss === :quads && nener > 0
         error("SR_DISSIPATION = quads with SR_ERES_SWEEPS = $nener: not supported")
     end
+    0 < qbathp <= 1 || error("SR_QUAD_BATH_P = $qbathp: must be in (0, 1]")
     return StochOptions(hastings, nresid, reta, nener, γE, heh, ekappa, diss, qmoves,
-                        qorient)
+                        qorient, qbathp)
 end
 
 # The step with the settings as keywords (tests, examples): builds the StochOptions.

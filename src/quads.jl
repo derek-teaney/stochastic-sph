@@ -409,8 +409,14 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     end
     nq = length(quads)
 
+    # the heat bath in a fraction qbathp of the steps, drawn per step (SR_QUAD_BATH_P;
+    # each sweep keeps the equilibrium, so any mixture does); no draw at qbathp = 1
+    bathnow = opts.qbathp >= 1 || rand(rng) < opts.qbathp
+
     if opts.qmoves === :both
-        kinds = [:visc, :bath]
+        kinds = bathnow ? [:visc, :bath] : [:visc]
+    elseif opts.qmoves === :bath && !bathnow
+        kinds = Symbol[]
     elseif tri
         kinds = [:visc]
     else
