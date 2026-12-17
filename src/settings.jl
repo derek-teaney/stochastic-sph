@@ -91,6 +91,7 @@ const SETTING_SPECS = Dict{String,Any}(
     "SR_QUAD_TAUB"      => spec(Float64, 0.0, "with SR_DISSIPATION=quads, τ_b/Δt of the deterministic filter δy_c = −(Δt/τ_b) a_c u in generic_step! (in units of the step Δt: 1 is the mean of one heat-bath draw per set and step; 0 is off)"),
     "SR_ERES_HE"        => spec(Float64, 1.0, "h_e/h, the length of the kernel of the energy residual (≤ 1)"),
     "SR_RECORD_VIR"     => spec(Bool, false, "with SR_RECORD_T: record the xy pair virial and its split into the neighbour arrangement at the mean pressure and the pressure fluctuations (hmc.jl, virial_split; .h5 T0 rows 4:7)"),
+    "SR_RECORD_PARTS"   => spec(Bool, false, "with SR_RECORD_T: accumulate the parts of the Helfand moment in the ideal step (kinetic, arrangement, pressure fluctuations, other, the moves, Σ P_a V_a, the energy moment; hmc.jl, HP_ROWS; docs/helfand_moments.tex, sec:parts); .h5 HG rows 21:45"),
     "SR_RECORD_VACF"    => spec(Bool, false, "record the velocity autocorrelation of the particles, with its split into the kernel average and the rest (vacf.jl; docs/vacf_plan.tex; .h5 vacf_*)"),
     "SR_RECORD_T"       => spec(Bool, false, "record the stress T^ij_k, T^ij at k = 0 and the Helfand moments G^ij = Σ x^i m^j (measure.jl, record_tensor!; docs/kernel_dynamics.tex sec:aniso)"),
     "SR_NOVISC"         => spec(Bool, false, "test: no stochastic step (ideal SPH only)"),

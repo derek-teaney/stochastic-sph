@@ -132,8 +132,11 @@ end
 #
 # hg (SR_RECORD_T): a 4-vector that receives the change of the Helfand moment of the step
 # (pair_virial, below).
+#
+# hp (SR_RECORD_PARTS): a vector that receives the parts of that change (ideal_parts, below;
+# the layout in HP_ROWS).
 function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, maxit=60,
-                               strict::Bool=false, hg=nothing)
+                               strict::Bool=false, hg=nothing, hp=nothing)
     chk = HAS_DOMAIN || strict
     N = length(ps)
     m0 = [q.m for q in ps]
@@ -164,6 +167,10 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
     hmc_velocity!(v0, ps, params, cl, eos)
     chk && !all(v -> isfinite(v[1]) && isfinite(v[2]), v0) && return -1
     W1 = hg === nothing ? nothing : pair_virial(ps, params, cl)      # at (x, m½)
+
+    # SR_RECORD_PARTS: the parts at the first kick, and the energies there
+    P1 = hp === nothing ? nothing : ideal_parts(ps, params, cl, F, v0)
+    E1 = hp === nothing ? nothing : [q.H for q in ps]
 
     # x′ = x + δt/2 [v(x, m½) + v(x′, m½)]
     xn = [x0[a] + dt * v0[a] for a in 1:N]
@@ -202,7 +209,93 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
         end
         hg .+= g
     end
+
+    # SR_RECORD_PARTS: the second kick at (x′, m½) (F is its force), with its velocities,
+    # and the parts.  The state is left as without the parts: the thermodynamics of
+    # (x′, m½), the momenta m′.
+    if hp !== nothing
+        mnew = [q.m for q in ps]
+        setm!(ps, mh)
+        hmc_velocity!(v1, ps, params, cl, eos)
+        P2 = ideal_parts(ps, params, cl, F, v1)
+        E2 = [q.H for q in ps]
+        setm!(ps, mnew)
+
+        kin = zero(SVector{4,Float64})
+        ed = zero(SVector{2,Float64})
+        for a in 1:N
+            d = xn[a] - x0[a]
+            kin += SVector(d[1] * mh[a][1], d[1] * mh[a][2], d[2] * mh[a][1], d[2] * mh[a][2])
+            ed += d * (E1[a] + E2[a]) / 2
+        end
+        h2 = dt / 2
+        hp[1:4] .+= kin
+        hp[5:8] .+= h2 * (P1.arr + P2.arr)
+        hp[9:12] .+= h2 * (P1.fl + P2.fl)
+        hp[13:16] .+= h2 * (P1.other + P2.other)
+        hp[21] += h2 * (P1.PV + P2.PV)
+        hp[22:23] .+= ed
+        hp[24:25] .+= h2 * (P1.Ekick + P2.Ekick)
+    end
     return its
+end
+
+# SR_RECORD_PARTS (docs/helfand_moments.tex, sec:parts): the rows of the parts of the Helfand
+# moment, appended to RunState.G after its 12 rows (and so rows 21:45 of the record HG).
+#   1:4   kinetic, Σ_a (x′_a − x_a)^i m_a½^j, the drift
+#   5:8   arrangement, (δt/2) Σ_kicks P̄ Σ_a M_a^ij
+#   9:12  pressure fluctuations, (δt/2) Σ_kicks Σ_a (P_a − P̄) M_a^ij
+#   13:16 other, (δt/2) Σ_kicks Σ_a x_a^i (F_a − F_a^pair)^j: the force of the step less its
+#         pair form (pair_virial), with the positions in the box (zero if the force is
+#         exactly of the pair form)
+#   17:20 the moves of the stochastic step (the a.hg of the step)
+#   21    (δt/2) Σ_kicks Σ_a P_a V_a
+#   22:23 the energy moment, drift: Σ_a (x′_a − x_a)^i (E_a at the two kicks, averaged)
+#   24:25 the energy moment, kick: (δt/2) Σ_kicks ½ Σ_a Σ_b r_ab^i ε_{a←b}
+# Components ij in the order (xx, xy, yx, yy).  Balance: rows 1:4 of G (the total) equal
+# kinetic + arrangement + fluctuations + moves to roundoff.
+const HP_ROWS = 25
+
+# The parts at one kick state (volumes, thermodynamics and velocities v up to date; F the
+# force of the step there).  With r_ab = x_a − x_b (minimum image) and g = ∇_a W(r_ab):
+#   M_a^ij = −V_a² Σ_b r^i g^j (the virial tensor of particle a; virial_split),
+#   F_a^pair = Σ_b −(P_a V_a² + P_b V_b²) g,
+#   ε_{a←b} = −g · (P_b V_b² v_a + P_a V_a² v_b), the energy that a receives from b.
+function ideal_parts(ps, params, cl, F, v)
+    nl = neighbor_list!(cl, ps, params.h)
+    N = length(ps)
+    M = zeros(SVector{4,Float64}, N)
+    oth = zeros(SVector{4,Float64}, N)
+    ek = zeros(SVector{2,Float64}, N)
+    Threads.@threads for a in eachindex(ps)
+        pSa = ps[a].p * ps[a].V^2
+        m = zero(SVector{4,Float64})
+        fp = zero(SVector{2,Float64})
+        e = zero(SVector{2,Float64})
+        for b in neighbors(nl, a)
+            b == a && continue
+            r = minimum_image(ps[a].x - ps[b].x, params.L)
+            rm = sqrt(r[1]^2 + r[2]^2)
+            rm >= 2params.h && continue
+            g = kernel_gradW(r, rm, params.h, params.kernel)
+            pSb = ps[b].p * ps[b].V^2
+            m -= SVector(r[1] * g[1], r[1] * g[2], r[2] * g[1], r[2] * g[2])
+            fp -= (pSa + pSb) * g
+            ε = -dot(g, pSb * v[a] + pSa * v[b])
+            e += r * (ε / 2)
+        end
+        M[a] = ps[a].V^2 * m
+        x = ps[a].x
+        df = F[a] - fp
+        oth[a] = SVector(x[1] * df[1], x[1] * df[2], x[2] * df[1], x[2] * df[2])
+        ek[a] = e
+    end
+    P = [q.p for q in ps]
+    Pbar = sum(P) / N
+    arr = Pbar * sum(M)
+    fl = sum((P[a] - Pbar) * M[a] for a in 1:N)
+    PV = sum(q.p * q.V for q in ps)
+    return (arr=arr, fl=fl, other=sum(oth), PV=PV, Ekick=sum(ek))
 end
 
 # The pair virial of the ideal force, W^ij = ½ Σ_a Σ_b r^i_ab f^j_{a←b}, r_ab the minimum
@@ -383,29 +476,30 @@ end
 # One try of step dt, and on failure two half steps.
 #
 # Returns 0 on success, else the code of the last failure (−1, −2).
-function glf_retry!(ps, params, cl, eos, dt, F, v0, v1, depth; hg=nothing)
+function glf_retry!(ps, params, cl, eos, dt, F, v0, v1, depth; hg=nothing, hp=nothing)
     x0 = [q.x for q in ps]
     m0 = [q.m for q in ps]
     its = generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=GLF_TOL,
-                                strict=true, hg)
+                                strict=true, hg, hp)
     its >= 0 && return 0
     depth >= GLF_MAXDEPTH && return its
 
     Threads.atomic_add!(GUARD_LEAPFROG, 1)
     setm!(ps, m0)
     setx!(ps, params, cl, x0)
-    r = glf_retry!(ps, params, cl, eos, dt / 2, F, v0, v1, depth + 1; hg)
+    r = glf_retry!(ps, params, cl, eos, dt / 2, F, v0, v1, depth + 1; hg, hp)
     r == 0 || return r
-    return glf_retry!(ps, params, cl, eos, dt / 2, F, v0, v1, depth + 1; hg)
+    return glf_retry!(ps, params, cl, eos, dt / 2, F, v0, v1, depth + 1; hg, hp)
 end
 
-function generalized_step!(ps, params, cl, dt, eos, dotm; hg=nothing)
+function generalized_step!(ps, params, cl, dt, eos, dotm; hg=nothing, hp=nothing)
     v0 = similar(dotm)
     v1 = similar(dotm)
     x0 = [q.x for q in ps]
     m0 = [q.m for q in ps]
     hg0 = hg === nothing ? nothing : copy(hg)
-    r = glf_retry!(ps, params, cl, eos, dt, dotm, v0, v1, 0; hg)
+    hp0 = hp === nothing ? nothing : copy(hp)
+    r = glf_retry!(ps, params, cl, eos, dt, dotm, v0, v1, 0; hg, hp)
     if r != 0
         finite(u) = isfinite(u[1]) && isfinite(u[2])
         bad = [a for a in eachindex(ps)
@@ -416,6 +510,7 @@ function generalized_step!(ps, params, cl, dt, eos, dotm; hg=nothing)
         particle_volumes!(ps, params, cl)
         update_thermodynamics!(ps, eos)
         hg === nothing || (hg .= hg0)      # the half steps that did succeed undone
+        hp === nothing || (hp .= hp0)
 
         if r == -1
             reason = "a state without a Hamiltonian (a force or a velocity not finite)"

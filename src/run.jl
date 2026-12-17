@@ -150,7 +150,8 @@ function RunState(seed, params, ps, cl, rngs, rng; opts, rec, prec,
                     0, nsteps, dt, H0,
                     V, w, T, Trel,
                     0.0, guards(), start, (NaN, NaN),
-                    recchan && opts.hastings, zeros(16), Vector{Float64}[], zeros(12),
+                    recchan && opts.hastings, zeros(16), Vector{Float64}[],
+                    zeros(rec.tensor && setting("SR_RECORD_PARTS") ? 12 + HP_ROWS : 12),
                     vacf ? VacfRecorder(params.N, dt) : nothing,
                     isempty(kick_modes) ? nothing : KickRecorder(kick_modes, params.L[2]),
                     opts.nener > 0 ? EresRecord() : nothing)
@@ -329,10 +330,13 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
     cache = StochCache()
     hg = st.rec.tensor ? view(st.G, 1:4) : nothing
 
+    # SR_RECORD_PARTS: the parts of the moment after the 12 rows of G (hmc.jl, HP_ROWS)
+    hp = length(st.G) > 12 ? view(st.G, 13:(12 + HP_ROWS)) : nothing
+
     for n in (st.n + 1):nsteps
         if !noham
             try
-                leapfrog_step!(ps, params, cl, dt, eos, dotm; hg)
+                leapfrog_step!(ps, params, cl, dt, eos, dotm; hg, hp)
             catch err
                 err isa LeapfrogFailure || rethrow()
                 failed(err, n)
@@ -353,6 +357,7 @@ function strang_loop!(st::RunState, eos; visc::Bool, noham::Bool, recn::Int, rec
                 hg .+= a.hg
                 st.G[5:8] .+= a.hg_stress
                 st.G[9:12] .+= a.hg_resid
+                hp === nothing || (hp[17:20] .+= a.hg)
             end
             win .+= (a.stress, a.resid, a.gstress, a.gresid)
             if hast

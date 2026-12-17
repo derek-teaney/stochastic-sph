@@ -50,7 +50,8 @@ mutable struct Recorder
     #     9:12 the Helfand moment accumulated in the steps (RunState.G): the kinetic flux,
     #     the pair virial of the forces and the bond transfers of the stochastic step, with
     #     minimum-image lever arms.  13:16 the part of 9:12 from the stress sweeps, 17:20
-    #     from the residual sweeps (zero to roundoff).  Needs x0.
+    #     from the residual sweeps (zero to roundoff).  Needs x0.  With SR_RECORD_PARTS,
+    #     rows 21:45 the parts of the moment (hmc.jl, HP_ROWS).
     tensor::Bool
     TXX::Vector{Vector{ComplexF64}}
     TXY::Vector{Vector{ComplexF64}}
