@@ -653,6 +653,20 @@ motion; the fits follow the data.  The comparison (Fig.~\ref{fig:std_compare}):
   extra damping comes from the stochastic part the triangles lack: the heat bath, in motion.
 \end{itemize}
 
+The equilibrium in motion (Fig.~\ref{fig:std_static}): the equal-time correlators of $E$, $M_x$, $M_y$ over their
+susceptibilities $\chi$ (boost.tex) are 1 within their errors (3--10\%) at rest and at $v=0.8$, for all three schemes, apart from
+the rise of $C_{EE}$ to 1.1 at $kh=1.57$, which the stars at rest share.  So the extra damping of the sets of four in motion is not
+a wrong equilibrium: the boosted draw and the moves keep the right one.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.85\textwidth]{figs/std_static.png}
+\caption{The standard set: $C_{AA}(k,0)/\chi_{AA}$ for $A=E,M_x,M_y$ against $kh$, $k$ along $x$ (filled) and $y$ (open), time
+averaged over the runs; rows: the stars, the sets of four, the triangles, at rest (top three) and at $v=0.8$ (bottom three).
+\texttt{examples/boost\_analysis.jl}, \texttt{BOOST\_GROUP=STD}.}
+\label{fig:std_static}
+\end{figure}
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=\textwidth]{figs/std_compare.png}
