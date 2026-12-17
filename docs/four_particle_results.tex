@@ -605,6 +605,20 @@ these axes); dotted: the last lag (half the run).}
 \label{fig:boost_corr}
 \end{figure}
 
+\paragraph{The standard set.}  The runs that do resolve the modes are those of the stage 3 centre (kernel\_dynamics.tex):
+$\eta/s=0.5$, $\sigma=9$, $T_{\rm rel}h=8.33$ ($\ell/h=0.06$), $h/a=3$, $L/h=12$, $t=100$, 16 runs, at rest
+(\texttt{s3\_centre}) and at $v=0.8$ (\texttt{v08\_centre}), with the stars $(1,1)$.  Every mode decays from 1 into the noise
+within the lags, except the $+1$ sound in motion, which reaches 0.6 (Fig.~\ref{fig:std_corr}).  The sets of four and the
+triangles are run on this set with the same seeds (\nolinkurl{nersc/campaign_quads_std.txt}), so each run has a partner.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\textwidth]{figs/std_v08_corr.png}
+\caption{The standard set, stars $(1,1)$: $|C(\tau)/C(0)|$ on each exact mode at $kh=0.52$ against $\Gamma_{\rm exact}\tau$, at
+rest (left) and at $v=0.8$ (right), 16 runs each; axes and lines as in Fig.~\ref{fig:boost_corr}.}
+\label{fig:std_corr}
+\end{figure}
+
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figs/quads_b3_modes.png}
