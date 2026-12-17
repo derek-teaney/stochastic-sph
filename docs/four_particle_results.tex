@@ -200,6 +200,7 @@ sets, open squares the stars).}
 \end{figure}
 
 \section{F2: the stochastic runs at set D}
+label{sec:f2}
 
 Set D ($\ell/h=0.015$, $\lambda=7.1$, $nh^2=10.4$, $s_a=60$, $h/a=3$, $L/h=12$, $N=1512$), every step recorded with
 the split of the stress, to $20\,t_{\rm mic}$; HMC start; the sets with the corrected step (mean state at the
@@ -586,17 +587,23 @@ sound transverse & 1.37(18) & 1.08(8) & 1.24(19) & 0.60(8) & 4.80(39) & 3.41(21)
 \end{tabular}
 \end{center}
 
-Two of the moving modes cannot be read from these runs.  The exact damping of the $+1$ sound is $1/18$ of the rest value at the
-same $k$ and that of the shear with $k$ along the flow $0.22$ of it; over $t=12.9$ the first decays by $\Gamma_{\rm exact}t\approx0.05$
-at $k_1$ and the second by 0.3 (the rest modes by about 1).  Their ratios are dominated by the cutoff ($+1$, as in B1) and by the
-short run, and would need runs 3--20 times longer.  The modes that decay as at rest are the transverse ones and the $-1$
-sound.  For the sets of four these give 1.54(21) (shear, transverse), 0.86(9) (sound $-1$) and 1.08(8) (sound transverse)
-at $v=0.8$, against 1.12(21), 1.50(29) and 1.37(18) at rest: not one viscosity, and the $-1$ sound in motion falls below the
-input.  The triangles show the same pattern.  The stars at $(N,f)=(4,9)$, with their viscosity rising with $q$ at rest
-(5.3 averaged), come out lower in motion (2.0 for the transverse shear).  So the success criterion of the plan, one viscosity
-for all modes equal to the value at rest, is not met at this level; whether the spread is the moves, the short runs, or the
-mode fits of the moving fluid is the next question.  B4 (the Helfand moment in the centred channels) and longer runs would
-separate these.
+\textbf{These numbers are not viscosities.}  Fig.~\ref{fig:boost_corr} shows the correlators they were read from, against
+$\Gamma_{\rm exact}\tau$: over the stored lags (half the run) no mode decays by more than about 30\%, most by 10--20\%, the
+$+1$ sound in motion by 1\%.  The fit window ($|C|>0.25$) is never reached; each ``viscosity'' is the initial slope over a small
+fraction of one decay time, where the fast non-hydrodynamic part of the correlator (the memory, the arrangement stress) adds
+to it.  The runs are 20--100 times too short for a mode fit ($\Gamma_{\rm exact}t\gtrsim2$ for the slowest mode wanted), and the
+table above says nothing yet about one viscosity or several.  The same applies to the F2 table at rest
+(Sect.~\ref{sec:f2}, the same run length).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_b3_corr.png}
+\caption{B3, the raw data of the table: $|C(\tau)/C(0)|$ projected on each exact mode at the smallest $k$ ($kh=0.52$), along $x$
+(rows 1--3) and $y$ (rows 4--6), against $\Gamma_{\rm exact}\tau$, for each scheme at rest and at $v=0.8$, $\eta/s=0.2$, 16 runs
+each (band: jackknife).  Red: the fitted exponential, with $\Gamma/\Gamma_{\rm exact}$; dashed: the exact mode (slope $-1$ on
+these axes); dotted: the last lag (half the run).}
+\label{fig:boost_corr}
+\end{figure}
 
 \begin{figure}[h]
 \centering
