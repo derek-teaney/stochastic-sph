@@ -1683,3 +1683,5 @@ note in `docs/` with the tables and figures.
   std_compare.jl, boost_analysis.jl BOOST_GROUP=STD), links under $SCRATCH/sph/std.
   Submitted: node job 63359916 (2 nodes, 4 h), campaign_quads_std.txt, checkout ~/quadsRun7 at 30e05fa, julia/release.
   Heat-bath check submitted: node job 63362911 (1 node, 3 h), campaign_quads_std_moves.txt (qSvisc/qSbath_v08_centre), ~/quadsRun8 at 35d205d.
+  2026-12-17.  SR_QUAD_BATH_P (9378ac3; checkpoint 9).  Gate 63363378 (debug).  campaign_quads_std2.txt: node job 63363379 (4 nodes, 3 h,
+  112 runs; eta/s = 0.2 at rest for the sets of four and the triangles; the bath fraction p = 1/4, 1/16 at rest (VACF) and v = 0.8).
