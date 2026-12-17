@@ -806,6 +806,44 @@ $v=0.8$, sound $+1$, $\Gamma/\Gamma_{\rm exact}$ & 1.6, 1.3, 2.2 & 2.1, 1.7, 2.0
   largest $kh$ (1.13).
 \end{itemize}
 
+\paragraph{The deterministic waves against the step} (sets of four, \nolinkurl{campaign_quads_dt_waves.txt};
+Figs.~\ref{fig:waves_dt_v08}, \ref{fig:waves_dt_rest}).  At $v=0.8$, the 48 waves of B1 that took at most 37 minutes at $\Delta t$
+(the longest 12 would take over a day at $\Delta t/4$), all five channels; at rest, the F1 waves (35 and 33 of 36 at $\Delta t/2$,
+$\Delta t/4$; the rest still running).  The fits $\Gamma/\Gamma_{\rm exact}=1+\alpha(kh)^2$:
+
+\begin{center}\small
+\begin{tabular}{lccccc|cc}
+\toprule
+ & \multicolumn{5}{c|}{$v=0.8$} & \multicolumn{2}{c}{rest} \\
+ & sound $+1$ & sound $-1$ & sound transverse & shear, $k$ along & shear, $k$ transverse & sound & shear \\ \midrule
+$\Delta t$ & 0.514 & $-0.019$ & $-0.111$ & $-0.028$ & 0.020 & $-0.014$ & $-0.016$ \\
+$\Delta t/2$ & 0.512 & $-0.023$ & $-0.113$ & $-0.029$ & 0.016 & $-0.017$ & $-0.019$ \\
+$\Delta t/4$ & 0.511 & $-0.024$ & $-0.114$ & $-0.029$ & 0.014 & $-0.019$ & $-0.020$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+None of the deviations is a time-step error: the excess of the $+1$ sound, $1+0.51(kh)^2$, and the deficit of the transverse sound
+do not change from $\Delta t$ to $\Delta t/4$.  They belong to the spatial discretization of the moving fluid (the stars show the
+same $+1$ excess, $\alpha=0.39$).  The excess of the stochastic triangles in the $+1$ sound (2.2--2.4 at $kh=1.57$) is this one.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_v08_waves_dt.png}
+\caption{The deterministic waves at $v=0.8$, sets of four, at $\Delta t$, $\Delta t/2$, $\Delta t/4$ (open squares, filled
+circles, triangles; colour $\ell/h$): $\Gamma/\Gamma_{\rm exact}$ (top) and $\Omega/\Omega_{\rm exact}$ (bottom) against $kh$, with
+the fits $1+\alpha(kh)^2$.}
+\label{fig:waves_dt_v08}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/quads_f1_waves_dt.png}
+\caption{As Fig.~\ref{fig:waves_dt_v08}, at rest: the F1 waves of the sets of four at $\Delta t/2$ and $\Delta t/4$ against
+$\Delta t$.}
+\label{fig:waves_dt_rest}
+\end{figure}
+
 \begin{figure}[p]
 \centering
 \includegraphics[width=\textwidth]{figs/std_compare_dt_tri.png}
