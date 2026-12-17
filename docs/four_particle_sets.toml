@@ -87,3 +87,43 @@ dir = "tS_eta0.2_v{v}"
 sa = [100]
 v = ["0"]
 colour = "C2"
+
+[[line]]
+label = "tSd2"
+root = "std"
+dir = "tSd2_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C7"
+
+[[line]]
+label = "tSd4"
+root = "std"
+dir = "tSd4_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C7"
+
+[[line]]
+label = "qSd2n2"
+root = "std"
+dir = "qSd2n2_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C7"
+
+[[line]]
+label = "qSd4n4"
+root = "std"
+dir = "qSd4n4_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C7"
+
+[[line]]
+label = "qSd2n1"
+root = "std"
+dir = "qSd2n1_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C7"
