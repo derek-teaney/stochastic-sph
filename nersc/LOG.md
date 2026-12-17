@@ -1685,3 +1685,8 @@ note in `docs/` with the tables and figures.
   Heat-bath check submitted: node job 63362911 (1 node, 3 h), campaign_quads_std_moves.txt (qSvisc/qSbath_v08_centre), ~/quadsRun8 at 35d205d.
   2026-12-17.  SR_QUAD_BATH_P (9378ac3; checkpoint 9).  Gate 63363378 (debug).  campaign_quads_std2.txt: node job 63363379 (4 nodes, 3 h,
   112 runs; eta/s = 0.2 at rest for the sets of four and the triangles; the bath fraction p = 1/4, 1/16 at rest (VACF) and v = 0.8).
+- 2026-12-17.  Time-step scan (owner): SR_QUAD_BATH_N and SR_DTFAC in sound.jl (4b373a4, checkpoint 10), ~/quadsRun11.
+  Gate 63363648 (debug).  Deterministic waves array 63363650 (shared, -c 2, 168 tasks: B1 subset of 48 v = 0.8 waves and
+  all 36 F1 rest waves at SR_DTFAC = 0.5, 0.25; $SCRATCH/sph/quads_dt_waves).  Stochastic, campaign_quads_dt.txt:
+  node jobs 63363651 (tasks 1-112, SR_DTFAC = 0.5 and tSvacf, 4 nodes, 4 h) and 63363653 (113-176, SR_DTFAC = 0.25,
+  2 nodes, 6 h); $SCRATCH/sph/quads_std.  Estimate ~13 node-hours in all.
