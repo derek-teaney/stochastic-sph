@@ -638,6 +638,66 @@ rest (left) and at $v=0.8$ (right), 16 runs each; axes and lines as in Fig.~\ref
 The undemodulated $\mathrm{Re}\,C(\tau)$ of kernel\_dynamics.tex, Figs.~6--8, show the same data as the first and are not repeated.
 The deterministic waves of B1 (Fig.~\ref{fig:boost_waves}) stay beside them.
 
+\paragraph{First results on the standard set} (node job 63359916, 39 min, julia 1.12.7).  The raw projections
+(Figs.~\ref{fig:std_fits_quads}--\ref{fig:std_fits_stars}) decay to zero and are single exponentials on the window, at rest and in
+motion; the fits follow the data.  The comparison (Fig.~\ref{fig:std_compare}):
+\begin{itemize}
+\item At rest the sets of four and the triangles damp less than the input, $\nu/\nu_0\approx0.7$--0.85 for the shear and 0.7--0.9 for
+  the sound, flat in $q$; the stars more, 1.1--1.2 and 1.2--1.5.  The first is the delivered zero-lag viscosity of the moves
+  ($0.71\nu_0$ at set D, Sect.~\ref{sec:f2}).
+\item In motion, against the scheme's own fit at rest boosted ($\Gamma/\Gamma_{\rm boost}$): the transverse shear is near 1 for all
+  three; the transverse sound about 0.85 and the $-1$ sound 0.8--1.3 (rising with $kh$), the same for all three schemes, so not
+  the dissipation.
+\item The shear with $k$ along the flow and the $+1$ sound separate the schemes: the triangles and the stars 1.1--1.7, the sets of
+  four 1.6--2.5 (shear) and 4--9 ($+1$ sound), growing with $kh$.  The deterministic waves of the two (B1) are identical, so the
+  extra damping comes from the stochastic part the triangles lack: the heat bath, in motion.
+\end{itemize}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_compare.png}
+\caption{The standard set, the three schemes on the same axes (\texttt{examples/std\_compare.jl}, from the fits of
+Figs.~\ref{fig:std_fits_quads}--\ref{fig:std_fits_stars}).  Top: at rest, $\Gamma/\Gamma_{\rm exact}=\nu/\nu_0$ of the shear and the
+sound, $k$ along $x$ open, along $y$ filled, and the sound frequency.  Middle: at $v=0.8$, $\Gamma/\Gamma_{\rm exact}$ per channel.
+Bottom: $\Gamma/\Gamma_{\rm boost}$, the fit over the boost of the same scheme's fit at rest.}
+\label{fig:std_compare}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_fits_quads_v0.0.png}
+\includegraphics[width=\textwidth]{figs/std_fits_quads_v0.8.png}
+\caption{The standard set, sets of four, 16 runs each: the projections on the exact modes (rows: shear, sound $+$, sound $-$; columns: the three
+$k$ along $x$ or the flow, then along $y$ or transverse), demodulated by the exact frequency; real part (blue), imaginary (green),
+modulus (grey), jackknife bands; the fit (black dashed) on the window $|c|>0.25$ (shaded); the exact mode (red dotted).  Top at rest,
+bottom at $v=0.8$.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:std_fits_quads}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_fits_triangles_v0.0.png}
+\includegraphics[width=\textwidth]{figs/std_fits_triangles_v0.8.png}
+\caption{The standard set, triangles, 16 runs each: the projections on the exact modes (rows: shear, sound $+$, sound $-$; columns: the three
+$k$ along $x$ or the flow, then along $y$ or transverse), demodulated by the exact frequency; real part (blue), imaginary (green),
+modulus (grey), jackknife bands; the fit (black dashed) on the window $|c|>0.25$ (shaded); the exact mode (red dotted).  Top at rest,
+bottom at $v=0.8$.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:std_fits_triangles}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figs/std_fits_stars_v0.0.png}
+\includegraphics[width=\textwidth]{figs/std_fits_stars_v0.8.png}
+\caption{The standard set, stars $(1,1)$, 16 runs each: the projections on the exact modes (rows: shear, sound $+$, sound $-$; columns: the three
+$k$ along $x$ or the flow, then along $y$ or transverse), demodulated by the exact frequency; real part (blue), imaginary (green),
+modulus (grey), jackknife bands; the fit (black dashed) on the window $|c|>0.25$ (shaded); the exact mode (red dotted).  Top at rest,
+bottom at $v=0.8$.  \texttt{examples/mode\_fits.jl}.}
+\label{fig:std_fits_stars}
+\end{figure}
+
+\clearpage
+
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figs/quads_b3_modes.png}
