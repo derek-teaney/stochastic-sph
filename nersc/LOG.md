@@ -1696,3 +1696,8 @@ note in `docs/` with the tables and figures.
   waves (164/168 at the time): alpha of the +1 sound 0.514, 0.512, 0.511 at dt, dt/2, dt/4: not a time-step error.
 - 2026-12-17.  Wave arrays done: B1 63345411 119/120 (tv_ sound_xp lh1 kl0.1 TIMEOUT at 16 h); fits unchanged (alpha +1 = 0.514).
   Step-scan waves 63363650 165/168 (qd2 sound lh1 kl0.1, qd4 sound and shear lh1 kl0.1 TIMEOUT at 4 h); not rerun.
+- 2026-12-17.  Triangles the working scheme (owner).  Wendland C6 positional table (b856f09; examples/i0_table.py wc6, n_W = 9;
+  the C4 table regenerated to 1e-7 of the stored one; testpositional with SPH_KERNEL=wc6 passes).  Gate 63387953 (debug).
+  campaign_tri_next.txt (272 runs, ~6.5 node-hours est.): node job 63387954 (6 nodes, 5 h), ~/quadsRun12, $SCRATCH/sph/tri_next:
+  item 1 tS_eta0.2_v08; item 2 tLog/qLog L/h = 12, 24 (VIR); item 3 ideal_* (SR_NOVISC, VACF); item 5 kW{ref,A,B,C,D,Ap}.
+  Item 4 (the parts of the Helfand moment) needs code first.
