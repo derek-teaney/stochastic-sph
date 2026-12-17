@@ -188,6 +188,14 @@ const SETS = GROUP == "L24" ?
              # campaign hastings_kernel (kernel_dynamics.tex): the S-scheme+ω at the present code
              # for C2, C4 (h/a = 2), C4 at h/a = 3, and C4 without ω (the old ssmw is in other
              # units, T_scale = 1: group CMP16/54); DIR = $SCRATCH/sph/hastings_kernel
+             # the standard correlator set (four_particle_results.tex, sec:boost): the stage 3
+             # centre with the stars (1,1), the sets of four and the triangles;
+             # DIR = $SCRATCH/sph/std (links)
+             GROUP == "STD" ?
+             [(lab * " v=$v", [d * "_v$v"], parse(Float64, v), "C0")
+              for v in ("0", "0.8")
+              for (lab, d) in (("stars (1,1)", "stars"), ("sets of four", "qS"), ("triangles", "tS"))
+              if isdir(joinpath(DIR, d * "_v$v"))] :
              GROUP in ("HK16", "HK54") ?
              (sa=GROUP[3:4];
               [(lab * " v=$v", [d * "_v$v"], parse(Float64, v), "C0")
@@ -387,7 +395,7 @@ end
 if GROUP in
    ("HD", "HL", "HL2", "HB2", "HB3", "HB4", "MO", "MOA", "MOA4", "MOB", "HS16", "HS54",
     "HS12", "HS8", "HS4", "SP16", "SP54", "DS16", "DS54", "OLD16", "OLD54", "CS16", "CS54",
-    "CMP16", "CMP54", "XCMP16", "XCMP54", "HK16", "HK54")
+    "CMP16", "CMP54", "XCMP16", "XCMP54", "HK16", "HK54", "STD")
     # equal time: rows E, M_x, M_y; columns (v, direction); the methods overlaid, jackknife
     # errors
     cols = [(v, dir) for v in sort(unique(res[r].vreq for r in runs))
@@ -436,7 +444,7 @@ if GROUP in
     for (tag, dir, a, b, part, title, tmax, vs) in types, v in vs
         rv = [r for r in runs if res[r].vreq == v]
         isempty(rv) && continue
-        nc = min(2, length(rv))
+        nc = GROUP == "STD" ? min(3, length(rv)) : min(2, length(rv))
         nr = cld(length(rv), nc)
         fig, axg = subplots(nr, nc; figsize=(7.2 * nc, 3.1 * nr), squeeze=false)
         for (m, run) in enumerate(rv)

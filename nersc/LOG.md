@@ -1676,3 +1676,8 @@ note in `docs/` with the tables and figures.
   /global/common/software/nersc9/julia/1.12.1/bin, used by path until the running B1 tasks finish (then switch the scripts and
   re-gate).  B2/B3 node job 63346384 COMPLETED (31 min, 64/64).  Analysis $SCRATCH/sph/quads_b3/analysis (cross_v0/v08.txt,
   examples/quads_b3_modes.jl).  B1: 111/120 of array 63345411 done; examples/quads_waves_v08.jl.  docs sec:boost.
+- 2026-12-17.  julia/1.12.1 module removed by the system update; the scripts (array.sh, node.sh, dtests.sh, unittests.sh, the gate)
+  now load julia/release (1.12.7).  Gate 63358670 under 1.12.7: physics and every regression case pass; the driver outputs of 1.12.7
+  and 1.12.1 (gate_q4) are bit-identical (h5cmp, all 12 cases).  The standard correlator set (stage 3 centre) defined for the four-
+  particle schemes: campaign_quads_std.txt, the plots in four_particle_results.tex (mode_fits.jl + docs/four_particle_sets.toml,
+  std_compare.jl, boost_analysis.jl BOOST_GROUP=STD), links under $SCRATCH/sph/std.

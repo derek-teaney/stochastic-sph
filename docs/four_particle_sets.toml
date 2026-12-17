@@ -1,0 +1,40 @@
+# four_particle_sets.toml — the standard correlator set (four_particle_results.tex, sec:boost) for
+# examples/mode_fits.jl: one line per dissipation, at rest and at v = 0.8, under $SCRATCH/sph/std
+# (links to defaults_s3/s3_centre, defaults_v08_s3/v08_centre and quads_std/{q,t}S_*).
+# The stage 3 centre: eta/s = 0.5, sigma = 9, T_rel h = 8.33, C4, h/a = 3, L/h = 12, t = 100, 16 runs.
+
+[[line]]
+label = "stars"
+campaign = "defaults_s3, defaults_v08_s3"
+root = "std"
+dir = "stars_v{v}"
+kernel = "wc4"
+ha = 3
+H = "S-scheme+omega"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C0"
+
+[[line]]
+label = "quads"
+campaign = "quads_std"
+root = "std"
+dir = "qS_v{v}"
+kernel = "wc4"
+ha = 3
+H = "S-scheme+omega"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C1"
+
+[[line]]
+label = "triangles"
+campaign = "quads_std"
+root = "std"
+dir = "tS_v{v}"
+kernel = "wc4"
+ha = 3
+H = "S-scheme+omega"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C2"

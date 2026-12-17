@@ -23,7 +23,7 @@ NT=$("$R/nersc/ntasks.sh" "$CAMPAIGN")
 FIRST=${3:-1};  LAST=${4:-$NT}
 NSLOT=$(( 128 * ${SLURM_NNODES:-1} / T ))
 OUTROOT=${SR_OUTROOT:-$SCRATCH/sph/$NAME};  mkdir -p "$OUTROOT/slurm"
-command -v julia >/dev/null || module load ${SR_JULIA_MODULE:-julia/1.12.1}
+command -v julia >/dev/null || module load ${SR_JULIA_MODULE:-julia/release}
 export JULIA_DEPOT_PATH=${JULIA_DEPOT_PATH:-/global/common/software/m3722/$USER/julia_depot}
 echo "node.sh: job $SLURM_JOB_ID on $SLURM_JOB_NODELIST, tasks ${TASKS:+(list) }$FIRST-$LAST of $NT, $NSLOT slots x $T cores, $(date)"
 

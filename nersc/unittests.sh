@@ -6,7 +6,7 @@
 #SBATCH -o slurm/%x-%j.out
 set -uo pipefail
 R=${SR_REPO:?set SR_REPO};  OUT=${1:-$SCRATCH/sph/tests/$(date +%Y%m%d-%H%M%S)}
-module load julia/1.12.1 python >/dev/null 2>&1
+module load julia/release python >/dev/null 2>&1
 export JULIA_DEPOT_PATH=${JULIA_DEPOT_PATH:-/global/common/software/m3722/$USER/julia_depot} MPLBACKEND=Agg
 export SR_TESTPROJECT=${SR_PLOTPROJECT:-$HOME/stochastic-sph}     # an environment with PyPlot
 echo "unittests.sh: $(git -C "$R" rev-parse --short HEAD) on $(hostname), $(date)"

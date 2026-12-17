@@ -9,7 +9,7 @@
 set -uo pipefail
 R=${SR_REPO:?set SR_REPO}
 OUT=${1:-$SCRATCH/sph/number_tests}
-module load julia/1.12.1 python >/dev/null 2>&1
+module load julia/release python >/dev/null 2>&1
 export JULIA_DEPOT_PATH=${JULIA_DEPOT_PATH:-/global/common/software/m3722/$USER/julia_depot}
 PROJ=${SR_PLOTPROJECT:-$HOME/stochastic-sph}          # an environment with PyPlot
 cd "$R"

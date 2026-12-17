@@ -619,6 +619,25 @@ rest (left) and at $v=0.8$ (right), 16 runs each; axes and lines as in Fig.~\ref
 \label{fig:std_corr}
 \end{figure}
 
+\paragraph{The standard plots.}  Each scheme on the standard set is judged by the same figures, made by three scripts:
+\begin{enumerate}
+\item \emph{The raw projections} (\texttt{examples/mode\_fits.jl}, manifest \nolinkurl{docs/four_particle_sets.toml}; one figure
+  per scheme and velocity, as kernel\_dynamics.tex, Figs.~15, 16): each correlator projected on each exact mode (shear, sound $\pm$),
+  at the three smallest $k$ along $x$ and along $y$, demodulated by the exact frequency, with its jackknife band, the fit window, the fit
+  and the exact mode.  This is the data every number below is read from, and is looked at first: whether the run is long enough,
+  whether the curve is one exponential, whether the window is right.
+\item \emph{The comparison} (\texttt{examples/std\_compare.jl}; the schemes on the same axes): at rest $\Gamma/\Gamma_{\rm exact}=\nu/\nu_0$
+  for the shear and the sound against $qh$, and the sound frequency; at $v=0.8$, one panel per channel (shear with $k$ along and
+  transverse; sound down the flow, up the flow, transverse), $\Gamma/\Gamma_{\rm exact}$ (against the input) and
+  $\Gamma/\Gamma_{\rm boost}$ (against the scheme's own fit at rest, boosted: 1 if the moving fluid is the fluid at rest, boosted).
+  The second ratio separates what the cutoff does to the fluid at rest, which the boost carries along, from what goes wrong only in
+  motion.
+\item \emph{The statics} (\texttt{examples/boost\_analysis.jl}, \texttt{BOOST\_GROUP=STD}): the equal-time correlators of $E$, $M_x$,
+  $M_y$ over their susceptibilities against $kh$, both directions, at rest and in motion: the equilibrium the dynamics starts from.
+\end{enumerate}
+The undemodulated $\mathrm{Re}\,C(\tau)$ of kernel\_dynamics.tex, Figs.~6--8, show the same data as the first and are not repeated.
+The deterministic waves of B1 (Fig.~\ref{fig:boost_waves}) stay beside them.
+
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figs/quads_b3_modes.png}
