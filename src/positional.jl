@@ -1,13 +1,13 @@
 # positional.jl — the positional counterterm (docs/sscheme_plan.tex, "Level 2", eq. omega;
 # items H, I), SPH_POSITIONAL=1 (the default; 0: off).
 #
-# With a renormalized Hamiltonian only (split, sscheme); Wendland C2 or C4 (a hard stop
-# otherwise).
+# With a renormalized Hamiltonian only (split, sscheme); Wendland C2, C4 or C6 (a hard
+# stop otherwise).
 #
 # The one-loop correction of the positions per particle, at the particle's own target state
 # and volume,
 #   ω(σ̄, V) = a₁ ν_* + a₂ ν_*²,   ν_* = −I₀(σ̄) V/(2 a₁ h²),   σ̄ = S_t/n = p γ V/T_rel,
-#   a₁ = π/(2 sin(2π/n_W)),   n_W = 5 (C2), 7 (C4), the power with which W̃ falls,
+#   a₁ = π/(2 sin(2π/n_W)),   n_W = 5 (C2), 7 (C4), 9 (C6), the power with which W̃ falls,
 # with I₀(σ) = h² ∫ d²k/(2π)² ln S(k), 1/S = (1 − W̃)[1 + (2σ − 1) W̃] (W̃ the transform of
 # the kernel).
 #
@@ -52,6 +52,7 @@ function load_i0_table(file)
 end
 const I0_WC2 = load_i0_table(joinpath(@__DIR__, "tables", "i0_table_wc2.csv"))
 const I0_WC4 = load_i0_table(joinpath(@__DIR__, "tables", "i0_table_wc4.csv"))
+const I0_WC6 = load_i0_table(joinpath(@__DIR__, "tables", "i0_table_wc6.csv"))
 const POS_TABLE = Ref(I0_WC2)              # the table of the kernel of the run (C2 until set)
 
 # I₀ and its derivative in ln σ, from the cubic Hermite interpolant
@@ -109,8 +110,11 @@ function positional_kernel!(kernel)
     elseif kernel isa WendlandC4_2D
         POS_TABLE[] = I0_WC4
         POS_A1[] = π / (2 * sin(2π / 7))
+    elseif kernel isa WendlandC6_2D
+        POS_TABLE[] = I0_WC6
+        POS_A1[] = π / (2 * sin(2π / 9))
     else
-        error("SPH_POSITIONAL=1 (the default): the table of I₀ is for Wendland C2 and C4 in 2D only (SPH_KERNEL=wc2, wc4); set SPH_POSITIONAL=0 for another kernel")
+        error("SPH_POSITIONAL=1 (the default): the table of I₀ is for Wendland C2, C4 and C6 in 2D only (SPH_KERNEL=wc2, wc4, wc6); set SPH_POSITIONAL=0 for another kernel")
     end
     return nothing
 end
