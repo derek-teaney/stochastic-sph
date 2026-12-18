@@ -237,7 +237,11 @@ $v=0.8$, $s_a\approx15$ & 0.03 & 0.83 \\
 At $s_a\approx15$ the redraw almost never moves: in 94\% of the proposals at least one of the 16
 members gets a state no fluid can have (the guard).  A Gaussian draw of $3n-9=39$ numbers for a
 star of 16 at this entropy per particle puts some member outside the physical region.  The
-stars of the flat weight at $1.5a$ (7 members, 12 numbers) should do better; that run is in.
+stars of the flat weight at $1.5a$ (7 members, 12 numbers) do better: the redraw accepts 0.57
+($v=0$) and 0.63 ($v=0.8$) at $s_a\approx60$, and 0.20--0.21 and 0.25 at $s_a\approx15$ (the
+guard refusing 0.60 and 0.44 of the proposals).  Their spreads with both moves are within 0.6\%
+of exact at $s_a\approx60$ and within 1.3\% at $s_a\approx15$ (three seeds each, all passed but
+one covariance check at rest, again a ratio to an exact value of zero).
 
 \paragraph{Repeated redraws of four members.}  The redraw is exact on any set of members whose
 $G$ is regular, and a sequence of exact moves is exact.  \texttt{SR\_SSTAR\_REDRAW=quads} redraws
