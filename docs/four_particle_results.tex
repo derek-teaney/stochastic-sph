@@ -1069,7 +1069,7 @@ the boost is that of the fits at rest; open symbols $k$ along the flow, filled $
 \paragraph{The code.}  \texttt{SR\_RECORD\_PARTS=1} accumulates in the ideal step, for all four components $ij$, the parts of
 helfand\_moments.tex, sec:parts: kinetic, arrangement, pressure fluctuations, other, and beside them $\sum_aP_aV_a$ and the
 energy moment from the pair transfers; the moves are the rows already kept (src/hmc.jl, \texttt{ideal\_parts},
-\texttt{HP\_ROWS}; HG rows 21--45).  The unit test (test/testhelfand\_parts.jl): the balance \Eq{balance} to $4\times10^{-16}$,
+\texttt{HP\_ROWS}; HG rows 21--45).  The unit test (test/testhelfand\_parts.jl): the balance (helfand\_moments.tex, eq.~balance) to $4\times10^{-16}$,
 the part \emph{other} zero to $5\times10^{-14}$ (the force of the step is of the pair form), the change of each particle's energy
 in a step against $\delta t\sum_b\varepsilon_{a\leftarrow b}$ with an error falling as $\delta t^2$, and
 ${\rm tr}\,M_a-2V_a=-h\,\partial V_a/\partial h$ to $10^{-9}$ for C4 and C6.  The gate is bit-identical.
@@ -1077,7 +1077,7 @@ ${\rm tr}\,M_a-2V_a=-h\,\partial V_a/\partial h$ to $10^{-9}$ for C4 and C6.  Th
 \paragraph{The runs.}  The triangles at $\eta/s=0.2$, $\sigma=9$, $s_a=60$, $L/h=12$, $t=100$, 16 runs each, at $h/a=3$ (wc4,
 step $\Delta t$) and $h/a=4$ (wc4, step $0.75\Delta t$, the same $0.3\,a/c_s$); \texttt{pT\_wc4\_h3}, \texttt{pT\_wc4\_h4},
 commit 22203b9.  In both the balance holds to $1.5\times10^{-14}$ in every record, the part \emph{other} is zero, and the energy
-from \Eq{id3}, $[\Delta{\rm tr}\,G_{\rm kin}+2\Delta\sum PV]/\Delta t$, is constant to $4\times10^{-5}$.
+from helfand\_moments.tex, eq.~id3,, $[\Delta{\rm tr}\,G_{\rm kin}+2\Delta\sum PV]/\Delta t$, is constant to $4\times10^{-5}$.
 
 \paragraph{The raw curves} of one run are in \Fig{fig:hparts_raw}, the Helfand curves of each part and of the cross terms in
 \Fig{fig:hparts}.  The shear, $\eta_H/\eta_0$ in the $xy$ channel (the normal-stress channel agrees part by part within the
@@ -1107,7 +1107,7 @@ below 0.01 on the arrangement and fluctuation parts.  The parts add up to the to
 \end{itemize}
 
 \paragraph{The bulk moment.}  The subtraction $G_\zeta=({\rm tr}\,G)/2-Et/2$ of helfand\_moments.tex does not remove the
-drift: by \Eq{id3} the trace grows at $E/2+\sum_aP_aV_a\Delta_a^{ii}/2$, and $\Delta^{ii}$ has a mean, since $h$ is not
+drift: by helfand\_moments.tex, eq.~id3, the trace grows at $E/2+\sum_aP_aV_a\Delta_a^{ii}/2$, and $\Delta^{ii}$ has a mean, since $h$ is not
 expanded with the positions.  Measured: $\langle\sum P_aV_a\Delta_a^{ii}/2\rangle/(E/2)=-0.01188(2)$ at $h/a=3$ and
 $-0.00662(1)$ at $h/a=4$.  The analysis removes $Et/2$ from the kinetic part exactly and the mean rate of each run from the virial
 part (which lowers the curve by about $\tau/t_{\rm run}$, 3\% at $8\,t_{\rm mic}$).  With $\sum PV$ moved from the kinetic to
