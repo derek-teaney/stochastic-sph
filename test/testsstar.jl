@@ -5,7 +5,9 @@
 #      so the state of the star formed again is the same (at rest and at v = 0.8);
 #   3. an accepted redraw leaves the nine moments Θ = Σ_c u_c g_cᵀ unchanged;
 #   4. on a star of four the redraw is the heat bath of the sets of four (quad_bath_move!):
-#      the new residual is a_c u′, its weight ½A(u′·χ⁻¹u′ − u·χ⁻¹u), and u′ ~ N(0, χ/A).
+#      the new residual is a_c u′, its weight ½A(u′·χ⁻¹u′ − u·χ⁻¹u), and u′ ~ N(0, χ/A);
+#   5. the redraw of four members drawn from the star keeps the star's totals and nine moments
+#      (its acceptance at s_a ≈ 60 and 15).
 #
 # Run: julia --project=. -t 4 test/testsstar.jl
 using StaticArrays, LinearAlgebra, Random, Printf, Statistics
@@ -172,6 +174,38 @@ let (params, ps, cl, eos, V, e, m, Sc) = config(25.0, 0.8)
     χm = χ.L * χ.L'
     rel = maximum(abs.(C - χm) ./ sqrt.(diag(χm) * diag(χm)'))
     check("u′ ~ N(0, χ/A)", rel < 0.03, @sprintf("max deviation %.3f of the covariance", rel))
+end
+
+println("\n── 5. the redraw of four members (SR_SSTAR_REDRAW=quads) ──")
+for (s0, slab) in ((25.0, "s_a ≈ 60"), (6.25, "s_a ≈ 15")), v in (0.0, 0.8)
+    params, ps, cl, eos, V, e, m, Sc = config(s0, v)
+    stars = S.build_sstars(ps, params, cl, V)
+    rng = Xoshiro(17)
+    buf = newbuf()
+    dtot = 0.0
+    dΘ = 0.0
+    nacc = 0
+    ntry = 0
+    for a in 1:200, _ in 1:10
+        st = stars[a]
+        length(st.p) >= 4 || continue
+        qs = S.sstar_state(st, e, m, V, eos, 2; bath=true)
+        qs === nothing && continue
+        E0, M0 = totals(st, e, m)
+        Θ0 = S.sstar_theta(st, uvec(st, e, m))
+        ok = S.sstar_quad_redraw!(e, m, Sc, V, st, qs, eos, rng, buf)
+        ok === nothing && continue
+        ntry += 1
+        ok || continue
+        nacc += 1
+        E1, M1 = totals(st, e, m)
+        dtot = max(dtot, abs(E1 - E0) / E0, norm(M1 - M0) / E0)
+        dΘ = max(dΘ, maximum(abs.(S.sstar_theta(st, uvec(st, e, m)) - Θ0)) / E0)
+    end
+    check("$slab, v = $v: four-member redraw keeps the star's totals and nine moments",
+          nacc > 20 && dtot < 1e-13 && dΘ < 1e-12,
+          @sprintf("%d of %d accepted (%.2f), max change %.1e, %.1e", nacc, ntry, nacc / ntry,
+                   dtot, dΘ))
 end
 
 println("\n$npass passed, $nfail failed")

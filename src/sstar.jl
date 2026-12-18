@@ -24,7 +24,10 @@ end
 function sstar_opts(params::SimParams)
     Rs = setting("SR_SSTAR_R") * params.a
     Rs < 2params.h || error("SR_SSTAR_R: R_s = $(Rs / params.a) a must be below 2h")
-    return (Rs=Rs, weight=setting("SR_SSTAR_WEIGHT"), moves=setting("SR_SSTAR_MOVES"))
+    nrd = setting("SR_SSTAR_NRD")
+    nrd >= 1 || error("SR_SSTAR_NRD = $nrd: at least 1")
+    return (Rs=Rs, weight=setting("SR_SSTAR_WEIGHT"), moves=setting("SR_SSTAR_MOVES"),
+            redraw=setting("SR_SSTAR_REDRAW"), nrd=nrd)
 end
 
 # The weight of a bond at the lab distance r (without the volume V_b):
@@ -211,6 +214,21 @@ function sstar_redraw_move!(e, m, Sc, V, st::ShortStar, qs, eos, rng, buf)
     return sstar_vote!(e, m, Sc, V, st, enew, mnew, extra, eos, rng, resize!(buf.S, n))
 end
 
+# The redraw on four members of the star drawn at random (SR_SSTAR_REDRAW=quads): the same
+# move on the sub-star of the four, with the χ of the star.  The four conserve their totals and
+# first moments, so the star's state, and χ, are unchanged.  Returns nothing for a four whose
+# G is singular (no move), else whether it was accepted.
+function sstar_quad_redraw!(e, m, Sc, V, st::ShortStar, qs, eos, rng, buf)
+    n = length(st.p)
+    k4 = randperm(rng, n)[1:4]
+    p4 = st.p[k4]
+    r4 = st.r[k4]
+    Gi = sstar_Gi(r4, V, p4)
+    Gi === nothing && return nothing
+    sub = ShortStar(p4, r4, st.w[k4], st.A[k4], Gi)
+    return sstar_redraw_move!(e, m, Sc, V, sub, qs, eos, rng, buf)
+end
+
 # ── The sweep ────────────────────────────────────────────────────────────────
 # One checkerboard sweep: each anchor at its turn forms the state of its star from the
 # present (e, m), makes the stress move and then the redraw with the same state.  Stars of
@@ -218,7 +236,8 @@ end
 #
 # Returns the accepted stress moves, the accepted redraws, the redraws attempted, the change of
 # the Helfand moment and the channel counters of the stress move (visc_chan).
-function sstar_sweep!(e, m, Sc, V, stars, d, groups, cells, moves, dt, eos, rngs, rng)
+function sstar_sweep!(e, m, Sc, V, stars, d, groups, cells, so, dt, eos, rngs, rng)
+    moves = so.moves
     nst = Threads.Atomic{Int}(0)
     nrd = Threads.Atomic{Int}(0)
     ntry = Threads.Atomic{Int}(0)
@@ -238,7 +257,8 @@ function sstar_sweep!(e, m, Sc, V, stars, d, groups, cells, moves, dt, eos, rngs
             for a in order[ci]
                 st = stars[a]
                 length(st.p) < 3 && continue
-                redraw = doredraw && st.Gi !== nothing
+                redraw = doredraw && (so.redraw === :quads ? length(st.p) >= 4 :
+                                      st.Gi !== nothing)
                 qs = sstar_state(st, e, m, V, eos, d; bath=redraw)
                 qs === nothing && continue
                 if dostress
@@ -247,9 +267,15 @@ function sstar_sweep!(e, m, Sc, V, stars, d, groups, cells, moves, dt, eos, rngs
                     gt += dg
                     ct += visc_chan(gp, ok)
                 end
-                if redraw
+                redraw || continue
+                for _ in 1:so.nrd
+                    if so.redraw === :quads
+                        ok = sstar_quad_redraw!(e, m, Sc, V, st, qs, eos, rngs[a], buf)
+                        ok === nothing && continue
+                    else
+                        ok = sstar_redraw_move!(e, m, Sc, V, st, qs, eos, rngs[a], buf)
+                    end
                     Threads.atomic_add!(ntry, 1)
-                    ok = sstar_redraw_move!(e, m, Sc, V, st, qs, eos, rngs[a], buf)
                     ok && Threads.atomic_add!(nrd, 1)
                 end
             end
@@ -296,8 +322,8 @@ function sstar_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
     cells = shifted_cells(particles, cl, u)
     g0 = GUARD_REJECTED[]
-    nst, nrd, ntry, hg, ch = sstar_sweep!(e, m, Sc, V, stars, d, groups, cells, so.moves, dt,
-                                         eos, rngs, rng)
+    nst, nrd, ntry, hg, ch = sstar_sweep!(e, m, Sc, V, stars, d, groups, cells, so, dt, eos,
+                                         rngs, rng)
     grj = GUARD_REJECTED[] - g0
 
     for (a, pa) in enumerate(particles)
@@ -312,7 +338,7 @@ function sstar_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     return (stress=accs, resid=accr, gstress=grj / N, gresid=0.0, lq_stress=(NaN, NaN),
             lq_resid=(NaN, NaN), chan_stress=ch, chan_resid=zeros(8), hg=copy(hg),
             hg_stress=hg, hg_resid=zeros(4), ener,
-            sstar=(members=nmem, redraw_frac=ntry / N))
+            sstar=(members=nmem, redraw_per_anchor=ntry / N, redraw_acc_per_anchor=nrd / N))
 end
 
 # ── The deterministic step ───────────────────────────────────────────────────
