@@ -4,6 +4,7 @@
 # the stress move alone, the redraw alone and both, at s_a ≈ 60 and 15, at QB_V (default 0.8).
 #
 # Settings: QB_V, QB_SEED, QUADS_NST (steps), SR_SSTAR_R, SR_SSTAR_WEIGHT.
+using StaticArrays, LinearAlgebra, Random, Printf, Statistics
 haskey(ENV, "SPH_RENORM") || (ENV["SPH_RENORM"] = "0")
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"));
 using .StochSPH

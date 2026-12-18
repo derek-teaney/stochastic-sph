@@ -3,8 +3,9 @@
 # For each candidate (weight, R_s) the distribution over the anchors of: the members n, the
 # effective neighbours (Σ_b w_ab)²/Σ_b w_ab², the smaller eigenvalue of 𝓜_a (tr 𝓜_a = 2), the
 # condition number of G = Σ_c V_c g_c g_cᵀ (g_c = (1, r_ac/a), lengths in a), and the first
-# bond moment |Σ_b w_ab r_ab|/R_s; on the lattice and on configurations at the heat-bath state
-# (the draw, then hybrid Monte Carlo) at rest and at v = 0.8.
+# bond moment |Σ_b w_ab r_ab|/R_s; on the lattice and on configurations equilibrated by hybrid
+# Monte Carlo (the draw, then SS_NUPD updates with trajectories of a sound crossing, which move
+# the positions) at rest and at v = 0.8.
 #
 # Writes sstar_statics.txt (quantiles) and sstar_statics.png (histograms) to SR_FIGDIR.
 # Run (a compute node): julia --project=. -t 8 examples/sstar_statics.jl
@@ -16,7 +17,7 @@ using PyPlot
 const S = StochSPH
 
 const CANDS = [(:kernel, 2.0), (:flat, 1.5), (:kernel, 2.5), (:flat, 2.5)]
-const NMH = parse(Int, get(ENV, "SS_NMH", "200"))
+const NUPD = parse(Int, get(ENV, "SS_NUPD", "40"))       # HMC updates
 
 function config(s0, v; equil=true, seed=1)
     eos = conformal_eos(2; η_by_s=0.2)
@@ -29,7 +30,11 @@ function config(s0, v; equil=true, seed=1)
     if equil
         S.equilibrium_init!(ps, params, cl, eos; β0=tg0.β0, β=tg0.β, rng=Xoshiro(seed + 100))
         tg = S.HMCTarget(tg0.β0, tg0.β, params.vol, eos)
-        S.hmc_heatbath!(ps, params, cl, eos, tg, Xoshiro(seed); nmh=NMH)
+        # hybrid Monte Carlo with trajectories of a sound crossing: the positions move
+        dtH = 0.35 * compute_dt(ps, params, eos; mode=:ideal)
+        nH = round(Int, params.L / sqrt(cs2(eos)) / dtH)
+        S.hmc_equilibrate!(ps, params, cl, eos, tg, Xoshiro(seed); nupdates=NUPD, nsteps=nH,
+                           dt=dtH, taujit=0.5)
         particle_volumes!(ps, params, cl)
         update_thermodynamics!(ps, eos)
     end
@@ -45,8 +50,11 @@ function statics(stars, V, a, Rs)
         push!(out[:neff], sum(w)^2 / sum(abs2, w))
         Mm = sum(st.w[k] * (st.r[k] * st.r[k]') for k in eachindex(st.p))
         push!(out[:λmin], minimum(eigvals(Symmetric(Matrix(Mm)))) / a^2)
-        G = sum(V[st.p[k]] * (SVector(1.0, st.r[k]... ./ a) * SVector(1.0, st.r[k]... ./ a)')
-                for k in eachindex(st.p))
+        G = zero(SMatrix{3,3,Float64})
+        for k in eachindex(st.p)
+            g = SVector(1.0, st.r[k][1] / a, st.r[k][2] / a)
+            G += V[st.p[k]] * (g * g')
+        end
         push!(out[:condG], cond(Matrix(G)))
         push!(out[:bond], norm(sum(st.w[k] * st.r[k] for k in eachindex(st.p))) / Rs)
     end

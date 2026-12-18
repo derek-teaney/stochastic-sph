@@ -1,0 +1,13 @@
+# campaign_sstar_s2.txt — S2 of docs/short_star.tex: stationarity of the short star (test/testsstar_stat.jl: the stress move alone, the redraw alone, both; s_a ~ 60 and 15) at v = 0 and 0.8, for the two candidates (kernel R_s = 2a, flat R_s = 1.5a); 3 seeds, NST = 6000.
+s2_kernel2.0_v0.0_s23  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 -- test/testsstar_stat.jl
+s2_kernel2.0_v0.0_s24  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 -- test/testsstar_stat.jl
+s2_kernel2.0_v0.0_s25  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 -- test/testsstar_stat.jl
+s2_kernel2.0_v0.8_s23  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 -- test/testsstar_stat.jl
+s2_kernel2.0_v0.8_s24  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 -- test/testsstar_stat.jl
+s2_kernel2.0_v0.8_s25  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 -- test/testsstar_stat.jl
+s2_flat1.5_v0.0_s23  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=flat SR_SSTAR_R=1.5 -- test/testsstar_stat.jl
+s2_flat1.5_v0.0_s24  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=flat SR_SSTAR_R=1.5 -- test/testsstar_stat.jl
+s2_flat1.5_v0.0_s25  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=flat SR_SSTAR_R=1.5 -- test/testsstar_stat.jl
+s2_flat1.5_v0.8_s23  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=flat SR_SSTAR_R=1.5 -- test/testsstar_stat.jl
+s2_flat1.5_v0.8_s24  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=flat SR_SSTAR_R=1.5 -- test/testsstar_stat.jl
+s2_flat1.5_v0.8_s25  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=flat SR_SSTAR_R=1.5 -- test/testsstar_stat.jl
