@@ -1705,3 +1705,6 @@ note in `docs/` with the tables and figures.
   unit diffs as before (testrunrecord: the new settings; testleapfrog_fail); testquads_boost: one stationarity check at
   v = 0.8, bath alone, 1.023 (the m_y effect of B0, quads code unchanged).  Item 4 submitted: node job 63388745 (1 node, 4 h),
   campaign_parts.txt, ~/quadsRun13 (22203b9), $SCRATCH/sph/parts.
+- 2026-12-17.  The 8-configuration statics tasks of 63388745 (dS_*) are too slow (HMC start 17 min per configuration at
+  h/a = 3; at h/a >= 4 they will hit the 4 h limit and write nothing).  Redone as campaign_parts_ds.txt (one configuration
+  per task, 2 seeds, SR_HMC_N = 60, THREADS = 8): node job 63393622, ~/quadsRun14 (fa48a2a), $SCRATCH/sph/parts_ds.
