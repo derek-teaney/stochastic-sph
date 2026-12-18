@@ -1254,7 +1254,7 @@ PV$ removed and the virial (orange) its mean rate.  $\ell/h=0.024$, $\ell_S/h=0.
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{figs/tri_hparts.png}
-\caption{Item 4, the Helfand curves $\langle\Delta G_A\Delta G_B\rangle/(2\tau AT_{\rm rel}\eta_0)$ of the parts against
+\caption{\label{fig:triparts}Item 4, the Helfand curves $\langle\Delta G_A\Delta G_B\rangle/(2\tau AT_{\rm rel}\eta_0)$ of the parts against
 $\tau/t_{\rm mic}$ (log), the mean over origins and 16 runs, errors over runs.  Rows: $h/a=3$ and 4 (wc4, triangles,
 $\eta/s=0.2$, $L/h=12$, $\nu_0/\nu_{\rm mic}=0.186$; $nh^2=10.4$ and 18.5).  Columns: $xy$, normal stress, bulk (the parts:
 kinetic, and the virial in orange), and $\langle\Delta K^2\rangle$ of the boost charge in units of $AT_{\rm rel}\eta_0t_{\rm mic}$.
@@ -1263,6 +1263,65 @@ Grey dashed: the sum of the cross terms; black: the total.}
 \end{figure}
 
 \clearpage
+
+\paragraph{Added: wc6 at $h/a=4$, and the ideal step alone.}  The same analysis on
+\texttt{pT\_wc6\_h4} (triangles, 16 runs) and \texttt{pI\_wc4\_h3} (the ideal step alone, 4 runs),
+$\eta_H/\eta_0$ in the xy channel at 2 and $8\,t_{\rm mic}$:
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\hline
+ & kinetic & arrangement & fluctuations & moves & total & bulk (virial) \\
+\hline
+triangles wc4, $h/a=4$ & 0.85, 0.90 & 0.08, 0.10 & 0.03, 0.04 & 0.54 & 1.45, 1.51 & 0.25, 0.34 \\
+triangles wc6, $h/a=4$ & 0.80, 0.86 & 0.10, 0.13 & 0.04, 0.05 & 0.57, 0.60 & 1.47, 1.65 & 0.28, 0.37 \\
+ideal alone wc4, $h/a=3$ & 4.4, 9.2 & 0.12, 0.15 & 0.05, 0.08 & -- & 4.2, 8.4 & 0.25, 0.25 \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item The wider kernel at the same $h/a$ changes the parts by 10--20\% and the total not beyond the
+  errors.
+\item With the ideal step alone the kinetic part grows without bound (the particles stream freely
+  over the record, item 3), while the arrangement and fluctuation parts are what they are with the
+  triangles.  The virial parts belong to the ideal step.
+\item The bulk moment of the ideal step alone stops at $0.25\,\nu_0$ by $1\,t_{\rm mic}$; with the
+  triangles it goes on rising (0.33, 0.45 at $h/a=3$).  The extra rise comes with the moves.
+\item The drift of the trace beyond $Et/2$, $\langle\sum_aP_aV_a\Delta^{ii}_a/2\rangle/(E/2)$, is
+  $-0.0119$ at $h/a=3$ (with and without the moves) and $-0.0079$ for wc6 at $h/a=4$ ($-0.0066$ for wc4).
+\end{itemize}
+
+\paragraph{The statics of the departure $\Delta_a$.}  One hybrid Monte Carlo configuration per file,
+2 per set, $L/h=12$, $s_a\approx59$ (\texttt{examples/delta\_statics.jl},
+\texttt{examples/delta\_statics\_plot.py}; Figure~\ref{fig:deltastat}).
+\begin{itemize}
+\item The spread over the particles of every component falls as $1/\sqrt{nh^2}$: the shear component
+  is $0.127/\sqrt{nh^2}$ for wc4 (0.039, 0.029, 0.022 at $h/a=3$, 4, 5) and about 10\% more for wc6.
+\item The mean of the trace is nonzero, $\langle\Delta^{ii}_a/2\rangle=-0.016$, $-0.009$, $-0.005$
+  (wc4), about as $1/nh^2$.  This is the mean that makes the drift of the bulk moment above.
+\item The uncorrelated estimate of the $k=0$ sum,
+  $\sum_aV_a^2\delta\Delta_{xy,a}^2/(Ah^2)$, falls as $(nh^2)^{-2}$: $1.5\times10^{-4}$,
+  $4.6\times10^{-5}$, $1.7\times10^{-5}$.  The estimates of the actual sum from one configuration (and
+  from $C(r)$) change sign between the two configurations: one configuration does not measure the
+  correlated sum.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/tri_delta_statics.png}
+\caption{\label{fig:deltastat}The statics of $\Delta_a$ at $h/a=3$, 4, 5 ($nh^2=10.4$, 18.5, 28.9),
+wc4 (circles) and wc6 (squares), two configurations each.  (a) The spread over the particles of the
+shear, normal and trace components; dotted, $0.127/\sqrt{nh^2}$.  (b) Minus the mean of
+$\Delta^{ii}_a/2$.  (c) The uncorrelated estimate of the $k=0$ sum of the shear component.}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/tri_hparts_all.png}
+\caption{The Helfand moment in parts, as Figure~\ref{fig:triparts} but for the four sets: the triangles
+wc4 at $h/a=3$ and 4, wc6 at $h/a=4$ (16 runs each), and the ideal step alone, wc4, $h/a=3$ (4 runs).}
+\end{figure}
 
 \section{The sets in the frame of a cell (cell\_frame.tex)}
 \label{sec:cell}
