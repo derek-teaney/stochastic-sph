@@ -1064,6 +1064,54 @@ the boost is that of the fits at rest; open symbols $k$ along the flow, filled $
 
 \clearpage
 
+\subsection{Item 2: the logarithm}
+
+Runs: $\eta/s=0.2$ at rest ($\lambda=2.8$), wc4, $h/a=3$, $L/h=12$ and 24, 32 runs per set, to
+$\tau=120\,t_{\rm mic}$.  The Green--Kubo running sum $\nu(\tau)$ of the total stress, two shear
+channels averaged, the mean and its error over the runs.  The one-loop line is
+\st
+\nu(\tau)^2=\nu_{\rm bare}^2\Big[1+\frac{\lambda_{\rm eff}}{4\pi}\ln\frac{\tau}{\tau_0}\Big],
+\qquad \lambda_{\rm eff}=\lambda\Big(\frac{\nu_0}{\nu_{\rm bare}}\Big)^2,
+\stp
+a slope $\lambda\nu_0^2/4\pi=0.22\,\nu_0^2$ in $\nu^2$ against $\ln\tau$, drawn from
+$\nu_{\rm bare}=\nu(\tau_0)$, $\tau_0=2\,t_{\rm mic}$, to the box cutoff $\tau_L=(L/2\pi)^2/\nu_{\rm bare}$.
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\hline
+ & $\tau_L/t_{\rm mic}$ & $\nu(2)/\nu_0$ & $\nu(8)/\nu_0$ & $\nu(32)/\nu_0$ & slope of $\nu^2$, 2 to 32 & one loop \\
+\hline
+triangles, $L/h=12$ & 12 & 1.62(3) & 1.88(7) & 1.80(13) & 0.20(17) & 0.22 \\
+triangles, $L/h=24$ & 50 & 1.57(3) & 1.64(8) & 1.80(16) & 0.27(21) & 0.22 \\
+sets of four, $L/h=12$ & 18 & 1.11(2) & 1.26(6) & 1.44(13) & 0.30(14) & 0.22 \\
+sets of four, $L/h=24$ & 75 & 1.05(2) & 1.16(6) & 1.55(16) & 0.47(18) & 0.22 \\
+\hline
+\end{tabular}
+\end{center}
+(times in $t_{\rm mic}$; the slope in $\nu_0^2$ per unit of $\ln\tau$, from the two end points.)
+
+\begin{itemize}
+\item Between $2\,t_{\rm mic}$ and $\tau_L$ the rise of $\nu^2$ agrees with the one-loop slope within
+  the errors for the triangles, and is 1.4$\sigma$ above it for the sets of four at $L/h=24$.
+\item The larger box does not yet separate the logarithm from the noise: the error of the running sum
+  grows as $\sqrt\tau$ and is $\pm0.16\,\nu_0$ at $32\,t_{\rm mic}$.
+\item Beyond $\tau_L$ the sum should stop rising.  It goes on wandering upward within its error, so
+  the plateau cannot be read either.
+\item At $L/h=12$ the triangles bump above the $L/h=24$ curve near $8\,t_{\rm mic}$ (2--3$\sigma$),
+  before their $\tau_L$; I do not know why.
+\end{itemize}
+To see the logarithm the errors at $\tau\sim30\,t_{\rm mic}$ must come down by about 3, i.e.
+about 10 times more run time at $L/h=24$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/tri_log.png}
+\caption{The Green--Kubo running sum at $\lambda=2.8$ (triangles and sets of four, $L/h=12$ and 24, 32
+runs each; bands: the error over the runs).  Left, $\nu(\tau)^2/\nu_0^2$ against $\tau/t_{\rm mic}$
+(log axis), with the one-loop line from $\nu(2\,t_{\rm mic})$ (dashed) and $\tau_L$ (dotted).  Right,
+$\nu(\tau)/\nu_0$.  $\ell/h=0.024$, $\ell_S/h=0.040$, $nh^2=10.4$, $\nu_0=0.186\,\nu_{\rm mic}$.}
+\end{figure}
+
 \subsection{Item 3: the velocity memory of the ideal step}
 
 Runs: no stochastic step, hybrid Monte Carlo start, $L/h=12$, 4 runs per set, the velocity
