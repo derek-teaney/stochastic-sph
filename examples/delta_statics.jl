@@ -14,8 +14,13 @@
 #
 #   julia -t 4 --project examples/delta_statics.jl L h/a nseeds tag
 #
-# Writes <tag>_delta.txt (the summary) and <tag>_delta_corr.txt (the correlations) in
-# SR_OUTDIR (default the current directory).
+# The seeds are SR_SEED0 + 1, …, SR_SEED0 + nseeds.  Writes <tag>_s<first seed>_delta.txt
+# (the summary) and <tag>_s<first seed>_delta_corr.txt (the correlations) in SR_OUTDIR
+# (default the current directory).
+#
+# The variance of the sum from one configuration is one sample; the summary also gives it from
+# the pair correlation, Σ_a V_a² ⟨δΔ²⟩ [1 + Σ_bins C(r) (pairs in the bin) · 2/N] / (A h²),
+# which uses every pair.
 using StaticArrays, LinearAlgebra, Printf, Statistics
 isdefined(Main, :StochSPH) || include(joinpath(@__DIR__, "..", "src", "load.jl"))
 using .StochSPH: setting, run_fluid, default_phys_dim, target_state, setup_fluid,
@@ -80,7 +85,8 @@ function main()
     confs = []
     nh2 = 0.0
     sa = 0.0
-    for seed in 1:NSEEDS
+    seed0 = setting("SR_SEED0", 0)
+    for seed in (seed0 + 1):(seed0 + NSEEDS)
         params, ps, cl, cold = setup_fluid(tgt, eos; h=setting("SR_H"), ha=HA, L, seed)
         start_run!(ps, params, cl, eos, tgt, cold, :hmc; seed, L, hmc, label="seed $seed")
         particle_volumes!(ps, params, cl)
@@ -116,16 +122,21 @@ function main()
 
     kern = setting("SPH_KERNEL")
     names = ("shear Δxy", "normal (Δxx−Δyy)/2", "trace Δii/2")
-    open(joinpath(OUT, "$(TAG)_delta.txt"), "w") do io
+    # the variance of the sum from the pair correlation (all pairs out to 4h)
+    Npart = mean(length(c.ps) for c in confs)
+    fromC = [indep[p] * (1 + sum(C[:, p]) / spread[p] / NSEEDS * 2 / Npart) for p in 1:3]
+
+    name = "$(TAG)_s$(seed0 + 1)"
+    open(joinpath(OUT, "$(name)_delta.txt"), "w") do io
         @printf(io, "# %s: kernel %s, h/a = %.2f, n h² = %.3f, s_a = %.2f, %d configurations\n",
                 TAG, kern, HA, nh2, sa, NSEEDS)
-        println(io, "# part  mean(Δ)  std(Δ)  A⁻¹⟨(Σ V δΔ)²⟩/h²  independent Σ V²δΔ²/(A h²)  ratio")
+        println(io, "# part  mean(Δ)  std(Δ)  A⁻¹⟨(Σ V δΔ)²⟩/h²  independent Σ V²δΔ²/(A h²)  ratio  from C(r)")
         for p in 1:3
-            @printf(io, "%-22s %+.4e  %.4e  %.4e  %.4e  %.3f\n", names[p], mean_[p],
-                    sqrt(spread[p]), sumvar[p], indep[p], sumvar[p] / indep[p])
+            @printf(io, "%-22s %+.4e  %.4e  %.4e  %.4e  %.3f  %.4e\n", names[p], mean_[p],
+                    sqrt(spread[p]), sumvar[p], indep[p], sumvar[p] / indep[p], fromC[p])
         end
     end
-    open(joinpath(OUT, "$(TAG)_delta_corr.txt"), "w") do io
+    open(joinpath(OUT, "$(name)_delta_corr.txt"), "w") do io
         println(io, "# r/h (bin centre)  ⟨Δ_a Δ_b⟩/⟨Δ²⟩ for the shear, normal, trace parts  pairs")
         for k in 1:NBIN
             Cn[k] == 0 && continue
@@ -133,7 +144,7 @@ function main()
             @printf(io, "%.3f  %+.4f  %+.4f  %+.4f  %d\n", (k - 0.5) * 0.25, c..., Cn[k])
         end
     end
-    print(read(joinpath(OUT, "$(TAG)_delta.txt"), String))
+    print(read(joinpath(OUT, "$(name)_delta.txt"), String))
 end
 
 main()
