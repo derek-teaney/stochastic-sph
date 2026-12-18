@@ -1,0 +1,13 @@
+# campaign_sstar_s2q.txt — S2 of docs/short_star.tex for the repeated redraws (SR_SSTAR_NRD): the four-member redraw (SR_SSTAR_REDRAW=quads) 13 times per turn, and the full redraw 3 times per turn; kernel R_s = 2a; v = 0 and 0.8; 3 seeds; NST = 6000.
+s2q_quads13_v0.0_s23  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=quads SR_SSTAR_NRD=13 -- test/testsstar_stat.jl
+s2q_quads13_v0.0_s24  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=quads SR_SSTAR_NRD=13 -- test/testsstar_stat.jl
+s2q_quads13_v0.0_s25  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=quads SR_SSTAR_NRD=13 -- test/testsstar_stat.jl
+s2q_quads13_v0.8_s23  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=quads SR_SSTAR_NRD=13 -- test/testsstar_stat.jl
+s2q_quads13_v0.8_s24  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=quads SR_SSTAR_NRD=13 -- test/testsstar_stat.jl
+s2q_quads13_v0.8_s25  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=quads SR_SSTAR_NRD=13 -- test/testsstar_stat.jl
+s2q_full3_v0.0_s23  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=full SR_SSTAR_NRD=3 -- test/testsstar_stat.jl
+s2q_full3_v0.0_s24  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=full SR_SSTAR_NRD=3 -- test/testsstar_stat.jl
+s2q_full3_v0.0_s25  1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=full SR_SSTAR_NRD=3 -- test/testsstar_stat.jl
+s2q_full3_v0.8_s23  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=full SR_SSTAR_NRD=3 -- test/testsstar_stat.jl
+s2q_full3_v0.8_s24  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=full SR_SSTAR_NRD=3 -- test/testsstar_stat.jl
+s2q_full3_v0.8_s25  1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_SSTAR_WEIGHT=kernel SR_SSTAR_R=2.0 SR_SSTAR_REDRAW=full SR_SSTAR_NRD=3 -- test/testsstar_stat.jl
