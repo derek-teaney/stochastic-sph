@@ -1,0 +1,248 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\one}{\mathbb{1}}
+\newcommand{\unv}{\textsuperscript{\textcolor{red}{u}}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{The short star: a small star for the stress and a redraw for the rest}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The sets of four and the triangles need a rule that picks partners, and the rule is where they failed
+(\texttt{set\_coverage.tex}).  This note specifies the viscous step that replaces them.  Every particle is the anchor of a small
+star, its first ring of neighbours, with smooth weights and no selection.  The state of the star is taken from the plain totals
+of its members.  The star makes two moves.  The stress move is that of \texttt{scheme.tex}.  The redraw replaces the residual
+move, and it draws afresh everything in the star except the nine moments that hydrodynamics needs.  Both moves leave the
+totals of the star unchanged, so the star and its coefficients are the same before and after a move, and no Hastings factor
+and no floor on the bulk viscosity is needed.  The note gives the scheme, says what is exact, and lists the code changes and
+the tests.  Nothing is implemented, and statements marked \unv\ are untested.
+\end{abstract}
+
+\maketitle
+
+\section{The scheme}
+
+During the viscous step the positions and the volumes are fixed.  The variables of particle $c$ are its energy and its momentum,
+which we collect as
+\st
+\bm u_c=(E_c,\bm m_c) .
+\stp
+The weight of a state in the votes is the present one of the code, the entropy of the vote summed over the particles.
+
+\paragraph{The star.}  We need a set of neighbours for each particle that involves no choice.  The star of the anchor $a$ is
+the anchor and every particle within the lab distance $R_s$ of it,
+\st
+\mathcal S_a=\{a\}\cup\{\,b\,:\,|\bm r_{ab}|<R_s\,\} , \qquad \bm r_{ab}=\bm x_b-\bm x_a .
+\stp
+The radius is of the order of the spacing $a$ of the particles, so that the star is the first ring of neighbours.  It is round in
+the lab.  Its value and the weight function are the one choice of the scheme (\Sect{sec:size}).
+
+\paragraph{The state of the star.}  The coefficients of the moves must not be changed by the moves.  We therefore take them
+from the plain totals of the members, with no weights,
+\st
+E_{\mathcal S}=\sum_{c\in\mathcal S_a}E_c , \qquad \bm M_{\mathcal S}=\sum_{c\in\mathcal S_a}\bm m_c , \qquad
+V_{\mathcal S}=\sum_{c\in\mathcal S_a}V_c .
+\label{totals}
+\stp
+Given these totals we call the equation of state, with the inversion that the code uses for a particle, and find the velocity
+$\bm v_{\mathcal S}$ and the rest-frame energy density $e_{{\rm rest},\mathcal S}$ of the uniform fluid that has them.  From those
+follow the rest-frame temperature $T_{{\rm rel},\mathcal S}$, the shear viscosity $\eta_{\mathcal S}$, the comoving metric
+\st
+\ell_{\mathcal S}=\one-\bm v_{\mathcal S}\bm v_{\mathcal S}^T ,
+\stp
+and the thermal covariance $\chi_{\mathcal S}$ of the densities of $(E,\bm m)$ in the moving fluid, the $3\times3$ matrix that the
+heat bath of the sets of four uses.  No form of the equation of state is assumed.
+
+\paragraph{The geometry of the star.}  The fit of a gradient over the star needs weights, a moment and faces.  They are those of
+\texttt{scheme.tex}, from the lab positions alone,
+\st
+\mathcal M_a=\sum_{b\neq a}w_{ab}\,\bm r_{ab}\bm r_{ab}^T , \qquad \bm A_{ab}=V_a\,w_{ab}\,\mathcal M_a^{-1}\bm r_{ab} , \qquad
+\sum_{b\neq a}\bm A_{ab}\,\bm r_{ab}^T=V_a\one .
+\label{faces}
+\stp
+The weights $w_{ab}$ vanish smoothly at $|\bm r_{ab}|=R_s$ and are normalized so that the trace of $\mathcal M_a$ is 2.  The last
+identity holds for any arrangement and any weights.
+
+\paragraph{The stress move.}  It is the noise of the viscous stress.  The anchor draws a random symmetric stress
+\st
+\xi_a=\sqrt{\frac{2\Delta t\,T_{{\rm rel},\mathcal S}}{V_a}}\;\sum_k z_k\,B_k ,
+\stp
+with $z_k$ standard normal numbers and $B_k$ the basis stresses of \texttt{scheme.tex}, built from $\ell_{\mathcal S}$ and
+$\eta_{\mathcal S}$.  It gives each neighbour the momentum
+\st
+\bm p_{ab}=\xi_a\,\bm A_{ab}
+\stp
+and gives up their sum.  The energies do not change.  By \Eq{faces} the transfers carry exactly the stress $\xi_a$ and no
+torque.  The move is accepted with the probability
+\st
+\min\big(1,e^{\Delta S}\big) , \qquad \Delta S=\sum_{c\in\mathcal S_a}\Delta S_c ,
+\stp
+all or nothing.  The proposal is the same from the state before and from the state after, so there is no Hastings factor.
+
+\paragraph{The bulk part.}  The basis has the two comoving shear stresses and, for a fluid with a bulk viscosity, a third with
+$\zeta_{\rm eff}=\zeta+2\eta\,(1/2-1/d)$.  The floor on $\zeta_{\rm eff}$ was needed only for the Hastings factor and is removed.
+For the conformal fluid in two dimensions $\zeta_{\rm eff}=0$ and the draw has two numbers.
+
+\paragraph{The redraw.}  It replaces the residual move.  Hydrodynamics at the scale of the star is the total and the gradient of
+each of the three fields, and the redraw must leave those alone and thermalize the rest.  We first fit the present state of the
+star by a linear profile.  With $\bm g_c=(1,\bm r_{ac})$ the fit is
+\st
+\hat{\bm u}_c=V_c\,\Theta\,G^{-1}\bm g_c , \qquad \Theta=\sum_{c\in\mathcal S_a}\bm u_c\,\bm g_c^T , \qquad
+G=\sum_{c\in\mathcal S_a}V_c\,\bm g_c\bm g_c^T ,
+\label{fit}
+\stp
+where $\Theta$ and $G$ are $3\times3$ matrices.  The nine numbers of $\Theta$ are the conserved moments of the star,
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+field & total & first moment \\ \midrule
+$E$ & the energy (1) & the boost charge $\sum_c\bm r_{ac}E_c$ (2) \\
+$\bm m$ & the momentum (2) & the virial $\sum_c\bm m_c\,\bm r_{ac}^T$ (4) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The antisymmetric part of the virial is the angular momentum and the symmetric part is the stress.  The residual of the present
+state is $\bm\rho_c=\bm u_c-\hat{\bm u}_c$.  We then draw a fresh fluctuation $\bm z_c$ for every member, Gaussian with covariance
+$V_c\,\chi_{\mathcal S}$, and take its residual in the same way,
+\st
+\bm\rho'_c=\bm z_c-V_c\Big(\sum_{d\in\mathcal S_a}\bm z_d\,\bm g_d^T\Big)G^{-1}\bm g_c .
+\stp
+The proposal keeps the fit and replaces the residual,
+\st
+\bm u'_c=\hat{\bm u}_c+\bm\rho'_c ,
+\stp
+and it is accepted with the probability $\min(1,e^{w})$, with the weight of the Gaussian in the vote,
+\st
+w=\Delta S+\frac12\sum_{c\in\mathcal S_a}\frac{\bm\rho'_c\cdot\chi_{\mathcal S}^{-1}\bm\rho'_c-\bm\rho_c\cdot\chi_{\mathcal S}^{-1}\bm\rho_c}{V_c} .
+\stp
+A star of $n$ particles has $3n$ variables, and $3n-9$ of them are redrawn.  For $n=3$ nothing is free, which is the triangle.
+For $n=4$ three numbers are free and the redraw is the heat bath of the sets of four.  A star with fewer than four members,
+or with a singular $G$, makes no redraw.
+
+\paragraph{The sweep.}  Every particle is the anchor of one star in each step.  The neighbour lists, the vectors $\bm r_{ab}$ and
+the volumes are prepared once, since the positions are fixed.  The cells and the colours are those of the present code, with
+the grid shifted by a random vector in each step.  At its turn an anchor reads the present $\bm u_c$ of its members, forms the
+state of the star, the weights and the faces, makes the stress move, and then makes the redraw with the same state.  Nothing
+that depends on the energies or the momenta is carried over from the start of the step.
+
+\paragraph{The deterministic step.}  There is no vote.  Each anchor applies the mean of the stress move, the viscous force of the
+fitted gradient, from the state at the start of the step.  The mean of the redraw replaces $\bm u_c$ by $\hat{\bm u}_c$.  It is a
+filter beyond hydrodynamics and is off unless asked for.
+
+\section{What is exact}
+\label{sec:exact}
+
+\paragraph{The equilibrium.}  The stress move is a symmetric proposal with a Metropolis vote.  The redraw is an independent
+proposal with the ratio of the proposal densities in the vote.  Each keeps the weight of the code exactly, for a fluid at rest
+and for a moving fluid, for any star.
+
+\paragraph{The reversibility.}  A move is reversible if its proposal is the same from the state before and from the state after.
+The members of a star are fixed by the positions.  Both moves conserve the energy and the momentum of the star, so the totals
+of \Eq{totals} and everything taken from them are unchanged.  The redraw also leaves $\Theta$ and so the fit unchanged.  This
+requires the star to be formed at the turn of its anchor, because the moves of the neighbouring stars do change its totals.
+Stars of one colour must share no particle.  The anchors of one colour are at least $4h$ apart, so this holds for
+$R_s<2h$.
+
+\paragraph{The viscosity.}  The fitted gradient of a linear flow is exact by \Eq{faces}, and every anchor carries its own volume,
+so the dissipation of a smooth flow is that of the continuum with the input $\eta$ and no bulk viscosity.  The redraw holds the
+nine moments fixed and adds nothing at the order $k^2$, in any frame.
+
+\paragraph{What is not exact.}  The force on a particle collects a face from every star that contains it, and for a uniform
+stress the sum is the first bond moment, not zero.  This makes motion at the scale of the particles, which the redraw removes.
+Its effect on a long wave is a shift of the viscosity that is independent of $k$\unv.  The redraw damps a wave at the rate
+$(kR_s)^4/\Delta t$ up to a number\unv.  Neither is covariant, and nothing at the scale of the star is, since the particles are
+spaced evenly in the lab and the moving fluid is not the boost of the fluid at rest.  With a regulator that is round in the lab
+the fluctuations can renormalize the viscosity of a moving fluid differently along and across the flow\unv.  That shift is
+computable at one loop with a cutoff round in the lab, and it is measurable as the part of the damping at $v\neq0$ that survives
+$k\to0$ and grows with $\lambda$.  It is not part of the code.
+
+\section{The size of the star and the weight}
+\label{sec:size}
+
+The nearest neighbours are at about $a$ and the next ring at about $1.7a$.  The star should hold the first ring with weights that
+are even across it.  The moment is a sum of positive terms, so a star over the six nearest neighbours with comparable weights
+is never worse conditioned than a triangle drawn from them.  The kernel of the ideal step falls steeply near the edge of its
+support, and with $R_s=1.5a$ it would give a neighbour at $0.9a$ several times the weight of one at $1.1a$\unv.  There are then
+two candidates.
+\begin{itemize}
+\item The present bond weight with its support set to $R_s=2a$.  The first ring is in the body of the kernel and the second
+  enters with a small weight.  The star has about 13 members\unv.
+\item A flatter weight, $w_{ab}\propto V_b\,(1-r_{ab}^2/R_s^2)^2$, with $R_s=1.5a$.  The star has about 7 members\unv.
+\end{itemize}
+The static test S1 decides between them.  The results should depend on $R_s$ only through the renormalization of the
+viscosity, and two values are enough to check that.
+
+\section{The differences from the present stars}
+
+\begin{center}
+\begin{tabular}{p{0.26\textwidth}p{0.33\textwidth}p{0.33\textwidth}}
+\toprule
+& present stars & short star \\ \midrule
+support & $2h$ & $R_s$ of order $a$ \\
+state for the noise & the anchor's own & plain totals of the star \\
+formed & geometry at the start of the step & everything at the turn of the anchor \\
+Hastings factor & in both moves & none in the stress move \\
+bulk floor & $0.01\,\eta$ & none \\
+second move & residual kicks on the bonds, at fixed energies & redraw of $3n-9$ numbers, energies included \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{The code}
+
+The work goes on a branch of its own.  Everything is behind settings and the default is unchanged bit for bit.  The names
+below are suggestions.
+
+\begin{center}
+\begin{tabular}{p{0.30\textwidth}p{0.64\textwidth}}
+\toprule
+setting & meaning \\ \midrule
+\texttt{SR\_DISSIPATION=sstar} & the short star in place of the stars or the sets \\
+\texttt{SR\_SSTAR\_R} & the support $R_s$ in units of $a$ \\
+\texttt{SR\_SSTAR\_WEIGHT} & \texttt{kernel} (the present bond weight at the support $R_s$) or \texttt{flat} \\
+\texttt{SR\_SSTAR\_MOVES} & \texttt{both}, \texttt{stress} or \texttt{redraw} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The pieces exist.  The faces are \texttt{moment\_faces!}.  The basis stresses and the stress draw are those of the stars, with
+the state of the star in place of the anchor's.  The totals at the turn, the mean state and $\chi$ are those of
+\texttt{quad\_sweep!} and \texttt{quad\_bath\_move!}.  The redraw is new, and for $n=4$ it must reproduce
+\texttt{quad\_bath\_move!}.
+
+\section{The tests}
+
+\begin{enumerate}
+\item[S0.] \emph{Unit tests.}  The identity of \Eq{faces}.  Both moves leave the totals of the star unchanged to roundoff, at rest
+  and at $v=0.8$, and the star formed again after an accepted move is the same.  The redraw leaves the nine moments unchanged.
+  On stars of four the redraw has the statistics of \texttt{quad\_bath\_move!}.
+\item[S1.] \emph{The statics of the star.}  On equilibrated configurations, for each candidate of \Sect{sec:size} and for
+  $R_s=2.5a$, the distribution over the anchors of the number of members, of the effective number of neighbours
+  $(\sum_bw_{ab})^2/\sum_bw_{ab}^2$, of the smaller eigenvalue of $\mathcal M_a$, of the condition number of $G$, and of the first
+  bond moment $|\sum_bw_{ab}\bm r_{ab}|/R_s$.
+\item[S2.] \emph{Stationarity.}  The test of B0 at rest and at $v=0.8$, at $s_a\approx60$ and 15, for the stress move alone, the
+  redraw alone and both.
+\item[S3.] \emph{The deterministic waves.}  The waves of F1 at rest and the five channels of B1 at $v=0.8$, and the decay with
+  the positions frozen of \texttt{set\_coverage.tex}, with and without the filter.
+\item[S4.] \emph{The standard set.}  At rest and at $v=0.8$, at $\lambda=0.44$ and $2.8$, for the stress move alone and for both
+  moves, at two values of $R_s$.  The viscosity delivered, with the Helfand moment in parts, and the damping against the
+  boosted rate at each $k$.
+\end{enumerate}
+The tests S0 to S3 come first, and their results are written up before S4 is submitted.
+
+\end{document}
