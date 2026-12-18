@@ -1711,3 +1711,11 @@ note in `docs/` with the tables and figures.
 - 2026-12-17.  Channel counters for the quads viscous move (e3bebef; gate 63397603 as before).  Check 63397605 (debug,
   pC_wc4_h3, 16 runs t = 20): proposed 0.913 nu0, acceptance 0.770, accepted/proposed mean square 0.655 (0.85 x acceptance),
   product 0.598 against the moves part 0.579(7) of the Helfand moment.
+- 2026-12-17.  Branch cell-frame (docs/cell_frame.tex): SR_QUAD_RULE=sectors, SR_QUAD_FRAME=cell, SR_QUAD_CELL_R,
+  SR_QUAD_WHEN=turn (b069eb8); test/testcellframe.jl (C0) 10/10.  Gate 63399412: the known pattern (regress all pass).
+  Colouring check (item 4): cells are >= 2h wide and coloured mod 3 in x and y (leftover cells get their own colours),
+  so two cells of one colour have two cells between them and their anchors are >= 4h apart.  An anchor reads within
+  R = h and writes inside that disc; two such discs are disjoint when the anchors are > 2h apart.  Holds, with 2h margin.
+  C1 (stationarity, testquads_boost at v = 0, 0.8, ref/turn/step, 3 seeds, NST = 1200): array 63400826 -> cell_c1.
+  C2 (the triangle waves, sectors+lab cs_, sectors+cell cc_, ideal alone ci_): array 63400828 -> cell_c2 (16 h).
+  ~/cellRun1 at 174a791.
