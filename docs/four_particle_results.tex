@@ -1064,6 +1064,83 @@ the boost is that of the fits at rest; open symbols $k$ along the flow, filled $
 
 \clearpage
 
+\subsection{Item 4: the Helfand moment in parts}
+
+\paragraph{The code.}  \texttt{SR\_RECORD\_PARTS=1} accumulates in the ideal step, for all four components $ij$, the parts of
+helfand\_moments.tex, sec:parts: kinetic, arrangement, pressure fluctuations, other, and beside them $\sum_aP_aV_a$ and the
+energy moment from the pair transfers; the moves are the rows already kept (src/hmc.jl, \texttt{ideal\_parts},
+\texttt{HP\_ROWS}; HG rows 21--45).  The unit test (test/testhelfand\_parts.jl): the balance \Eq{balance} to $4\times10^{-16}$,
+the part \emph{other} zero to $5\times10^{-14}$ (the force of the step is of the pair form), the change of each particle's energy
+in a step against $\delta t\sum_b\varepsilon_{a\leftarrow b}$ with an error falling as $\delta t^2$, and
+${\rm tr}\,M_a-2V_a=-h\,\partial V_a/\partial h$ to $10^{-9}$ for C4 and C6.  The gate is bit-identical.
+
+\paragraph{The runs.}  The triangles at $\eta/s=0.2$, $\sigma=9$, $s_a=60$, $L/h=12$, $t=100$, 16 runs each, at $h/a=3$ (wc4,
+step $\Delta t$) and $h/a=4$ (wc4, step $0.75\Delta t$, the same $0.3\,a/c_s$); \texttt{pT\_wc4\_h3}, \texttt{pT\_wc4\_h4},
+commit 22203b9.  In both the balance holds to $1.5\times10^{-14}$ in every record, the part \emph{other} is zero, and the energy
+from \Eq{id3}, $[\Delta{\rm tr}\,G_{\rm kin}+2\Delta\sum PV]/\Delta t$, is constant to $4\times10^{-5}$.
+
+\paragraph{The raw curves} of one run are in \Fig{fig:hparts_raw}, the Helfand curves of each part and of the cross terms in
+\Fig{fig:hparts}.  The shear, $\eta_H/\eta_0$ in the $xy$ channel (the normal-stress channel agrees part by part within the
+errors):
+\begin{center}
+\small
+\begin{tabular}{lcccc|cccc}
+ & \multicolumn{4}{c|}{$h/a=3$} & \multicolumn{4}{c}{$h/a=4$} \\
+$\tau/t_{\rm mic}$ & 0.5 & 1 & 2 & 8 & 0.5 & 1 & 2 & 8 \\ \hline
+kinetic & 0.570 & 0.690 & 0.776 & 0.907 & 0.651 & 0.771 & 0.852 & 0.899 \\
+arrangement & 0.085 & 0.100 & 0.113 & 0.155 & 0.061 & 0.072 & 0.081 & 0.096 \\
+pressure fluctuations & 0.026 & 0.034 & 0.042 & 0.056 & 0.019 & 0.026 & 0.033 & 0.044 \\
+moves & 0.589 & 0.586 & 0.579 & 0.578 & 0.542 & 0.538 & 0.536 & 0.532 \\
+cross terms (all) & 0.003 & $-0.022$ & $-0.049$ & $-0.086$ & $-0.008$ & $-0.031$ & $-0.044$ & $-0.061$ \\ \hline
+total & 1.273 & 1.388 & 1.461 & 1.610 & 1.266 & 1.375 & 1.450 & 1.510 \\
+\end{tabular}
+\end{center}
+The errors are 0.01--0.04 on the kinetic part and the total at $\tau\le2\,t_{\rm mic}$, 0.04--0.08 at $8\,t_{\rm mic}$, and
+below 0.01 on the arrangement and fluctuation parts.  The parts add up to the total exactly (the balance).  What they say:
+\begin{itemize}
+\item the excess of the triangles over the delivered viscosity (the moves, 0.58 and 0.54) is the kinetic part, 0.78--0.91;
+  the virial (arrangement plus fluctuations) is 0.15--0.2 at $h/a=3$ and 0.11--0.14 at $h/a=4$;
+\item the cross terms are now measured, not inferred: kinetic$\times$virial $-0.15$ at $8\,t_{\rm mic}$ ($h/a=3$), the moves
+  with the others small;
+\item the kinetic part keeps rising to $8\,t_{\rm mic}$ at $h/a=3$ and saturates by $4\,t_{\rm mic}$ at $h/a=4$;
+\item widening the kernel to $h/a=4$ at the same $h$ lowers the virial by a third and does not change the total.
+\end{itemize}
+
+\paragraph{The bulk moment.}  The subtraction $G_\zeta=({\rm tr}\,G)/2-Et/2$ of helfand\_moments.tex does not remove the
+drift: by \Eq{id3} the trace grows at $E/2+\sum_aP_aV_a\Delta_a^{ii}/2$, and $\Delta^{ii}$ has a mean, since $h$ is not
+expanded with the positions.  Measured: $\langle\sum P_aV_a\Delta_a^{ii}/2\rangle/(E/2)=-0.01188(2)$ at $h/a=3$ and
+$-0.00662(1)$ at $h/a=4$.  The analysis removes $Et/2$ from the kinetic part exactly and the mean rate of each run from the virial
+part (which lowers the curve by about $\tau/t_{\rm run}$, 3\% at $8\,t_{\rm mic}$).  With $\sum PV$ moved from the kinetic to
+the virial part (it cancels exactly between them), the kinetic part of the bulk moment is zero (below 0.004), and the bulk
+signal is the virial alone: $\eta_H/\eta_0=0.33$ and 0.45 at $2$ and $8\,t_{\rm mic}$ at $h/a=3$, 0.25 and 0.34 at $h/a=4$, still
+rising.  The conformal fluid has no bulk viscosity; this is the cutoff, from the fluctuations of the trace of the departure.
+
+\paragraph{The boost charge} $K=G_E-tP$: $\langle\Delta K^2\rangle$ grows as $\tau^2$ below $t_{\rm mic}$ and as $\tau$ beyond
+$10\,t_{\rm mic}$ (\Fig{fig:hparts}, right), a diffusion of the centre of energy.  Its rate is not yet interpreted.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/tri_hparts_raw.png}
+\caption{Item 4, the raw curves: the accumulated parts of the Helfand moment in one run of \texttt{pT\_wc4\_h3} (triangles,
+$\eta/s=0.2$, $h/a=3$, $L/h=12$), in the $xy$, normal-stress and bulk channels, against $t/t_{\rm mic}$; code units.  Black: the
+total, which is the sum of the coloured parts in every record.  In the bulk channel the kinetic part (blue) has $Et/2-\int\sum
+PV$ removed and the virial (orange) its mean rate.  $\ell/h=0.024$, $\ell_S/h=0.040$, $\lambda=2.8$, $nh^2=10.4$.}
+\label{fig:hparts_raw}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/tri_hparts.png}
+\caption{Item 4, the Helfand curves $\langle\Delta G_A\Delta G_B\rangle/(2\tau AT_{\rm rel}\eta_0)$ of the parts against
+$\tau/t_{\rm mic}$ (log), the mean over origins and 16 runs, errors over runs.  Rows: $h/a=3$ and 4 (wc4, triangles,
+$\eta/s=0.2$, $L/h=12$, $\nu_0/\nu_{\rm mic}=0.186$; $nh^2=10.4$ and 18.5).  Columns: $xy$, normal stress, bulk (the parts:
+kinetic, and the virial in orange), and $\langle\Delta K^2\rangle$ of the boost charge in units of $AT_{\rm rel}\eta_0t_{\rm mic}$.
+Grey dashed: the sum of the cross terms; black: the total.}
+\label{fig:hparts}
+\end{figure}
+
+\clearpage
+
 \section{What in four\_particle.tex turned out wrong or unclear}
 
 \begin{enumerate}
