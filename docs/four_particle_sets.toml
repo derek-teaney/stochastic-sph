@@ -85,7 +85,7 @@ label = "triangles eta0.2"
 root = "std"
 dir = "tS_eta0.2_v{v}"
 sa = [100]
-v = ["0"]
+v = ["0", "0.8"]
 colour = "C2"
 
 [[line]]

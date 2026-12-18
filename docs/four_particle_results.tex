@@ -998,6 +998,72 @@ and the shear with $k$ along decay little over the moving runs (see text).}
 
 \clearpage
 
+\section{The triangles as the working scheme (2026-12-17)}
+\label{sec:tri}
+
+The triangles are the working scheme from now on; the sets of four stay as an option.  This section collects the five
+items of the owner's list of 2026-12-17, each as its runs land.
+
+\subsection{Item 1: the triangles in motion at $\eta/s=0.2$}
+
+\paragraph{The runs.}  The standard set (\Sect{sec:boost}) at the stronger coupling, $\eta/s=0.2$, $\sigma=9$
+($\lambda=2.8$, $\nu_0=0.186\,\nu_{\rm mic}$), $h/a=3$, $L/h=12$, $t=100$, 16 runs at $v=0.8$ (\texttt{tS\_eta0.2\_v08},
+commit b856f09), beside the 16 runs at rest of the same fluid (\texttt{tS\_eta0.2\_centre}).  The question: is the kinetic
+excess of the triangles at rest, $\Gamma/\Gamma_{\rm exact}=1.5$--$1.7$, the same in every channel when the fluid moves?
+
+\paragraph{The raw projections} at $v=0.8$ are in \Fig{fig:tri_fits_v08}, with their fits and the exact hydrodynamic
+decay.  Every projection decays to about zero inside the stored lags except the sound down the flow at $kh=0.52$, which
+reaches 0.5; its fit is on the window $|c/c(0)|>0.25$ and its exact rate is very small.
+
+\paragraph{The comparison} is in \Fig{fig:tri_boost}: on the left the dispersion at rest, fitted as
+$\Gamma=q^2[a+b\ln(qh)]$; on the right the fits at $v=0.8$ over the boost of that fit (the fluid at rest with its own
+measured coefficients, seen moving).  The numbers, $\Gamma/\Gamma_{\rm exact}$ (over the hydrodynamics of $\nu_0$) in the
+moving fluid against the boost of the rest fit, at $kh=0.52$, 1.05, 1.57:
+\begin{center}
+\small
+\begin{tabular}{lccc}
+channel & $kh=0.52$ & $kh=1.05$ & $kh=1.57$ \\ \hline
+shear, $k$ along the flow & 1.95(42) / 1.64 & 1.84(31) / 1.57 & 1.70(10) / 1.52 \\
+shear, $k$ transverse & 1.59(24) / 1.59 & 1.61(8) / 1.51 & 1.56(7) / 1.46 \\
+sound $+$, along (down the flow) & 4.0(1.5) / 2.13 & 3.2(7) / 1.89 & 3.1(4) / 1.76 \\
+sound $-$, along (up the flow) & 1.02(7) / 1.54 & 0.78(5) / 1.04 & 0.76(4) / 0.71 \\
+sound, transverse ($\pm$) & 1.59(20), 1.01(20) / 1.67 & 0.97(8), 0.76(11) / 1.31 & 0.72(5), 0.76(6) / 1.05 \\
+\end{tabular}
+\end{center}
+(each entry: measured / boost of the rest fit).
+
+\paragraph{The answer.}  In the shear the excess is the same in motion: the transverse shear is the boost of the rest
+values within the errors, and the shear with $k$ along the flow is 1.1--1.2 times it, at 0.7--1.7$\sigma$.  In the sound it
+is not.  The sound going down the flow is damped about twice the boost; this is the excess of the deterministic step in
+motion, $\alpha=0.51$ (\Sect{sec:boost}, not a time-step error).  The sound going up the flow and the transverse sound are
+damped 0.6--0.75 times the boost at $kh\ge1$.  The same pattern, weaker, is in the standard set at $\eta/s=0.5$ (0.8--0.9).
+The boost at $qh>1.6$ extrapolates the rest fit beyond the measured $qh\le1.57$; the frequencies agree with the boost to
+1\% except the sound up the flow, 1--4\% slow at $qh\ge1.2$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/std_fits_triangleseta02_v0.8.png}
+\caption{Item 1, the raw projections of the triangles at $\eta/s=0.2$, $v=0.8$ (16 runs, $L/h=12$, $h/a=3$, $t=100$), divided
+by $c(0)$ and demodulated by the exact frequency, against the lag $\tau$ (code units; $t_{\rm mic}=0.388$).  Rows: shear,
+sound $+$, sound $-$; columns: $k$ along the flow at $kh=0.52$, 1.05, 1.57, then $k$ transverse.  Blue, green: real and
+imaginary parts, with the jackknife band; black dashed: the fit on the shaded window $|c/c(0)|>0.25$; red dotted: the exact
+hydrodynamics of $\nu_0$.  $\ell/h=0.024$, $\ell_S/h=0.040$, $\lambda=2.8$, $nh^2=10.4$, $\nu_0/\nu_{\rm mic}=0.186$.}
+\label{fig:tri_fits_v08}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/std_boost_triangleseta02.png}
+\caption{Item 1, the triangles at $\eta/s=0.2$.  Left two panels: at rest, $\Gamma/(\nu_0q^2)$ (hydrodynamics: 1 for the
+shear, 1/2 for the sound, dotted) and $|\Omega|/(c_sq)$ against $qh$, with the fits $a+b\ln(qh)$ and $c_0+c_2(qh)^2$.
+Right two: at $v=0.8$, $\Gamma/\Gamma_{\rm boost}$ and $(\Omega-\Omega_{\rm boost})/k$ against the rest-frame $qh$, where
+the boost is that of the fits at rest; open symbols $k$ along the flow, filled $k$ transverse.  The raw curves are in
+\Fig{fig:tri_fits_v08} and \Fig{fig:std_fits_eta02}.  $\ell/h=0.024$, $\ell_S/h=0.040$, $\lambda=2.8$, $nh^2=10.4$.}
+\label{fig:tri_boost}
+\end{figure}
+
+\clearpage
+
 \section{What in four\_particle.tex turned out wrong or unclear}
 
 \begin{enumerate}
