@@ -1701,3 +1701,7 @@ note in `docs/` with the tables and figures.
   campaign_tri_next.txt (272 runs, ~6.5 node-hours est.): node job 63387954 (6 nodes, 5 h), ~/quadsRun12, $SCRATCH/sph/tri_next:
   item 1 tS_eta0.2_v08; item 2 tLog/qLog L/h = 12, 24 (VIR); item 3 ideal_* (SR_NOVISC, VACF); item 5 kW{ref,A,B,C,D,Ap}.
   Item 4 (the parts of the Helfand moment) needs code first.
+- 2026-12-17.  Gates 63387953 (C6 table) and 63388116 (SR_RECORD_PARTS): every regression case bit-identical to e0e06b5;
+  unit diffs as before (testrunrecord: the new settings; testleapfrog_fail); testquads_boost: one stationarity check at
+  v = 0.8, bath alone, 1.023 (the m_y effect of B0, quads code unchanged).  Item 4 submitted: node job 63388745 (1 node, 4 h),
+  campaign_parts.txt, ~/quadsRun13 (22203b9), $SCRATCH/sph/parts.
