@@ -111,8 +111,8 @@ $1.73a$ at $\gamma=1.67$), so the jitter decides which is a candidate.  At $1a$ 
 \paragraph{The real fluid.}  The stochastic fluid is not a lattice: the particles diffuse.  So the counts are presumably uneven
 for the nearest six in the lab as well, in every stochastic run so far.  This may be part of why the moves deliver only
 0.7--0.8 of the input viscosity beyond the acceptance (the Helfand parts of the triangles: 0.58 $\nu_0$ at acceptance
-0.77).  \textbf{To be measured}: the counts and the frozen-set decay on configurations equilibrated by hybrid Monte Carlo (job
-63425576, \Sect{sec:pending}).
+0.77).  Measured in \Sect{sec:pending}: on equilibrated configurations the nearest six in the lab is still even, so this is
+\emph{not} the explanation.
 
 \paragraph{Thin sets.}  The sector rule requires only that the barycentric weights of the anchor exceed 0.1, a ratio, so it
 accepts thin triangles.  The 1\% quantile of the aspect (minor over major axis) on a jittered lattice is 0.36 for the sectors
@@ -142,11 +142,42 @@ $v\approx0.1$, not 0.8.)
   (the cell totals are).
 \end{itemize}
 
-\section{Pending}
+\section{On equilibrated configurations}
 \label{sec:pending}
 
-The counts and the frozen-set decay on equilibrated configurations, at rest and at $v=0.8$, for the nearest six (lab and cell)
-and the sectors.
+Configurations from the start of the runs: the draw at the target state, then hybrid Monte Carlo (200 updates; $L=45$,
+$h=5$, $h/a=3$, 864 particles; script \texttt{\$SCRATCH/sph/cover\_eq/cover\_eq.jl}, job 63425576).  The counts, triangles
+(the sets of four the same, shifted by one), and the frozen-set decay rate of a transverse wave at rest, read at $t=1$, 4, 8:
+
+\begin{center}
+\begin{tabular}{llccc}
+\toprule
+& & counts over $0,\dots,6$ & s.d. & frozen decay rate ($t=1$, 4, 8) \\
+\midrule
+rest, lattice & nearest six, lab or cell & all 3 & 0 & 0.00482, 0.00482, 0.00482 \\
+& sectors & 47, 65, 142, 363, 128, 72, 47 & 1.39 & 0.00444, 0.00396, 0.00349 \\
+rest, HMC & nearest six, lab or cell & all 3 & 0 & 0.00580, 0.00500, 0.00463 \\
+& sectors & 7, 64, 193, 329, 204, 63, 4 & 1.08 & 0.00516, 0.00386, 0.00322 \\
+$v=0.8$, HMC & nearest six, lab & all 3 & 0 & -- \\
+& nearest six, cell & 6, 47, 201, 351, 209, 46, 4 & 1.01 & -- \\
+& sectors & 7, 64, 193, 329, 204, 63, 4 & 1.08 & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item On the equilibrated configurations the nearest six in the lab still covers every particle exactly three times, at rest and
+  at $v=0.8$: the arrangement stays regular enough for its angles to lock onto.  So the uneven coverage is \emph{not} present in
+  the stochastic runs so far, and does not explain the moves delivering 0.7--0.8 of the input.
+\item Even with the even coverage, the frozen decay on the equilibrated configuration is not one exponential: 20\% faster than
+  on the lattice at the first step, 4\% slower by $t=8$.  The faces of a disordered set differ from set to set, which also feeds
+  rough motion (\Fig{fig:frozen}, the nearest six at jitter $0.3a$).
+\item The sector rule is uneven on every configuration and damps a third too slowly by $t=8$.
+\item The nearest six in the frame of the cell at $v=0.8$ is as uneven as the sector rule.  So the cell frame cannot be added to
+  the present rule without bringing the problem with it.
+\end{itemize}
+Caveat: 200 updates of hybrid Monte Carlo from a jittered lattice; whether the arrangement after a long run (with the particles
+diffusing) is still as regular is not checked.
 
 \begin{figure}[h]
 \centering
