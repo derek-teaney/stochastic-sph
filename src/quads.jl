@@ -291,7 +291,8 @@ end
 
 # The viscous move: ξ = amp Σ_k z_k B_k, amp² = 2Δt T_rel V_eff / V_q², δm_c = ξ A_c.
 #
-# Returns (accepted, the change of the Helfand moment Σ_c r_c ⊗ δm_c as (xx, xy, yx, yy)).
+# Returns (accepted, the change of the Helfand moment Σ_c r_c ⊗ δm_c as (xx, xy, yx, yy), and
+# the change the proposal would make, accepted or not).
 function quad_visc_move!(e, m, Sc, V, q::Quad{K}, qs, dt, eos, rng) where {K}
     c = qs.coef
     amp = sqrt(2dt * c.T * q.Veff) / q.Vq
@@ -300,15 +301,26 @@ function quad_visc_move!(e, m, Sc, V, q::Quad{K}, qs, dt, eos, rng) where {K}
     δ = ntuple(k -> ξ * q.F[k], K)
     mnew = ntuple(k -> m[q.p[k]] + δ[k], K)
     ok = quad_vote!(e, m, Sc, V, q, enew, mnew, 0.0, eos, rng)
-    g = zero(SVector{4,Float64})
-    if ok
-        for k in 1:K
-            r = q.r[k]
-            y = δ[k]
-            g += SVector(r[1] * y[1], r[1] * y[2], r[2] * y[1], r[2] * y[2])
-        end
+    gp = zero(SVector{4,Float64})
+    for k in 1:K
+        r = q.r[k]
+        y = δ[k]
+        gp += SVector(r[1] * y[1], r[1] * y[2], r[2] * y[1], r[2] * y[2])
     end
-    return ok, g
+    g = ok ? gp : zero(SVector{4,Float64})
+    return ok, g, gp
+end
+
+# The channel counters of the viscous move (SR_RECORD_CHAN): of the change of the Helfand
+# moment that each move proposes, g, in the two shear channels gxy = (g^xy + g^yx)/2 and
+# gnd = (g^xx − g^yy)/2,
+#   (Σ gxy² proposed, Σ gxy² accepted, Σ gnd² proposed, Σ gnd² accepted, moves, accepted, 0, 0).
+# The zero-lag term of the moves is Σ gxy² accepted / (2Δt A T_rel η_0).
+function visc_chan(gp, ok)
+    gxy2 = ((gp[2] + gp[3]) / 2)^2
+    gnd2 = ((gp[1] - gp[4]) / 2)^2
+    acc = ok ? 1.0 : 0.0
+    return SVector(gxy2, acc * gxy2, gnd2, acc * gnd2, 1.0, acc, 0.0, 0.0)
 end
 
 # The heat bath: u′ drawn from N(0, χ/A), y_c → y_c + a_c (u′ − u), with the weight of the
@@ -337,24 +349,28 @@ end
 # coefficients frozen there would depend on the moves of the neighbouring sets (no detailed
 # balance for the sweep).  Its own move leaves them unchanged.
 #
-# Returns the number accepted and the change of the Helfand moment.
+# Returns the number accepted, the change of the Helfand moment and the channel counters of the
+# viscous move (visc_chan).
 function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, rngs, rng)
     nacc = Threads.Atomic{Int}(0)
     hg = zeros(4)
+    ch = zeros(8)
     hlock = ReentrantLock()
     for g in shuffle(rng, collect(eachindex(groups)))
         cg = groups[g]
         order = [shuffle(rng, cells[ix, iy]) for (ix, iy) in cg]
         Threads.@threads for ci in eachindex(cg)
             gt = zero(SVector{4,Float64})
+            ct = zero(SVector{8,Float64})
             for a in order[ci]
                 j = qidx[a]
                 j == 0 && continue
                 qs = quad_state(quads[j], e, m, V, eos, d; bath=(kind === :bath))
                 qs === nothing && continue
                 if kind === :visc
-                    ok, dg = quad_visc_move!(e, m, Sc, V, quads[j], qs, dt, eos, rngs[a])
+                    ok, dg, gp = quad_visc_move!(e, m, Sc, V, quads[j], qs, dt, eos, rngs[a])
                     ok && (gt += dg)
+                    ct += visc_chan(gp, ok)
                 else
                     ok = quad_bath_move!(e, m, Sc, V, quads[j], qs, eos, rngs[a])
                 end
@@ -362,10 +378,11 @@ function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, 
             end
             lock(hlock) do
                 hg .+= gt
+                ch .+= ct
             end
         end
     end
-    return nacc[], hg
+    return nacc[], hg, ch
 end
 
 # The stochastic step on the sets: a viscous sweep and a heat-bath sweep (in the other order
@@ -429,14 +446,18 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     nacc = Dict(:visc => 0, :bath => 0)
     hgv = zeros(4)
     grj = Dict(:visc => 0, :bath => 0)
+    chv = zeros(8)
     for kind in kinds
         u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
         cells = shifted_cells(particles, cl, u)
         g0 = GUARD_REJECTED[]
-        na, g = quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, rngs,
-                            rng)
+        na, g, ch = quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos,
+                                rngs, rng)
         nacc[kind] += na
-        kind === :visc && (hgv .+= g)
+        if kind === :visc
+            hgv .+= g
+            chv .+= ch
+        end
         grj[kind] += GUARD_REJECTED[] - g0
     end
 
@@ -450,7 +471,7 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     accb = :bath in kinds ? nacc[:bath] / nqs : NaN
     ener = (acc=NaN, guard=NaN, lq=(NaN, NaN), flux=NaN, dE=NaN, moved=NaN)
     return (stress=accv, resid=accb, gstress=grj[:visc] / nqs, gresid=grj[:bath] / nqs,
-            lq_stress=(NaN, NaN), lq_resid=(NaN, NaN), chan_stress=zeros(8),
+            lq_stress=(NaN, NaN), lq_resid=(NaN, NaN), chan_stress=chv,
             chan_resid=zeros(8), hg=copy(hgv), hg_stress=hgv, hg_resid=zeros(4), ener,
             quads=(nsets=nq, skipped=1 - nq / N, mcount=sum(cnt) / N))
 end
