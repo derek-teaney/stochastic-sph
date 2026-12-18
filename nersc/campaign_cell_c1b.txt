@@ -1,0 +1,21 @@
+# campaign_cell_c1b.txt — the rerun of campaign_cell_c1.txt (its turn and step tasks crashed: build_quads without the eos in section 1 of the test; fixed), NST = 6000.  docs/cell_frame.tex, C1: the stationarity test of B0 (test/testquads_boost.jl, all four
+# kinds, s_a ~ 60 and 15) at v = 0 and 0.8 with the sets of the cell frame (sectors, cell) chosen at the turn
+# (exact) and at the start of the step (to measure its bias), and the present sets as the reference; 3 seeds.
+c1b_ref_v0.0_s23          1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_QUAD_RULE=nearest6 SR_QUAD_FRAME=lab SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_ref_v0.0_s24          1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_QUAD_RULE=nearest6 SR_QUAD_FRAME=lab SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_ref_v0.0_s25          1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_QUAD_RULE=nearest6 SR_QUAD_FRAME=lab SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_turn_v0.0_s23         1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=turn -- test/testquads_boost.jl
+c1b_turn_v0.0_s24         1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=turn -- test/testquads_boost.jl
+c1b_turn_v0.0_s25         1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=turn -- test/testquads_boost.jl
+c1b_step_v0.0_s23         1   SPH_RENORM=0 QB_V=0.0 QB_SEED=23 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_step_v0.0_s24         1   SPH_RENORM=0 QB_V=0.0 QB_SEED=24 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_step_v0.0_s25         1   SPH_RENORM=0 QB_V=0.0 QB_SEED=25 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_ref_v0.8_s23          1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_QUAD_RULE=nearest6 SR_QUAD_FRAME=lab SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_ref_v0.8_s24          1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_QUAD_RULE=nearest6 SR_QUAD_FRAME=lab SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_ref_v0.8_s25          1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_QUAD_RULE=nearest6 SR_QUAD_FRAME=lab SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_turn_v0.8_s23         1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=turn -- test/testquads_boost.jl
+c1b_turn_v0.8_s24         1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=turn -- test/testquads_boost.jl
+c1b_turn_v0.8_s25         1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=turn -- test/testquads_boost.jl
+c1b_step_v0.8_s23         1   SPH_RENORM=0 QB_V=0.8 QB_SEED=23 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_step_v0.8_s24         1   SPH_RENORM=0 QB_V=0.8 QB_SEED=24 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=step -- test/testquads_boost.jl
+c1b_step_v0.8_s25         1   SPH_RENORM=0 QB_V=0.8 QB_SEED=25 QUADS_NST=6000 SR_QUAD_RULE=sectors SR_QUAD_FRAME=cell SR_QUAD_WHEN=step -- test/testquads_boost.jl

@@ -66,7 +66,7 @@ println("\n── 1. the covariance of the stress draw ──")
 for v in (0.0, VB)
     params, ps, cl, eos, tg0 = config(25.0, v; jitter=0.3, seed=3)
     V, e, m, Sc = arrays(ps, eos)
-    quads, _, _ = S.build_quads(ps, params, cl, V, deg2rad(10.0))
+    quads, _, _ = S.build_quads(ps, params, cl, V, deg2rad(10.0); eos)
     d = params.phys_dim
     worst = zeros(3)
     ratio = Float64[]
@@ -117,7 +117,7 @@ for tri in (false, true)
     K = tri ? 3 : 4
     params, ps, cl, eos, tg0 = config(25.0, VB; jitter=0.3, seed=7)
     V, e, m, Sc = arrays(ps, eos)
-    quads, _, _ = S.build_quads(ps, params, cl, V, deg2rad(10.0); tri)
+    quads, _, _ = S.build_quads(ps, params, cl, V, deg2rad(10.0); tri, eos)
     d = params.phys_dim
     @printf("  %s: |v| of particle 1 %.3f, %d sets\n", lab, norm(ps[1].v), length(quads))
     G0 = SMatrix{2,2,Float64}(0.3, -0.7, 1.1, 0.2)
