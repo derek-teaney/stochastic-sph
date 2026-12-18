@@ -1708,3 +1708,6 @@ note in `docs/` with the tables and figures.
 - 2026-12-17.  The 8-configuration statics tasks of 63388745 (dS_*) are too slow (HMC start 17 min per configuration at
   h/a = 3; at h/a >= 4 they will hit the 4 h limit and write nothing).  Redone as campaign_parts_ds.txt (one configuration
   per task, 2 seeds, SR_HMC_N = 60, THREADS = 8): node job 63393622, ~/quadsRun14 (fa48a2a), $SCRATCH/sph/parts_ds.
+- 2026-12-17.  Channel counters for the quads viscous move (e3bebef; gate 63397603 as before).  Check 63397605 (debug,
+  pC_wc4_h3, 16 runs t = 20): proposed 0.913 nu0, acceptance 0.770, accepted/proposed mean square 0.655 (0.85 x acceptance),
+  product 0.598 against the moves part 0.579(7) of the Helfand moment.

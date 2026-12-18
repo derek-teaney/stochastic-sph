@@ -1106,6 +1106,24 @@ below 0.01 on the arrangement and fluctuation parts.  The parts add up to the to
 \item widening the kernel to $h/a=4$ at the same $h$ lowers the virial by a third and does not change the total.
 \end{itemize}
 
+\paragraph{The moves part, factored.}  The moves part is not $\nu_0$ times the acceptance.  The channel counters of the
+viscous move (\texttt{SR\_RECORD\_CHAN}, added for the sets in e3bebef: the mean square of the moment change that each move
+proposes, and of those accepted, in the two shear channels) on 16 short runs of the same fluid (\texttt{pC\_wc4\_h3}, $t=20$)
+give three factors:
+\begin{center}
+\small
+\begin{tabular}{lc}
+proposed, $\sum g_{xy}^2/(2\Delta t\,AT_{\rm rel}\eta_0)$ per step & 0.9127(8) \\
+acceptance & 0.7704(1) \\
+accepted over proposed mean square (both channels) & 0.6548(1), that is $0.850\times$ the acceptance \\ \hline
+product: proposed $\times$ accepted/proposed & 0.5977(6) \\
+moves part of the Helfand moment, one record & 0.579(7) \\
+\end{tabular}
+\end{center}
+The vote rejects the large kicks more often: the accepted kicks carry 0.85 of the mean square their number would.  The
+proposals themselves deliver 0.91 of the input, since some anchors carry no set.  The product agrees with the moves part
+to 3\%.
+
 \paragraph{The bulk moment.}  The subtraction $G_\zeta=({\rm tr}\,G)/2-Et/2$ of helfand\_moments.tex does not remove the
 drift: by helfand\_moments.tex, eq.~id3, the trace grows at $E/2+\sum_aP_aV_a\Delta_a^{ii}/2$, and $\Delta^{ii}$ has a mean, since $h$ is not
 expanded with the positions.  Measured: $\langle\sum P_aV_a\Delta_a^{ii}/2\rangle/(E/2)=-0.01188(2)$ at $h/a=3$ and
