@@ -1719,3 +1719,11 @@ note in `docs/` with the tables and figures.
   C1 (stationarity, testquads_boost at v = 0, 0.8, ref/turn/step, 3 seeds, NST = 1200): array 63400826 -> cell_c1.
   C2 (the triangle waves, sectors+lab cs_, sectors+cell cc_, ideal alone ci_): array 63400828 -> cell_c2 (16 h).
   ~/cellRun1 at 174a791.
+- 2026-12-18.  Branch short-star (docs/short_star.tex): SR_DISSIPATION=sstar (src/sstar.jl; SR_SSTAR_R, _WEIGHT, _MOVES,
+  _TAUB).  S0 test/testsstar.jl 17/17 (job 63444274).  Gate 63444384 at d39541c: the known pattern, regress all pass
+  (plus testsstar_stat, which needed `using Printf`, fixed in 61dda7a).  S2 (campaign_sstar_s2.txt, 12 tasks, -c 8):
+  63444398 failed (the import), rerun 63445483 from ~/sstarRun2 (61dda7a) -> sstar/s2.  S3 waves (campaign_sstar_s3.txt,
+  132 tasks, -c 2, 16 h): 63444454 from ~/sstarRun1 (d39541c) -> sstar/s3.  S1 statics 63445450, frozen decay 63445452.
+  Correction: hmc_heatbath! redraws (E, m) at fixed positions only; the "HMC-equilibrated" configurations of
+  set_coverage.tex (sec:pending, cover_eq.jl) and of the C0 test were jittered lattices (0.3a).  S1 and the frozen test
+  now move the positions with hmc_equilibrate! (40 updates, trajectories of a sound crossing).

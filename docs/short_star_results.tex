@@ -1,0 +1,160 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx,dsfont}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\def\Fig#1{Fig.~\ref{#1}}
+\newcommand{\one}{\mathds{1}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{The short star: results of S0--S3 (in progress)}
+\author{Claude (for D.~Teaney)}
+\date{\today}
+\maketitle
+
+The scheme is that of \texttt{docs/short\_star.tex}, in \texttt{src/sstar.jl} on the branch
+\texttt{short-star}, chosen by \texttt{SR\_DISSIPATION=sstar} with the settings
+\texttt{SR\_SSTAR\_R} ($R_s$ in units of $a$), \texttt{SR\_SSTAR\_WEIGHT} (\texttt{kernel},
+\texttt{flat}), \texttt{SR\_SSTAR\_MOVES} (\texttt{both}, \texttt{stress}, \texttt{redraw}) and
+\texttt{SR\_SSTAR\_TAUB} (the filter, $\tau_b/\Delta t$, 0 is off).  The default is unchanged:
+the gate (job 63444384) shows the known pattern and every regression case is bit-identical.
+
+This note is filled in as the runs complete.  S2 and most of S3 are still running.
+
+\section{How the note was read}
+\label{sec:reading}
+
+Points where I had to choose, flagged as asked:
+\begin{itemize}
+\item The state of the star is that of the mean member: totals over $n$ and $V_S/n$, passed to
+  the existing inversion (\texttt{quad\_coef}, \texttt{quad\_chi}).  For a uniform fluid this is
+  the same as the inversion of the totals.
+\item The kernel weight at support $R_s$ is the bond weight $-W'(r)/r$ of the kernel in use
+  with $h_s=R_s/2$ (support $2h_s$), times $V_b$; the flat weight is $V_b(1-r^2/R_s^2)^2$.  Both
+  are normalized to $\tr\mathcal M_a=2$.
+\item In the redraw the fit uses $g_c=(1,\bm r_{ac})$ with the anchor at the origin, as in the
+  note.  Fewer than four members, or $\mathrm{cond}\,G>10^{10}$, skips the redraw.
+\item The stress move keeps every energy and has no Hastings factor; the vote is the plain
+  Metropolis vote of all members, all or nothing.
+\item The note defines \verb|\one| as \verb|\mathbb{1}|, which does not render (amsfonts has no
+  blackboard-bold digits); it should be \verb|\mathds{1}| with \texttt{dsfont}.
+\end{itemize}
+
+\section{S0: unit tests}
+\label{sec:s0}
+
+\texttt{test/testsstar.jl}, 17 of 17 (job 63444274), on configurations whose $(E_a,m_a)$ are
+drawn at the heat-bath state, $s_a\approx 60$, $h/a=3$:
+\begin{itemize}
+\item the faces close, $\sum_b \bm A_{ab}\bm r_{ab}^T=V_a\one$, and $\tr\mathcal M_a=2$, to
+  $10^{-15}$ for kernel $R_s=2a$, flat $1.5a$, kernel $2.5a$ (mean members 15.9, 7.2, 20.4);
+\item an accepted stress move or redraw leaves the totals of the star unchanged to $6\times
+  10^{-16}$, and the state of the star formed again is the same to $3\times10^{-15}$, at rest
+  and at $v=0.8$ (acceptances in this test: stress 0.99, redraw 0.31 at rest and 0.46 at
+  $v=0.8$);
+\item an accepted redraw leaves the nine moments $\Theta=\sum_c u_c g_c^T$ unchanged to
+  $6\times10^{-16}$;
+\item on a star of four the redraw is the heat bath of the sets of four
+  (\texttt{quad\_bath\_move!}): the residual of the fit is $a_c u$ and the new one $a_c u'$ (to
+  $10^{-12}$), the weight in the vote is $\tfrac12 A(u'\chi^{-1}u'-u\chi^{-1}u)$ (to
+  $10^{-14}$), and $u'$ has covariance $\chi/A$ (to 2\% in $4\times10^4$ draws).
+\end{itemize}
+
+\section{S1: statics of the star}
+\label{sec:s1}
+
+A first pass was made on jittered lattices ($0.3a$) with $(E_a,m_a)$ drawn at the heat-bath
+state.  I had taken those for equilibrated configurations; they are not: \texttt{hmc\_heatbath!}
+does not move the positions.  The same mistake affects \texttt{set\_coverage.tex},
+\Sect{sec:pending} there, and the C0 test.  S1 is being rerun on positions moved by hybrid Monte
+Carlo (40 updates, trajectories of a sound crossing, job 63445450).  On the jittered lattice
+(1\% / median / 99\% over the anchors; $\lambda_{\min}$ of $\mathcal M_a$ is 1 on the lattice):
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+ & members & $n_{\rm eff}$ & $\lambda_{\min}(\mathcal M_a)$ & cond $G$ & $|\sum_b w_{ab}\bm r_{ab}|/R_s$ \\
+\midrule
+lattice, kernel $2a$ & 13 / 16 / 19 & 6.0 & 1 & 1.1 / 1.6 / 1.7 & 0 \\
+lattice, flat $1.5a$ & 7 & 6.0 & 1 & 2.3 & 0 \\
+jitter, kernel $2a$  & 14 / 16 / 18 & 3.8 / 5.1 / 5.9 & 0.78 / 0.91 / 0.99 & 1.2 / 1.4 / 1.9 & 0.006 / 0.057 / 0.12 \\
+jitter, flat $1.5a$  & 7 / 7 / 8 & 4.5 / 5.4 / 5.9 & 0.79 / 0.92 / 0.99 & 2.1 / 2.6 / 3.3 & 0.006 / 0.048 / 0.11 \\
+jitter, kernel $2.5a$ & 19 / 20 / 23 & 5.5 / 6.3 / 7.0 & 0.86 / 0.94 / 0.99 & 1.3 / 1.6 / 2.0 & 0.003 / 0.022 / 0.047 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The effective neighbours of the kernel weight at $R_s=2a$ are about six, as for the flat weight
+at $1.5a$: the kernel weight is concentrated on the first shell.  No star is near singular.
+
+\section{S3: the frozen decay}
+\label{sec:frozen}
+
+\begin{figure}
+\includegraphics[width=\linewidth]{figs/sstar_frozen_jitter.png}
+\caption{The frozen decay of \texttt{set\_coverage.tex}: a longitudinal wave $m_x=10^{-3}\sin kx$,
+$kh=0.52$, $L=36$, $h=3$, $h/a=3$, $s=4$, $\eta/s=0.5$; the deterministic viscous step alone
+($\Delta t=0.01$), the positions fixed.  Top: the projection on the wave over its start, against
+$t$ (in $a$, $c=1$), with the exact $e^{-\nu k^2t}$, $\nu=(\eta/s)/T_{\rm rel}$.  Bottom: the rms
+momentum left after the wave is subtracted, over the wave's amplitude.  Columns: the lattice, a
+jitter of $0.3a$ and of $1a$.  Script \texttt{examples/sstar\_frozen.jl},
+\texttt{sstar\_frozen\_plot.py}.}
+\label{fig:frozen}
+\end{figure}
+
+\Fig{fig:frozen}.  Rates over $0\le t\le16$ in units of the exact $\nu k^2$:
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & lattice & jitter $0.3a$ & jitter $1a$ \\
+\midrule
+triangles (nearest six) & 0.993 & 0.97 & 0.36 \\
+short star, kernel $2a$ & 0.992 & 0.60 & 0.18 \\
+short star, flat $1.5a$ & 0.992 & 0.75 & 0.21 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item On the lattice the short star is exact, as the triangles.
+\item On a frozen jittered lattice the short star damps the smooth wave too slowly and feeds a
+  rough part (0.1 of the amplitude), more than the triangles.  The deterministic step is the
+  fitted gradient and its adjoint; on an irregular arrangement the adjoint is not a consistent
+  divergence, and the part it misses goes into rough motion.  Every particle being an anchor
+  does not cure this.  Whether it matters in a fluid whose particles move is what the positions
+  from hybrid Monte Carlo (job 63445452) and the waves will show.
+\item The filter (the mean of the redraw) is a strong hyperdiffusion.  Removing the residual of
+  the linear fit conserves the totals and first moments of each star, so a smooth mode loses
+  $c\,(ka)^4$ per application; from the lattice column, $c\approx 3.8$ (per star sweep at rate
+  1, $k a=0.17$).  At $\tau_b=2\Delta t$ with $\Delta t=0.01$ that is 23 times $\nu k^2$.  In
+  the stochastic step the redraw applies this mean at the rate of its acceptance per step, so
+  the damping it adds to a mode is about $\mathrm{acc}\times 3.8\,(ka)^4/\Delta t$; at
+  $\Delta t\approx0.3a/c_s$ and $kh=0.52$ this is of the order of $\nu k^2$ at $\eta/s=0.5$, and
+  larger at smaller $\eta/s$.  This needs checking in S2--S4.
+\end{itemize}
+
+\section{S3: deterministic waves}
+\label{sec:waves}
+
+132 waves (job 63444454): F1 at rest and B1 at $v=0.8$ with kernel $R_s=2a$; at rest also flat
+$1.5a$ and kernel with the filter.  The first: sound at rest, $kh=0.33$,
+$\ell/h=0.03$: $\Gamma/\Gamma_{\rm exact}=0.997$, $\Omega/\Omega_{\rm exact}=0.996$, $\Delta
+H/H=-1\times10^{-10}$.  The rest are running.
+
+\section{S2: stationarity}
+\label{sec:s2}
+
+Running (job 63445483; \texttt{test/testsstar\_stat.jl}, 12 tasks: kernel $2a$ and flat $1.5a$,
+$v=0$ and 0.8, three seeds; stress alone, redraw alone, both, at $s_a\approx60$ and 15).
+
+\end{document}

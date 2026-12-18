@@ -49,7 +49,7 @@ function statics(stars, V, a, Rs)
         push!(out[:n], length(st.p))
         push!(out[:neff], sum(w)^2 / sum(abs2, w))
         Mm = sum(st.w[k] * (st.r[k] * st.r[k]') for k in eachindex(st.p))
-        push!(out[:λmin], minimum(eigvals(Symmetric(Matrix(Mm)))) / a^2)
+        push!(out[:λmin], minimum(eigvals(Symmetric(Matrix(Mm)))))      # 1 on the lattice
         G = zero(SMatrix{3,3,Float64})
         for k in eachindex(st.p)
             g = SVector(1.0, st.r[k][1] / a, st.r[k][2] / a)
@@ -76,7 +76,7 @@ for (lab, s0, v, equil) in cases
         st = statics(stars, V, params.a, R * params.a)
         res[(lab, wt, R)] = st
         q(x) = join([@sprintf("%.3g", quantile(x, p)) for p in (0.01, 0.5, 0.99)], " / ")
-        line = @sprintf("%-13s %-6s R_s=%.1fa | members %s | n_eff %s | λmin(𝓜)/a² %s | cond G %s | bond moment %s",
+        line = @sprintf("%-13s %-6s R_s=%.1fa | members %s | n_eff %s | λmin(𝓜) %s | cond G %s | bond moment %s",
                         lab, wt, R, q(st[:n]), q(st[:neff]), q(st[:λmin]), q(st[:condG]),
                         q(st[:bond]))
         println(line)
@@ -88,7 +88,7 @@ close(io)
 
 # histograms over the anchors, HMC at rest (solid) and at v = 0.8 (dashed)
 keys5 = [(:n, "members n"), (:neff, raw"effective neighbours $(\sum w)^2/\sum w^2$"),
-         (:λmin, raw"smaller eigenvalue of $\mathcal{M}_a$ $[a^2]$"),
+         (:λmin, raw"smaller eigenvalue of $\mathcal{M}_a$ (1 on the lattice)"),
          (:condG, raw"condition number of $G$"), (:bond, raw"first bond moment $|\sum w\,r|/R_s$")]
 fig, axs = subplots(1, 5; figsize=(17, 3.6))
 for (i, (k, xl)) in enumerate(keys5)
@@ -106,7 +106,7 @@ for (i, (k, xl)) in enumerate(keys5)
 end
 axs[1].set_ylabel("density over the anchors"; fontsize=10)
 axs[end].legend(fontsize=9; loc="upper left", bbox_to_anchor=(1.02, 1))
-fig.suptitle("S1: the statics of the short star (solid: heat-bath state at rest; dashed: at v = 0.8)";
+fig.suptitle("S1: the statics of the short star (solid: positions from hybrid Monte Carlo at rest; dashed: at v = 0.8)";
              fontsize=11)
 fig.tight_layout()
 savefig(joinpath(figdir, "sstar_statics.png"); dpi=200, bbox_inches="tight")
