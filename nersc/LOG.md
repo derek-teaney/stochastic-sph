@@ -1730,3 +1730,6 @@ note in `docs/` with the tables and figures.
   S3 repacked (owner allowed the cancel): array tasks 5-132 of 63444454 and the dead S2 array 63444398 cancelled;
   tasks 5-132 as node job 63448592 (1 node, THREADS=1, 4 h) from ~/sstarRun1.  Frozen decay on Poisson positions
   (10 realizations) 63446921, and the scan of R_s = 1.5, 2, 2.5, 3a, kernel and flat, 63447148-56.
+  2026-12-18 later: SR_SSTAR_REDRAW=quads and SR_SSTAR_NRD (0a7d16c); S0 21/21 (63452970).  Gate 63453174 at 0a7d16c.
+  S2 of the repeated redraws: campaign_sstar_s2q.txt, node job 63453175 from ~/sstarRun3 -> sstar/s2q.  S1 rerun
+  63453193 (box-size bug fixed); frozen scan of the flat weight on HMC positions 63453194.

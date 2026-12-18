@@ -32,7 +32,7 @@ function config(s0, v; equil=true, seed=1)
         tg = S.HMCTarget(tg0.β0, tg0.β, params.vol, eos)
         # hybrid Monte Carlo with trajectories of a sound crossing: the positions move
         dtH = 0.35 * compute_dt(ps, params, eos; mode=:ideal)
-        nH = round(Int, params.L / sqrt(cs2(eos)) / dtH)
+        nH = round(Int, params.L[1] / sqrt(cs2(eos)) / dtH)
         S.hmc_equilibrate!(ps, params, cl, eos, tg, Xoshiro(seed); nupdates=NUPD, nsteps=nH,
                            dt=dtH, taujit=0.5)
         particle_volumes!(ps, params, cl)

@@ -176,8 +176,12 @@ with $V_c$ varying from particle to particle.  Only the projection (top) is mean
   flat weight spreads the weight over more neighbours ($n_{\rm eff}$ 12 against 6 at $2.5a$).
 \item At $R_s=1.5a$ the first realization went to NaN for both weights (a star with nearly
   collinear members gives large faces, and the explicit step is unstable at $\Delta t=0.01$).
-\item The triangles on the same Poisson positions (job 63446921) and the frozen test on
-  positions from hybrid Monte Carlo (job 63445452) are still in the queue.
+\item On positions moved by hybrid Monte Carlo (40 updates, trajectories of a sound crossing;
+  the uniform state with the wave put back on them) the rates are 0.18 (kernel $2a$) and 0.20
+  (flat $1.5a$) of the exact one, as on Poisson positions; the triangles went to NaN there.  So on
+  an equilibrium arrangement the frozen deterministic step is far off for every scheme.  The scan
+  of the flat weight on these positions (job 63453194) and the triangles on Poisson positions
+  (job 63446921) are in the queue.
 \end{itemize}
 
 \section{S3: deterministic waves}
@@ -234,5 +238,28 @@ At $s_a\approx15$ the redraw almost never moves: in 94\% of the proposals at lea
 members gets a state no fluid can have (the guard).  A Gaussian draw of $3n-9=39$ numbers for a
 star of 16 at this entropy per particle puts some member outside the physical region.  The
 stars of the flat weight at $1.5a$ (7 members, 12 numbers) should do better; that run is in.
+
+\paragraph{Repeated redraws of four members.}  The redraw is exact on any set of members whose
+$G$ is regular, and a sequence of exact moves is exact.  \texttt{SR\_SSTAR\_REDRAW=quads} redraws
+four members of the star drawn at random (3 numbers, with the $\chi$ of the star), and
+\texttt{SR\_SSTAR\_NRD}$=K$ makes $K$ redraws per turn (fixed for the run).  Each keeps the
+star's totals and nine moments (to $10^{-13}$, \texttt{testsstar.jl} section 5), so the state of
+the star, and $\chi$, are the same for all $K$.  Their acceptance:
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & full star (16 members) & four members \\
+\midrule
+$s_a\approx60$, $v=0$ / 0.8 & 0.28 / 0.36 & 0.76 / 0.80 \\
+$s_a\approx15$, $v=0$ / 0.8 & 0.015 / 0.03 & 0.52 / 0.57 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+As $K$ grows the star's residual approaches a fresh sample of its distribution given the nine
+moments, the result of one full redraw always accepted; beyond that $K$ changes nothing.  The
+stationarity test of the repeated redraws (four members $\times13$, full $\times3$) is job
+63453175.
 
 \end{document}
