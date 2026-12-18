@@ -1,0 +1,160 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\def\Fig#1{Fig.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{How the sets cover the particles: the problems found with the sector rule}
+\author{Claude (for D.~Teaney)}
+\date{\today}
+
+\begin{abstract}
+The sector rule of \texttt{cell\_frame.tex} damped the deterministic waves at 0.1--0.8 of the exact rate, even at rest.  The
+move of a set is correct; what is wrong is how the sets cover the particles.  The sets of the anchors overlap, and the number
+of sets containing a particle, $m_c$, varies from particle to particle.  The correction $V_{\rm eff}=\sum_c V_c/m_c$ fixes the
+total of the dissipation but not how it is shared among the particles, and the viscous step is then an unbalanced discrete
+operator.  The nearest-six rule escapes this only on a near-perfect lattice.  This note collects the problems and the
+evidence, as input to a better partition of the updates.  It proposes no solution.
+\end{abstract}
+
+\maketitle
+
+\section{The selection is a biased covering, not a partition}
+
+Each anchor $a$ brings one set, $q(a)$: its three partners (triangles, $K=3$), or itself and its three partners ($K=4$).  The
+sets overlap.  Let
+\st
+m_c=\#\{a : c\in q(a)\}
+\stp
+be the number of sets containing particle $c$.  A move of a set kicks each of its members by an amount proportional to its
+face $\bm A_c$ and to the strength of the set,
+\st
+V_{\rm eff}(q)=\sum_{c\in q}\frac{V_c}{m_c} ,
+\label{veff}
+\stp
+which multiplies both the noise and the deterministic dissipation.  Summed over the sets, \Eq{veff} counts each particle's
+volume once, $\sum_q V_{\rm eff}(q)=\sum_c V_c$, so the total dissipation of a uniform gradient is right.
+
+But \Eq{veff} is one number per set.  A particle in six sets is kicked six times in a step, one in a single set once, and a set
+holding both gets one averaged strength.  The local rate of momentum diffusion then varies from particle to particle.  Only
+when every $m_c$ is the same is the per-set factor a per-particle one.
+
+The selection is biased in the sense that $m_c$ depends on the local arrangement: a rule that takes the nearest particle in a
+direction favours the particles in dense spots, or nearer than their neighbour in the same sector.  The arrangement fluctuates,
+so $m_c$ is correlated with the fluid's own fluctuations.
+
+\section{The evidence}
+
+\paragraph{A single step is right.}  One deterministic viscous step on a lattice with a smooth shear or sound wave removes the
+same fraction of the wave for every rule and frame, to 1--2\% (nearest six $7.57\times10^{-5}$, sectors
+$7.56\times10^{-5}$ per step on the perfect lattice; $7.58$ and $7.51\times10^{-5}$ at jitter $0.3a$).  This is the sum rule of
+\Eq{veff}.
+
+\paragraph{Many steps are not.}  With the positions held fixed (no ideal step, so the sets never change) the nearest-six step
+follows the exact decay of the wave to 0.2\% up to $t=16$.  The sector step on a jittered lattice ($0.3a$) removes half as
+much (5.6\% against 11.4\% at $t=16$), and turns the rest into rough motion at the scale of the particles, 3.5 times the level
+of the nearest six on the same lattice (\Fig{fig:frozen}).  On the perfect lattice the sector step is 3\% slow and already makes
+rough motion (5\% of the wave by $t=16$); the nearest six makes none there, and some (3\%) on the jittered lattice, while still
+damping the wave correctly.  The smooth wave is not a mode of the unbalanced operator: each step passes part of it into
+rough patterns, which this operator damps slowly.
+
+\paragraph{The counts.}  The number of sets per particle, triangles, at rest (lab frame):
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+& perfect lattice & jitter $0.3a$ \\
+\midrule
+nearest six & all 3 & all 3 \\
+sectors & 1--5 (1386 of 1512 at 3) & 0--6 (579 at 3; 18 in none) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The sets of four behave the same, shifted by one.
+
+\paragraph{Why the nearest six is even on a lattice.}  It takes, among the six nearest neighbours, the triangle whose vertices
+are nearest to three fixed directions (70$^\circ$, 190$^\circ$, 310$^\circ$).  On the hexagonal lattice three neighbours are
+10$^\circ$ from those directions and three are 50$^\circ$ away, so every anchor picks the same pattern, and each particle is a
+vertex of exactly three triangles.  A jitter of $0.3a$ turns a neighbour by at most about 17$^\circ$, which does not change
+the pattern.  The sector rule takes, in each sector of 120$^\circ$, the nearer of two neighbours; on a lattice they are at
+the same distance, so rounding decides, and on a jittered lattice small differences do.  The choice then varies from anchor to
+anchor without a pattern.
+
+\paragraph{The nearest six loses it too.}  At $v=0.8$, triangles, the counts over $0,1,\dots,7$:
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+& jitter 0 & jitter $0.3a$ & jitter $1a$ \\
+\midrule
+nearest six, lab & all 3 & all 3 & 0--7 \\
+nearest six, cell frame & all 3 & 0--6 & 0--6 \\
+sectors, lab or cell & 0--6 & 0--6 & 0--7 \\
+\bottomrule
+\end{tabular}
+\end{center}
+In the frame of the cell the 6th and 7th candidates are nearly at the same stretched distance on the lattice ($1.67a$ against
+$1.73a$ at $\gamma=1.67$), so the jitter decides which is a candidate.  At $1a$ no rule has a lattice to lock onto.
+
+\paragraph{The real fluid.}  The stochastic fluid is not a lattice: the particles diffuse.  So the counts are presumably uneven
+for the nearest six in the lab as well, in every stochastic run so far.  This may be part of why the moves deliver only
+0.7--0.8 of the input viscosity beyond the acceptance (the Helfand parts of the triangles: 0.58 $\nu_0$ at acceptance
+0.77).  \textbf{To be measured}: the counts and the frozen-set decay on configurations equilibrated by hybrid Monte Carlo (job
+63425576, \Sect{sec:pending}).
+
+\paragraph{Thin sets.}  The sector rule requires only that the barycentric weights of the anchor exceed 0.1, a ratio, so it
+accepts thin triangles.  The 1\% quantile of the aspect (minor over major axis) on a jittered lattice is 0.36 for the sectors
+against 0.75 for the nearest six; at $v=0.8$ in the cell frame the nearest six falls to 0.26 as well.  A thin set fits the
+gradient badly across its short direction and makes the explicit step stiff: the sector wave on the jittered lattice stops
+with a non-finite force at the normal step and runs at a quarter of it.
+
+\paragraph{The waves at rest (C2).}  The sector rule, lab and cell frame alike: sound at 0.13--0.8 of the exact damping, shear
+right at $\ell/h\le0.1$ and 0.06--0.6 at $\ell/h\ge0.3$, falling during the run; the amplitude at times grows; the energy is
+conserved 35 times worse.  The nearest six on the same waves: 0.98--1.00.
+
+\paragraph{The frame.}  The rejection of close particles ($d<a/3$) and the candidate radius use the stretched distance, so
+both depend on the frame.  (An earlier statement that the nearest six is blind to the frame was wrong: those tests had
+$v\approx0.1$, not 0.8.)
+
+\section{What a partition of the updates has to provide}
+
+\begin{itemize}
+\item every particle updated at the same rate: an equal number of sets per particle, or weights that make the per-particle
+  rate equal, without breaking the conservation of energy and momentum within a set;
+\item sets of good shape (an aspect bounded below), so that the fitted gradient is well conditioned and the explicit step
+  stable;
+\item no correlation of the coverage with the local arrangement, or a correction for it;
+\item for a moving fluid, sets round in the frame of the fluid (the purpose of \texttt{cell\_frame.tex});
+\item sets that can be updated in parallel (the colouring: same-colour sets do not share particles);
+\item for the stochastic step, a choice that does not depend on the variables the move changes, or is unchanged by the move
+  (the cell totals are).
+\end{itemize}
+
+\section{Pending}
+\label{sec:pending}
+
+The counts and the frozen-set decay on equilibrated configurations, at rest and at $v=0.8$, for the nearest six (lab and cell)
+and the sectors.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/coverage_frozen.png}
+\caption{\label{fig:frozen}The viscous step alone with the sets frozen (positions fixed), triangles, a longitudinal momentum
+wave $\delta m_x\propto\sin kx$, $kL=2\pi$, $L/h=12$, $h/a=3$, $\eta/s=0.5$, $\Delta t=0.01$.  Left: the projection on the
+wave over its start, against $t$ (dashed: $e^{-\Gamma t}$ with $\Gamma$ from the first step of the nearest six).  Right: the
+rough part, the r.m.s.\ of the momentum left after the wave is subtracted, over the wave's amplitude.}
+\end{figure}
+
+\end{document}
