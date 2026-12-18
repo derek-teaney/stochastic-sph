@@ -678,7 +678,7 @@ struct StochOptions
     γE::Float64
     heh::Float64
     ekappa::Symbol
-    diss::Symbol          # SR_DISSIPATION: :stars or :quads (quads.jl)
+    diss::Symbol          # SR_DISSIPATION: :stars, :quads (quads.jl) or :sstar (sstar.jl)
     qmoves::Symbol        # SR_QUAD_MOVES: :both, :visc, :bath or :tri
     qorient::Symbol       # SR_QUAD_ORIENT: :random (an angle per anchor and step) or :fixed
     qbathp::Float64       # SR_QUAD_BATH_P: the probability of the heat-bath sweep in a step
@@ -704,8 +704,8 @@ function StochOptions(; hastings::Bool=setting("SPH_HASTINGS", true),
         0 < heh <= 1 || error("SR_ERES_HE = $heh: must be in (0, 1]")
     end
     ekappa in (:state, :star) || error("SR_ERES_KAPPA = $ekappa: state or star")
-    if diss === :quads && nener > 0
-        error("SR_DISSIPATION = quads with SR_ERES_SWEEPS = $nener: not supported")
+    if diss in (:quads, :sstar) && nener > 0
+        error("SR_DISSIPATION = $diss with SR_ERES_SWEEPS = $nener: not supported")
     end
     0 < qbathp <= 1 || error("SR_QUAD_BATH_P = $qbathp: must be in (0, 1]")
     qbathn >= 1 || error("SR_QUAD_BATH_N = $qbathn: must be ≥ 1")
@@ -741,6 +741,10 @@ function stochastic_step!(particles::Vector{Particle}, params::SimParams, cl::Ce
         frozen === nothing || error("SR_DISSIPATION = quads on a frozen lattice: not supported")
         return quad_stochastic_step!(particles, params, cl, dt, eos, opts; flip, rng, rngs,
                                      groups, step)
+    end
+    if opts.diss === :sstar
+        frozen === nothing || error("SR_DISSIPATION = sstar on a frozen lattice: not supported")
+        return sstar_stochastic_step!(particles, params, cl, dt, eos; rng, rngs, groups)
     end
     (; hastings, nresid, reta, nener) = opts
     @assert length(rngs) == length(particles) "rngs: one stream per particle (rng_streams, src/rng.jl)"
