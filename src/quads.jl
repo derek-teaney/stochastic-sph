@@ -54,21 +54,27 @@ quad_angle0() = deg2rad(setting("SR_QUAD_ANGLE0"))
 #
 # With fluid = true (SR_QUAD_FRAME=fluid) the distances and angles are those of the frame of
 # the anchor's fluid: the separation along its velocity is stretched by γ, r̃ = r + (γ − 1)
-# (v̂·r) v̂.  The barycentric weights are the same in both frames.
+# (v̂·r) v̂.  The barycentric weights are the same in both frames.  With vframe given
+# (SR_QUAD_FRAME=cell: the velocity of the anchor's cell, cell_velocity) that velocity is used
+# instead, and the candidates are those within the lab distance rmax of the anchor (the cell;
+# docs/cell_frame.tex).
+#
+# rule = :sectors (SR_QUAD_RULE): the rule of docs/cell_frame.tex instead, sector_partners.
 #
 # Returns nothing when no triangle qualifies.
 function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6,
-                       fluid::Bool=false)
+                       fluid::Bool=false, vframe=nothing, rmax=2h, rule::Symbol=:nearest6)
     xa = particles[a].x
-    va = particles[a].v
-    vv = norm(va)
-    stretch = fluid && vv > 0
-    v̂ = stretch ? va / vv : zero(va)
+    vf = vframe === nothing ? particles[a].v : vframe
+    vv = norm(vf)
+    stretch = (fluid || vframe !== nothing) && vv > 0
+    v̂ = stretch ? vf / vv : zero(vf)
     γm1 = stretch ? 1 / sqrt(1 - vv^2) - 1 : 0.0
     cand = Tuple{Float64,Int,SVector{2,Float64},SVector{2,Float64}}[]
     for b in neighbors(nl, a)
         b == a && continue
         r = minimum_image(particles[b].x - xa, L)
+        norm(r) >= rmax && continue
         r̃ = r + (γm1 * dot(v̂, r)) * v̂
         d = norm(r̃)
         (d < rmin || d >= 2h) && continue
@@ -76,6 +82,7 @@ function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6,
     end
     length(cand) < 3 && return nothing
     sort!(cand)
+    rule === :sectors && return sector_partners(cand, θ0, wmin)
     nc = min(ncand, length(cand))
 
     # the distance of an angle from the nearest centre of a sector
@@ -103,6 +110,98 @@ function quad_partners(a, particles, nl, L, h, θ0, rmin; wmin=0.1, ncand=6,
     best === nothing && return nothing
     i, j, k = best
     return (cand[i][2], cand[j][2], cand[k][2]), (cand[i][3], cand[j][3], cand[k][3])
+end
+
+# The rule of docs/cell_frame.tex (SR_QUAD_RULE=sectors), on the candidates sorted by the
+# distance d of the frame, each (d, b, r, r̃): the directions of r̃ in three sectors of 120°
+# from θ0, in each the nearest candidate.  The anchor must lie inside the triangle with every
+# barycentric weight > wmin (the weights are the same in the lab and in the frame).  If the
+# smallest weight, that of vertex i, is too small, the anchor lies near the edge opposite i,
+# and one of the two partners of that edge is replaced by the next nearest of its sector:
+# of the two replacements the one with the larger smallest weight (the note leaves which one
+# open: four_particle_results.tex, sec:cell).  Repeated until the test passes or a sector
+# runs out.
+#
+# Returns ((b1, b2, b3), (r1, r2, r3)) in the order of the sectors, or nothing.
+function sector_partners(cand, θ0, wmin)
+    w = 2π / 3
+    sect(r̃) = min(floor(Int, mod(atan(r̃[2], r̃[1]) - θ0, 2π) / w), 2) + 1
+    lists = [Int[] for _ in 1:3]
+    for (i, c) in enumerate(cand)
+        push!(lists[sect(c[4])], i)
+    end
+    any(isempty, lists) && return nothing
+    pos = [1, 1, 1]
+    o = zero(SVector{2,Float64})
+    function weights(pos)
+        r1, r2, r3 = (cand[lists[k][pos[k]]][3] for k in 1:3)
+        T = tri(r1, r2, r3)
+        T == 0 && return (-Inf, -Inf, -Inf)
+        return (tri(o, r2, r3) / T, tri(r1, o, r3) / T, tri(r1, r2, o) / T)
+    end
+    λ = weights(pos)
+    while minimum(λ) <= wmin
+        i = argmin(collect(λ))
+        best = nothing
+        for k in 1:3
+            k == i && continue
+            pos[k] < length(lists[k]) || continue
+            trial = copy(pos)
+            trial[k] += 1
+            mt = minimum(weights(trial))
+            if best === nothing || mt > best[1]
+                best = (mt, trial)
+            end
+        end
+        best === nothing && return nothing
+        pos = best[2]
+        λ = weights(pos)
+    end
+    ids = ntuple(k -> cand[lists[k][pos[k]]][2], 3)
+    rs = ntuple(k -> cand[lists[k][pos[k]]][3], 3)
+    return ids, rs
+end
+
+# The velocity of the cell of anchor a (docs/cell_frame.tex, eq. vcell): the uniform fluid with
+# the plain totals of E, m and V over the particles within the lab distance R of a, the anchor
+# included, by the inversion of a set (quad_coef).  Zero for a state no fluid can have.
+function cell_velocity(a, particles, nl, L, R, e, m, V, eos, d)
+    xa = particles[a].x
+    E = 0.0
+    M = zero(SVector{2,Float64})
+    Vt = 0.0
+    n = 0
+    for b in neighbors(nl, a)
+        r = minimum_image(particles[b].x - xa, L)
+        norm(r) < R || continue
+        E += e[b]
+        M += m[b]
+        Vt += V[b]
+        n += 1
+    end
+    c = quad_coef(E / n, M / n, Vt / n, eos, d)
+    return c === nothing ? zero(SVector{2,Float64}) : c.v
+end
+
+# The selection settings of the sets, read once (SR_QUAD_RULE, SR_QUAD_FRAME, SR_QUAD_CELL_R,
+# SR_QUAD_WHEN; docs/cell_frame.tex).
+function quad_select_opts(h)
+    return (rule=setting("SR_QUAD_RULE"), frame=setting("SR_QUAD_FRAME"),
+            R=setting("SR_QUAD_CELL_R") * h, when=setting("SR_QUAD_WHEN"))
+end
+
+# The partners of anchor a with the selection settings so, from the present (e, m) for the
+# frame of the cell.
+function select_partners(a, particles, nl, params, θ, so, e, m, V, eos, d)
+    h = params.h
+    rmin = params.a / 3
+    if so.frame === :cell
+        vC = cell_velocity(a, particles, nl, params.L, so.R, e, m, V, eos, d)
+        return quad_partners(a, particles, nl, params.L, h, θ, rmin; vframe=vC, rmax=so.R,
+                             rule=so.rule)
+    end
+    return quad_partners(a, particles, nl, params.L, h, θ, rmin; fluid=(so.frame === :fluid),
+                         rule=so.rule)
 end
 
 # The geometry of one set: the pattern, A, the faces, V_q (V_eff filled in later).
@@ -135,23 +234,29 @@ end
 # Returns the sets, qidx (the set of each anchor, 0 for a skipped anchor) and the counts m_c.
 # The particle volumes must be current (V).  With tri = true the sets are the triangles of
 # the partners, the anchor dropped (the selection unchanged).
+# With SR_QUAD_FRAME=cell the energies and momenta em = (e, m) give the velocities of the cells
+# (from the particles when not given; eos is then needed).
 function build_quads(particles::Vector{Particle}, params::SimParams, cl::CellList2D, V,
-                     θ0::Float64; rngs=nothing, tri::Bool=false)
+                     θ0::Float64; rngs=nothing, tri::Bool=false, em=nothing, eos=nothing)
     K = tri ? 3 : 4
-    return build_quads(particles, params, cl, V, θ0, Val(K); rngs)
+    return build_quads(particles, params, cl, V, θ0, Val(K); rngs, em, eos)
 end
 
 function build_quads(particles::Vector{Particle}, params::SimParams, cl::CellList2D, V,
-                     θ0::Float64, ::Val{K}; rngs=nothing) where {K}
+                     θ0::Float64, ::Val{K}; rngs=nothing, em=nothing, eos=nothing) where {K}
     N = length(particles)
     h = params.h
     nl = neighbor_list!(cl, particles, h)
-    rmin = params.a / 3
-    fluid = setting("SR_QUAD_FRAME") === :fluid
+    so = quad_select_opts(h)
+    if so.frame === :cell && em === nothing
+        em = ([particle_energy(pa, eos) for pa in particles], [pa.m for pa in particles])
+    end
+    e, m = em === nothing ? (nothing, nothing) : em
     found = Vector{Union{Nothing,Quad{K}}}(undef, N)
     Threads.@threads for a in 1:N
         θa = rngs === nothing ? θ0 : 2π * rand(rngs[a])
-        pr = quad_partners(a, particles, nl, params.L, h, θa, rmin; fluid)
+        pr = select_partners(a, particles, nl, params, θa, so, e, m, V, eos,
+                             params.phys_dim)
         if pr === nothing
             found[a] = nothing
         elseif K == 4
@@ -349,10 +454,17 @@ end
 # coefficients frozen there would depend on the moves of the neighbouring sets (no detailed
 # balance for the sweep).  Its own move leaves them unchanged.
 #
-# Returns the number accepted, the change of the Helfand moment and the channel counters of the
-# viscous move (visc_chan).
-function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, rngs, rng)
+# With turn (SR_QUAD_WHEN=turn; docs/cell_frame.tex) the set of each anchor is chosen at its
+# turn from the present (e, m), with V_eff = V_q/K, and quads, qidx are not used.  An anchor
+# reads its cell (within R ≤ h) and writes to its set (inside the cell); cells of one colour
+# are at least 4h apart, so no anchor writes into the cell another of its colour reads.
+#
+# Returns the number accepted, the change of the Helfand moment, the channel counters of the
+# viscous move (visc_chan) and the number of sets moved.
+function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, rngs, rng;
+                     turn=nothing)
     nacc = Threads.Atomic{Int}(0)
+    nset = Threads.Atomic{Int}(0)
     hg = zeros(4)
     ch = zeros(8)
     hlock = ReentrantLock()
@@ -363,16 +475,23 @@ function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, 
             gt = zero(SVector{4,Float64})
             ct = zero(SVector{8,Float64})
             for a in order[ci]
-                j = qidx[a]
-                j == 0 && continue
-                qs = quad_state(quads[j], e, m, V, eos, d; bath=(kind === :bath))
+                if turn === nothing
+                    j = qidx[a]
+                    j == 0 && continue
+                    q = quads[j]
+                else
+                    q = turn_quad(a, turn, e, m, V, rngs[a])
+                    q === nothing && continue
+                end
+                qs = quad_state(q, e, m, V, eos, d; bath=(kind === :bath))
                 qs === nothing && continue
+                Threads.atomic_add!(nset, 1)
                 if kind === :visc
-                    ok, dg, gp = quad_visc_move!(e, m, Sc, V, quads[j], qs, dt, eos, rngs[a])
+                    ok, dg, gp = quad_visc_move!(e, m, Sc, V, q, qs, dt, eos, rngs[a])
                     ok && (gt += dg)
                     ct += visc_chan(gp, ok)
                 else
-                    ok = quad_bath_move!(e, m, Sc, V, quads[j], qs, eos, rngs[a])
+                    ok = quad_bath_move!(e, m, Sc, V, q, qs, eos, rngs[a])
                 end
                 ok && Threads.atomic_add!(nacc, 1)
             end
@@ -382,7 +501,22 @@ function quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos, 
             end
         end
     end
-    return nacc[], hg, ch
+    return nacc[], hg, ch, nset[]
+end
+
+# The set of anchor a at its turn (SR_QUAD_WHEN=turn): the partners from the present state, at
+# the angle drawn from the anchor's stream (or the fixed one), V_eff = V_q/K.
+function turn_quad(a, tu, e, m, V, rng)
+    θ = tu.θfix === nothing ? 2π * rand(rng) : tu.θfix
+    pr = select_partners(a, tu.particles, tu.nl, tu.params, θ, tu.so, e, m, V, tu.eos, tu.d)
+    pr === nothing && return nothing
+    (b1, b2, b3), (r1, r2, r3) = pr
+    if tu.K == 4
+        q = quad_geometry((a, b1, b2, b3), (zero(r1), r1, r2, r3), V)
+    else
+        q = quad_geometry((b1, b2, b3), (r1, r2, r3), V)
+    end
+    return typeof(q)(q.p, q.r, q.a, q.A, q.F, q.Vq, q.Vq / tu.K)
 end
 
 # The stochastic step on the sets: a viscous sweep and a heat-bath sweep (in the other order
@@ -420,11 +554,23 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     # the sets (from the positions alone); the triangles with SR_QUAD_MOVES=tri
     tri = opts.qmoves === :tri
     if opts.qorient === :random
-        quads, qidx, cnt = build_quads(particles, params, cl, V, 0.0; rngs, tri)
+        quads, qidx, cnt = build_quads(particles, params, cl, V, 0.0; rngs, tri, em=(e, m),
+                                       eos)
     else
-        quads, qidx, cnt = build_quads(particles, params, cl, V, quad_angle0(); tri)
+        quads, qidx, cnt = build_quads(particles, params, cl, V, quad_angle0(); tri,
+                                       em=(e, m), eos)
     end
     nq = length(quads)
+
+    # SR_QUAD_WHEN=turn: each set chosen again at the turn of its anchor (quad_sweep!); the
+    # sets above serve only the statistics of the record
+    so = quad_select_opts(params.h)
+    turn = nothing
+    if so.when === :turn
+        nl = neighbor_list!(cl, particles, params.h)
+        θfix = opts.qorient === :random ? nothing : quad_angle0()
+        turn = (; particles, nl, params, so, eos, d, K=(tri ? 3 : 4), θfix)
+    end
 
     # the heat bath in a fraction qbathp of the steps, drawn per step (SR_QUAD_BATH_P;
     # each sweep keeps the equilibrium, so any mixture does); no draw at qbathp = 1
@@ -447,13 +593,15 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
     hgv = zeros(4)
     grj = Dict(:visc => 0, :bath => 0)
     chv = zeros(8)
+    nmoved = Dict(:visc => 0, :bath => 0)
     for kind in kinds
         u = SVector(rand(rng) * cl.cell_size[1], rand(rng) * cl.cell_size[2])
         cells = shifted_cells(particles, cl, u)
         g0 = GUARD_REJECTED[]
-        na, g, ch = quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt, eos,
-                                rngs, rng)
+        na, g, ch, ns = quad_sweep!(e, m, Sc, V, quads, qidx, d, groups, cells, kind, dt,
+                                    eos, rngs, rng; turn)
         nacc[kind] += na
+        nmoved[kind] += ns
         if kind === :visc
             hgv .+= g
             chv .+= ch
@@ -466,9 +614,12 @@ function quad_stochastic_step!(particles::Vector{Particle}, params::SimParams,
         pa.s = particle_entropy(e[a], m[a], V[a], eos; guess=vg(a))
     end
 
+    # the acceptance per set (with turn, per set moved in the sweep)
     nqs = max(nq, 1)
-    accv = :visc in kinds ? nacc[:visc] / nqs : NaN
-    accb = :bath in kinds ? nacc[:bath] / nqs : NaN
+    nv = turn === nothing ? nqs : max(nmoved[:visc], 1)
+    nb = turn === nothing ? nqs : max(nmoved[:bath], 1)
+    accv = :visc in kinds ? nacc[:visc] / nv : NaN
+    accb = :bath in kinds ? nacc[:bath] / nb : NaN
     ener = (acc=NaN, guard=NaN, lq=(NaN, NaN), flux=NaN, dE=NaN, moved=NaN)
     return (stress=accv, resid=accb, gstress=grj[:visc] / nqs, gresid=grj[:bath] / nqs,
             lq_stress=(NaN, NaN), lq_resid=(NaN, NaN), chan_stress=chv,
@@ -509,7 +660,7 @@ function quad_viscous_step!(particles::Vector{Particle}, params::SimParams, cl::
     β = [pa.v / pa.T for pa in particles]
     tri = setting("SR_QUAD_MOVES") === :tri
     tri && τb > 0 && error("SR_QUAD_TAUB > 0 needs the sets of four (no filter on triangles)")
-    quads, _, _ = build_quads(particles, params, cl, V, quad_angle0(); tri)
+    quads, _, _ = build_quads(particles, params, cl, V, quad_angle0(); tri, em=(e, m), eos)
 
     g = zeros(SVector{2,Float64}, N)
     K = 0.0
