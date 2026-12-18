@@ -10,6 +10,7 @@
 \def\Eq#1{eq.~(\ref{#1})}
 \def\Sect#1{Sect.~\ref{#1}}
 \def\Fig#1{Fig.~\ref{#1}}
+\def\tr{\mathop{\rm tr}}
 \newcommand{\one}{\mathds{1}}
 \let\oldparagraph\paragraph
 \renewcommand{\paragraph}{\par\bigskip\oldparagraph}
@@ -74,8 +75,7 @@ drawn at the heat-bath state, $s_a\approx 60$, $h/a=3$:
 
 A first pass was made on jittered lattices ($0.3a$) with $(E_a,m_a)$ drawn at the heat-bath
 state.  I had taken those for equilibrated configurations; they are not: \texttt{hmc\_heatbath!}
-does not move the positions.  The same mistake affects \texttt{set\_coverage.tex},
-\Sect{sec:pending} there, and the C0 test.  S1 is being rerun on positions moved by hybrid Monte
+does not move the positions.  The same mistake affects \texttt{set\_coverage.tex} (its section ``On equilibrated configurations''), and the C0 test.  S1 is being rerun on positions moved by hybrid Monte
 Carlo (40 updates, trajectories of a sound crossing, job 63445450).  On the jittered lattice
 (1\% / median / 99\% over the anchors; $\lambda_{\min}$ of $\mathcal M_a$ is 1 on the lattice):
 
