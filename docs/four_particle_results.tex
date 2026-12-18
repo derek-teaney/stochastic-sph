@@ -1332,6 +1332,43 @@ the flow (rms of the vertices about their centre) in the lab (left; dotted, $1/\
 frame of the fluid (right; dotted, 1).}
 \end{figure}
 
+\subsection{C1: stationarity}
+
+The test of B0 (\texttt{test/testquads\_boost.jl}, section 3) at $v=0$ and 0.8, $s_a\approx60$ and 15,
+6000 steps at fixed positions on the perfect lattice, 3 seeds.  Three choices: the present sets
+(nearest6, lab, chosen at the step), and the cell frame (sectors, cell) chosen at the turn (exact) and
+at the step (approximate).  The spreads of $E_a$, $m_x$, $m_y$ over the particles against the exact
+single-particle weights at the totals.
+
+The first run crashed in the test's section 1 for the cell frame (\texttt{build\_quads} was not given
+the EOS); fixed, and rerun (\texttt{campaign\_cell\_c1b.txt}).
+
+\begin{itemize}
+\item The clean tests are the bath alone and both moves, where every coordinate relaxes.  There every
+  spread is within 0.5\% of exact, for every choice, at both $v$ and both $s_a$ (Figure~\ref{fig:cellc1}).
+\item Chosen at the step, the cell frame shows no bias against the turn at this precision (0.2--0.4\%).
+  The note's estimate, a 2\% change of $v_C$ in a sweep, does not show in the spreads.
+\item With the viscous move alone or the triangles, $E_a$ is fixed at the start draw, so only $m_y$
+  moves, and its spread is conditional on the drawn energies.  These scatter by up to 1.7\% for all three
+  choices, including the present sets, and are not a clean test.
+\item At $v=0$ the test's check of $\mathrm{cov}(E,m_x)$ divides by an exact value of zero.  Every
+  failure the script reports at $v=0$ is in that column (or in the fixed $E_a$ above), the present sets
+  included.
+\item Acceptances are the same for all three choices: viscous 0.93 ($s_a=60$) and 0.90 (15), bath
+  0.84--0.82 and 0.60--0.62.  At $s_a\approx15$ the bath's guard rejects 12--20\% of the sets for all
+  three choices, as before.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/cell_c1.png}
+\caption{\label{fig:cellc1}C1: the stationary spread of $E_a$, $m_x$, $m_y$ over exact (the mean of 3
+seeds, error: their scatter over $\sqrt3$), for the bath alone, both moves, the viscous move alone
+and the triangles; circles, the present sets; squares, the cell frame at the turn; triangles, the cell
+frame at the step.  Perfect lattice at fixed positions, $L=45$, $h/a=3$, 6000 steps, the first fifth
+dropped.}
+\end{figure}
+
 \section{What in four\_particle.tex turned out wrong or unclear}
 
 \begin{enumerate}
