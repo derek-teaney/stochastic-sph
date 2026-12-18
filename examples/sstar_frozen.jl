@@ -24,12 +24,28 @@ wave(x) = SVector(1e-3 * sin(k * x[1]), 0.0)
 # Carlo (40 updates, trajectories of a sound crossing), then the uniform state with the wave
 function config(jit)
     eos = conformal_eos(2; η_by_s=0.5)
-    j = jit === :hmc ? 0.3 : jit
+    j = jit isa Number ? jit : 0.3
     params, ps, cl, eos = setup_ic(3.0, 3.0, eos, (x, y) -> 4.0, (x, y) -> wave((x, y)); L,
                                    lattice=:hex, phys_dim=2, jitter=j, seed=3)
     particle_volumes!(ps, params, cl)
     update_thermodynamics!(ps, eos)
-    jit === :hmc || return params, ps, cl, eos
+    jit isa Number && return params, ps, cl, eos
+
+    # Poisson: uniform random positions (seed n of the realization), then the uniform state
+    if jit isa Tuple
+        rng = Xoshiro(500 + jit[2])
+        for p in ps
+            p.x = SVector(rand(rng) * params.L[1], rand(rng) * params.L[2])
+        end
+        rebuild_cell_list!(cl, ps)
+        particle_volumes!(ps, params, cl)
+        for p in ps
+            p.s = 4.0 * p.V
+            p.m = p.V * wave(p.x)
+        end
+        update_thermodynamics!(ps, eos)
+        return params, ps, cl, eos
+    end
 
     tg0 = S.target_state(4.0, 0.0, eos)
     S.equilibrium_init!(ps, params, cl, eos; β0=tg0.β0, β=tg0.β, rng=Xoshiro(103))
@@ -56,11 +72,35 @@ cases = [("triangles", Dict("SR_QUAD_MOVES" => "tri"), :quads, 0.0),
          ("kernel_2a_filter", Dict("SR_SSTAR_WEIGHT" => "kernel", "SR_SSTAR_R" => "2.0"),
           :sstar, 2.0)]
 
+# SF_CASES: replace the cases by short stars "weight:R_s,…" (e.g. "kernel:2.0,flat:3.0")
+if haskey(ENV, "SF_CASES")
+    cases = [(replace(c, ":" => "_") * "a", Dict("SR_SSTAR_WEIGHT" => split(c, ":")[1],
+                                               "SR_SSTAR_R" => split(c, ":")[2]), :sstar, 0.0)
+             for c in split(ENV["SF_CASES"], ",")]
+end
+
 dt = 0.01
 nstep = 1600
-io = open(joinpath(get(ENV, "SR_FIGDIR", pwd()), "sstar_frozen.txt"), "w")
+io = open(joinpath(get(ENV, "SR_FIGDIR", pwd()), get(ENV, "SF_OUT", "sstar_frozen.txt")), "w")
 println(io, "case t wave rough")
-for jit in (0.0, 0.3, 1.0, :hmc), (lab, env, kind, τfac) in cases
+# SF_CONFIGS: the arrangements, e.g. "0.0,0.3,1.0,hmc" (default) or "poisson:10" (10 realizations)
+function configs()
+    out = Any[]
+    for c in split(get(ENV, "SF_CONFIGS", "0.0,0.3,1.0,hmc"), ",")
+        if c == "hmc"
+            push!(out, :hmc)
+        elseif startswith(c, "poisson")
+            n = parse(Int, split(c, ":")[2])
+            append!(out, [(:poisson, i) for i in 1:n])
+        else
+            push!(out, parse(Float64, c))
+        end
+    end
+    return out
+end
+cname(jit) = jit isa Tuple ? "poisson$(jit[2])" : string(jit)
+
+for jit in configs(), (lab, env, kind, τfac) in cases
     for (key, val) in env
         ENV[key] = val
     end
@@ -77,7 +117,7 @@ for jit in (0.0, 0.3, 1.0, :hmc), (lab, env, kind, τfac) in cases
 
     c0 = proj()
     a0 = c0 / nrm
-    name = "$(lab)_j$(jit)"
+    name = "$(lab)_j$(cname(jit))"
     for i in 0:nstep
         if i > 0
             if kind === :quads

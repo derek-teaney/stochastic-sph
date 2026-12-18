@@ -143,6 +143,43 @@ short star, flat $1.5a$ & 0.992 & 0.75 & 0.21 \\
   larger at smaller $\eta/s$.  This needs checking in S2--S4.
 \end{itemize}
 
+\paragraph{Poisson positions, and the radius and the weight.}  At the scale of a star the
+equilibrium arrangement is close to Poisson (\texttt{equilibrium\_positions.tex}: the local
+$\psi_6$ at its Poisson value, a weak first peak of $g$).  \Fig{fig:poisson} is the frozen test
+on uniform random positions, 10 realizations, for $R_s=2$, 2.5 and $3a$ with each weight; the
+rates over $0\le t\le16$ in units of the exact one (mean and spread of the 10):
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & $R_s=1.5a$ & $2a$ & $2.5a$ & $3a$ \\
+\midrule
+kernel & unstable & 0.114(11) & 0.204(20) & 0.339(31) \\
+flat   & unstable & 0.288(27) & 0.519(45) & 0.725(60) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}
+\includegraphics[width=0.6\linewidth]{figs/sstar_frozen_poisson_scan.png}
+\caption{As \Fig{fig:frozen}, on uniform random (Poisson) positions: the mean of 10
+realizations (the spread shaded).  At $t=0$ the rough part is not zero: $m_c=V_c\,\bm M(\bm x_c)$
+with $V_c$ varying from particle to particle.  Only the projection (top) is meaningful here.}
+\label{fig:poisson}
+\end{figure}
+
+\begin{itemize}
+\item On a liquid-like arrangement the deterministic step damps the smooth wave far too slowly:
+  0.11 of the exact rate for the kernel weight at $R_s=2a$.  The decay is fast at first and then
+  slows: the wave's momentum goes partly into patterns the operator damps slowly.
+\item A wider star and the flat weight both help, the flat weight at $3a$ reaching 0.73.  The
+  flat weight spreads the weight over more neighbours ($n_{\rm eff}$ 12 against 6 at $2.5a$).
+\item At $R_s=1.5a$ the first realization went to NaN for both weights (a star with nearly
+  collinear members gives large faces, and the explicit step is unstable at $\Delta t=0.01$).
+\item The triangles on the same Poisson positions (job 63446921) and the frozen test on
+  positions from hybrid Monte Carlo (job 63445452) are still in the queue.
+\end{itemize}
+
 \section{S3: deterministic waves}
 \label{sec:waves}
 
@@ -154,7 +191,48 @@ H/H=-1\times10^{-10}$.  The rest are running.
 \section{S2: stationarity}
 \label{sec:s2}
 
-Running (job 63445483; \texttt{test/testsstar\_stat.jl}, 12 tasks: kernel $2a$ and flat $1.5a$,
-$v=0$ and 0.8, three seeds; stress alone, redraw alone, both, at $s_a\approx60$ and 15).
+\texttt{test/testsstar\_stat.jl} (job 63445483): the spreads of $E_a$, $m_x$, $m_y$ and the
+covariance of $E_a$ with $m_x$ over the particles after 6000 steps at fixed positions, against
+the exact product of the single-particle weights.  Kernel $R_s=2a$, three seeds each (the flat
+weight is still running).  The ratios (measured/exact) with the redraw on:
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+ & var $E$ & var $m_x$ & var $m_y$ & cov$(E,m_x)$ \\
+\midrule
+$v=0$, $s_a\approx60$, both & 0.998--1.001 & 0.999--1.004 & 1.000--1.002 & (exact $\approx0$) \\
+$v=0$, $s_a\approx15$, both & 1.001--1.014 & 0.999--1.009 & 0.994--1.007 & (exact $\approx0$) \\
+$v=0.8$, $s_a\approx60$, both & 1.001 & 1.001 & 1.000 & 1.001 \\
+$v=0.8$, $s_a\approx15$, both & 1.001 & 1.000--1.001 & 0.999--1.004 & 1.000--1.001 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The redraw alone is the same; the stress move alone keeps every $E_a$, so its spreads stay those
+of the start draw (within $\sqrt{2/N}$).  The one check that fails (seed 24, $v=0$, redraw alone,
+cov $0.83\pm0.04$) is the ratio of a covariance whose exact value is zero at rest; the test is
+ill-posed there.
+
+\paragraph{Acceptances.}  The stress move: 0.95 at $s_a\approx60$, 0.92--0.93 at $s_a\approx15$.
+The redraw:
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & acceptance & proposals refused by the guard \\
+\midrule
+$v=0$, $s_a\approx60$ & 0.28 & 0.06 \\
+$v=0$, $s_a\approx15$ & 0.015 & 0.94 \\
+$v=0.8$, $s_a\approx60$ & 0.36 & 0.01 \\
+$v=0.8$, $s_a\approx15$ & 0.03 & 0.83 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+At $s_a\approx15$ the redraw almost never moves: in 94\% of the proposals at least one of the 16
+members gets a state no fluid can have (the guard).  A Gaussian draw of $3n-9=39$ numbers for a
+star of 16 at this entropy per particle puts some member outside the physical region.  The
+stars of the flat weight at $1.5a$ (7 members, 12 numbers) should do better; that run is in.
 
 \end{document}

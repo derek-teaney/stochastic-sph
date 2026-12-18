@@ -1727,3 +1727,6 @@ note in `docs/` with the tables and figures.
   Correction: hmc_heatbath! redraws (E, m) at fixed positions only; the "HMC-equilibrated" configurations of
   set_coverage.tex (sec:pending, cover_eq.jl) and of the C0 test were jittered lattices (0.3a).  S1 and the frozen test
   now move the positions with hmc_equilibrate! (40 updates, trajectories of a sound crossing).
+  S3 repacked (owner allowed the cancel): array tasks 5-132 of 63444454 and the dead S2 array 63444398 cancelled;
+  tasks 5-132 as node job 63448592 (1 node, THREADS=1, 4 h) from ~/sstarRun1.  Frozen decay on Poisson positions
+  (10 realizations) 63446921, and the scan of R_s = 1.5, 2, 2.5, 3a, kernel and flat, 63447148-56.
