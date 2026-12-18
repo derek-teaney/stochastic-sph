@@ -1,0 +1,182 @@
+\documentclass[11pt,aps,preprint,nofootinbib,superscriptaddress,tightenlines]{revtex4-2}
+\usepackage{amsmath,amssymb,bm,mathtools,graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\definecolor{darkblue}{RGB}{0,0,160}
+\usepackage[colorlinks=true,linkcolor=darkblue,citecolor=darkblue,urlcolor=darkblue]{hyperref}
+
+\def\st{\begin{equation}}
+\def\stp{\end{equation}}
+\def\Eq#1{eq.~(\ref{#1})}
+\def\Sect#1{Sect.~\ref{#1}}
+\newcommand{\avg}[1]{\langle #1\rangle}
+\newcommand{\unv}{\textsuperscript{\textcolor{red}{u}}}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}{\par\bigskip\oldparagraph}
+
+\begin{document}
+
+\title{A cell around the anchor: choosing the sets in the frame of the fluid}
+\author{D.~Teaney}
+\affiliation{Department of Physics and Astronomy, Stony Brook University,
+Stony Brook, New York 11794, USA}
+\date{\today}
+
+\begin{abstract}
+The partners of an anchor are at present its nearest neighbours in the lab.  For a moving fluid this makes the sets round in
+the lab and stretched along the flow in the frame of the fluid.  This note specifies a choice of the partners in the frame of
+the local fluid.  The velocity of that frame is taken from the plain totals of the energy and the momentum in a cell of radius
+$h$ around the anchor, and the partners are chosen inside the cell.  The moves conserve the energy and the momentum of a set,
+so the move of a set leaves the totals of its cell unchanged, and the choice of the partners is the same before and after
+the move.  No correction factor is needed.  The note gives the rule, says what is exact, and lists the code changes and the
+tests.  It applies to the triangles and to the sets of four.  Nothing is implemented, and statements marked \unv\ are untested.
+\end{abstract}
+
+\maketitle
+
+\section{The rule}
+
+\paragraph{The cell.}  We need a velocity for the fluid around an anchor $a$ that the moves cannot change.  The cell of the anchor is
+the set of particles within the lab distance $R$ of it, the anchor included,
+\st
+\mathcal C_a=\{\,b\,:\,|\bm x_b-\bm x_a|<R\,\} , \qquad R=h .
+\stp
+At $nh^2=10.4$ it holds about 33 particles.  The radius is a choice, and the only requirement on it is that the partners lie
+inside the cell.
+
+\paragraph{The velocity of the cell.}  The totals of the cell are plain sums, with no weights,
+\st
+E_{\mathcal C}=\sum_{b\in\mathcal C_a}E_b , \qquad \bm M_{\mathcal C}=\sum_{b\in\mathcal C_a}\bm m_b , \qquad
+V_{\mathcal C}=\sum_{b\in\mathcal C_a}V_b .
+\label{totals}
+\stp
+The velocity $\bm v_{\mathcal C}$ is that of the uniform fluid with these totals.  It is found by calling the equation of state,
+with the same inversion that the code uses for a particle and for a set, which solves
+\st
+\bm M_{\mathcal C}=\big(E_{\mathcal C}+P\,V_{\mathcal C}\big)\,\bm v_{\mathcal C}
+\label{vcell}
+\stp
+with the pressure $P$ of the fluid at rest that has these totals.  Then $\hat{\bm v}_{\mathcal C}=\bm M_{\mathcal C}/|\bm M_{\mathcal C}|$ and
+$\gamma_{\mathcal C}=1/\sqrt{1-v_{\mathcal C}^2}$.  No form of the equation of state is assumed in the code.  For the conformal fluid
+the result is $v_{\mathcal C}=(3-\sqrt{9-8x^2})/2x$ with $x=|\bm M_{\mathcal C}|/E_{\mathcal C}$, which serves as a check.
+The sums are plain because of what follows in \Sect{sec:exact}.  With kernel weights the move of a set would change them.
+
+\paragraph{The distance and the direction.}  A candidate at the lab separation $\bm r$ from the anchor is given the distance and the
+direction that it has in the frame of the cell.  With $r_\parallel=\hat{\bm v}_{\mathcal C}\cdot\bm r$ and $\bm r_\perp$ the rest,
+\st
+\tilde{\bm r}=\bm r+(\gamma_{\mathcal C}-1)\,r_\parallel\,\hat{\bm v}_{\mathcal C} , \qquad d=|\tilde{\bm r}| , \qquad
+d^2=r_\perp^2+\gamma_{\mathcal C}^2\,r_\parallel^2 .
+\stp
+A particle displaced along the flow counts as $\gamma_{\mathcal C}$ times farther than one displaced across it.
+
+\paragraph{The partners.}  The candidates are the particles of the cell other than the anchor.  The directions of $\tilde{\bm r}$ are
+divided into three sectors of $120^\circ$, measured from an angle $\theta_0$.  In each sector the partner is the candidate of
+smallest $d$, passing over any with $d<a/3$.  The anchor must lie well inside the triangle of the three, with every
+barycentric weight above $0.1$.  The barycentric weights are the same in the lab and in the frame of the cell.  If the
+smallest weight is too small, the partner of the sector that lies opposite to it is replaced by the next nearest of that
+sector, and the test is repeated.  If a sector is empty or the candidates run out, the anchor has no set.  With about 33
+candidates this should be very rare\unv.
+
+\paragraph{The orientation.}  In the stochastic step $\theta_0$ is drawn for each anchor at each step from the anchor's own stream, as
+now.  In the deterministic step it is the fixed angle of the present code.
+
+\paragraph{What does not change.}  The set is the anchor and its three partners, or the three partners alone for the triangles.  The
+pattern, the faces, the mean state of the set, the tensors of the viscous draw and the heat bath are computed from the lab
+positions and the totals of the set, exactly as now.  The cell supplies the frame for the choice of the partners and nothing
+else.
+
+\section{What is exact}
+\label{sec:exact}
+
+\paragraph{The condition.}  The choice of the partners is part of the move.  A move is reversible if that choice, seen as a function
+of the present state, is the same before and after it.  The positions do not change in the stochastic step, so the condition
+is on $\bm v_{\mathcal C}$ alone.
+
+\paragraph{The move of the set.}  The partners lie in the cell of their anchor.  The viscous move and the heat bath both conserve
+the total energy and the total momentum of the particles of the set.  The sums of \Eq{totals} are plain, so $E_{\mathcal C}$ and
+$\bm M_{\mathcal C}$ do not change, and neither does $\bm v_{\mathcal C}$.  This holds for the sets of four and for the triangles,
+whose three particles are also in the cell of the anchor that made them.
+
+\paragraph{The moves of the other sets.}  A set that lies across the edge of the cell of $a$ changes the totals of that cell.  If the
+set of $a$ is chosen at the turn of $a$, from the totals at that moment, this does not matter, and the step keeps the
+equilibrium exactly.  If all the sets are built at the start of the step, as now, the choice made for $a$ is not that of the
+state at its turn, and the step is only approximately reversible.  The relative change of $\bm v_{\mathcal C}$ during a sweep is of
+the order of two per cent at $R=h$\unv, the same as its statistical spread, and it can change the choice only where two
+candidates are nearly tied.
+
+\paragraph{The choice made here.}  The sets are chosen at the turn of the anchor.  This is exact, and it removes the counts $m_c$
+from the viscous move, since they cannot be known before the sweep.  With one set for every anchor a particle is on average
+in $K$ sets, with $K=3$ for the triangles and $K=4$ for the sets of four, and the variance of the viscous draw uses
+\st
+V_q^{\rm eff}=\frac{V_q}{K}
+\stp
+in place of $\sum_cV_c/m_c$.  The version with the sets built at the start of the step is kept as an option, so that the bias of
+the approximation can be measured.
+
+\paragraph{The sweep in parallel.}  At its turn an anchor reads its cell, out to $R=h$, and writes to its set, which lies in the cell.
+Anchors in different cells of the same colour must not write into each other's cells.  The colouring was made for the stars,
+whose moves reach $2h$, so this should hold as it is\unv.
+
+\paragraph{The deterministic step.}  There is no vote and no condition from detailed balance.  The sets are built at the start of the
+step with the fixed orientation, from the velocities of the cells at that moment.
+
+\section{What to expect}
+
+For a fluid at rest $\bm v_{\mathcal C}$ is a thermal fluctuation of about $0.02$ and the frame is the lab to a few parts in $10^4$.
+The rule is then the nearest neighbour in each of three sectors, which is not the present rule (the six nearest, scored by
+angle).  On a stand-in configuration at rest the two gave sets of the same size, with fewer thin sets and almost no anchors
+without a set under the new rule\unv.  The results at rest must come out the same within the errors.
+
+For a moving fluid the particles are sparser along the flow by $\gamma$ in the frame of the cell.  The sets should have about the
+present area, with an extent of about $a/\sqrt\gamma$ along the flow and $a\sqrt\gamma$ across it in the lab\unv.  For the sets of
+four this should lower the damping that the heat bath adds for wave vectors along the flow, by about $\gamma^4$ for the
+shear\unv.  For the triangles it makes the truncation error of the viscous move that of a round set in the frame of the fluid.
+Whether this changes the excess of the sound that travels down the flow, $1+0.51\,(kh)^2$ in the deterministic waves, is not
+known.  The stars have nearly the same excess, which suggests that part of it belongs to the ideal step.
+
+\section{The code}
+
+The work goes on a branch of its own, made from \texttt{four-particle}.  Everything is off by default and the default is
+unchanged bit for bit.
+
+\begin{center}
+\begin{tabular}{p{0.30\textwidth}p{0.64\textwidth}}
+\toprule
+setting & meaning \\ \midrule
+\texttt{SR\_QUAD\_RULE} & \texttt{nearest6} (default, the present rule) or \texttt{sectors} (the nearest in each sector, from the cell) \\
+\texttt{SR\_QUAD\_FRAME} & \texttt{lab} (default), the existing \texttt{fluid}, or \texttt{cell} (the velocity of \Eq{vcell}) \\
+\texttt{SR\_QUAD\_CELL\_R} & the radius of the cell in units of $h$, default 1 \\
+\texttt{SR\_QUAD\_WHEN} & \texttt{step} (default, the sets built at the start) or \texttt{turn} (each set chosen at the turn of its anchor) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The two switches for the rule and the frame are separate so that each change can be tested alone.  The steps are these.
+\begin{enumerate}
+\item In \texttt{quad\_partners}, a second branch for the rule \texttt{sectors}.  The loop over the neighbours of the anchor is the
+  present one.  It keeps the candidates with lab distance below $R$, and for each its $\tilde{\bm r}$, $d$ and sector.
+\item A function for the totals of the cell and $\bm v_{\mathcal C}$, in the same loop.  For \texttt{lab} the velocity is zero.
+\item With \texttt{turn}, the sweep calls the selection and the geometry of the set at the turn of each anchor, from the present
+  energies and momenta, and uses $V_q/K$.  With \texttt{step} the sets are built as now and the counts are kept.
+\item The record of the step reports the number of anchors without a set as now.
+\end{enumerate}
+
+\section{The tests}
+
+\begin{enumerate}
+\item[C0.] \emph{Unit tests.}  The totals of the cell are unchanged to roundoff by an accepted move of its set, for both moves, for
+  the sets of four and the triangles, at rest and at $v=0.8$.  After an accepted move the selection run again gives the same
+  partners.  On equilibrium configurations at rest and at $v=0.8$, the statistics of the sets as in
+  \nolinkurl{examples/quads_sets.jl} and the picture of \nolinkurl{examples/quads_draw.jl}, with the ratio of the principal
+  values of the sets along and across the flow, in the lab and in the frame of the fluid.
+\item[C1.] \emph{Stationarity.}  The runs of B0 at rest and at $v=0.8$ with \texttt{turn}, and with \texttt{step} to measure its
+  bias.
+\item[C2.] \emph{The deterministic waves.}  At rest the waves of F1, and at $v=0.8$ the five channels of B1, with the triangles, first
+  with \texttt{sectors} in the \texttt{lab} frame and then in the \texttt{cell} frame.  The coefficients of
+  $\Gamma/\Gamma_{\rm exact}=1+\alpha(kh)^2$ are compared with the present ones.  On the lab lattice it is to be checked first
+  that the sets differ from the present ones.  The same waves with the ideal step alone show what belongs to it.
+\item[C3.] \emph{The standard set.}  At rest and at $v=0.8$, at $\lambda=0.44$ and $2.8$, the triangles and the sets of four, with the
+  standard plots.  The questions are whether the results at rest are unchanged, and whether the damping in the two channels
+  along the flow moves towards that of the fluid at rest, boosted.
+\end{enumerate}
+
+\end{document}
