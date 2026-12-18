@@ -1264,6 +1264,74 @@ Grey dashed: the sum of the cross terms; black: the total.}
 
 \clearpage
 
+\section{The sets in the frame of a cell (cell\_frame.tex)}
+\label{sec:cell}
+
+Branch \texttt{cell-frame}.  New settings, all off by default (the gate is bit-identical):
+\begin{itemize}
+\item \texttt{SR\_QUAD\_RULE=sectors}: the partner in each of three sectors of $120^\circ$ is the
+  nearest in the stretched distance $d$, passing over $d<a/3$; every barycentric weight $>0.1$.
+\item \texttt{SR\_QUAD\_FRAME=cell}, \texttt{SR\_QUAD\_CELL\_R} (default 1, in $h$): the candidates are the
+  particles within the lab distance $R$ of the anchor, and $d$, the sectors are those of the frame of
+  the cell, $v_C$ from the plain totals of $E$, $\bm m$, $V$ over the cell.
+\item \texttt{SR\_QUAD\_WHEN=turn}: each set is chosen at its anchor's turn in the sweep, from the
+  present state, with $V_{\rm eff}=V_q/K$.
+\end{itemize}
+
+\paragraph{What the note leaves open, and what I chose.}  When the smallest weight, that of vertex
+$i$, is too small, the note replaces "the partner of the sector opposite the smallest weight".  The
+anchor then lies near the edge opposite vertex $i$, and that edge has two partners.  I try both: each
+replaced by the next nearest of its sector, and keep the one with the larger smallest weight.  Repeated
+until the test passes or a sector runs out.
+
+\paragraph{The colouring.}  The cells of the colouring are $\ge2h$ wide and coloured modulo 3 in $x$
+and $y$, so two anchors swept at once are $\ge4h$ apart.  An anchor reads within $R=h$ and writes
+inside that disc, so two discs swept at once never meet.  It holds with a margin of $2h$.
+
+\subsection{C0: unit tests}
+
+\texttt{test/testcellframe.jl}, 10 of 10 pass:
+\begin{itemize}
+\item on the lattice at rest every anchor has a set, one partner in each sector, every weight $>0.1$;
+\item on the uniform lattice at $v=0.8$ the cell moves with its particles to $10^{-12}$; on a
+  heat-bath configuration $|v_C|=(3-\sqrt{9-8x^2})/2x$, $x=|M_C|/E_C$, to $5\times10^{-13}$;
+\item an accepted move (viscous and bath, sets of four and triangles, $v=0$ and 0.8, 35--38 moves
+  each) leaves the totals of the cell and $v_C$ unchanged to $9\times10^{-16}$, and the selection run
+  again gives the same partners in every case.
+\end{itemize}
+
+On the lab lattice the two rules choose different triangles: \texttt{sectors} and \texttt{nearest6}
+agree for 353 of 864 anchors on the perfect lattice and 221 of 864 at a jitter of $0.3a$.  Neither
+skips an anchor.
+
+\Fig{cellsets} shows the sets at $v=0.8$.  A set round in the frame of the fluid has the lab extent
+ratio along/transverse $1/\gamma=0.60$:
+
+\begin{center}
+\begin{tabular}{lcc}
+\hline
+choice & along/transverse, lab & along/transverse, fluid frame \\
+\hline
+nearest6, lab & 1.01 & 1.69 \\
+sectors, lab & 1.02 & 1.70 \\
+sectors, cell & 0.585 & 0.975 \\
+\hline
+\end{tabular}
+\end{center}
+(geometric means over the 864 anchors.)  The cell frame does what the note intends: its sets are
+round in the frame of the fluid.  The distribution is in two peaks, because the particles sit near a
+lattice that is round in the lab.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figs/cell_sets.png}
+\caption{\label{fig:cellsets}The triangles at $v=0.8$ (hexagonal lattice, jitter $0.3a$, heat-bath
+state, $h/a=3$, $\eta/s=0.2$).  Row 1: six sets of each choice in the lab, units of $a$; red, the
+anchor; grey, the other particles.  Row 2: the distribution of the extent ratio along/transverse to
+the flow (rms of the vertices about their centre) in the lab (left; dotted, $1/\gamma$) and in the
+frame of the fluid (right; dotted, 1).}
+\end{figure}
+
 \section{What in four\_particle.tex turned out wrong or unclear}
 
 \begin{enumerate}
