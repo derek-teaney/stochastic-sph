@@ -177,11 +177,13 @@ with $V_c$ varying from particle to particle.  Only the projection (top) is mean
 \item At $R_s=1.5a$ the first realization went to NaN for both weights (a star with nearly
   collinear members gives large faces, and the explicit step is unstable at $\Delta t=0.01$).
 \item On positions moved by hybrid Monte Carlo (40 updates, trajectories of a sound crossing;
-  the uniform state with the wave put back on them) the rates are 0.18 (kernel $2a$) and 0.20
-  (flat $1.5a$) of the exact one, as on Poisson positions; the triangles went to NaN there.  So on
-  an equilibrium arrangement the frozen deterministic step is far off for every scheme.  The scan
-  of the flat weight on these positions (job 63453194) and the triangles on Poisson positions
-  (job 63446921) are in the queue.
+  the uniform state $s_c=4V_c$ with the wave put back on them), in units of the exact rate of the
+  same fluid on the lattice ($\nu k^2=0.00762$; the script's own ``exact'' took $T_{\rm rel}$ of
+  one particle, which is not the fluid's, and is not used): kernel $2a$ 0.11, flat $1.5a$ 0.13,
+  flat $2a$ 0.30, flat $2.5a$ 0.56, flat $3a$ 0.77.  These are the Poisson numbers within their
+  spread: at the scale of a star the equilibrium arrangement acts as a Poisson one.  The
+  triangles went to NaN on these positions.  The triangles on Poisson positions (job 63446921)
+  are in the queue.
 \end{itemize}
 
 \section{S3: deterministic waves}
