@@ -147,8 +147,9 @@ end
 haskey(ENV, "SR_FIGDIR") && include(joinpath(@__DIR__, "plotsetup.jl"))
 if haskey(ENV, "SR_FIGDIR")
     fig, axs = subplots(1, 3; figsize=(13, 4.2))
-    cols = ["k", "C0", "C1", "C2", "C3", "C4", "C5"]
-    for (i, s) in enumerate(SETS)
+    cols = ["k"; ["C$j" for j in 0:9]]
+    for (i0, s) in enumerate(SETS)
+        i = mod1(i0, length(cols))
         x = res[s]; q = x.q; tm = x.r1.h * sqrt(x.r1.sa)   # t_mic = h √s_a
         lab = get(LABEL, s, s)
         ax = axs[1]
