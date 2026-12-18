@@ -218,16 +218,19 @@ end
 let ax = axs[4]
     for (i, x) in enumerate(res)
         k = findall(>(0), x.τG)
-        u = x.nu0 / x.numic
+        # RF_GKNU0=1: in units of each set's ν_0 (sets of different ν_0/ν_mic)
+        u = get(ENV, "RF_GKNU0", "0") == "1" ? 1.0 : x.nu0 / x.numic
         ax.fill_between(x.τG[k] ./ x.tmic, (x.mG[k] .- x.eG[k]) .* u, (x.mG[k] .+ x.eG[k]) .* u;
                         color=cols[i], alpha=0.25, lw=0)
         ax.plot(x.τG[k] ./ x.tmic, x.mG[k] .* u; color=cols[i], label=lab(x))
     end
-    ax.axhline(res[1].nu0 / res[1].numic; color="k", ls=":", lw=1.2, label="input \$\\nu_0\$")
+    gk0 = get(ENV, "RF_GKNU0", "0") == "1"
+    ax.axhline(gk0 ? 1.0 : res[1].nu0 / res[1].numic; color="k", ls=":", lw=1.2,
+               label="input \$\\nu_0\$")
     ax.set_xscale("log")
     ax.set_ylim(bottom=0)
     ax.set_xlabel("\$\\tau/t_{\\rm mic}\$")
-    ax.set_ylabel("\$\\nu(\\tau)\\;[\\nu_{\\rm mic}]\$")
+    ax.set_ylabel(gk0 ? "\$\\nu(\\tau)/\\nu_0\$" : "\$\\nu(\\tau)\\;[\\nu_{\\rm mic}]\$")
     ax.set_title("Green–Kubo running sum, \$q=0\$")
 end
 h1, l1 = axs[1].get_legend_handles_labels()
