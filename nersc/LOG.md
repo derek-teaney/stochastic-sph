@@ -1733,3 +1733,9 @@ note in `docs/` with the tables and figures.
   2026-12-18 later: SR_SSTAR_REDRAW=quads and SR_SSTAR_NRD (0a7d16c); S0 21/21 (63452970).  Gate 63453174 at 0a7d16c.
   S2 of the repeated redraws: campaign_sstar_s2q.txt, node job 63453175 from ~/sstarRun3 -> sstar/s2q.  S1 rerun
   63453193 (box-size bug fixed); frozen scan of the flat weight on HMC positions 63453194.
+- 2026-12-18.  Short star S4 (owner): campaign_sstar_s4.txt, 16 sets x 16 runs (kernel 2a / flat 1.5a; stress alone / both with
+  the four-member redraw x13; eta/s = 0.5, 0.2; v = 0, 0.8; the standard set, seeds 3000/5000), checkout ~/sstarRun4 at 0447679,
+  node job 63467202 (4 nodes, 3.5 h), $SCRATCH/sph/sstar/s4.  Timing smoke 63466699 (debug): v = 0.8, eta/s = 0.2: stress alone ~9 s per
+  unit time, both ~17 s (triangles ~11 s); HMC start ~20 min.  Estimate ~6 node-hours.
+  Redraw-mean one-step test (examples/sstar_redraw_mean.jl, jobs 63466605/07/29): kernel 2a full 0.78, K=13 0.40; flat 1.5a 0.11
+  of the viscous damping per step at kh = 0.52, eta/s = 0.5.
