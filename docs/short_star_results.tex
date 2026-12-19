@@ -186,13 +186,86 @@ with $V_c$ varying from particle to particle.  Only the projection (top) is mean
   are in the queue.
 \end{itemize}
 
+\paragraph{The rate of one step (the owner's test).}  The long frozen runs mix two things: the
+rate at which the operator damps the wave, and the slow return of the momentum it puts into
+other patterns.  To isolate the first: from the uniform state with the wave, one step of
+$\Delta t=0.01$, the change of the projection, $-\ln(c_1/c_0)/\Delta t$; then the state is put
+back, on 20 realizations (\texttt{examples/sstar\_rate.jl}).  In units of the exact $\nu k^2$:
+
+\begin{center}
+\begin{tabular}{lcccc|c}
+\toprule
+ & $R_s=1.5a$ & $2a$ & $2.5a$ & $3a$ & triangles \\
+\midrule
+Poisson, kernel & 1.005(6) & 0.995(1) & 0.991(1) & 0.986(1) & 0.917(4) \\
+Poisson, flat   & 1.000(6) & 0.990(1) & 0.982(1) & 0.974(1) & \\
+HMC, kernel & (one outlier) & 0.995(1) & 0.991(1) & 0.986(1) & 0.924(2) \\
+HMC, flat   & (one outlier) & 0.990(1) & 0.982(1) & 0.974(1) & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The operator damps the wave at the right rate on liquid-like positions: within 1--3\% for
+$R_s\ge2a$ (the small deficit growing with $R_s$, a $(kR_s)^2$ effect), better than the
+triangles (8\% low).  The slow decay of the long frozen runs is therefore not a wrong rate: it is
+the momentum the step puts into rough patterns of a fixed arrangement, which it damps only
+weakly and which feed back into the wave.  In the fluid the arrangement changes every step.  At
+$R_s=1.5a$ the spread is five times larger, and on the HMC positions one realization gave a
+rate several times the exact one (a nearly degenerate star): $R_s=1.5a$ is too small.
+
 \section{S3: deterministic waves}
 \label{sec:waves}
 
-132 waves (job 63444454): F1 at rest and B1 at $v=0.8$ with kernel $R_s=2a$; at rest also flat
-$1.5a$ and kernel with the filter.  The first: sound at rest, $kh=0.33$,
-$\ell/h=0.03$: $\Gamma/\Gamma_{\rm exact}=0.997$, $\Omega/\Omega_{\rm exact}=0.996$, $\Delta
-H/H=-1\times10^{-10}$.  The rest are running.
+The deterministic waves with the full dynamics (the ideal step and the viscous step; the
+positions move), as F1 and B1: the rates and frequencies against the exact modes, fitted through
+the origin as $\Gamma/\Gamma_{\rm exact}=1+\alpha(kh)^2$, $\Omega/\Omega_{\rm exact}=1+c_2(kh)^2$
+(\texttt{examples/quads\_waves.jl}, \texttt{quads\_waves\_v08.jl}; the table of every run in
+\texttt{\$SCRATCH/sph/sstar/s3/waves\_rest.txt}).
+
+At rest (12 sound and 12 shear waves each):
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & sound $\alpha$ & shear $\alpha$ & sound $c_2$ \\
+\midrule
+stars (present scheme) & $+0.099$ & $+0.097$ & $-0.035$ \\
+triangles & $-0.014$ & $-0.016$ & $-0.035$ \\
+short star, kernel $2a$ & $-0.021$ & $-0.023$ & $-0.035$ \\
+short star, flat $1.5a$ & $-0.021$ & $-0.023$ & $-0.035$ \\
+short star, kernel $2a$, filter $\tau_b=\Delta t$ & $+2.2$ & $+4.5$ & $-0.69$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item At rest the short star is as good as the triangles: within 2\% at $kh=1$.
+\item The shear at the smallest $\ell/h$ (0.03) decays more slowly late in the run: 0.99 of
+  exact over the first tenth, 0.81 over the last tenth at $kh=0.33$ (the triangles: 0.99 and
+  0.99).  This is the slow return seen in the frozen runs, now with moving particles; it is
+  large only where the physical damping is weakest.
+\item The filter at $\tau_b=\Delta t$ damps far too much (up to 8 times the exact shear rate at
+  $kh=1$), as the frozen test predicted: the mean of the redraw is a strong $k^4$ damping.  The
+  stochastic redraw applies the same mean at the rate of its acceptance; S4 will show its size.
+\end{itemize}
+
+At $v=0.8$ (49 of the 60 waves of the kernel $2a$ so far; the stars and triangles from B1):
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+$\alpha$ & sound $+1$ & sound $-1$ & sound $y$ & shear $x$ & shear $y$ \\
+\midrule
+stars & 0.39 & $-0.11$ & 0.02 & $-0.01$ & 0.08 \\
+triangles & 0.51 & $-0.02$ & $-0.11$ & $-0.03$ & 0.02 \\
+short star, kernel $2a$ & 0.50 & $-0.03$ & $-0.12$ & $-0.04$ & 0.02 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In motion the short star behaves as the triangles, including the excess of the sound going down
+the flow ($\alpha\approx0.5$).  Every viscous step shows it (the stars 0.39), so it comes from the
+ideal step, as found before.
 
 \section{S2: stationarity}
 \label{sec:s2}
