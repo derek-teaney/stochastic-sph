@@ -24,10 +24,14 @@ function readcsv(f)
         (startswith(l, "sa,") || isempty(l)) && continue
         inboost && (l = lstrip(l, ['#', ' ']))
         x = split(l, ",")
+        # a fit that failed (NaN: the window too short) is left out
         if inboost
-            boost[(x[2], parse(Int, x[3]), x[4])] = (qh=parse(Float64, x[6]),
-                                                    G=parse(Float64, x[7]), dG=parse(Float64, x[8]))
+            G = parse(Float64, x[7])
+            dG = parse(Float64, x[8])
+            isfinite(G) && isfinite(dG) || continue
+            boost[(x[2], parse(Int, x[3]), x[4])] = (qh=parse(Float64, x[6]), G=G, dG=dG)
         else
+            isfinite(parse(Float64, x[10])) && isfinite(parse(Float64, x[11])) || continue
             fits[(parse(Float64, x[2]), x[3], parse(Int, x[4]), x[5])] =
                 (kh=parse(Float64, x[6]), Om=parse(Float64, x[8]), dOm=parse(Float64, x[9]),
                  G=parse(Float64, x[10]), dG=parse(Float64, x[11]), Omx=parse(Float64, x[12]),
@@ -62,6 +66,7 @@ for l in labels
         ax = axs[1, i]
         for d in ("par", "perp"), j in 1:3,
             m in (md == "shear" ? ("shear",) : ("sound_plus", "sound_minus"))
+            haskey(fits, (0.0, d, j, m)) || continue
             f = fits[(0.0, d, j, m)]
             ax.errorbar(f.kh + s, f.G / f.Gx; yerr=f.dG / f.Gx, fmt="o", color=c, ms=5, capsize=2,
                         mfc=d == "par" ? "white" : c)
@@ -70,6 +75,7 @@ for l in labels
     end
     ax = axs[1, 3]
     for d in ("par", "perp"), j in 1:3, m in ("sound_plus", "sound_minus")
+        haskey(fits, (0.0, d, j, m)) || continue
         f = fits[(0.0, d, j, m)]
         ax.errorbar(f.kh + s, abs(f.Om / f.Omx); yerr=f.dOm / abs(f.Omx), fmt="o", color=c, ms=5,
                     capsize=2, mfc=d == "par" ? "white" : c)
@@ -80,13 +86,15 @@ for l in labels
     for (i, (ttl, d, ms)) in enumerate(chans), m in ms, j in 1:3
         haskey(fits, (0.8, d, j, m)) || continue
         f = fits[(0.8, d, j, m)]
-        axs[2, i].errorbar(f.kh + s, f.G / f.Gx; yerr=f.dG / f.Gx, fmt="s", color=c, ms=5,
+        axs[2, i].errorbar(f.kh + s, f.G / f.Gx; yerr=abs(f.dG / f.Gx), fmt="s", color=c, ms=5,
                            capsize=2)
         axs[2, i].set_title("v = 0.8, " * ttl * ": \$\\Gamma/\\Gamma_{\\rm exact}\$"; fontsize=10)
+        haskey(boost, (d, j, m)) || continue
         b = boost[(d, j, m)]
         r = f.G / b.G
         dr = r * sqrt((f.dG / f.G)^2 + (b.dG / b.G)^2)
-        axs[3, i].errorbar(f.kh + s, r; yerr=dr, fmt="D", color=c, ms=5, capsize=2)
+        isfinite(r) && isfinite(dr) || continue
+        axs[3, i].errorbar(f.kh + s, r; yerr=abs(dr), fmt="D", color=c, ms=5, capsize=2)
         axs[3, i].set_title("v = 0.8, " * ttl * ": \$\\Gamma/\\Gamma_{\\rm boost}\$"; fontsize=10)
     end
 end

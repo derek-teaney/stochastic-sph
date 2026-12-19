@@ -407,4 +407,72 @@ moments, the result of one full redraw always accepted; beyond that $K$ changes 
 stationarity test of the repeated redraws (four members $\times13$, full $\times3$) is job
 63453175.
 
+
+\section{S4: the standard set}
+\label{sec:s4}
+
+The standard correlator set ($h/a=3$, $L/h=12$, $\sigma=9$, $T_{\rm rel}h=8.33$, $s_a\approx60$,
+$t=100$, 16 runs, the seeds of the sets of four and the triangles) for the two stars (kernel weight,
+$R_s=2a$, 16 members; flat weight, $R_s=1.5a$, 7 members), the stress move alone and both moves
+(the four-member redraw, 13 per turn), at $\eta/s=0.5$ ($\lambda=0.44$, $\ell/h=0.06$) and $0.2$
+($\lambda=2.8$, $\ell/h=0.024$), at rest and at $v=0.8$ (\texttt{campaign\_sstar\_s4.txt}, job
+63467202, 256 runs).  The fits on the window $|c/c(0)|>0.25$ of the projections on the exact modes
+(\texttt{mode\_fits.jl}, \texttt{std\_compare.jl}), as for the sets of four and the triangles.
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_std_e05.png}
+\caption{S4, $\eta/s=0.5$: the short star (k2: kernel $2a$; f15: flat $1.5a$; st: stress move
+alone; bo: both moves) with the sets of four (quads) and the triangles.  Top: at rest,
+$\Gamma/\Gamma_{\rm exact}=\nu/\nu_0$ for shear and sound and the sound frequency.  Middle: at
+$v=0.8$, $\Gamma/\Gamma_{\rm exact}$ in the five channels.  Bottom: $\Gamma$ over the scheme's own
+fit at rest, boosted.  Fits that failed (the mode gone within one record) are left out.}
+\end{figure}
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_std_e02.png}
+\caption{As above at $\eta/s=0.2$.}
+\end{figure}
+
+\paragraph{The stress move alone} behaves as the triangles in every panel: at rest $\nu/\nu_0\approx
+0.6$--$0.8$ at $\eta/s=0.5$ and 1.4--2 at $\eta/s=0.2$ (the triangles 0.7--0.85 and 1.4--1.7); the
+sound frequency the same; in motion $\Gamma/\Gamma_{\rm boost}$ within 1--1.2 for the shear and
+0.6--1.1 for the sound, as the triangles.  The kernel and the flat star agree.
+
+\paragraph{With the redraw the modes are overdamped, far beyond the one-step estimate.}  Kernel
+$2a$ at $\eta/s=0.5$, at rest: the shear 1.35, 2.5 times $\nu_0$ at $kh=0.5$, 1; the sound 1.7,
+3.8, 7.  At $\eta/s=0.2$: the shear 2.5, 5.5, 10.6.  The flat $1.5a$ star much less (shear 0.95,
+1.15, 1.55 at $\eta/s=0.5$).  The excess grows with $k$ faster
+than $k^2$ and is larger at the smaller $\eta/s$, as a damping that does not depend on $\nu$.  But
+it is several times the one-step estimate (0.4 of the viscous damping at $kh=0.52$, times the
+acceptance 0.8): measured, $\nu/\nu_0-\nu_{\rm st}/\nu_0\approx0.6$ for the shear and 1.0 for the
+sound at $kh=0.52$.  The difference is not yet understood.
+
+\paragraph{In motion the redraw is much worse.}  Kernel $2a$, $v=0.8$, $\eta/s=0.5$: the sound down
+the flow ($+1$) is damped 20, 70 and 130 times the exact rate at $kh=0.5$, 1, 1.6; the shear with
+$k$ along the flow 4.8 and 10 times; transverse 1.7 and 4.  The flat star: 4, 14 and 30 times for
+the $+1$ sound, 2.3--5.4 for the shear along.  This is the excess along the flow found for the
+heat bath of the sets of four, which grew with the rate of the bath (sec.~boost of
+four\_particle\_results.tex); here the bath is about 13 times stronger.  The raw correlators
+(figure below) decay as single exponentials: the fits are not the problem.
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_fits_k2_both_e05_v08.png}
+\caption{The raw projections and their fits, kernel $2a$ with both moves, $\eta/s=0.5$, $v=0.8$,
+16 runs: rows shear, sound $+$, sound $-$; columns $k$ along the flow ($kh=0.52$, 1.05, 1.57),
+then transverse.  Dotted red: the exact mode.  The window $|c/c(0)|>0.25$ shaded; at $kh\approx1.6$
+the shear and the $-$ sound are gone within one record and the fit fails.}
+\end{figure}
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_fits_k2_stress_e05_v0.png}
+\caption{The same for the stress move alone at rest ($\eta/s=0.5$).}
+\end{figure}
+
+\paragraph{Conclusion.}  The short star's stress move is a working viscous step, equal to the
+triangles at rest and in motion.  The redraw as it stands (the four-member redraw, 13 per turn,
+every step) cannot be used: it thermalizes the stars at the price of a damping of the hydrodynamic
+modes that is large at rest and very large in motion along the flow.  It would have to act much
+less often, or on a part of the state that does not carry the long-wavelength modes; why it damps
+the $+1$ sound in motion so strongly is the open question.
+
 \end{document}
