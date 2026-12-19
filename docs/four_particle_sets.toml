@@ -127,3 +127,69 @@ dir = "qSd2n1_v{v}"
 sa = [100]
 v = ["0", "0.8"]
 colour = "C7"
+
+# the short star, S4 (docs/short_star_results.tex; campaign_sstar_s4.txt; $SCRATCH/sph/sstar/s4)
+
+[[line]]
+label = "ss k2 st e05"
+root = "std"
+dir = "ss4_k2_st_e05_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C0"
+
+[[line]]
+label = "ss k2 st e02"
+root = "std"
+dir = "ss4_k2_st_e02_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C0"
+
+[[line]]
+label = "ss k2 bo e05"
+root = "std"
+dir = "ss4_k2_bo_e05_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C9"
+
+[[line]]
+label = "ss k2 bo e02"
+root = "std"
+dir = "ss4_k2_bo_e02_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C9"
+
+[[line]]
+label = "ss f15 st e05"
+root = "std"
+dir = "ss4_f15_st_e05_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C3"
+
+[[line]]
+label = "ss f15 st e02"
+root = "std"
+dir = "ss4_f15_st_e02_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C3"
+
+[[line]]
+label = "ss f15 bo e05"
+root = "std"
+dir = "ss4_f15_bo_e05_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C8"
+
+[[line]]
+label = "ss f15 bo e02"
+root = "std"
+dir = "ss4_f15_bo_e02_v{v}"
+sa = [100]
+v = ["0", "0.8"]
+colour = "C8"
