@@ -10,6 +10,8 @@
 #              (both signs), and Γ/Γ_boost: the fit over the boost of the same scheme's own
 #              fit at rest (1: the moving fluid is the fluid at rest, boosted)
 #
+# SC_YMAX: cut the ratio panels at this value (the zoomed figure); SC_KEY: text added to the key.
+#
 # Run:  julia --project=. examples/std_compare.jl DIR label1 label2 …   (DIR: where the csv are;
 #       the figure std_compare.png in SR_FIGDIR)
 using Printf
@@ -103,6 +105,15 @@ for (i, ax) in enumerate(axs)
     ax.axhline(1; color="k", ls=":", lw=1)
     ax.set_xlabel("kh (lab)")
 end
+# SC_YMAX: the zoomed version, the ratios cut at this value (points above it fall off the
+# panel); the sound frequency panel keeps its scale
+ymax = parse(Float64, get(ENV, "SC_YMAX", "Inf"))
+if isfinite(ymax)
+    for ax in axs
+        ax in (axs[1, 3], axs[1, 4], axs[1, 5]) && continue
+        ax.set_ylim(0, ymax)
+    end
+end
 axs[1, 4].axis("off")
 axs[1, 5].axis("off")
 for l in labels
@@ -113,7 +124,9 @@ axs[1, 4].plot([], [], "o"; color="gray", label="k along y (filled)")
 axs[1, 4].legend(; loc="upper left", fontsize=11)
 axs[1, 5].text(0, 0.9, "row 2: against the exact modes of the moving fluid, \$\\nu_0\$ in its frame\n" *
                        "row 3: against the scheme's own fit at rest, boosted\n" *
-                       "(1 = the moving fluid is the fluid at rest, boosted)";
+                       "(1 = the moving fluid is the fluid at rest, boosted)" *
+                       (isfinite(ymax) ? "\n\nzoomed: ratios above $(ymax) are off the panels" : "") *
+                       get(ENV, "SC_KEY", "");
                fontsize=10, va="top", transform=axs[1, 5].transAxes)
 fig.tight_layout()
 out = figpath(get(ENV, "SC_NAME", "std_compare") * ".png")
