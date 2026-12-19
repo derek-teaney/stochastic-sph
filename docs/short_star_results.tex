@@ -213,6 +213,48 @@ weakly and which feed back into the wave.  In the fluid the arrangement changes 
 $R_s=1.5a$ the spread is five times larger, and on the HMC positions one realization gave a
 rate several times the exact one (a nearly degenerate star): $R_s=1.5a$ is too small.
 
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_rate.png}
+\caption{The one-step rate over the exact $\nu k^2$, every realization (dots) and the median
+(bar), against $R_s/a$, for the two weights and the triangles.  Longitudinal wave, $kh=0.52$,
+$\eta/s=0.5$ ($\ell/h=0.083$), $h/a=3$, $L/h=12$.  Left: Poisson positions; right: positions from
+hybrid Monte Carlo.}
+\end{figure}
+
+\paragraph{The mean of the redraw (one-step test).}  The same test for the redraw: each anchor in
+turn sets the residual of the members about their linear fit to its mean, zero, either once for
+the whole star or $K$ times for four members drawn from the star (every redraw accepted), and the
+fraction of the wave removed in one sweep is compared with the viscous damping of one step,
+$\nu k^2\Delta t$, at the step of the stochastic runs ($\Delta t=0.42$, as S2;
+\texttt{examples/sstar\_redraw\_mean.jl}, 10 Poisson realizations):
+
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+redraw damping / viscous, per step & $K=1$ & 3 & 13 & 50 & full star \\
+\midrule
+kernel $2a$ (16 members) & 0.04 & 0.12 & 0.40 & 0.70 & 0.78 \\
+flat $1.5a$ (7 members)  & 0.01 & 0.04 & 0.08 & 0.11 & 0.11 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The lattice gives the same within 20\%.  The stochastic redraw damps by about its acceptance
+(0.5--0.8) times this.  So with the kernel star at $K=13$ the bath adds 20--30\% to the damping of
+a wave at $kh=0.52$ and $\eta/s=0.5$; with the flat $1.5a$ star, 5--10\%.  The redraw's damping
+per step goes as $(ka)^4$ and does not depend on $\nu$ or $\Delta t$, so relative to the viscous
+damping it grows as $k^2/(\nu\Delta t)$: at smaller $\eta/s$ or a shorter step it is larger.  A
+smaller star (fewer members to thermalize) is the lever; $K$ only matters until the star is
+thermalized.
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.7\textwidth]{figs/sstar_redraw_mean.png}
+\caption{The damping of the wave by the mean of the redraw in one sweep, over the viscous damping
+of one step $\nu k^2\Delta t$, against the number $K$ of four-member redraws per anchor, and for
+one full redraw of the star; every realization.  Poisson positions, $kh=0.52$, $\ell/h=0.083$,
+$\Delta t=0.42$.}
+\end{figure}
+
 \section{S3: deterministic waves}
 \label{sec:waves}
 
@@ -249,6 +291,21 @@ short star, kernel $2a$, filter $\tau_b=\Delta t$ & $+2.2$ & $+4.5$ & $-0.69$ \\
   stochastic redraw applies the same mean at the rate of its acceptance; S4 will show its size.
 \end{itemize}
 
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_waves_rest_nofilter.png}
+\caption{S3 at rest: $\Gamma/\Gamma_{\rm exact}$ of sound and shear (shear over the first tenth of
+the run) and $\Omega/{\rm Re}\,\omega_{\rm exact}$ of sound against $kh$, colour $\ell/h$; filled:
+sets of four, open squares: stars, other open symbols: triangles and the two short stars.  The
+filter run is left out (it is off this scale: up to 3.5 for sound and 8 for shear).}
+\end{figure}
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.65\textwidth]{figs/sstar_shear_late.png}
+\caption{The raw projection $|c(t)|/|c(0)|$ of the shear wave at $\ell/h=0.03$, $kh=0.33$ for
+the triangles and both short stars (the three curves lie on each other), and the exact
+$e^{-\Gamma t}$: the decay slows after $t\approx5$ for every scheme.}
+\end{figure}
+
 At $v=0.8$ (49 of the 60 waves of the kernel $2a$ so far; the stars and triangles from B1):
 
 \begin{center}
@@ -266,6 +323,15 @@ short star, kernel $2a$ & 0.50 & $-0.03$ & $-0.12$ & $-0.04$ & 0.02 \\
 In motion the short star behaves as the triangles, including the excess of the sound going down
 the flow ($\alpha\approx0.5$).  Every viscous step shows it (the stars 0.39), so it comes from the
 ideal step, as found before.
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_waves_v08.png}
+\caption{S3 at $v=0.8$: the five channels (sound along the flow $+1$ and $-1$, sound transverse,
+shear with $k$ along and transverse), $\Gamma/\Gamma_{\rm exact}$ (top) and
+$\Omega/\Omega_{\rm exact}$ (bottom) against $kh$, colour $\ell/h$; squares: stars, circles:
+triangles, triangles: the short star (kernel $2a$); the lines are the fits
+$1+\alpha(kh)^2$.}
+\end{figure}
 
 \section{S2: stationarity}
 \label{sec:s2}
