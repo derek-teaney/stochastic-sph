@@ -488,6 +488,41 @@ the shear and the $-$ sound are gone within one record and the fit fails.}
 \caption{The same for the stress move alone at rest ($\eta/s=0.5$).}
 \end{figure}
 
+\paragraph{The Helfand viscosity.}  The accumulated moment $G^{ij}$ (the kinetic flux, the pair
+virial, and $\sum r^i\delta m^j$ of every accepted move), $\eta_H(\tau)=\mathrm{Var}[\Delta G]/(2\tau
+AT_{\rm rel})$ over $\eta_0$ (\texttt{helfand\_analysis.jl}, \texttt{sstar\_helfand.jl}).  At rest
+the shear from $G^{xy}$; in motion from $(G^{xx}-G^{yy})/2$ times $\gamma^2$ ($G^{xy}$ in motion
+carries $v\tau P^y$ and grows as $\tau^2$).
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_helfand_e05.png}
+\caption{The Helfand viscosity against $\tau/t_{\rm mic}$, $t_{\rm mic}=h\sqrt{s_a}=0.39$, the
+standard set at $\eta/s=0.5$: at rest the shear and the trace (a bulk viscosity, zero for this
+fluid), and at $v=0.8$ the shear.  Bands: the spread over the 16 runs$/\sqrt{16}$.  The names: ss =
+short star; k2 = kernel weight, $R_s=2a$; f15 = flat weight, $R_s=1.5a$; st = the stress move
+alone; bo = both moves (with the four-member redraw, 13 per turn).}
+\end{figure}
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figs/sstar_helfand_e02.png}
+\caption{As above at $\eta/s=0.2$ (the sets of four were not run at $v=0.8$ here).}
+\end{figure}
+
+\begin{itemize}
+\item The stress move alone has the Helfand curves of the triangles and the sets of four: at
+  $\eta/s=0.5$ from 0.5 at the shortest lag to 0.7 by $10\,t_{\rm mic}$; at $\eta/s=0.2$ the rise to
+  1.4--1.8 (the kinetic excess of the triangles).
+\item The redraw keeps $\sum_c\bm r_c\,\delta m_c$ of the star, so it adds nothing to $G^{xy}$
+  directly: the large damping of the modes in the runs with the redraw does not show in the shear
+  Helfand at rest.  At $\eta/s=0.2$ the runs with the redraw are lower there (1.0--1.3 against
+  1.4--1.7): the redraw shortens the memory of the particle velocities, which cuts the kinetic part.
+\item The trace channel, zero for this fluid, rises to 0.2--0.3 for every scheme at $\eta/s=0.5$
+  (0.5--0.65 at 0.2); the redraw doubles to quadruples it (0.5 and 1.1 for the kernel star).  It
+  changes the energies of the particles and so the pressure part of the moment.
+\item In motion the runs with the redraw rise to 1.6 (and 3.7 at $\eta/s=0.2$) times $\eta_0$
+  against 0.7--0.85 (1.4--1.7) without it: in motion the redraw does enter the shear moment.
+\end{itemize}
+
 \paragraph{Conclusion.}  The short star's stress move is a working viscous step, equal to the
 triangles at rest and in motion.  The redraw as it stands (the four-member redraw, 13 per turn,
 every step) cannot be used: it thermalizes the stars at the price of a damping of the hydrodynamic
