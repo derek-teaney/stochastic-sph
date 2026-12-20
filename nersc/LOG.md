@@ -1739,3 +1739,7 @@ note in `docs/` with the tables and figures.
   unit time, both ~17 s (triangles ~11 s); HMC start ~20 min.  Estimate ~6 node-hours.
   Redraw-mean one-step test (examples/sstar_redraw_mean.jl, jobs 63466605/07/29): kernel 2a full 0.78, K=13 0.40; flat 1.5a 0.11
   of the viscous damping per step at kh = 0.52, eta/s = 0.5.
+- 2026-12-19.  S4 analysed (short_star_results.tex sec:s4: std_compare e05/e02 and zoomed, along-the-flow figure, Helfand).
+  Helfand in parts for the short star (owner): campaign_sstar_parts.txt (9 sets x 16 at rest: the 8 S4 sets + triangles at
+  eta/s = 0.5; the triangles at 0.2 are pT_wc4_h3), checkout ~/sstarRun4 (0447679), node job 63508761 (3 nodes, 4 h),
+  $SCRATCH/sph/sstar/parts.  Estimate ~4.5 node-hours.
