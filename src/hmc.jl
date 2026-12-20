@@ -211,15 +211,21 @@ function generalized_leapfrog!(ps, params, cl, eos, dt, F, v0, v1; tol=1e-13, ma
     end
 
     # SR_RECORD_PARTS: the second kick at (x′, m½) (F is its force), with its velocities,
-    # and the parts.  The state is left as without the parts: the thermodynamics of
-    # (x′, m½), the momenta m′.
+    # and the parts.  The state is left exactly as without the parts.
     if hp !== nothing
-        mnew = [q.m for q in ps]
+        # every field of every particle saved and put back: the solve at (x′, m½) for the
+        # velocities starts from the stored energies and would leave them a few bits off,
+        # which the next step's solve starts from (the record would move the trajectory)
+        saved = [ntuple(i -> getfield(q, i), fieldcount(Particle)) for q in ps]
         setm!(ps, mh)
         hmc_velocity!(v1, ps, params, cl, eos)
         P2 = ideal_parts(ps, params, cl, F, v1)
         E2 = [q.H for q in ps]
-        setm!(ps, mnew)
+        for (q, f) in zip(ps, saved)
+            for i in 1:fieldcount(Particle)
+                setfield!(q, i, f[i])
+            end
+        end
 
         kin = zero(SVector{4,Float64})
         ed = zero(SVector{2,Float64})
