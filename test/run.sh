@@ -146,7 +146,8 @@ if [ "$MODE" = regress ] || [ "$MODE" = all ]; then
         for sta in $starts; do
             for c in rest boost; do
                 ok=fail
-                julia --project="$PROJ" test/regress/h5cmp.jl "$OUT/drv_ref/$cfg/$sta/$c/equilibrium_${c}_r1.h5" "$OUT/drv_here/$cfg/$sta/$c/equilibrium_${c}_r1.h5" > "$OUT/drv_cmp_${cfg}_${sta}_$c.log" 2>&1 && ok=pass
+                # the records on by default (2026-12-19) are extra datasets here: compare those in both
+                H5CMP_COMMON=1 julia --project="$PROJ" test/regress/h5cmp.jl "$OUT/drv_ref/$cfg/$sta/$c/equilibrium_${c}_r1.h5" "$OUT/drv_here/$cfg/$sta/$c/equilibrium_${c}_r1.h5" > "$OUT/drv_cmp_${cfg}_${sta}_$c.log" 2>&1 && ok=pass
                 record "equilibrium driver, $cfg, $sta, $c" regress $ok $tdrv
             done
         done
