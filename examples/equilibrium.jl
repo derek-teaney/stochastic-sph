@@ -29,7 +29,8 @@ using .StochSPH: box_wavevectors, compute_dt, cs2,
                  Recorder, report, reset_guards!,
                  reset_sscheme_counts!, resume_run, checkpoint!, rng_stream, rng_streams,
                  RunState, setting, setup_fluid,
-                 sscheme_counts, sscheme_faillog, start_run!, start_streams,
+                 sscheme_counts, sscheme_faillog, start_run!, start_streams, start_key,
+                 save_start_state, start_file,
                  stochastic_step!, StochOptions, strang_loop!,
                  stream_list, target_state, update_thermodynamics!, write_record,
                  write_run_h5, zeta_by_s
@@ -128,7 +129,11 @@ function RunConfig(argv)
     else
         nothing
     end
-    start = (start=st, hmc=hmc)
+    # SR_START=file: the saved states of the same fluid (src/start.jl, file_start!)
+    sdir = st === :file ? setting("SR_START_DIR") : nothing
+    st === :file && (sdir === nothing || !isdir(sdir)) &&
+        error("SR_START=file needs SR_START_DIR, a directory of saved states (got $sdir)")
+    start = (start=st, hmc=hmc, dir=sdir, save=setting("SR_START_SAVE"))
 
     # the output directory: SR_OUTDIR, or the current directory (absolute, for the record)
     out = abspath(setting("SR_OUTDIR", pwd()))
@@ -261,8 +266,16 @@ function new_run(seed, eos)
     T = tgt.Trel0 / tgt.γ
     Trel = tgt.Trel0
 
+    key = start_key(params, eos; srel0=P.srel0, boost=P.boost)
+    file = CFG.start.start === :file ? start_file(CFG.start.dir, seed) : nothing
     start = start_run!(ps, params, cl, eos, tgt, cold, CFG.start.start; seed, L=A.L,
-                       hmc=CFG.start.hmc, label)
+                       hmc=CFG.start.hmc, label, file, key)
+
+    # SR_START_SAVE: the state after an hmc start, for later runs of the same fluid
+    if CFG.start.save && CFG.start.start === :hmc
+        save_start_state(joinpath(CFG.output.outdir, "equilibrium_$(A.tag)_r$(seed)_start.h5"),
+                         ps, key, start; seed)
+    end
     dt = NU.dtfac * 0.5 * compute_dt(ps, params, eos; mode=:viscous)
     nsteps = ceil(Int, A.t_end / dt)
 
@@ -282,7 +295,8 @@ function new_run(seed, eos)
 
     ks = box_wavevectors(params, NU.khmax)
     # streams: every random stream of the run, with its seed
-    head = (lattice="hex", positions=CFG.start.start === :hmc ? "hmc" : "lattice",
+    head = (lattice="hex",
+            positions=CFG.start.start in (:hmc, :file) ? string(CFG.start.start) : "lattice",
             srel0=P.srel0, boost=P.boost, gamma=P.gamma, S_lab=P.gamma * P.srel0,
             M0=[tgt.M0[1], 0.0], s_a=P.gamma * P.srel0 * params.vol,
             T_rel_uniform=Trel, w_uniform=w, T_rel_rest=tgt.Trel0, w_rest=tgt.w0,

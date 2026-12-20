@@ -338,8 +338,10 @@ end
 #
 # The retired names eq and thermal stop with a message.
 function start_run!(ps, params, cl, eos, tgt, cold, start::Symbol; seed, L=nothing,
-                    hmc=nothing, label="")
-    if start === :cold
+                    hmc=nothing, label="", file=nothing, key=nothing)
+    if start === :file
+        return file_start!(ps, params, cl, eos, file, key; seed)
+    elseif start === :cold
         return cold_start!(ps, params, cl, eos)
     elseif start === :hot
         return hot_start!(ps, params, cl, eos, tgt, cold; rng=rng_stream(seed, :hot))
@@ -349,7 +351,7 @@ function start_run!(ps, params, cl, eos, tgt, cold, start::Symbol; seed, L=nothi
         error("SR_START=$start was removed on 2026-11-27 (docs/focus_plan.tex, Q9): use cold, hot or hmc " *
               "(hot is the former eq at the requested state; tag pre-prune)")
     else
-        error("unknown start $start (use cold, hot or hmc)")
+        error("unknown start $start (use cold, hot, hmc or file)")
     end
 end
 
@@ -364,4 +366,112 @@ function start_streams(start::Symbol)
         own = ()
     end
     return (:particles, :sweeps, :lattice, own...)
+end
+
+# ── Saved starts (SR_START=file; SR_START_SAVE) ──────────────────────────────
+# A start costs as much as a run (the hmc start: 200 updates, ~20 min at the standard set),
+# and its equilibrium depends only on the fluid and the cutoff, not on the dissipation or
+# η/s.  So the state after a start is saved, <base>_start.h5, and a later run of the same
+# fluid can begin from it: the same 16 states serve every scheme, and the comparisons
+# between schemes share their starts.
+#
+# The file: x (2 × N), s (N), m (2 × N), the particle variables; as attributes the key
+# below (key_*), the seed, the provenance (commit, date, host, Slurm job), the description
+# of the start that made it (start_*: the hmc updates, τ, Δt, the jitter, the acceptance),
+# and the totals of the state, H, P and the entropy Σ s (total_*).  Everything else follows
+# from x, s, m (update_state!); the totals check the read-in.
+
+# The fluid and the cutoff a saved state belongs to: a run may start from it only if its
+# own key is the same.
+function start_key(params, eos; srel0, boost)
+    renorm = SSCHEME ? "sscheme" : SPLIT ? "split" : "0"
+    return (N=params.N, Lx=params.L[1], Ly=params.L[2], a=params.a, h=params.h,
+            phys_dim=params.phys_dim, kernel=string(nameof(typeof(params.kernel))),
+            eos=string(nameof(typeof(eos))), sigma=Float64(eos.σ), cs2=Float64(cs2(eos)),
+            srel0=Float64(srel0), boost=Float64(boost), renorm,
+            sscheme_form=string(SS_FORM), positional=POS_ON)
+end
+
+# the totals of a state, which a read-in must reproduce
+start_totals(ps) = (H=sum(q.H for q in ps), Px=sum(q.m[1] for q in ps),
+                    Py=sum(q.m[2] for q in ps), S=sum(q.s for q in ps))
+
+function save_start_state(path, ps, key::NamedTuple, start::NamedTuple; seed)
+    N = length(ps)
+    x = [ps[a].x[i] for i in 1:2, a in 1:N]
+    m = [ps[a].m[i] for i in 1:2, a in 1:N]
+    s = [q.s for q in ps]
+
+    tmp = path * ".tmp"
+    h5open(tmp, "w") do f
+        f["x"] = x
+        f["s"] = s
+        f["m"] = m
+        for (k, v) in pairs(key)
+            attributes(f)["key_$k"] = v isa Bool ? Int(v) : v
+        end
+        for (k, v) in pairs(start)
+            (v isa Number || v isa AbstractString) || continue
+            attributes(f)["start_$k"] = v isa Bool ? Int(v) : v
+        end
+        attributes(f)["seed"] = seed
+        for (k, v) in provenance()
+            attributes(f)["prov_$k"] = v isa Bool ? Int(v) : v
+        end
+        for (k, v) in pairs(start_totals(ps))
+            attributes(f)["total_$k"] = v
+        end
+    end
+    mv(tmp, path; force=true)
+    return path
+end
+
+# The saved state of this seed in dir: the one file *_r<seed>_start.h5 there.
+function start_file(dir, seed)
+    fs = filter(f -> endswith(f, "_r$(seed)_start.h5"), readdir(dir))
+    length(fs) == 1 ||
+        error("SR_START=file: $(length(fs)) files *_r$(seed)_start.h5 in $dir (need exactly one)")
+    return joinpath(dir, fs[1])
+end
+
+# Start from a saved state: check the key, set the particle variables, bring the state up
+# to date.
+function file_start!(ps, params, cl, eos, path, key::NamedTuple; seed)
+    x, s, m, attrs = h5open(path, "r") do f
+        a = Dict(k => read(attributes(f)[k]) for k in keys(attributes(f)))
+        read(f["x"]), read(f["s"]), read(f["m"]), a
+    end
+
+    # the fluid and the cutoff must be the run's
+    for (k, v) in pairs(key)
+        haskey(attrs, "key_$k") || error("$path: no key $k")
+        w = attrs["key_$k"]
+        same = v isa AbstractFloat ? isapprox(w, v; rtol=1e-12) : w == (v isa Bool ? Int(v) : v)
+        same || error("$path: the saved state is of another fluid or cutoff: $k = $w, the run has $v")
+    end
+    size(x, 2) == length(ps) || error("$path: $(size(x, 2)) particles, the run has $(length(ps))")
+    get(attrs, "seed", -1) == seed || error("$path: saved for seed $(get(attrs, "seed", "?")), the run is seed $seed")
+
+    for (a, q) in enumerate(ps)
+        q.x = SVector(x[1, a], x[2, a])
+        q.s = s[a]
+        q.m = SVector(m[1, a], m[2, a])
+    end
+    wrap_positions!(ps, params.L)
+    rebuild_cell_list!(cl, ps)
+    update_state!(ps, params, cl, eos)
+
+    # the read-in: the totals of the state rebuilt from x, s, m are the saved ones (to the
+    # last bits of the sums; the volumes and energies are recomputed)
+    for (k, v) in pairs(start_totals(ps))
+        w = attrs["total_$k"]
+        isapprox(v, w; rtol=1e-12, atol=1e-12 * abs(attrs["total_H"])) ||
+            error("$path: the state read in has total $k = $v, saved $w")
+    end
+
+    made = Dict(replace(k, "start_" => "") => v for (k, v) in attrs if startswith(k, "start_"))
+    return (type="file", what="the saved state $path", file=path,
+            file_commit=get(attrs, "prov_commit", "?"), file_date=get(attrs, "prov_date", "?"),
+            made_by=get(made, "type", "?"), hmc_updates=get(made, "hmc_updates", 0),
+            hmc_acceptance=get(made, "hmc_acceptance", NaN))
 end

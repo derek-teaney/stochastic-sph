@@ -42,7 +42,7 @@ export rng_stream, rng_streams, stream_seed, stream_list
 # deterministic viscous step
 export viscous_step!, generic_step!, energy_residual_step!
 # the start
-export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!,
+export target_state, setup_fluid, start_run!, cold_start!, hot_start!, hmc_start!, start_key, save_start_state, start_file, file_start!,
        start_streams, equilibrium_init!, cold_totals, HMCTarget, hmc_equilibrate!,
        hmc_measure!
 # a run
