@@ -1743,3 +1743,13 @@ note in `docs/` with the tables and figures.
   Helfand in parts for the short star (owner): campaign_sstar_parts.txt (9 sets x 16 at rest: the 8 S4 sets + triangles at
   eta/s = 0.5; the triangles at 0.2 are pT_wc4_h3), checkout ~/sstarRun4 (0447679), node job 63508761 (3 nodes, 4 h),
   $SCRATCH/sph/sstar/parts.  Estimate ~4.5 node-hours.
+- 2026-12-19.  Records on by default (8c49ca6).  Gate 63509716 found that SR_RECORD_PARTS moved the trajectory in its
+  last bits (the re-solve at (x', m1/2) for the parts left the energies a few bits off); fixed in 3159913 (every particle
+  saved and restored), checked bit-identical on a debug node.  Saved starts (4dd6090, ba84261): SR_START_SAVE (default on)
+  writes <base>_start.h5 after an hmc start (x, s, m; seed, provenance, key of the fluid, totals); SR_START=file with
+  SR_START_DIR starts from it, checking key, seed and totals.  Gate 63510708: driver regression bit-identical (with
+  H5CMP_COMMON), testquads_boost its known check, testrunrecord the settings-not-in-record check (pre-existing: the
+  short-star and quads settings); teststartfile passes (63511802).
+- 2026-12-19.  campaign_quads_e02p.txt (owner): sets of four at eta/s = 0.2 vs bath fraction p, rest (VACF) and v = 0.8,
+  VACF of the triangles at 0.2 and the viscous move alone at 0.5; node job 63511601 (5 nodes, ~/sstarRun4 at 0447679),
+  $SCRATCH/sph/quads_e02p.
