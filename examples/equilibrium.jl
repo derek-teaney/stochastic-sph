@@ -130,8 +130,8 @@ function RunConfig(argv)
         nothing
     end
     # SR_START=file: the saved states of the same fluid (src/start.jl, file_start!)
-    sdir = st === :file ? setting("SR_START_DIR") : nothing
-    st === :file && (sdir === nothing || !isdir(sdir)) &&
+    sdir = st === :file ? setting("SR_START_DIR", "") : nothing
+    st === :file && !isdir(sdir) &&
         error("SR_START=file needs SR_START_DIR, a directory of saved states (got $sdir)")
     start = (start=st, hmc=hmc, dir=sdir, save=setting("SR_START_SAVE"))
 
